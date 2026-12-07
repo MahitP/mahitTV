@@ -3686,6 +3686,9 @@
       });
       groups.push({header: tr('Family'), rows: pins, footer: tr("Changing someone else's PIN asks for the manager's PIN.")});
     }
+    // Screen Time reads Android's usage records (ScreenTime.java); a web app has none.
+    groups.push({header: tr('Screen Time'), rows: [{label: tr('Today'), value: tr('Only on Google TV'), dim: true, step: googleOnly}],
+      footer: tr("Today's time in each app, from the TV's own records. Nothing leaves the TV.")});
     return groups;
   }
 
