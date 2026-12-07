@@ -894,6 +894,7 @@ final class HomeMode {
             } catch (IOException e) {
                 AppLog.w("assistant: " + e.getMessage());
             }
+            keepDebugging(c, adb);
             wakeWatch(adb, true);
             notice(c, Ui.trf("mahitTV is on: new home screen and screensaver, {n} apps turned off.", "n", disabled.size()));
             busy(c, Ui.tr("Measuring mahitTV…"));
@@ -1322,6 +1323,7 @@ final class HomeMode {
                 } catch (IOException e) {
                     AppLog.w("assistant: " + e.getMessage());
                 }
+                keepDebugging(app, adb);
                 Set<String> present = packages(adb, "");
                 Set<String> disabledNow = packages(adb, "-d");
                 Set<String> owners = wifiOwners(adb);
@@ -1569,6 +1571,27 @@ final class HomeMode {
     /** Only process numbers count: a TV without pgrep answers with an error. */
     private static boolean wakeRunning(Adb adb) throws IOException {
         return adb.shell("pgrep -f " + WAKE_MATCH).trim().matches("\\d+(\\s+\\d+)*");
+    }
+
+    // MARK: - Keep Debugging On's permission
+
+    /**
+     * KeepDebugging writes USB and Wireless debugging back on, which needs WRITE_SECURE_SETTINGS: granted here, through
+     * our ADB, in mahitTV mode and at each boot check (a TV update can take it back). Never revoked: Original needs
+     * debugging on too, to switch back. Then one check straight away (a boot can come with debugging just switched off).
+     */
+    private static void keepDebugging(Context c, Adb adb) {
+        try {
+            if (!KeepDebugging.granted(c)) {
+                adb.shell("pm grant " + PKG + " " + KeepDebugging.PERMISSION);
+                AppLog.w("keep debugging permission " + (KeepDebugging.granted(c) ? "granted" : "not granted"));
+            }
+            KeepDebugging.check(c);
+        } catch (IOException e) {
+            AppLog.w("keep debugging: " + e.getMessage());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     // MARK: - Continue Watching's permission

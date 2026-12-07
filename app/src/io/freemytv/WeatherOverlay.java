@@ -45,11 +45,11 @@ final class WeatherOverlay extends View implements Choreographer.FrameCallback {
     private final Paint image = new Paint(Paint.FILTER_BITMAP_FLAG), veil = new Paint(), line = new Paint();
     private final Paint barTrack = new Paint(Paint.ANTI_ALIAS_FLAG), barFill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG), dotRim = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private Paint cityP, condP, tempP, rangeP, statLabelP, statP, headP, hourP, hourTempP, rainP, dayP, lowP, highP, emptyP;
+    private Paint cityP, condP, tempP, rangeP, statLabelP, statP, headP, hourP, hourTempP, rainP, dayP, lowP, highP, emptyP, creditP;
 
     // What's shown, made on show(): strings and icons for every hour and day.
     private boolean hasData;
-    private String city = "", condition = "", temp = "", highLow = "", hoursHead = "", weekHead = "", empty = "";
+    private String city = "", credit = "", condition = "", temp = "", highLow = "", hoursHead = "", weekHead = "", empty = "";
     private final String[] statLabel = new String[4], statValue = new String[4];
     private String[] hourLabel = new String[0], hourTemp = new String[0], hourRain = new String[0];
     private Bitmap[] hourIcon = new Bitmap[0];
@@ -200,6 +200,8 @@ final class WeatherOverlay extends View implements Choreographer.FrameCallback {
         highP.setTextAlign(Paint.Align.RIGHT);
         emptyP = Ui.text(Ui.medium, 28 * k, WHITE);
         emptyP.setTextAlign(Paint.Align.CENTER);
+        creditP = Ui.text(Ui.medium, 17 * k, Ui.alpha(WHITE, 0.6f));   // on the veil, which darkens day and night
+        creditP.setTextAlign(Paint.Align.CENTER);
         line.setStrokeWidth(Math.max(1, k));
         float barL = (L + BAR_L) * k, barR = (L + BAR_L + BAR_W) * k;
         barFill.setShader(new LinearGradient(barL, 0, barR, 0, BAR, null, Shader.TileMode.CLAMP));
@@ -233,6 +235,7 @@ final class WeatherOverlay extends View implements Choreographer.FrameCallback {
         hoursHead = Ui.tr("Hourly Forecast").toUpperCase(Ui.locale());
         weekHead = Ui.tr("7-Day Forecast").toUpperCase(Ui.locale());
         empty = Ui.tr("The forecast isn't here yet. It comes with the internet.");
+        credit = Ui.tr("Weather data by Open-Meteo.com");   // CC BY 4.0 asks for it
         hasData = !Double.isNaN(wx.temp);
         if (!hasData) return;
         condition = HomeData.condition(wx.code, wx.isDay);
@@ -307,6 +310,7 @@ final class WeatherOverlay extends View implements Choreographer.FrameCallback {
         c.scale(z, z, panel.centerX(), panel.centerY());
         scene.glass(c, panel, RADIUS * k, night ? 0xFF1E2330 : 0xFFF6F7FA, night ? 0.9f : 0.88f, WHITE, 0.06f, 0.04f, 1);
         float x = (L + PAD) * k, right = (R - PAD) * k;
+        c.drawText(credit, panel.centerX(), (B + 40) * k, creditP);
         c.drawText(city, x, (T + 70) * k, cityP);
         if (!hasData) {
             c.drawText(empty, panel.centerX(), panel.centerY(), emptyP);

@@ -1714,7 +1714,7 @@ public class SettingsActivity extends Activity {
                 // App Lock (AppLock): the locked apps, what unlocks them, and the App Passcode.
                 R_LOCKED_APPS = 90, R_LOCK_WITH = 91, R_APP_CODE = 92,
                 // Music Glow (GlowRing): on, and its style.
-                R_GLOW = 93, R_GLOW_STYLE = 94, R_SAVER_LYRICS = 95,
+                R_GLOW = 93, R_GLOW_STYLE = 94, R_SAVER_LYRICS = 95, R_KEEP_DEBUG = 96,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300;
         /** The four Kasa lights (house.json fixtures). */
         private static final String[] LIGHTS = {"parents.bulb", "mine.lamp", "mine.bulb", "living.bulb"};
@@ -1773,7 +1773,7 @@ public class SettingsActivity extends Activity {
         // A section's groups (tvOS: grouped inset containers): each one's header above and footer under it.
         private static final int G_YOU = 0, G_PINS = 1, G_LOOK = 2, G_SAVER = 3, G_STARTUP = 4, G_WEATHER = 5, G_WIDGETS = 6,
                 G_MEDIA = 7, G_LIGHTS = 8, G_BRAIN = 9, G_MEMORY = 10, G_HOME = 11, G_REMOTE = 12, G_TV = 13, G_RESET = 14,
-                G_RESTORE = 15, G_TV_MENU = 16, G_APP_LOCK = 17, G_GLOW = 18;
+                G_RESTORE = 15, G_TV_MENU = 16, G_APP_LOCK = 17, G_GLOW = 18, G_DEBUG = 19;
         private final List<Integer> buildRows = new ArrayList<>(), buildGroups = new ArrayList<>();
 
         private void group(int kind) {
@@ -1873,6 +1873,10 @@ public class SettingsActivity extends Activity {
                     add(R_REMOTE, R_SLEEP, R_CLEAN);
                     group(G_TV);
                     add(R_LANGUAGE, R_SYSTEM_APPS, R_APP_COUNT, R_TV_SETTINGS);
+                    if (KeepDebugging.granted(c)) {   // only where mahitTV mode could grant what it needs
+                        group(G_DEBUG);
+                        add(R_KEEP_DEBUG);
+                    }
                     break;
                 default:
                     group(G_RESET);
@@ -1904,6 +1908,7 @@ public class SettingsActivity extends Activity {
                 case G_HOME: return Ui.tr("Home Screen");
                 case G_REMOTE: return Ui.tr("Remote & Power");
                 case G_TV: return Ui.tr("TV");
+                case G_DEBUG: return Ui.tr("Developer");
                 case G_TV_MENU: return Ui.tr("Google TV Settings");
                 case G_APP_LOCK: return Ui.tr("App Lock");
                 case G_GLOW: return Ui.tr("Music Glow");
@@ -1923,6 +1928,7 @@ public class SettingsActivity extends Activity {
                 case G_LOOK: return Photos.files(c).isEmpty() ? Ui.tr("Send them from a computer: see “Your own photos” in the README.") : null;
                 case G_SAVER: return Ui.tr("Photos, a depth-layered Nature Clock, Aurora, Apple Aerials or a dim clock on black.");
                 case G_STARTUP: return Ui.tr("The Liquid Glass mahitTV startup when the TV turns on.");
+                case G_WEATHER: return Ui.tr("Weather data by Open-Meteo.com. Location data based on GeoNames.");
                 case G_WIDGETS: return Prefs.quotes() ? null : Ui.tr("Turn on the Quotes widget to pick its coins.");
                 case G_MEDIA: return Ui.tr("Keys live only in config.properties on the computer, never on screen.");
                 case G_LIGHTS: {
@@ -1937,6 +1943,7 @@ public class SettingsActivity extends Activity {
                         : Ui.tr("Clears Welly's chats, what it learned and this profile's watch history.");
                 case G_REMOTE: return Ui.tr("Turns off the promo and tracking apps CleanYourTV lists for this TV. Nothing is uninstalled, and Original turns them back on. Asks for the manager's PIN.");
                 case G_TV: return Ui.tr("Also lists system apps that only have a phone-style entry.");
+                case G_DEBUG: return Ui.tr("Some TVs turn USB debugging off after an update or a restart, and Close, Welly's TV controls and Original stop working. This turns it back on within a minute.");
                 case G_RESET: return armed == R_RESET ? Ui.tr("OK again resets it. Any other key keeps it.")
                         : Ui.tr("Clears every profile's Dock, theme, PIN changes, Welly memory and history. Language, city and remote buttons stay. Asks for the manager's PIN.");
                 case G_RESTORE: return armed == R_RESTORE ? Ui.tr("OK again restores it. Any other key keeps mahitTV.")
@@ -2093,6 +2100,7 @@ public class SettingsActivity extends Activity {
                 case R_LOCKED_APPS: return Ui.tr("Locked Apps");
                 case R_GLOW: return Ui.tr("Music Glow");
                 case R_SAVER_LYRICS: return Ui.tr("Lyrics While Music Plays");
+                case R_KEEP_DEBUG: return Ui.tr("Keep Debugging On");
                 case R_GLOW_STYLE: return Ui.tr("Glow Style");
                 case R_LOCK_WITH: return Ui.tr("Unlock With");
                 case R_APP_CODE: return AppLock.hasAppCode(c) ? Ui.tr("Change App Passcode") : Ui.tr("Set App Passcode");
@@ -2290,7 +2298,7 @@ public class SettingsActivity extends Activity {
                 case R_PHOTOS: return !Photos.files(getContext()).isEmpty();   // with none, it only says so
                 case R_CARTOONS: return true;
                 case R_INTRO: case R_SOUNDS: case R_WEATHER: case R_PLAYING: case R_QUOTES: case R_SAVER: case R_SYSTEM_APPS:
-                case R_GLOW: case R_SAVER_LYRICS:
+                case R_GLOW: case R_SAVER_LYRICS: case R_KEEP_DEBUG:
                     return true;
                 default:
                     return false;
@@ -2311,6 +2319,7 @@ public class SettingsActivity extends Activity {
                 case R_SYSTEM_APPS: return Prefs.systemApps();
                 case R_GLOW: return Prefs.glowOn();
                 case R_SAVER_LYRICS: return Prefs.saverLyrics();
+                case R_KEEP_DEBUG: return KeepDebugging.wanted(getContext());
                 default: return false;
             }
         }
@@ -3715,6 +3724,7 @@ public class SettingsActivity extends Activity {
                     countApps();
                     return;
                 case R_SAVER_LYRICS: Prefs.setSaverLyrics(!Prefs.saverLyrics()); return;
+                case R_KEEP_DEBUG: KeepDebugging.setWanted(getContext(), !KeepDebugging.wanted(getContext())); return;
                 case R_GLOW:
                     Prefs.setGlow(!Prefs.glowOn(), Prefs.glowStyle());
                     openSection(section, R_GLOW);   // Glow Style comes and goes with it

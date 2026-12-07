@@ -13,6 +13,7 @@ public class RemoteKeyService extends AccessibilityService {
     @Override protected void onServiceConnected() {
         super.onServiceConnected();
         RemoteKeys.serviceStarted(this);
+        KeepDebugging.start(this);   // Settings > System > Keep Debugging On: every 60 s while this process lives
     }
 
     @Override public void onDestroy() {
