@@ -41,6 +41,7 @@ var Forecast = (function () {
     layer.innerHTML = '';
     el('div', 'veil', layer);
     panel = el('div', 'panel', layer);
+    el('div', 'credit', layer, tr('Weather data by Open-Meteo.com'));   // CC BY 4.0 asks for it
     var w = Data.weather;
     if (!w) {
       el('div', 'empty', panel, tr('No weather data right now.'));

@@ -3830,7 +3830,7 @@
         dateTimeRow(),
         {label: tr('Temperature'), choice: {title: tr('Temperature'), current: unit, options: [['auto', tr('unit|Automatic')], ['C', '°C'], ['F', '°F']],
           set: function (v) { Prefs.set('temperature', v); renderPanels(); }}}
-      ]},
+      ], footer: tr('Weather data by Open-Meteo.com. Location data based on GeoNames.')},
       {header: tr('Home Screen'), rows: widgets},
       {header: tr('Picks'), rows: pickRows()}
     ];

@@ -13,7 +13,12 @@ This product includes work from these projects, under their own licences:
 - Couch TV (https://github.com/Seagey/couch-tv), Copyright 2026 Seagey, MIT License (couch-tv-MIT.txt): the
   screensaver's Landscapes (app/assets/landscapes: Wikimedia Commons photos under Creative Commons, each credited in
   Landscapes-CREDITS.txt and on screen), and the Twitch and Paramount+ logos in app/assets/logos (they belong to their
-  owners). It is also where the scene images above first came from.
+  owners). It is also where the scene images above first came from. Ported from its code (rewritten in Java and ES5):
+  Keep Debugging On (KeepDebugging.java).
+
+- Weather data by Open-Meteo.com (https://open-meteo.com), under Creative Commons Attribution 4.0. Location data
+  based on GeoNames (https://www.geonames.org), under Creative Commons Attribution 4.0. Credited in the weather card and
+  in Settings > Location.
 
 - CleanYourTV (https://github.com/Gathin23/cleanyourtv), by Gathin23, MIT License: the debloat profiles in
   app/assets/cleanyourtv. mahitTV turns those apps off only through its own safety rules (HomeMode), and the
