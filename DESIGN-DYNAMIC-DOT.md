@@ -5,7 +5,8 @@ the top centre, the way the Dynamic Island's circle sits beside the island. In o
 1. what's playing;
 2. Focus (Do Not Disturb);
 3. AirPods connected;
-4. the sleep timer.
+4. the sleep timer;
+5. the next reminder said to Welly.
 
 The dot shows the first one that runs. Selecting it opens it, and ↓ ↑ step through the others.
 
@@ -57,7 +58,7 @@ The first version (left of Control Center, black) was harder to reach, and it re
 ## The behaviour
 
 **The dot**
-- **Look:** the bar's own Liquid Glass, as tall as the bar (57 px), with the activity's white symbol like the round buttons have: ♪ `music`, Focus `moon`, `airpods`, ☾ `bedtime`. There's no colour of its own and no picture at rest.
+- **Look:** the bar's own Liquid Glass, as tall as the bar (57 px), with the activity's white symbol like the round buttons have: ♪ `music`, Focus `moon`, `airpods`, ☾ `bedtime`, 🔔 `bell`. There's no colour of its own and no picture at rest.
 - **Coming and going:**
   - It comes when the first activity starts. It slides out from under the bar's right end, growing from 0.35× on a liquid spring that carries it a little past its place.
   - It goes with the last one, sliding back under. The bar and the dot stay centred together.
@@ -83,6 +84,7 @@ The first version (left of Control Center, black) was harder to reach, and it re
 | Focus | Do Not Disturb is on (`ACTION_INTERRUPTION_FILTER_CHANGED`) | Do Not Disturb; On | turn it off (×). Control Center turns it on |
 | AirPods | they're connected. Joining opens the dot on them by itself for 3.5 s (the Dynamic Island's alert) | the name; Connected (· Spatial Audio) | Control Center (›) |
 | ☾ The sleep timer | it runs | Sleep Timer; Off in 25 min | − + × (← → between them): the preset below or above (15 min, 30 min, 1 h, 2 h; none: the knock), or off |
+| 🔔 The next reminder | one is set (`Reminders`, reminders.txt) | what it says; In 20 min / At 8:00 PM / Tomorrow at 9:00 AM | × cancels it |
 
 - **AirPods** replace the card that used to slide in at the top right. The glyph by the bubble stays.
 - **The sleep timer** replaces the "Off in…" text that sat left of the round buttons, and the banner that showed over every app (Settings' Show Time Left and Position are gone).
@@ -106,7 +108,7 @@ The first version (left of Control Center, black) was harder to reach, and it re
 ## Later candidates
 
 - **An app update downloading:** a ring of progress. Its job runs in the main process, so the home screen would need to be told.
-- **A timer**, once mahitTV has one.
+- **A timer**, once mahitTV has one. (Reminders said to Welly are here now: when one is due, `Reminders.Popup` shows it over any app, in the key service's window; OK is done, Back is again in 10 minutes.)
 - **Live TV recording**, where the TV can say so.
 
 ## Where it lives

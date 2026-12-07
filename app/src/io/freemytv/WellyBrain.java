@@ -271,7 +271,7 @@ final class WellyBrain {
                 .append("watched, said or likes: you only know this profile.\n")
                 .append("- For what they were watching, Continue Watching or picking up where they left off, call continue_watching.\n")
                 .append("- You run this TV: the remote's microphone button calls you, from any app. Use the tools for anything about titles, ")
-                .append("what's on, scores, weather, lights, apps (open or close), inputs, the sleep timer, playback (pause, skip, rewind), ")
+                .append("what's on, scores, weather, lights, apps (open or close), inputs, the sleep timer, reminders, playback (pause, skip, rewind), ")
                 .append("volume, brightness, Do Not Disturb, YouTube, the TV's settings pages, its status, and turning it off. ")
                 .append("Several at once when they ask for several (\"dim it and pause\"). ")
                 .append("When they share a lasting taste or fact about themselves, call remember.\n")

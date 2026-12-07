@@ -152,6 +152,7 @@
 
   /** Words that mean "continue watching" (and the "What am I watching?" pill). */
   var CONTINUE = /what am i watching|continue watching|pick up where|where i left off|resume|keep watching/i;
+  var REMIND = /\bremind(er)?s?\b/i;   // reminders need the Google TV's alarm and pop-up: the web app says so
   function lerp(a, b, t) { return a + (b - a) * t; }
   function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function opacity(node, a) { node.style.opacity = a > 0.999 ? '' : String(Math.round(a * 1000) / 1000); }
@@ -511,6 +512,17 @@
         var cw = continueWatching();
         remember(text, cw.reply);
         say(text, cw.reply, isGuest() ? 'Curious' : cw.cards.length ? 'Smug' : 'Curious', cw.cards);
+      }, Motion.instant ? 0 : 700);
+      return;
+    }
+    if (REMIND.test(text)) {
+      els.status = STATUS.other;
+      thinking(text);
+      setTimeout(function () {
+        busy = false;
+        var r = tr('Reminders are only on Google TV for now: there I can pop one up over any app.');
+        remember(text, r);
+        say(text, r, 'Curious', []);
       }, Motion.instant ? 0 : 700);
       return;
     }

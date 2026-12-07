@@ -455,6 +455,11 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   14 tested).
   Welly's tools (`WellyTools`) run the TV: apps (open, close), playback (incl. stop and skipping seconds), volume,
   brightness, Do Not Disturb, the sleep timer, YouTube search, the TV's settings pages, its status and standby.
+  Reminders (`Reminders`): Welly's `reminder` tool sets, lists and cancels them from what was said ("in 20 minutes", "at 8
+  pm"; `Reminders.Plan` parses it, `tools/RemindersTest.java`), kept in `reminders.txt`, which `:home` and `:keys` both
+  read. One exact alarm for the earliest wakes `Reminders$Alarm` in `:keys`, whose pop-up shows over any app in the key
+  service's window (OK: done, Back: again in 10 min); without the service it waits until the service starts. The
+  dynamic dot shows the next one, after the sleep timer. On LG and Samsung, Welly says they're only on Google TV.
 - Lyrics (`LyricsActivity`, `LyricsView`, `LyricsSource`, `WordIcons`, DESIGN-LYRICS.md, after the Mac app Verci): what a
   music app plays, its words lit one at a time as sung, in the art's colours; Words (a stack with the sung word on a pill
   and icons beside words) or Lens. All Apps → Lyrics (`HomeApps.LYRICS`), and the screensaver while a song plays
