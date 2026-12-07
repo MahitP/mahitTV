@@ -2062,7 +2062,7 @@
 
   /**
    * Control Center's pills, in this order (2 columns): Power | Audio Output, Wi-Fi | Bluetooth, Dark Mode | Do Not
-   * Disturb, Sleep Timer | Brightness. On LG and Samsung what a web app can do (Dark Mode, Brightness); the preview shows
+   * Disturb, Sleep Timer | Brightness, then Sounds. On LG and Samsung what a web app can do (Dark Mode, Brightness, Sounds); the preview shows
    * the Google TV app's whole set.
    */
   function ccControls() {
@@ -2095,6 +2095,9 @@
       t.push({label: tr('Listen Alone'), symbol: 'airpods', run: toggleAirPods, active: function () { return !!airpods; },
         detail: function () { return airpods || tr('Pair AirPods'); }});
     }
+    // Last, so the pairs above keep their rows: Sounds (soundscape.js), rain, a fireplace, ocean waves or brown noise.
+    t.push({label: tr('Sounds'), symbol: 'rainy', run: function () { Soundscape.play(Soundscape.next()); },
+      active: function () { return Soundscape.current() !== 'off'; }, detail: function () { return Soundscape.name(Soundscape.current()); }});
     return t;
   }
 

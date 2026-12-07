@@ -87,12 +87,13 @@ if [ "$what" = all ] || [ "$what" = android ]; then
     done
   fi
   android_jar="$(ls -d "$sdk"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -1)"
-  javac -cp "out/classes:$android_jar" -d "$watch_classes" tools/RecsWatchTest.java tools/DebloatTest.java tools/WellyBotTest.java tools/KeepDebuggingTest.java tools/PhoneRemoteTest.java
+  javac -cp "out/classes:$android_jar" -d "$watch_classes" tools/RecsWatchTest.java tools/DebloatTest.java tools/WellyBotTest.java tools/KeepDebuggingTest.java tools/PhoneRemoteTest.java tools/SoundscapeTest.java
   java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.RecsWatchTest
   java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.DebloatTest
   java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.WellyBotTest
   java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.KeepDebuggingTest   # debugging back on, with a back-off
   java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.PhoneRemoteTest   # the phone remote: paths, typed text, addresses
+  java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.SoundscapeTest   # Control Center's Sounds: levels, fades
   # The weather parser: android.jar's org.json is only stubs on a plain JVM, so tools/testjson's stands in, ahead of it.
   javac -d "$watch_classes/json" tools/testjson/org/json/*.java
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/WeatherParseTest.java

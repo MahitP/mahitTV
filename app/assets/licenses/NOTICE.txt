@@ -14,7 +14,8 @@ This product includes work from these projects, under their own licences:
   screensaver's Landscapes (app/assets/landscapes: Wikimedia Commons photos under Creative Commons, each credited in
   Landscapes-CREDITS.txt and on screen), and the Twitch and Paramount+ logos in app/assets/logos (they belong to their
   owners). It is also where the scene images above first came from. Ported from its code (rewritten in Java and ES5):
-  Keep Debugging On (KeepDebugging.java).
+  Keep Debugging On (KeepDebugging.java), the Phone Remote (PhoneRemote.java, after its on-tv phone remote), and
+  Control Center's Sounds (Soundscape.java and web/soundscape.js, after soundscape.js by ekagra-codes).
 
 - Weather data by Open-Meteo.com (https://open-meteo.com), under Creative Commons Attribution 4.0. Location data
   based on GeoNames (https://www.geonames.org), under Creative Commons Attribution 4.0. Credited in the weather card and

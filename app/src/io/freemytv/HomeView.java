@@ -3549,6 +3549,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 it.detail = left > 0 ? SleepTimer.duration(left) : Ui.tr("state|Off");
             }
             else if (it.kind == HomeApps.BRIGHTNESS) it.detail = PERCENT[Prefs.brightness()] + "%";
+            else if (it.kind == HomeApps.SOUNDS) it.detail = Soundscape.name(Soundscape.current());
             else if (it.kind == HomeApps.LISTEN_ALONE) {
                 // The AirPods' name while they play the TV's sound (lit); else what OK does.
                 String air = AirPods.connected(audio);
@@ -3860,6 +3861,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private boolean ccLit(HomeApps.Item it) {
         if (it.kind == HomeApps.SLEEP) return sleepOn;
         if (it.kind == HomeApps.APPEARANCE) return nightTarget;   // Dark Mode
+        if (it.kind == HomeApps.SOUNDS) return !Soundscape.OFF.equals(Soundscape.current());
         return it.connected && (it.kind == HomeApps.WIFI || it.kind == HomeApps.BLUETOOTH || it.kind == HomeApps.DND
                 || it.kind == HomeApps.LISTEN_ALONE);
     }
@@ -5693,6 +5695,17 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
         if (it.kind == HomeApps.BRIGHTNESS) {
             cycleBrightness();
+            return;
+        }
+        if (it.kind == HomeApps.SOUNDS) {
+            // Off → Rain → Fireplace → Ocean Waves → Brown Noise → Off, made on the TV (Soundscape).
+            String next = Soundscape.next(Soundscape.current());
+            Soundscape.play(getContext(), next);
+            announceForAccessibility(Ui.trf("Sounds, {name}", "name", Soundscape.name(next)));
+            showAppearance();
+            layoutDetails();
+            drawerDirty = true;
+            wake();
             return;
         }
         if (it.kind == HomeApps.SLEEP && zone == Z_DRAWER) {

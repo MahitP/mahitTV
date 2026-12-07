@@ -87,6 +87,8 @@ final class HomeApps {
     static final int LYRICS = 26;
     /** Control Center's playback card: what a media session is playing, with its controls (the home screen handles it). */
     static final int MEDIA = 24;
+    /** Control Center's Sounds: rain, a fireplace, ocean waves or brown noise (Soundscape; the home screen handles it). */
+    static final int SOUNDS = 27;
     /** Control Center's Listen Alone: AirPods (Bluetooth headphones) on the TV, through its pairing screen. */
     static final int LISTEN_ALONE = 25;
     /** Image size of each card (16:9; on screen it shows up to ~330 px wide). */
@@ -607,7 +609,7 @@ final class HomeApps {
         List<Item> items = new ArrayList<>();
         items.add(shortcut(MEDIA, "media", Ui.tr("Now Playing"), "play"));   // shown only while a session has something
         // Control Center, two a row in this order: Power | Audio Output, Wi-Fi | Bluetooth, Dark Mode | Do Not Disturb,
-        // Sleep Timer | Brightness; the projector's extras where it has them; the volume under them.
+        // Sleep Timer | Brightness; the projector's extras where it has them, then Sounds; the volume under them.
         items.add(shortcut(POWER, "power", Ui.tr("Power"), "power"));
         items.add(shortcut(AUDIO, "audio", Ui.tr("Audio Output"), "speaker"));
         items.add(shortcut(WIFI, "wifi", Ui.tr("Wi-Fi"), "wifi"));
@@ -630,6 +632,7 @@ final class HomeApps {
         // headphones) on the TV, through its pairing screen, or its Bluetooth page once they're connected.
         device(c, items, "speaker-mode", Ui.tr("Speaker Mode"), "speaker_phone", new Intent("tcl.intent.action.LISTEN_ALONE"));
         if (pairingPage(c) != null) items.add(shortcut(LISTEN_ALONE, "listen-alone", Ui.tr("Listen Alone"), "airpods"));
+        items.add(shortcut(SOUNDS, "sounds", Ui.tr("Sounds"), "rainy"));   // last, so the pairs above keep their rows
         items.add(shortcut(VOLUME, "volume", Ui.tr("Volume"), "volume"));
         // The profile panel: Inputs | Screensaver, then Lock, Home Settings and TV Settings.
         items.add(shortcut(INPUT_SHEET, "cc-inputs", Ui.tr("Inputs"), "input"));
