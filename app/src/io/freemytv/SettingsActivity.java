@@ -1725,7 +1725,7 @@ public class SettingsActivity extends Activity {
                 // App Lock (AppLock): the locked apps, what unlocks them, and the App Passcode.
                 R_LOCKED_APPS = 90, R_LOCK_WITH = 91, R_APP_CODE = 92,
                 // Music Glow (GlowRing): on, and its style.
-                R_GLOW = 93, R_GLOW_STYLE = 94, R_SAVER_LYRICS = 95, R_KEEP_DEBUG = 96, R_PHONE_REMOTE = 97,
+                R_GLOW = 93, R_GLOW_STYLE = 94, R_SAVER_LYRICS = 95, R_KEEP_DEBUG = 96, R_PHONE_REMOTE = 97, R_HOLIDAY = 98,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300;
         /** The four Kasa lights (house.json fixtures). */
         private static final String[] LIGHTS = {"parents.bulb", "mine.lamp", "mine.bulb", "living.bulb"};
@@ -1837,6 +1837,7 @@ public class SettingsActivity extends Activity {
                     if (may("clock")) add(R_CLOCK);
                     add(R_WALLPAPER, R_GLASS, R_SETTINGS_STYLE, R_PHOTOS);
                     if (!Photos.files(c).isEmpty()) add(R_PHOTOS_REMOVE);
+                    add(R_HOLIDAY);
                     group(G_GLOW);
                     add(R_GLOW);
                     if (Prefs.glowOn()) add(R_GLOW_STYLE);
@@ -2113,6 +2114,7 @@ public class SettingsActivity extends Activity {
                 case R_SAVER_LYRICS: return Ui.tr("Lyrics While Music Plays");
                 case R_KEEP_DEBUG: return Ui.tr("Keep Debugging On");
                 case R_GLOW_STYLE: return Ui.tr("Glow Style");
+                case R_HOLIDAY: return Ui.tr("Holiday Look");
                 case R_LOCK_WITH: return Ui.tr("Unlock With");
                 case R_APP_CODE: return AppLock.hasAppCode(c) ? Ui.tr("Change App Passcode") : Ui.tr("Set App Passcode");
                 case R_THEME: return Ui.tr("Theme");
@@ -2213,6 +2215,7 @@ public class SettingsActivity extends Activity {
                 case R_SHELF_MODE: return shelfModeName(Prefs.topShelf());
                 case R_LOCK_WITH: return AppLock.usesProfile(c) ? Ui.tr("Profile Passcode") : Ui.tr("App Passcode");
                 case R_GLOW_STYLE: return glowName(Prefs.glowStyle());
+                case R_HOLIDAY: return Holiday.name(Prefs.holiday());
                 case R_WALLPAPER: {
                     return wallpaperName(Prefs.wallpaper());
                 }
@@ -2342,7 +2345,7 @@ public class SettingsActivity extends Activity {
             switch (id) {
                 case R_THEME: case R_TEMPERATURE: case R_FORECAST: case R_SAVER_STYLE: case R_SAVER_SCENE: case R_SAVER_CLOCK:
                 case R_GLASS: case R_SETTINGS_STYLE: case R_SHELF_MODE: case R_TEXT_SIZE: case R_CLOCK: case R_POWER_ON: case R_PHOTO_SOURCE:
-                case R_LOCK_WITH: case R_GLOW_STYLE:
+                case R_LOCK_WITH: case R_GLOW_STYLE: case R_HOLIDAY:
                     return true;
                 default:
                     return false;
@@ -2470,6 +2473,9 @@ public class SettingsActivity extends Activity {
                 case R_GLOW_STYLE:
                     for (int i = 0; i < 3; i++) l.add(new String[] {Integer.toString(i), glowName(i)});
                     break;
+                case R_HOLIDAY:
+                    for (String v : new String[] {Holiday.OFF, Holiday.AUTO, Holiday.ON}) l.add(new String[] {v, Holiday.name(v)});
+                    break;
                 case R_LOCK_WITH:
                     l.add(new String[] {AppLock.WITH_PROFILE, Ui.tr("Profile Passcode")});
                     l.add(new String[] {AppLock.WITH_APP, Ui.tr("App Passcode")});
@@ -2485,6 +2491,7 @@ public class SettingsActivity extends Activity {
             switch (id) {
                 case R_LOCK_WITH: return AppLock.with(getContext());
                 case R_GLOW_STYLE: return Integer.toString(Prefs.glowStyle());
+                case R_HOLIDAY: return Prefs.holiday();
                 case R_CLOCK: return Prefs.clockFormat();
                 case R_POWER_ON: return Prefs.powerOn();
                 case R_PHOTO_SOURCE: return "album".equals(Prefs.photoSource()) ? "album:" + Prefs.photoAlbum() : Prefs.photoSource();
@@ -2569,6 +2576,7 @@ public class SettingsActivity extends Activity {
                     return;
                 case R_SHELF_MODE: Prefs.setTopShelf(v); break;
                 case R_GLOW_STYLE: Prefs.setGlow(Prefs.glowOn(), Integer.parseInt(v)); break;
+                case R_HOLIDAY: Prefs.setHoliday(v); break;
                 default: break;
             }
             openSection(section, id);

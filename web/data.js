@@ -82,6 +82,8 @@ var Prefs = (function () {
     /** Text Size (tvOS 27's, for the whole TV): 'small' (90 %), 'default' or 'large' (115 %). */
     textSize: function () { var s = pick('textSize', 'default'); return /^(small|large)$/.test(s) ? s : 'default'; },
     /** The screensaver, for the whole TV: 'photos' (the picks, the default), 'shuffle', 'nature', 'aurora', 'aerials' or 'black'. */
+    /** Holiday Look (Holiday below): 'off' (the default), 'auto' (1 December to 6 January) or 'on'. */
+    holiday: function () { var s = pick('holiday', 'off'); return s === 'auto' || s === 'on' ? s : 'off'; },
     saverStyle: function () { var s = pick('saverStyle', 'photos'); return /^(shuffle|nature|aurora|aerials|black)$/.test(s) ? s : 'photos'; },
     /** Nature Clock's scene: 'shuffle' (a new one every minute) or one of saver.js's SCENES ids. */
     saverScene: function () { var s = pick('saverScene', 'shuffle'); return /^(night|golden|water|fog|dawn)$/.test(s) ? s : 'shuffle'; },
@@ -953,3 +955,26 @@ var Data = (function () {
     coinName: function (i) { return i === 3 ? tr('Dollar') : ['Bitcoin', 'Ethereum', 'Solana'][i]; }
   };
 })();
+
+/**
+ * Holiday Look (Holiday.java, after couch-tv's Christmas look, kept within TODO.md §0): a warm glow on the TV tab's
+ * art, and on the screensaver the date's holiday line and gentle snow. Off by default.
+ */
+var Holiday = {
+  active: function (now) {
+    var d = new Date(now || Date.now()), m = d.getMonth() + 1, mode = Prefs.holiday();
+    return mode === 'on' || (mode === 'auto' && (m === 12 || (m === 1 && d.getDate() <= 6)));
+  },
+  /** The countdown 1–23 December, Merry Christmas 24–25, Happy New Year 31 Dec – 1 Jan, else Happy Holidays. */
+  line: function (now) {
+    var d = new Date(now || Date.now()), m = d.getMonth() + 1, day = d.getDate();
+    if (m === 12 && day <= 23) return plural('plural|one:{n} day until Christmas|other:{n} days until Christmas', 25 - day);
+    if (m === 12 && (day === 24 || day === 25)) return tr('Merry Christmas');
+    if ((m === 12 && day === 31) || (m === 1 && day === 1)) return tr('Happy New Year');
+    return tr('Happy Holidays');
+  },
+  /** The date with today's line beside it while the look shows. */
+  date: function (date, now) {
+    return Holiday.active(now) ? trf('{date}  ·  {holiday}', {date: date, holiday: Holiday.line(now)}) : date;
+  }
+};

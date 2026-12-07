@@ -488,6 +488,10 @@ final class Prefs {
     static boolean weather() { return sp().getBoolean("weather", true); }
     static void setWeather(boolean on) { put("weather", on); }
     /** The weather card's forecast: "hours" (the next 6 hours) or "days" (the next 5 days). */
+    /** Holiday Look (Holiday): "off" (the default), "auto" (1 December to 6 January) or "on". */
+    static String holiday() { return sp().getString("holiday", Holiday.OFF); }
+    static void setHoliday(String mode) { put("holiday", mode); }
+
     static String forecast() { return "days".equals(sp().getString("forecast", "hours")) ? "days" : "hours"; }
     static void setForecast(String v) { put("forecast", v); }
 
