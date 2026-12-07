@@ -55,6 +55,19 @@ var Saver = (function () {
 
   // MARK: - The clock over photos, the aurora, the aerials and black
 
+  /** Holiday Look's snow: a few dozen soft flakes, each its own slow CSS fall (only transform animates). */
+  function snow(node) {
+    var box = el('div', 'snow', node);
+    for (var i = 0; i < 28; i++) {
+      var f = el('i', '', box), size = 3 + Math.random() * 5, fall = 16 + Math.random() * 18;
+      f.style.left = (Math.random() * 100) + '%';
+      f.style.width = f.style.height = size + 'px';
+      f.style.opacity = (0.35 + Math.random() * 0.45).toFixed(2);
+      f.style.webkitAnimationDuration = f.style.animationDuration = fall + 's';
+      f.style.webkitAnimationDelay = f.style.animationDelay = (-Math.random() * fall) + 's';
+    }
+  }
+
   function domClock(node) {
     var clock = el('div', 'clock', node);
     el('div', 'time', clock);
@@ -67,7 +80,7 @@ var Saver = (function () {
   function tickClock(clock) {
     var now = Date.now();
     clock.firstChild.textContent = formatDate('format|h:mm', now);
-    clock.children[1].textContent = formatDate('format|EEEE, MMMM d', now);
+    clock.children[1].textContent = Holiday.date(formatDate('format|EEEE, MMMM d', now), now);
   }
 
   function zoomIn(node, cls) {
@@ -320,7 +333,7 @@ var Saver = (function () {
     }
     if (im.fg && loaded(im.fg)) g.drawImage(im.fg, 0, 0, 1920, 1080);
     // The date and the weather, above the clock.
-    var line = formatDate('format|EEEE, MMMM d', now);
+    var line = Holiday.date(formatDate('format|EEEE, MMMM d', now), now);
     if (w) line = trf('{date} · {temp} {sky}', {date: line, temp: Data.degrees(w.temp), sky: Data.condition(w.code, w.isDay)});
     g.font = '600 ' + Math.round(13.5 * u) + 'px Inter, sans-serif';
     g.textAlign = sc.dateLeft ? 'left' : 'center';
@@ -440,6 +453,7 @@ var Saver = (function () {
     node.className = node.className.replace(/\s*(bare|black|aurora-on|aerials-on|placing)\b/g, '');
     node.style.webkitTransition = node.style.transition = '';
     var style = styleNow();
+    if (Holiday.active() && style !== 'black') snow(node);
     // Shuffle: when this part of the day ends, the next look takes over.
     if (Prefs.saverStyle() === 'shuffle') {
       shuffleTimer = setTimeout(function () { if (on) show(node, o); }, SHUFFLE_MS - Date.now() % SHUFFLE_MS + 500);

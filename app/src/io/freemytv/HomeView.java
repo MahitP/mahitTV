@@ -7956,9 +7956,30 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
      * full screen (↑), the details, synopsis and ▶ Play at the bottom left over a soft gradient, and the page dots. A
      * wallpaper (no pick) has no text at all.
      */
+    // Holiday Look (Holiday): a warm glow at the edges of the TV tab's art, under its text. Checked once a minute.
+    private android.graphics.RadialGradient holidayGlow;
+    private int holidayW, holidayVersion = -1;
+    private long holidayMinute = -2;
+    private boolean holidayOn;
+
     private void drawTopShelf(Canvas c) {
         // A media fade must never leak into the profile wallpaper frame.
         if (!heroVisibility.draw()) return;
+        if (holidayMinute != clockMinute || holidayVersion != Prefs.version) {
+            holidayMinute = clockMinute;
+            holidayVersion = Prefs.version;
+            holidayOn = Holiday.now();
+        }
+        if (holidayOn) {
+            if (holidayGlow == null || holidayW != w) {
+                holidayW = w;
+                holidayGlow = new android.graphics.RadialGradient(w / 2f, h * 0.42f, Math.max(w, h) * 0.78f,
+                        new int[] {0x00000000, 0x00000000, 0x2EFF9F43, 0x47E0662A}, new float[] {0, 0.5f, 0.82f, 1}, Shader.TileMode.CLAMP);
+            }
+            fill.setShader(holidayGlow);
+            c.drawRect(0, 0, w, h, fill);
+            fill.setShader(null);
+        }
         float fs = Ui.clamp(full.value);
         if (fs > 0.004f && hero != null) {
             if (fullScrim == null) {

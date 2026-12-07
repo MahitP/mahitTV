@@ -3725,6 +3725,9 @@
           step: function () { openWallpaperPicker(); }},
         {label: tr('Glass'), choice: {title: tr('Glass'), current: Prefs.glass(), options: [['liquid', tr('Liquid Glass')], ['frosted', tr('Frosted Glass')]],
           set: function (v) { Prefs.set('glass', v); checkNight(); }}},
+        {label: tr('Holiday Look'), choice: {title: tr('Holiday Look'), current: Prefs.holiday(),
+          options: [['off', tr('state|Off')], ['auto', tr('During the Holidays')], ['on', tr('Always')]],
+          set: function (v) { Prefs.set('holiday', v); checkNight(); }}},
         {label: tr('Settings Style'), choice: {title: tr('Settings Style'), current: Prefs.settingsStyle(),
           options: [['full', tr('Full Screen (tvOS)')], ['sidebar', tr('Floating Sidebar')]],
           set: function (v) { Prefs.set('settingsStyle', v); }}},
@@ -5042,6 +5045,7 @@
     var night = Wallpaper.dark(Prefs.wallpaper(), Data.isNight(Date.now()));
     setClass(body, 'night', night);
     setClass(body, 'frosted', Prefs.glass() === 'frosted');
+    setClass(body, 'holiday', Holiday.active());   // Holiday Look: the warm glow on the TV tab's art
     refreshBackground();
     Motion.kick();   // the page's shades are darker at night
     if (night === lastNight) return;

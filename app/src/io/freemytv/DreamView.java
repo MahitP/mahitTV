@@ -604,7 +604,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         // The black screen's clock moves under a pixel a second: 5 frames a second are plenty.
         if (frameTimeNanos - lastFrame >= (mode == BLACK ? 200_000_000L : 45_000_000L)) {
             lastFrame = frameTimeNanos;
-            if (mode != NATURE || natureWants() || placeShown()) invalidate();
+            if (mode != NATURE || natureWants() || placeShown() || snowing) invalidate();
         }
         Choreographer.getInstance().postFrameCallback(this);
     }
@@ -697,6 +697,36 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         if (w == 0) return;
         drawFrame(canvas);
         drawPlace(canvas);
+        if (snowing && mode != BLACK) drawSnow(canvas, clock());
+    }
+
+    // Holiday Look's snow: a few dozen soft flakes drifting down, placed by the time alone (nothing made while drawing).
+    private static final int FLAKES = 36;
+    private boolean snowing;
+    private final float[] flakeX = new float[FLAKES], flakeY = new float[FLAKES], flakeSpeed = new float[FLAKES],
+            flakeSize = new float[FLAKES], flakePhase = new float[FLAKES];
+    private final int[] flakeColor = new int[FLAKES];
+    private final Paint snowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    private void drawSnow(Canvas c, long up) {
+        if (flakeSize[0] == 0) {
+            java.util.Random r = new java.util.Random(25);
+            for (int i = 0; i < FLAKES; i++) {
+                flakeX[i] = r.nextFloat();
+                flakeY[i] = r.nextFloat();
+                flakeSpeed[i] = 22 + r.nextFloat() * 38;   // px a second at 1080p: slow
+                flakeSize[i] = 1.6f + r.nextFloat() * 2.6f;
+                flakePhase[i] = r.nextFloat() * 6.28f;
+                flakeColor[i] = Ui.alpha(0xFFFFFFFF, 0.35f + r.nextFloat() * 0.45f);
+            }
+        }
+        float t = up / 1000f, span = h + 20 * k;
+        for (int i = 0; i < FLAKES; i++) {
+            float y = (flakeY[i] * span + flakeSpeed[i] * k * t) % span - 10 * k;
+            float x = flakeX[i] * w + (float) Math.sin(t * 0.45f + flakePhase[i]) * 18 * k;
+            snowPaint.setColor(flakeColor[i]);
+            c.drawCircle(x, y, flakeSize[i] * k, snowPaint);
+        }
     }
 
     private void drawFrame(Canvas canvas) {
@@ -705,7 +735,8 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         if (now / 60_000 != minute) {
             minute = now / 60_000;
             clock = Ui.clock(now);
-            date = Ui.date(now);
+            snowing = Holiday.now();   // Holiday Look: its line beside the date, and gentle snow
+            date = snowing ? Ui.trf("{date}  ·  {holiday}", "date", Ui.date(now), "holiday", Holiday.line()) : Ui.date(now);
             dirty = true;
             natureStale = true;
             chromeDirty = true;
