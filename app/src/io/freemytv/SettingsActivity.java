@@ -1726,6 +1726,8 @@ public class SettingsActivity extends Activity {
                 R_LOCKED_APPS = 90, R_LOCK_WITH = 91, R_APP_CODE = 92,
                 // Music Glow (GlowRing): on, and its style.
                 R_GLOW = 93, R_GLOW_STYLE = 94, R_SAVER_LYRICS = 95, R_KEEP_DEBUG = 96, R_PHONE_REMOTE = 97, R_HOLIDAY = 98,
+                // Screen Time (ScreenTime): turn it on, today's total, and the top apps (R_USAGE + i).
+                R_SCREEN_TIME = 41, R_SCREEN_TODAY = 42, R_USAGE = 43,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300;
         /** The four Kasa lights (house.json fixtures). */
         private static final String[] LIGHTS = {"parents.bulb", "mine.lamp", "mine.bulb", "living.bulb"};
@@ -1784,7 +1786,7 @@ public class SettingsActivity extends Activity {
         // A section's groups (tvOS: grouped inset containers): each one's header above and footer under it.
         private static final int G_YOU = 0, G_PINS = 1, G_LOOK = 2, G_SAVER = 3, G_STARTUP = 4, G_WEATHER = 5, G_WIDGETS = 6,
                 G_MEDIA = 7, G_LIGHTS = 8, G_BRAIN = 9, G_MEMORY = 10, G_HOME = 11, G_REMOTE = 12, G_TV = 13, G_RESET = 14,
-                G_RESTORE = 15, G_TV_MENU = 16, G_APP_LOCK = 17, G_GLOW = 18, G_DEBUG = 19;
+                G_RESTORE = 15, G_TV_MENU = 16, G_APP_LOCK = 17, G_GLOW = 18, G_DEBUG = 19, G_SCREEN_TIME = 20;
         private final List<Integer> buildRows = new ArrayList<>(), buildGroups = new ArrayList<>();
 
         private void group(int kind) {
@@ -1817,6 +1819,12 @@ public class SettingsActivity extends Activity {
                         group(G_APP_LOCK);
                         add(R_LOCKED_APPS, R_LOCK_WITH);
                         if (!AppLock.usesProfile(c)) add(R_APP_CODE);
+                        group(G_SCREEN_TIME);
+                        if (!ScreenTime.allowed(c)) add(R_SCREEN_TIME);
+                        else {
+                            add(R_SCREEN_TODAY);
+                            for (int i = 0; usage != null && i < Math.min(ScreenTime.TOP, usage.size()); i++) add(R_USAGE + i);
+                        }
                     }
                     if (me.manager()) {
                         List<ProfileManager.Profile> all = ProfileManager.all(c);
@@ -1924,6 +1932,7 @@ public class SettingsActivity extends Activity {
                 case G_TV_MENU: return Ui.tr("Google TV Settings");
                 case G_APP_LOCK: return Ui.tr("App Lock");
                 case G_GLOW: return Ui.tr("Music Glow");
+                case G_SCREEN_TIME: return Ui.tr("Screen Time");
                 default: return null;
             }
         }
@@ -1936,6 +1945,7 @@ public class SettingsActivity extends Activity {
                         ? Ui.tr("Guest's Dock, theme and Welly chats are forgotten when the TV locks.") : null;
                 case G_PINS: return Ui.tr("Changing a PIN asks for the manager's PIN.");
                 case G_GLOW: return Ui.tr("A light around the picture in the album art's colours, pulsing with the beat while a music app plays.");
+                case G_SCREEN_TIME: return Ui.tr("Today's time in each app, from the TV's own records. Nothing leaves the TV.");
                 case G_APP_LOCK: return Ui.tr("Locked apps ask for a passcode when opened from mahitTV. Forgot the App Passcode? Your profile's passcode resets it.");
                 case G_LOOK: return Photos.files(c).isEmpty() ? Ui.tr("Send them from a computer: see “Your own photos” in the README.") : null;
                 case G_SAVER: return Ui.tr("Photos, a depth-layered Nature Clock, Aurora, Apple Aerials or a dim clock on black.");
@@ -1979,7 +1989,10 @@ public class SettingsActivity extends Activity {
             focus = at;
             layoutSection();
             snapScroll = true;
-            if (s == S_PROFILES) loadAvatar();
+            if (s == S_PROFILES) {
+                loadAvatar();
+                if (!usageReload) loadUsage();
+            }
             if (s == S_SMART_HOME) checkLights();
             if (s == S_SYSTEM) {
                 countApps();
@@ -2036,6 +2049,48 @@ public class SettingsActivity extends Activity {
                     AppLog.w("TV settings page: " + e.getMessage());
                 }
             }
+        }
+
+        /** Today's apps for Screen Time, or null while they load. */
+        private List<ScreenTime.Entry> usage;
+        private long usageTotal;
+        private boolean usageGranting, usageReload;
+
+        private void loadUsage() {
+            Context c = getContext().getApplicationContext();
+            if (!ScreenTime.allowed(c)) return;
+            new Thread(() -> {
+                List<ScreenTime.Entry> got = ScreenTime.today(c);
+                handler.post(() -> {
+                    usage = got;
+                    usageTotal = 0;
+                    for (ScreenTime.Entry e : got) usageTotal += e.ms;
+                    if (screen == SECTION && section == S_PROFILES) {   // the rows change with the list
+                        usageReload = true;
+                        openSection(S_PROFILES, rows[focus] == R_SCREEN_TIME ? R_SCREEN_TODAY : rows[focus]);
+                        usageReload = false;
+                    } else invalidate();
+                });
+            }).start();
+        }
+
+        /** OK on Turn On Screen Time: usage access through the TV's ADB, then today's apps. */
+        private void grantUsage() {
+            if (usageGranting) return;
+            usageGranting = true;
+            cellsDirty = true;
+            invalidate();
+            Context c = getContext().getApplicationContext();
+            new Thread(() -> {
+                boolean ok = ScreenTime.grant(c);
+                handler.post(() -> {
+                    usageGranting = false;
+                    if (ok) loadUsage();
+                    else Toast.makeText(c, Ui.tr("Couldn't turn on Screen Time."), Toast.LENGTH_LONG).show();
+                    cellsDirty = true;
+                    invalidate();
+                });
+            }).start();
         }
 
         private void loadAvatar() {
@@ -2103,7 +2158,13 @@ public class SettingsActivity extends Activity {
                 return i == 0 ? "Bitcoin" : i == 1 ? "Ethereum" : i == 2 ? "Solana" : Ui.tr("Dollar");
             }
             if (id >= R_OTHER) return other(id).name;
+            if (id >= R_USAGE && id < R_USAGE + ScreenTime.TOP) {
+                int i = id - R_USAGE;
+                return usage != null && i < usage.size() ? usage.get(i).label : "";
+            }
             switch (id) {
+                case R_SCREEN_TIME: return Ui.tr("Turn On Screen Time");
+                case R_SCREEN_TODAY: return Ui.tr("Today");
                 case R_PROFILE: return ProfileManager.current(c).name;
                 case R_GUEST: return Ui.tr("Guest Mode: nothing is saved");
                 case R_SWITCH: return Ui.tr("Switch Profile");
@@ -2195,7 +2256,13 @@ public class SettingsActivity extends Activity {
                 return ProfileManager.needsPin(c, other(id)) ? Ui.tr("Set") : Ui.tr("No PIN");
             }
             if (armed == id) return Ui.tr("Press OK again");
+            if (id >= R_USAGE && id < R_USAGE + ScreenTime.TOP) {
+                int i = id - R_USAGE;
+                return usage != null && i < usage.size() ? ScreenTime.duration(usage.get(i).ms) : "";
+            }
             switch (id) {
+                case R_SCREEN_TIME: return usageGranting ? Ui.tr("Checking…") : "";
+                case R_SCREEN_TODAY: return usage == null ? Ui.tr("Checking…") : ScreenTime.duration(usageTotal);
                 case R_PROFILE: {
                     ProfileManager.Profile me = ProfileManager.current(c);
                     return me.manager() ? Ui.tr("Manager") : me.guest() ? Ui.tr("Guest") : Ui.tr("Family");
@@ -2589,6 +2656,7 @@ public class SettingsActivity extends Activity {
         private boolean activateRow(int id) {
             Context c = getContext();
             if (id >= R_LIGHT) return false;   // read only
+            if (id >= R_USAGE && id < R_USAGE + ScreenTime.TOP) return false;
             if (id >= R_OTHER && id < R_COIN) {
                 // With a PIN: a list (Set PIN, Remove PIN); without one, straight to setting it. Both ask the manager.
                 ProfileManager.Profile p = other(id);
@@ -2626,6 +2694,9 @@ public class SettingsActivity extends Activity {
                     return true;
                 case R_TRAKT:
                     traktOk();
+                    return false;
+                case R_SCREEN_TIME:
+                    grantUsage();
                     return false;
                 case R_SWITCH:
                     ProfileManager.lock(c);
@@ -2742,7 +2813,7 @@ public class SettingsActivity extends Activity {
                     return true;
                 }
                 case R_PROFILE: case R_GUEST: case R_TOP_SHELF: case R_GEMINI:
-                case R_OLLAMA: case R_APP_COUNT:
+                case R_OLLAMA: case R_APP_COUNT: case R_SCREEN_TODAY:
                     return false;   // they only read
                 default:
                     adjust(1);
@@ -3367,7 +3438,7 @@ public class SettingsActivity extends Activity {
                 case SECTION: {
                     int id = rows[pickScroll + i];
                     return id == R_HOME ? Capabilities.NEED_SWITCH : id == R_POWER_ON ? Capabilities.NEED_LIVE_TV
-                            : id == R_REMOTE ? Capabilities.NEED_REMOTE_BUTTONS : id == R_PHONE_REMOTE ? Capabilities.NEED_PHONE_REMOTE : id == R_SLEEP || id == R_CLEAN ? Capabilities.NEED_ADB
+                            : id == R_REMOTE ? Capabilities.NEED_REMOTE_BUTTONS : id == R_PHONE_REMOTE ? Capabilities.NEED_PHONE_REMOTE : id == R_SLEEP || id == R_CLEAN || id == R_SCREEN_TIME ? Capabilities.NEED_ADB
                             : id == R_PLAYING ? Capabilities.NEED_LISTENER : null;
                 }
                 case POWER: {
