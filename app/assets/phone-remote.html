@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="{lang}">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>{title} · mahitTV</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:#000;color:#f5f5f7;font:17px/1.3 -apple-system,system-ui,sans-serif;overscroll-behavior:none}
+main{display:flex;flex-direction:column;gap:22px;max-width:420px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 20px) 22px calc(env(safe-area-inset-bottom) + 20px);min-height:100%}
+h1{margin:0;font-size:17px;font-weight:600;text-align:center;color:#98989d}
+#pad{position:relative;aspect-ratio:1/1;border-radius:34px;background:linear-gradient(180deg,#2c2c2e,#1c1c1e);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);touch-action:none;overflow:hidden}
+#pad p{position:absolute;left:0;right:0;bottom:18px;margin:0;text-align:center;font-size:13px;color:#636366;pointer-events:none}
+#dot{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.22),rgba(255,255,255,0) 70%);opacity:0;transition:opacity .25s;pointer-events:none}
+#pad.on #dot{opacity:1;transition:none}
+.row{display:flex;justify-content:space-between;align-items:center}
+button{display:flex;align-items:center;justify-content:center;border:0;padding:0;color:#f5f5f7;background:#2c2c2e;cursor:pointer;transition:transform .12s,background .12s}
+button:active{transform:scale(.92);background:#3a3a3c}
+button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.round{width:72px;height:72px;border-radius:50%}
+.vol{flex-direction:column;width:72px;height:156px;border-radius:36px;background:#2c2c2e;overflow:hidden}
+.vol button{width:72px;height:78px;border-radius:0;background:transparent}
+.cols{display:flex;justify-content:space-between;align-items:flex-start}
+.left{display:grid;grid-template-columns:72px 72px;gap:12px 12px}
+form{display:flex;gap:10px}
+input{flex:1;min-width:0;height:48px;border:0;border-radius:14px;padding:0 16px;background:#1c1c1e;color:#f5f5f7;font:17px -apple-system,system-ui,sans-serif;-webkit-user-select:text;user-select:text}
+input::placeholder{color:#636366}
+form button{height:48px;padding:0 18px;border-radius:14px;font:600 17px -apple-system,system-ui,sans-serif;background:#f5f5f7;color:#000}
+#off{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);padding:14px 16px;border-radius:14px;background:#3a2a10;color:#ffc266;font-size:15px;text-align:center;transform:translateY(160%);transition:transform .3s}
+#off.show{transform:none}
+</style>
+<main>
+  <h1>{title}</h1>
+  <div id="pad" role="application" aria-label="{swipe}"><div id="dot"></div><p>{swipe}</p></div>
+  <div class="cols">
+    <div class="left">
+      <button class="round" data-k="back" aria-label="{back}"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="round" data-k="home" aria-label="{home}"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20h8"/></svg></button>
+      <button class="round" data-k="play" aria-label="{play}"><svg viewBox="0 0 24 24"><path d="M5 6l7 6-7 6z" fill="currentColor"/><path d="M16 6v12M20 6v12"/></svg></button>
+      <button class="round" data-k="mute" aria-label="{mute}"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l4 6M21 9l-4 6"/></svg></button>
+    </div>
+    <div class="vol">
+      <button data-k="volup" aria-label="{volup}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button data-k="voldown" aria-label="{voldown}"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    </div>
+  </div>
+  <form id="type"><input id="text" placeholder="{type}" aria-label="{type}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button>{send}</button></form>
+</main>
+<div id="off" role="status">{offline}</div>
+<script>
+(function () {
+  var base = location.pathname.replace(/\/$/, '');
+  var off = document.getElementById('off'), offTimer = 0;
+  function buzz() { if (navigator.vibrate) navigator.vibrate(8); }
+  function post(path, body) {
+    return fetch(base + '/' + path, {method: 'POST', body: body || '', cache: 'no-store'}).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+    }).catch(function () {
+      off.className = 'show';
+      clearTimeout(offTimer);
+      offTimer = setTimeout(function () { off.className = ''; }, 3000);
+    });
+  }
+  function send(key) { buzz(); post(key); }
+
+  // The touch surface: a swipe is an arrow (a long one, several), a tap is OK, a hold is a long OK.
+  var pad = document.getElementById('pad'), dot = document.getElementById('dot');
+  var STEP = 44, HOLD_MS = 550;
+  var x0, y0, moved, held, holdTimer, active = false;
+  function at(e) { var r = pad.getBoundingClientRect(); dot.style.left = (e.clientX - r.left) + 'px'; dot.style.top = (e.clientY - r.top) + 'px'; }
+  pad.addEventListener('pointerdown', function (e) {
+    active = true; moved = false; held = false; x0 = e.clientX; y0 = e.clientY;
+    pad.setPointerCapture(e.pointerId); pad.className = 'on'; at(e);
+    holdTimer = setTimeout(function () { if (!moved) { held = true; send('hold'); } }, HOLD_MS);
+  });
+  pad.addEventListener('pointermove', function (e) {
+    if (!active) return;
+    at(e);
+    var dx = e.clientX - x0, dy = e.clientY - y0;
+    if (Math.abs(dx) < STEP && Math.abs(dy) < STEP) return;
+    moved = true; clearTimeout(holdTimer);
+    if (Math.abs(dx) > Math.abs(dy)) send(dx > 0 ? 'right' : 'left'); else send(dy > 0 ? 'down' : 'up');
+    x0 = e.clientX; y0 = e.clientY;
+  });
+  function end() {
+    if (!active) return;
+    active = false; clearTimeout(holdTimer); pad.className = '';
+    if (!moved && !held) send('ok');
+  }
+  pad.addEventListener('pointerup', end);
+  pad.addEventListener('pointercancel', function () { active = false; clearTimeout(holdTimer); pad.className = ''; });
+
+  var buttons = document.querySelectorAll('button[data-k]');
+  for (var i = 0; i < buttons.length; i++) {
+    buttons[i].addEventListener('click', function () { send(this.getAttribute('data-k')); });
+  }
+
+  document.getElementById('type').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var field = document.getElementById('text'), text = field.value;
+    if (!text) { send('enter'); return; }
+    buzz();
+    post('text', text).then(function () { field.value = ''; });
+  });
+})();
+</script>
+</html>
