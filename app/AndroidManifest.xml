@@ -352,6 +352,12 @@
             </intent-filter>
         </service>
 
+        <!-- A reminder said to Welly came due: its pop-up, in the key service's process (Reminders). -->
+        <receiver
+            android:name=".Reminders$Alarm"
+            android:process=":keys"
+            android:exported="false" />
+
         <receiver
             android:name=".HomeReceiver"
             android:exported="false">

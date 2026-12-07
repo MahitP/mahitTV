@@ -174,6 +174,7 @@ final class RemoteKeys {
         int source = e.getSource();
         if ((source & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
                 || (source & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK) return false;
+        if (reminder != null && reminder.key(e)) return true;   // a reminder's pop-up: OK is done, Back snoozes it
         if (e.getKeyCode() == KeyEvent.KEYCODE_HOME) {
             return c instanceof android.accessibilityservice.AccessibilityService
                     && onHome((android.accessibilityservice.AccessibilityService) c, e);
@@ -271,8 +272,21 @@ final class RemoteKeys {
     /** Music Glow: the light around the picture while music plays (its own window, made only while it glows). */
     private static GlowRing glow;
 
+    /** Reminders said to Welly: their pop-up over any app (Reminders.Popup), while the service runs. */
+    private static Reminders.Popup reminder;
+
+    /** A reminder's alarm went off (Reminders.Alarm, in this process): its pop-up. */
+    static void reminderDue() {
+        if (reminder != null) reminder.check();
+        else AppLog.w("Reminder due with the key service off: it shows once the service starts");
+    }
+
     static void serviceStarted(android.accessibilityservice.AccessibilityService s) {
         if (overlay == null) overlay = new KeysOverlay(s);
+        if (reminder == null) {
+            reminder = new Reminders.Popup(s);
+            reminder.check();   // one that came due while the service was off
+        }
         if (glow == null) {
             glow = new GlowRing(s);
             glow.start();
@@ -283,6 +297,8 @@ final class RemoteKeys {
     static void serviceStopped() {
         if (overlay != null) overlay.gone();
         overlay = null;
+        if (reminder != null) reminder.gone();
+        reminder = null;
         if (glow != null) glow.stop();
         glow = null;
         PhoneRemote.stop();

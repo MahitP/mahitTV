@@ -5,7 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 
 /**
- * System notices for the main process: the TV booted, this app was updated, the sleep timer ended, or the installer
+ * System notices for the main process: the TV booted (the reminders' alarm again), this app was updated, the sleep timer ended, or the installer
  * answered about an update (Updates). Not exported.
  */
 public class HomeReceiver extends BroadcastReceiver {
@@ -14,10 +14,12 @@ public class HomeReceiver extends BroadcastReceiver {
         if (Intent.ACTION_BOOT_COMPLETED.equals(action)) {
             HomeMode.bootCheck(context);
             Updates.schedule(context);
+            Reminders.schedule(context);   // a restart forgets alarms
         } else if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
             HomeMode.verify(context);   // app updated: complete Free My TV mode if something is missing
             HomeMode.ensureRemoteService(context, 3_000);
             Updates.schedule(context);
+            Reminders.schedule(context);
             later(() -> Updates.cleanUp(context));
         } else if (Updates.ACTION.equals(action)) {
             later(() -> Updates.status(context, intent));

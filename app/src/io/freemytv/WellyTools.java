@@ -97,6 +97,10 @@ final class WellyTools {
             tools.put(tool("launch_app", "Open an app on the TV.", "!name:string:The app's name"));
             tools.put(tool("input", "Switch to an input.", "!name:string:HDMI 1, HDMI 2…, or Live TV"));
             tools.put(tool("sleep_timer", "Turn the TV off after some minutes; 0 cancels.", "!minutes:integer:Minutes"));
+            tools.put(tool("reminder", "Set, list or cancel reminders (\"remind me in 20 minutes to check the oven\"). When one is due it pops up over any app: OK is done, Back is again in 10 minutes.",
+                    "!action:string:set, list or cancel",
+                    "when:string:For set, the time as they said it, in English: in 20 minutes, in an hour, at 8 pm, tomorrow at 9 am (within a week)",
+                    "text:string:For set, what to remind them of, short (check the oven); for cancel, a word from it, or all"));
             tools.put(tool("music", "Control what's playing in any app: play, pause, stop, next, previous, or skip forward or back some seconds.",
                     "!action:string:play, pause, stop, next, previous, forward or back", "seconds:integer:For forward or back; default 10"));
             tools.put(tool("volume", "Set or change the TV's volume, or mute it.", "!action:string:set, up, down, mute or unmute",
@@ -155,6 +159,7 @@ final class WellyTools {
                 case "launch_app": return launchApp(a.optString("name"));
                 case "input": return input(a.optString("name"));
                 case "sleep_timer": return sleepTimer(a.optInt("minutes"));
+                case "reminder": return reminder(a.optString("action", "set"), a.optString("when"), a.optString("text"));
                 case "music": return music(a.optString("action", "pause"), a.optInt("seconds", 10));
                 case "volume": return volume(a.optString("action", "up"), a.has("level") ? a.optInt("level") : -1);
                 case "brightness": return brightness(a.optString("action", "up"), a.has("level") ? a.optInt("level") : -1);
@@ -793,6 +798,42 @@ final class WellyTools {
             return true;
         });
         Result r = new Result(new JSONObject().put("sleep_timer_minutes", m).toString());
+        r.acted = true;
+        return r;
+    }
+
+    /** Reminders (Reminders): set from what they said, list, or cancel by a word from them. */
+    private Result reminder(String action, String when, String text) throws Exception {
+        List<Reminders.Item> items = Reminders.read(context);
+        long now = System.currentTimeMillis();
+        SimpleDateFormat at = new SimpleDateFormat("EEEE h:mm a", Locale.US);
+        String act = action == null ? "" : action.trim().toLowerCase(Locale.ROOT);
+        if (act.equals("list")) {
+            Collections.sort(items, (x, y) -> Long.compare(x.due, y.due));
+            JSONArray list = new JSONArray();
+            for (Reminders.Item i : items) {
+                list.put(new JSONObject().put("text", i.text).put("at", at.format(new Date(i.due)))
+                        .put("in_minutes", Math.max(0, (i.due - now + 59_999) / 60_000)));
+            }
+            return new Result(new JSONObject().put("reminders", list).toString());
+        }
+        if (act.equals("cancel")) {
+            int gone = Reminders.Plan.cancel(items, text);
+            if (gone == 0) return error("no reminder matches \"" + text + "\"");
+            Reminders.write(context, items);
+            Result r = new Result(new JSONObject().put("cancelled", gone).put("left", items.size()).toString());
+            r.acted = true;
+            return r;
+        }
+        String what = Reminders.Plan.clean(text);
+        if (what.isEmpty()) return error("what should the reminder say?");
+        long due = Reminders.Plan.when(when, now, java.util.TimeZone.getDefault());
+        if (due < 0) return error("couldn't tell when \"" + when + "\" is: a time like in 20 minutes or at 8 pm, within a week");
+        if (items.size() >= Reminders.MOST) return error("there are already " + Reminders.MOST + " reminders: cancel one first");
+        items.add(new Reminders.Item(due, what));
+        Reminders.write(context, items);
+        Result r = new Result(new JSONObject().put("set", what).put("at", at.format(new Date(due)))
+                .put("in_minutes", (due - now + 59_999) / 60_000).toString());
         r.acted = true;
         return r;
     }

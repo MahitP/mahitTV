@@ -535,7 +535,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private static final float ISLAND_LEFT = TV_LOGO_X + TV_LOGO_W + ISLAND_GAP, ISLAND_ICON = 28;
     private static final float[] ISLAND_OPEN = {0.40f, 0.76f}, ISLAND_CLOSE = {0.30f, 0.92f}, ISLAND_SWAP = {0.34f, 0.88f};
     private static final long ISLAND_PAUSE_MS = 30000;   // paused: the song stays this long, so OK can play it again
-    private static final int LIVE_MUSIC = 0, LIVE_FOCUS = 1, LIVE_AIR = 2, LIVE_SLEEP = 3;
+    private static final int LIVE_MUSIC = 0, LIVE_FOCUS = 1, LIVE_AIR = 2, LIVE_SLEEP = 3, LIVE_REMIND = 4;
 
     /** One live activity: its symbol and its words (cut when they change), and whether it runs. */
     private static final class Live {
@@ -549,7 +549,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
     }
 
-    private final Live[] lives = {new Live("music"), new Live("moon"), new Live("airpods"), new Live("bedtime")};
+    private final Live[] lives = {new Live("music"), new Live("moon"), new Live("airpods"), new Live("bedtime"), new Live("bell")};
     /** There (0..1), open (0..1), its open width (px), and the step from one activity to the next (0..1). */
     private final Spring islandShown = new Spring(Spring.LIQUID_PILL, 0), islandOpen = new Spring(ISLAND_OPEN, 0);
     private final Spring islandWidth = new Spring(Spring.LIQUID_PILL, 0), islandSwap = new Spring(ISLAND_SWAP, 1);
@@ -599,6 +599,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private String clockText = "", dateText = "", weatherLine = "";
     /** "Off in 42 min" next to the round buttons while the sleep timer runs (Settings > Sleep Timer); "" otherwise. */
     private String sleepText = "";
+    /** The next reminder said to Welly (Reminders), for its live activity: what, and when in words; "" when none. */
+    private String remindTitle = "", remindSub = "";
+    private long remindStamp = -1, remindDue;
     private long weatherLineAt = -1;
     private int weatherLinePrefs = -1;
     private String weatherLineLanguage = "";
@@ -743,6 +746,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             checkNight(true);
             updatePicks();      // three new ones every hour
             updateSleep();
+            updateReminder(false);
             handler.postDelayed(this, 15_000);
         }
     };
@@ -932,6 +936,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         updatePalette();
         updatePicks();
         updateSleep();      // a timer just set in Settings shows at once, not at the next tick
+        Reminders.onChange = () -> handler.post(() -> updateReminder(true));   // Welly just set or cancelled one
+        updateReminder(true);
         if (allAppsOnResume) {
             allAppsOnResume = false;
             reset(false);
@@ -997,6 +1003,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         liveUrl = null;
         setLiveVideoVisible(false);
         running = false;
+        Reminders.onChange = null;
         welly.pause();
         cancelMove(true);
         handler.removeCallbacks(holdStart);
@@ -1594,6 +1601,29 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         sleepUp = left > 0 && sleepStep(left, 1) > 0;
         if (text.equals(sleepText)) return;
         sleepText = text;   // the sleep timer's live activity (the dynamic dot) shows it
+        updateIsland();
+    }
+
+    /**
+     * The next reminder: the file is read again only when it changed (or `force`, as Welly writes it); its words
+     * ("In 20 min", "At 8:00 PM", "Tomorrow at 9:00 AM") every tick.
+     */
+    private void updateReminder(boolean force) {
+        long stamp = Reminders.changed(getContext());
+        if (force || stamp != remindStamp) {
+            remindStamp = stamp;
+            Reminders.Item next = Reminders.Plan.next(Reminders.read(getContext()));
+            remindDue = next == null ? 0 : next.due;
+            remindTitle = next == null ? "" : next.text;
+        }
+        long left = remindDue - System.currentTimeMillis();
+        String sub = remindDue == 0 ? "" : left <= 0 ? Ui.tr("Now")
+                : left < 3_600_000L ? Ui.trf("In {time}", "time", SleepTimer.duration((int) ((left + 59_999) / 60_000)))
+                : android.text.format.DateUtils.isToday(remindDue) ? Ui.trf("At {time}", "time", Ui.time(remindDue))
+                : android.text.format.DateUtils.isToday(remindDue - 86_400_000L) ? Ui.trf("Tomorrow at {time}", "time", Ui.time(remindDue))
+                : Ui.trf("{day} at {time}", "day", new java.text.SimpleDateFormat("EEEE", Ui.locale()).format(remindDue), "time", Ui.time(remindDue));
+        if (!force && sub.equals(remindSub)) return;
+        remindSub = sub;
         updateIsland();
     }
 
@@ -2511,11 +2541,15 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         air.sub = airSpatial ? Ui.tr("Connected · Spatial Audio") : Ui.tr("Connected");
         sleep.title = Ui.tr("Sleep Timer");
         sleep.sub = sleepText;
+        Live remind = lives[LIVE_REMIND];
+        remind.title = remindTitle;
+        remind.sub = remindSub;
         boolean was = anyLive();
         music.on = has && (playingNow || now < islandPausedUntil || focusedLive(LIVE_MUSIC));
         focus.on = dndOn;
         air.on = airName != null;
         sleep.on = !sleepText.isEmpty();
+        remind.on = !remindTitle.isEmpty();
         boolean any = anyLive();
         islandShown.target = any ? 1 : 0;
         if (Spring.instant) islandShown.snap(islandShown.target);
@@ -2647,6 +2681,21 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             } else {
                 deadEnd(dir, 0);
             }
+        } else if (islandAt == LIVE_REMIND) {
+            click.toggle(false);
+            final long due = remindDue;
+            final String what = remindTitle;
+            final Context app = getContext().getApplicationContext();
+            new Thread(() -> {   // ×: this reminder cancelled (the file, off the UI thread); the dot follows
+                java.util.List<Reminders.Item> items = Reminders.read(app);
+                for (int i = items.size() - 1; i >= 0; i--) {
+                    if (items.get(i).due == due && items.get(i).text.equals(what)) {
+                        items.remove(i);
+                        break;
+                    }
+                }
+                Reminders.write(app, items);
+            }).start();
         } else {
             click.open();   // AirPods: Control Center, with Listen Alone and the volume
             openDrawer(false);
