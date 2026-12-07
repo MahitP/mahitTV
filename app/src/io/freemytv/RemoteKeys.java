@@ -277,6 +277,7 @@ final class RemoteKeys {
             glow = new GlowRing(s);
             glow.start();
         }
+        PhoneRemote.start(s);   // Settings > System > Phone Remote: only listens while it's on
     }
 
     static void serviceStopped() {
@@ -284,6 +285,20 @@ final class RemoteKeys {
         overlay = null;
         if (glow != null) glow.stop();
         glow = null;
+        PhoneRemote.stop();
+    }
+
+    /** A volume press from the phone remote (PhoneRemote's thread): one step, with our HUD over other apps. */
+    static void phoneVolume(Context c, final int dir) {
+        final Context app = c.getApplicationContext();
+        MAIN.post(() -> {
+            if (volumeWorker == null) volumeWorker = java.util.concurrent.Executors.newSingleThreadExecutor();
+            final boolean home = homeInFront;
+            volumeWorker.execute(() -> {
+                int[] now = adjustVolume(app, dir, 1);
+                if (now != null && !home) MAIN.post(() -> { if (overlay != null) overlay.volume(now[0], now[1] != 0, now[2]); });
+            });
+        });
     }
 
     static boolean isVolume(int code) {

@@ -279,9 +279,11 @@ public class SettingsActivity extends Activity {
         private final List<String[]> services = new ArrayList<>();   // {key, name} of the streaming services on this TV
         private boolean someServicesOff;
         private static final float QR_SIDE = 300;
-        private static final int K_NEW = 0, K_TYPE = 1, K_REMOVE = 2;
+        private static final int K_NEW = 0, K_TYPE = 1, K_REMOVE = 2, K_PHONE_TOGGLE = 3, K_PHONE_FORGET = 4;
         private KeyPage keyPage;
         private boolean keyWatchmode;   // the screen is the Watchmode key's, else TMDB's
+        private boolean keyPhone;       // the screen is Phone Remote's (PhoneRemote): its code is the remote's address
+        private String keyUrl;          // that address, under its code
         private Bitmap keyQr;
         private boolean keyChecking, keyStatusError;
         private int[] keyRowIds = new int[0];
@@ -1250,9 +1252,10 @@ public class SettingsActivity extends Activity {
                 below = Math.max(below, top + keySteps.getHeight());
             }
             KeyPage page = keyPage;
-            if (page != null) {
+            String url = page != null ? page.url : keyPhone && keyQr != null ? keyUrl : null;
+            if (url != null) {
                 c.drawText(Ui.tr("No camera? On a phone on the same network, open:"), x, below + 44 * k, footerPaint);
-                c.drawText(page.url, x, below + 80 * k, footerPaint);
+                c.drawText(url, x, below + 80 * k, footerPaint);
             }
         }
 
@@ -1392,8 +1395,12 @@ public class SettingsActivity extends Activity {
                     for (int i = 0; i < n; i++) {
                         cellText[i] = keyLabel(keyRowIds[i]);
                         cellKind[i] = KIND_PUSH;
+                        if (keyRowIds[i] == K_PHONE_TOGGLE) {
+                            cellKind[i] = KIND_SWITCH;
+                            cellOn[i] = PhoneRemote.secret(getContext()) != null;
+                        }
                     }
-                    pushedTitle = keyWatchmode ? Ui.tr("Watchmode key") : Ui.tr("TMDB key");
+                    pushedTitle = keyPhone ? Ui.tr("Phone Remote") : keyWatchmode ? Ui.tr("Watchmode key") : Ui.tr("TMDB key");
                     footerA = keyStatus;
                     footerB = keyPurpose;
                     break;
@@ -1649,6 +1656,10 @@ public class SettingsActivity extends Activity {
                                 openSection(S_SYSTEM, R_REMOTE);
                             } else if (screen == CLEAN) {
                                 openSection(S_SYSTEM, R_CLEAN);
+                            } else if (screen == TMDB_KEY && keyPhone) {
+                                stopKeyPage();
+                                handler.removeCallbacks(phonePoll);
+                                openSection(S_SYSTEM, R_PHONE_REMOTE);
                             } else if (screen == TMDB_KEY) {
                                 stopKeyPage();
                                 openSection(S_LOCATION, keyWatchmode ? R_WATCHMODE : R_TMDB);
@@ -1714,7 +1725,7 @@ public class SettingsActivity extends Activity {
                 // App Lock (AppLock): the locked apps, what unlocks them, and the App Passcode.
                 R_LOCKED_APPS = 90, R_LOCK_WITH = 91, R_APP_CODE = 92,
                 // Music Glow (GlowRing): on, and its style.
-                R_GLOW = 93, R_GLOW_STYLE = 94, R_SAVER_LYRICS = 95, R_KEEP_DEBUG = 96,
+                R_GLOW = 93, R_GLOW_STYLE = 94, R_SAVER_LYRICS = 95, R_KEEP_DEBUG = 96, R_PHONE_REMOTE = 97,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300;
         /** The four Kasa lights (house.json fixtures). */
         private static final String[] LIGHTS = {"parents.bulb", "mine.lamp", "mine.bulb", "living.bulb"};
@@ -1870,7 +1881,7 @@ public class SettingsActivity extends Activity {
                     add(R_HOME, R_DOCK, R_TOP_BUTTONS, R_SETUP);
                     if (may("powerOn")) add(R_POWER_ON);
                     group(G_REMOTE);
-                    add(R_REMOTE, R_SLEEP, R_CLEAN);
+                    add(R_REMOTE, R_PHONE_REMOTE, R_SLEEP, R_CLEAN);
                     group(G_TV);
                     add(R_LANGUAGE, R_SYSTEM_APPS, R_APP_COUNT, R_TV_SETTINGS);
                     if (KeepDebugging.granted(c)) {   // only where mahitTV mode could grant what it needs
@@ -2142,6 +2153,7 @@ public class SettingsActivity extends Activity {
                 case R_SCREENSAVER: return Ui.tr("Preview");
                 case R_TOP_BUTTONS: return Ui.tr("Top Buttons");
                 case R_REMOTE: return Ui.tr("Remote Buttons");
+                case R_PHONE_REMOTE: return Ui.tr("Phone Remote");
                 case R_SLEEP: return Ui.tr("Sleep Timer");
                 case R_TV_SETTINGS: return Ui.tr("TV Settings");
                 case R_TV_CHANNELS: return Ui.tr("Channels & Inputs");
@@ -2227,6 +2239,7 @@ public class SettingsActivity extends Activity {
                 // Only whether there is one: a key is never shown.
                 case R_TMDB: return hasKey ? Ui.tr("Set") : Ui.tr("Not set");
                 case R_WATCHMODE: return Recs.watchmodeKey().isEmpty() ? Ui.tr("Not set") : Ui.tr("Set");
+                case R_PHONE_REMOTE: return onOff(PhoneRemote.secret(getContext()) != null);
                 case R_PICKS_FROM: return someServicesOff ? Ui.tr("services|Some") : Ui.tr("services|All");
                 case R_TRAKT: return traktValue();
                 case R_PHOTO_SOURCE: {
@@ -2279,7 +2292,7 @@ public class SettingsActivity extends Activity {
         private static boolean opens(int id) {
             if (isEnum(id)) return true;
             switch (id) {
-                case R_CHANGE_PIN: case R_DOCK: case R_HOME: case R_TOP_BUTTONS: case R_REMOTE: case R_SLEEP: case R_WALLPAPER:
+                case R_CHANGE_PIN: case R_DOCK: case R_HOME: case R_TOP_BUTTONS: case R_REMOTE: case R_PHONE_REMOTE: case R_SLEEP: case R_WALLPAPER:
                 case R_LOCKED_APPS: case R_APP_CODE:
                 case R_TV_SETTINGS: case R_LANGUAGE: case R_MOTION: case R_TRANSPARENCY: case R_RESET: case R_RESTORE:
                 case R_CLEAN: case R_CITY: case R_DATE_TIME: case R_SCREENSAVER: case R_SETUP: case R_PICKS_FROM: case R_TRAKT: case R_INTRO_PREVIEW:
@@ -2591,6 +2604,9 @@ public class SettingsActivity extends Activity {
                 case R_TMDB: case R_WATCHMODE:
                     if (!may(id == R_TMDB ? "tmdb" : "watchmode")) return false;
                     openKeyScreen(id == R_WATCHMODE);
+                    return true;
+                case R_PHONE_REMOTE:
+                    openPhoneScreen();
                     return true;
                 case R_PICKS_FROM:
                     lockList = false;
@@ -3343,7 +3359,7 @@ public class SettingsActivity extends Activity {
                 case SECTION: {
                     int id = rows[pickScroll + i];
                     return id == R_HOME ? Capabilities.NEED_SWITCH : id == R_POWER_ON ? Capabilities.NEED_LIVE_TV
-                            : id == R_REMOTE ? Capabilities.NEED_REMOTE_BUTTONS : id == R_SLEEP || id == R_CLEAN ? Capabilities.NEED_ADB
+                            : id == R_REMOTE ? Capabilities.NEED_REMOTE_BUTTONS : id == R_PHONE_REMOTE ? Capabilities.NEED_PHONE_REMOTE : id == R_SLEEP || id == R_CLEAN ? Capabilities.NEED_ADB
                             : id == R_PLAYING ? Capabilities.NEED_LISTENER : null;
                 }
                 case POWER: {
@@ -3835,7 +3851,8 @@ public class SettingsActivity extends Activity {
         }
 
         private static String keyLabel(int id) {
-            return id == K_NEW ? Ui.tr("New code") : id == K_TYPE ? Ui.tr("Type it with the remote") : Ui.tr("Remove the key");
+            return id == K_NEW ? Ui.tr("New code") : id == K_TYPE ? Ui.tr("Type it with the remote")
+                    : id == K_PHONE_TOGGLE ? Ui.tr("Phone Remote") : id == K_PHONE_FORGET ? Ui.tr("Forget Phones") : Ui.tr("Remove the key");
         }
 
         /** A new page and its code (a new port and token); the old one stops. */
@@ -3899,7 +3916,7 @@ public class SettingsActivity extends Activity {
             handler.post(() -> {
                 keyChecking = false;
                 if (why == null) Recs.get(getContext()).refreshIfStale();
-                if (watchmode == keyWatchmode) {   // not if the other key's screen opened meanwhile
+                if (watchmode == keyWatchmode && !keyPhone) {   // not if another key's screen opened meanwhile
                     if (why == null) {
                         stopKeyPage();   // typed: the phone's page has nothing left to do
                         setKeyStatus(saved, false);
@@ -3916,9 +3933,14 @@ public class SettingsActivity extends Activity {
             int was = focus < keyRowIds.length ? keyRowIds[focus] : K_TYPE;
             int[] ids = new int[3];
             int n = 0;
-            if (keyPage == null && !keyChecking) ids[n++] = K_NEW;
-            ids[n++] = K_TYPE;
-            if (!(keyWatchmode ? Prefs.watchmodeKey() : Prefs.tmdbKey()).isEmpty()) ids[n++] = K_REMOVE;
+            if (keyPhone) {
+                ids[n++] = K_PHONE_TOGGLE;
+                if (PhoneRemote.secret(getContext()) != null) ids[n++] = K_PHONE_FORGET;
+            } else {
+                if (keyPage == null && !keyChecking) ids[n++] = K_NEW;
+                ids[n++] = K_TYPE;
+                if (!(keyWatchmode ? Prefs.watchmodeKey() : Prefs.tmdbKey()).isEmpty()) ids[n++] = K_REMOVE;
+            }
             boolean added = n > 0 && ids[0] == K_NEW && (keyRowIds.length == 0 || keyRowIds[0] != K_NEW);
             keyRowIds = java.util.Arrays.copyOf(ids, n);
             cellsDirty = true;
@@ -3934,6 +3956,8 @@ public class SettingsActivity extends Activity {
             switch (keyRowIds[focus]) {
                 case K_NEW: startKeyPage(); break;
                 case K_TYPE: askKey(); break;
+                case K_PHONE_TOGGLE: phoneChanged(PhoneRemote.secret(getContext()) == null, false); break;
+                case K_PHONE_FORGET: phoneChanged(true, true); break;
                 default: askRemoveKey();
             }
         }
@@ -4137,7 +4161,62 @@ public class SettingsActivity extends Activity {
             }
         };
 
+        /** Settings › System › Phone Remote: on or off, its code and address, and Forget Phones (a new address). */
+        private void openPhoneScreen() {
+            keyPhone = true;
+            keyWatchmode = false;
+            screen = TMDB_KEY;
+            pickScroll = 0;
+            focus = 0;
+            keyStatus = null;
+            keyRowIds = new int[0];
+            String steps = Ui.tr("Use your phone as the remote:")
+                    + "\n1. " + Ui.tr("Connect the phone to the same Wi-Fi as the TV.")
+                    + "\n2. " + Ui.tr("Scan this code with its camera.")
+                    + "\n3. " + Ui.tr("Swipe to move, tap to select, hold for more. Type on the phone's keyboard.")
+                    + "\n" + Ui.tr("Add the page to the phone's home screen to keep it.");
+            int width = Math.round((LIST_R - LIST_X - 2 * INSET - QR_SIDE - 40) * k);
+            keySteps = StaticLayout.Builder.obtain(steps, 0, steps.length(), footerPaint, width).setLineSpacing(6 * k, 1).build();
+            keyPurpose = Ui.tr("Anyone with the code can control the TV from the home network. Forget Phones makes a new one.");
+            keyHelp = keyPurpose + " " + steps.replace('\n', ' ');
+            phoneShow(0);
+        }
+
+        /** On or off (Forget Phones: a new secret, so the old address stops working), then the code once the remote listens. */
+        private void phoneChanged(boolean on, boolean forget) {
+            PhoneRemote.set(getContext(), on);
+            if (forget) setKeyStatus(Ui.tr("The old address stopped working. Scan the new code."), false);
+            else keyStatus = null;
+            phoneShow(0);
+        }
+
+        /** The code for the remote's address; the key service writes its port as it starts listening, so this looks again for 5 s. */
+        private void phoneShow(int tries) {
+            handler.removeCallbacks(phonePoll);
+            keyQr = null;
+            keyUrl = null;
+            if (PhoneRemote.secret(getContext()) != null) {
+                String url = PhoneRemote.url(getContext());
+                if (url != null) {
+                    keyUrl = url;
+                    keyQr = qrBitmap(Qr.encode(url));
+                } else if (tries < 10) {
+                    phoneTries = tries + 1;
+                    handler.postDelayed(phonePoll, 500);
+                } else {
+                    setKeyStatus(KeyPage.lanAddress(getContext()) == null ? Ui.tr("The TV isn't on a network.")
+                            : Ui.tr("Needs mahitTV mode: turn it on in System & Original TV → Home Screen."), true);
+                }
+            }
+            keyRowsChanged();
+            invalidate();
+        }
+
+        private int phoneTries;
+        private final Runnable phonePoll = () -> { if (screen == TMDB_KEY && keyPhone) phoneShow(phoneTries); };
+
         private void openKeyScreen(boolean watchmode) {
+            keyPhone = false;
             keyWatchmode = watchmode;
             screen = TMDB_KEY;
             pickScroll = 0;

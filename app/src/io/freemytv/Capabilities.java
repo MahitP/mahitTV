@@ -22,7 +22,7 @@ final class Capabilities {
 
     /** An option's needs. */
     static final String NEED_ADB = "adb", NEED_REMOTE_BUTTONS = "remote-buttons", NEED_OVERLAY = OVERLAY,
-            NEED_LIVE_TV = "live-tv", NEED_LISTENER = LISTENER, NEED_SWITCH = "switch";
+            NEED_LIVE_TV = "live-tv", NEED_LISTENER = LISTENER, NEED_SWITCH = "switch", NEED_PHONE_REMOTE = "phone-remote";
 
     /** null where this TV has what `need` names; else why not, and what would change it, for the person to read. */
     static String missing(Context c, String need) {
@@ -36,6 +36,9 @@ final class Capabilities {
             case NEED_LISTENER:
                 return !adb(c) ? Ui.tr("Needs mahitTV mode: turn it on in System & Original TV → Home Screen.")
                         : refused(c, LISTENER) ? Ui.tr("This TV doesn't let apps see what's playing.") : null;
+            case NEED_PHONE_REMOTE:   // PhoneRemote runs in the key service, which only mahitTV mode turns on
+                return !adb(c) ? Ui.tr("Needs mahitTV mode: turn it on in System & Original TV → Home Screen.")
+                        : !RemoteKeys.serviceWanted() ? Ui.tr("The phone remote needs mahitTV's key service, which this TV doesn't run.") : null;
             case NEED_LIVE_TV:
                 return HomeApps.liveTv(c) != null ? null : Ui.tr("This TV has no live TV (antenna or cable) to open.");
             case NEED_SWITCH:   // where the switch must not run; a TV already in Free My TV mode can still go back
