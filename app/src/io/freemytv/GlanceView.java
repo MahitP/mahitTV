@@ -234,6 +234,21 @@ final class GlanceView extends View {
             Card c = card(l, feed[1]);
             for (int i = 0; i < news.size(); i++) row(c, news.get(i), 26, medium(), 0xFFFFFFFF, i == 0 ? 6 : 12, 3);
         }
+        List<Glance.Event> events = data.events;
+        if (Prefs.glanceCalendar() && !events.isEmpty()) {
+            Card c = card(l, Ui.tr("Calendar"));
+            Calendar evDay = Calendar.getInstance();
+            int day = evDay.get(Calendar.DAY_OF_YEAR);
+            for (int i = 0; i < events.size(); i++) {
+                Glance.Event e = events.get(i);
+                evDay.setTimeInMillis(e.start);
+                boolean tomorrow = e.start > System.currentTimeMillis() && evDay.get(Calendar.DAY_OF_YEAR) != day;
+                String when = e.allDay ? Ui.tr("All day") : Ui.time(e.start);
+                if (tomorrow) when = Ui.trf("Tomorrow {time}", "time", when);
+                row(c, e.title.isEmpty() ? when : e.title, 26, semibold(), 0xFFFFFFFF, i == 0 ? 6 : 12, 2);
+                row(c, when, 22, regular(), 0xB3FFFFFF, 2);
+            }
+        }
         String[] league = Glance.choice(Glance.LEAGUES, Prefs.glanceScores());
         List<HomeData.Game> games = data.games;
         if (league != null && !games.isEmpty()) {

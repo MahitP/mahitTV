@@ -555,6 +555,9 @@ final class Prefs {
     /** Scores: off, or a Glance.LEAGUES league. */
     static String glanceScores() { return sp().getString("glanceScores", "off"); }
     static void setGlanceScores(String v) { put("glanceScores", v); }
+    /** Calendar: the next events from the iCal link sent to the TV (Secrets.ICAL_URL). */
+    static boolean glanceCalendar() { return sp().getBoolean("glanceCalendar", false); }
+    static void setGlanceCalendar(boolean on) { put("glanceCalendar", on); }
     static boolean glanceMonth() { return sp().getBoolean("glanceMonth", false); }
     static void setGlanceMonth(boolean on) { put("glanceMonth", on); }
     /** Hide Rows When Idle: after 20 s without a key on the TV tab, only its picture shows. */

@@ -61,7 +61,7 @@ final class HomeData {
         return "https://api.open-meteo.com/v1/forecast?latitude=" + Prefs.latitude() + "&longitude=" + Prefs.longitude() + WEATHER_QUERY;
     }
     private static final long PRICES_EVERY = 5 * 60_000L, WEATHER_EVERY = 30 * 60_000L, AQI_EVERY = 60 * 60_000L,
-            NEWS_EVERY = 30 * 60_000L, SCORES_EVERY = 5 * 60_000L;
+            NEWS_EVERY = 30 * 60_000L, SCORES_EVERY = 5 * 60_000L, CALENDAR_EVERY = 30 * 60_000L;
     interface Listener { void onData(); }
 
     /** BTC, ETH and SOL; in Brazilian reais also the dollar (USDT/BRL), which Binance doesn't list for most currencies. */
@@ -197,6 +197,11 @@ final class HomeData {
     private volatile String newsFor = "";
     private volatile boolean fetchingNews;
 
+    /** Calendar: the next events from the iCal link sent with tools/send_key.py (only while the card is on). */
+    volatile List<Glance.Event> events = new ArrayList<>();
+    private volatile long eventsAt, eventsFailedAt;
+    private volatile boolean fetchingEvents;
+
     /** Scores: one league's games of the day, from ESPN's public scoreboard (only while a league is picked). */
     static final class Game {
         String away, home, awayScore, homeScore, detail;
@@ -210,6 +215,7 @@ final class HomeData {
     private volatile boolean fetchingScores;
 
     private final SharedPreferences cache;
+    private final Context app;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private final List<Listener> listeners = new ArrayList<>();
@@ -219,6 +225,7 @@ final class HomeData {
     private volatile String weatherFor = "";
 
     private HomeData(Context c) {
+        app = c.getApplicationContext();
         cache = c.getSharedPreferences("homedata", Context.MODE_PRIVATE);
         inDollars = CURRENCY.equals(cache.getString("dollarsFor", ""));
         try {
@@ -328,6 +335,30 @@ final class HomeData {
                     AppLog.w("headlines: " + e.getMessage());
                 } finally {
                     fetchingNews = false;
+                }
+            });
+        }
+        if (Prefs.glanceCalendar() && !fetchingEvents && (now - eventsAt > CALENDAR_EVERY || now < eventsAt)
+                && !failedRecently(eventsFailedAt, now)) {
+            fetchingEvents = true;
+            io.execute(() -> {
+                try {
+                    String link = Secrets.get(app, Secrets.ICAL_URL);   // a file read: never on the UI thread
+                    if (link.startsWith("webcal://")) link = "https://" + link.substring(9);
+                    if (!link.startsWith("https://")) { events = new ArrayList<>(); eventsAt = System.currentTimeMillis(); return; }
+                    long at = System.currentTimeMillis();
+                    Calendar end = Calendar.getInstance();
+                    end.add(Calendar.DAY_OF_MONTH, 2);
+                    end.set(Calendar.HOUR_OF_DAY, 0);
+                    end.set(Calendar.MINUTE, 0);
+                    events = Glance.icsEvents(get(link), at, end.getTimeInMillis(), java.util.TimeZone.getDefault(), 4);
+                    eventsAt = at;
+                    notifyListeners();
+                } catch (Exception e) {
+                    eventsFailedAt = System.currentTimeMillis();
+                    AppLog.w("calendar: " + e.getClass().getSimpleName());   // never the link: it opens the calendar
+                } finally {
+                    fetchingEvents = false;
                 }
             });
         }

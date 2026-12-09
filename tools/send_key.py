@@ -15,6 +15,9 @@ arrived (never for the key itself). Android 9 and newer: adb's `content write` i
                    Home Assistant > your profile > Security > Long-lived access tokens (a user of its own that isn't an
                    administrator is safest). Checked against home_assistant_url first, when it's set, with what each of
                    home_assistant_entities becomes on the TV.
+  ical_url         Your calendar's secret iCal address (Google Calendar > Settings > your calendar > Secret address in
+                   iCal format; iCloud and Outlook share one too), for the Glance card's Calendar. https or webcal.
+                   Checked first: it must answer with a calendar.
 """
 import getpass
 import json
@@ -28,7 +31,7 @@ import urllib.error
 import urllib.request
 
 URI = 'content://io.freemytv.secrets/'
-NAMES = ('immich_api_key', 'home_assistant_token')
+NAMES = ('immich_api_key', 'home_assistant_token', 'ical_url')
 SERIAL = []   # -s <ip>:5555 once connected, so a phone or another TV on adb doesn't get in the way
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -173,7 +176,31 @@ def check_home_assistant(token):
     return None
 
 
-CHECKS = {'immich_api_key': check_immich, 'home_assistant_token': check_home_assistant}
+def check_ical(link):
+    """None when the link answers with a calendar, else why not. Never prints the link: it opens the calendar."""
+    if link.startswith('webcal://'):
+        link = 'https://' + link[len('webcal://'):]
+    if not link.startswith('https://'):
+        return 'The calendar link must start with https:// or webcal://.'
+    if shutil.which('curl'):   # the system's certificates (Python's may not be installed); the link goes in on stdin, not argv
+        r = subprocess.run(['curl', '-fsSL', '--max-time', '20', '--max-filesize', '16777216', '-K', '-'],
+                           input=('url = "' + link.replace('\\', '\\\\').replace('"', '\\"') + '"\n').encode(), capture_output=True)
+        if r.returncode != 0:
+            return f'Could not read the calendar (curl exit {r.returncode}). Nothing was sent.'
+        body = r.stdout.decode('utf-8', 'replace')
+    else:
+        try:
+            with urllib.request.urlopen(urllib.request.Request(link, headers={'User-Agent': 'FreeMyTV'}), timeout=20) as r:
+                body = r.read(16 * 1024 * 1024).decode('utf-8', 'replace')
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            return f'Could not read the calendar: {getattr(e, "reason", e)}. Nothing was sent.'
+    if 'BEGIN:VCALENDAR' not in body:
+        return 'That link doesn\'t answer with a calendar (no BEGIN:VCALENDAR). Nothing was sent.'
+    print(f'The calendar answered with {body.count("BEGIN:VEVENT")} events.')
+    return None
+
+
+CHECKS = {'immich_api_key': check_immich, 'home_assistant_token': check_home_assistant, 'ical_url': check_ical}
 
 
 def main():
