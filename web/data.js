@@ -897,6 +897,10 @@ var Data = (function () {
       var theme = Prefs.theme();
       if (theme === 'dark') return true;
       if (theme === 'light') return false;
+      if (/^h(19|20|21|22)$/.test(theme)) {   // your own hours: dark from "h20"'s 8 PM until 7 AM
+        var hour = new Date(at).getHours();
+        return hour >= +theme.substring(1) || hour < 7;
+      }
       if (weather && weather.sunrise && weather.sunset) {   // instants, as Android's: a wrong time zone can't move the sun
         var rise0 = this.sunriseOfDay(at, weather.sunrise, weather.sunset);
         return at < rise0 || at >= rise0 + floorDay(weather.sunset - weather.sunrise);

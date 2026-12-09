@@ -282,7 +282,7 @@ final class Prefs {
     /** "auto" (dark from sunset to sunrise), "light" or "dark". */
     static String theme() {
         String v = pp().getString("theme", Config.THEME.trim());
-        return v.equals("light") || v.equals("dark") ? v : "auto";
+        return v.equals("light") || v.equals("dark") || v.matches("h(19|20|21|22)") ? v : "auto";
     }
 
     static void setTheme(String v) { putOwn("theme", v); }

@@ -3722,7 +3722,7 @@
     saver.push({label: tr('Preview'), opens: true, step: function () { showSaver(); }});
     return [
       {rows: [
-        {label: tr('Theme'), choice: {title: tr('Theme'), current: theme, options: [['auto', auto], ['light', tr('Light')], ['dark', tr('Dark')]],
+        {label: tr('Theme'), choice: {title: tr('Theme'), current: theme, options: [['auto', auto], ['light', tr('Light')], ['dark', tr('Dark')]].concat(darkHourChoices()),
           set: function (v) { Prefs.set('theme', v); checkNight(); }}},
         {label: tr('Text Size'), choice: {title: tr('Text Size'), current: size, options: sizes,
           set: function (v) { Prefs.set('textSize', v); checkNight(); }}},
@@ -3754,6 +3754,19 @@
   /** An on/off row for a setting that's off until turned on (labels come translated, so translate.py finds them). */
   function flagRow(label, key) {
     return {label: label, toggle: Prefs.flag(key), step: function () { Prefs.set(key, !Prefs.flag(key)); checkNight(); }};
+  }
+
+  /** Theme's own hours: "Dark from 8:00 PM to 7:00 AM". */
+  function darkHourChoices() {
+    var l = [], at = new Date(), end;
+    at.setMinutes(0, 0, 0);
+    end = new Date(at.getTime());
+    end.setHours(7);
+    for (var h = 19; h <= 22; h++) {
+      at.setHours(h);
+      l.push(['h' + h, trf('Dark from {start} to {end}', {start: Data.time(at.getTime()), end: Data.time(end.getTime())})]);
+    }
+    return l;
   }
 
   /** Bedtime's hours: "Off", or "9:00 PM to 7:00 AM". */
