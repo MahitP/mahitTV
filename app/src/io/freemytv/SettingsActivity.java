@@ -1733,6 +1733,7 @@ public class SettingsActivity extends Activity {
                 // The Glance card (GlanceView): its cards; the world clocks are slots 1–3 (id - R_GLANCE_CLOCK1 + 1).
                 R_GLANCE_GREETING = 6, R_GLANCE_WORD = 7, R_GLANCE_QUOTE = 8, R_GLANCE_MOON = 9, R_GLANCE_COUNTDOWN = 48,
                 R_GLANCE_BINS = 49, R_GLANCE_RECYCLE = 53, R_GLANCE_CLOCK1 = 54, R_GLANCE_CLOCK2 = 55, R_GLANCE_CLOCK3 = 56,
+                R_GLANCE_FORECAST = 57, R_GLANCE_RAIN = 58, R_GLANCE_UV = 59, R_GLANCE_AIR = 99,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300;
         /** The four Kasa lights (house.json fixtures). */
         private static final String[] LIGHTS = {"parents.bulb", "mine.lamp", "mine.bulb", "living.bulb"};
@@ -1853,7 +1854,7 @@ public class SettingsActivity extends Activity {
                     group(G_AMBIENCE);
                     add(R_HOLIDAY, R_HOLIDAY_LIGHTS, R_HOLIDAY_GREETING, R_HOLIDAY_SNOW, R_WEATHER_FX, R_SUN_TINT);
                     group(G_GLANCE);
-                    add(R_GLANCE_GREETING, R_GLANCE_CLOCK1, R_GLANCE_CLOCK2, R_GLANCE_CLOCK3, R_GLANCE_WORD, R_GLANCE_QUOTE, R_GLANCE_BINS);
+                    add(R_GLANCE_GREETING, R_GLANCE_FORECAST, R_GLANCE_RAIN, R_GLANCE_UV, R_GLANCE_AIR, R_GLANCE_CLOCK1, R_GLANCE_CLOCK2, R_GLANCE_CLOCK3, R_GLANCE_WORD, R_GLANCE_QUOTE, R_GLANCE_BINS);
                     if (!"off".equals(Prefs.glanceBins())) add(R_GLANCE_RECYCLE);
                     add(R_GLANCE_COUNTDOWN, R_GLANCE_MOON);
                     group(G_GLOW);
@@ -2196,6 +2197,10 @@ public class SettingsActivity extends Activity {
                 case R_WEATHER_FX: return Ui.tr("Weather Effects");
                 case R_SUN_TINT: return Ui.tr("Sunrise & Sunset Tint");
                 case R_GLANCE_GREETING: return Ui.tr("Greeting");
+                case R_GLANCE_FORECAST: return Ui.tr("Today & Tomorrow");
+                case R_GLANCE_RAIN: return Ui.tr("Rain Soon");
+                case R_GLANCE_UV: return Ui.tr("UV Index");
+                case R_GLANCE_AIR: return Ui.tr("Air Quality");
                 case R_GLANCE_CLOCK1: case R_GLANCE_CLOCK2: case R_GLANCE_CLOCK3:
                     return Ui.trf("World Clock {n}", "n", id - R_GLANCE_CLOCK1 + 1);
                 case R_GLANCE_WORD: return Ui.tr("Word of the Day");
@@ -2416,7 +2421,7 @@ public class SettingsActivity extends Activity {
                 case R_INTRO: case R_SOUNDS: case R_WEATHER: case R_PLAYING: case R_QUOTES: case R_SAVER: case R_SYSTEM_APPS:
                 case R_GLOW: case R_SAVER_LYRICS: case R_KEEP_DEBUG: case R_HOLIDAY_LIGHTS: case R_HOLIDAY_GREETING: case R_HOLIDAY_SNOW:
                 case R_SUN_TINT: case R_GLANCE_GREETING: case R_GLANCE_WORD: case R_GLANCE_QUOTE: case R_GLANCE_MOON:
-                case R_GLANCE_RECYCLE:
+                case R_GLANCE_RECYCLE: case R_GLANCE_FORECAST: case R_GLANCE_RAIN: case R_GLANCE_UV: case R_GLANCE_AIR:
                     return true;
                 default:
                     return false;
@@ -2446,6 +2451,10 @@ public class SettingsActivity extends Activity {
                 case R_GLANCE_QUOTE: return Prefs.glanceQuote();
                 case R_GLANCE_MOON: return Prefs.glanceMoon();
                 case R_GLANCE_RECYCLE: return Prefs.glanceRecycle();
+                case R_GLANCE_FORECAST: return Prefs.glanceForecast();
+                case R_GLANCE_RAIN: return Prefs.glanceRain();
+                case R_GLANCE_UV: return Prefs.glanceUv();
+                case R_GLANCE_AIR: return Prefs.glanceAir();
                 case R_KEEP_DEBUG: return KeepDebugging.wanted(getContext());
                 default: return false;
             }
@@ -3916,6 +3925,10 @@ public class SettingsActivity extends Activity {
                 case R_GLANCE_WORD: Prefs.setGlanceWord(!Prefs.glanceWord()); return;
                 case R_GLANCE_QUOTE: Prefs.setGlanceQuote(!Prefs.glanceQuote()); return;
                 case R_GLANCE_MOON: Prefs.setGlanceMoon(!Prefs.glanceMoon()); return;
+                case R_GLANCE_FORECAST: Prefs.setGlanceForecast(!Prefs.glanceForecast()); return;
+                case R_GLANCE_RAIN: Prefs.setGlanceRain(!Prefs.glanceRain()); return;
+                case R_GLANCE_UV: Prefs.setGlanceUv(!Prefs.glanceUv()); return;
+                case R_GLANCE_AIR: Prefs.setGlanceAir(!Prefs.glanceAir()); return;
                 case R_GLANCE_RECYCLE: {
                     java.util.Calendar n = java.util.Calendar.getInstance();
                     long today = Glance.epochDay(n.get(java.util.Calendar.YEAR), n.get(java.util.Calendar.MONTH) + 1, n.get(java.util.Calendar.DAY_OF_MONTH));

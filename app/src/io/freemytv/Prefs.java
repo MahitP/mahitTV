@@ -512,6 +512,15 @@ final class Prefs {
     static boolean glanceQuote() { return sp().getBoolean("glanceQuote", false); }
     static void setGlanceQuote(boolean on) { put("glanceQuote", on); }
     static boolean glanceMoon() { return sp().getBoolean("glanceMoon", false); }
+    static boolean glanceForecast() { return sp().getBoolean("glanceForecast", false); }
+    static void setGlanceForecast(boolean on) { put("glanceForecast", on); }
+    static boolean glanceRain() { return sp().getBoolean("glanceRain", false); }
+    static void setGlanceRain(boolean on) { put("glanceRain", on); }
+    static boolean glanceUv() { return sp().getBoolean("glanceUv", false); }
+    static void setGlanceUv(boolean on) { put("glanceUv", on); }
+    /** Air Quality: the only card that fetches (Open-Meteo's air quality API, hourly, while on). */
+    static boolean glanceAir() { return sp().getBoolean("glanceAir", false); }
+    static void setGlanceAir(boolean on) { put("glanceAir", on); }
     static void setGlanceMoon(boolean on) { put("glanceMoon", on); }
     /** off, or one of Glance.COUNTDOWNS. */
     static String glanceCountdown() { return sp().getString("glanceCountdown", "off"); }

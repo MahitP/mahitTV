@@ -47,6 +47,29 @@ var Glance = (function () {
     }
   }
 
+  var AQI_COLORS = ['#30d158', '#ffd60a', '#ff9f0a', '#ff453a', '#bf5af2', '#a2384a'];
+
+  function h24() { return new Date().getHours(); }
+
+  function uvName(u) {
+    if (u < 3) return tr('uv|Low');
+    if (u < 6) return tr('uv|Moderate');
+    if (u < 8) return tr('uv|High');
+    if (u < 11) return tr('uv|Very High');
+    return tr('uv|Extreme');
+  }
+
+  function aqiName(l) {
+    switch (l) {
+      case 0: return tr('air|Good');
+      case 1: return tr('air|Moderate');
+      case 2: return tr('air|Unhealthy for Sensitive Groups');
+      case 3: return tr('air|Unhealthy');
+      case 4: return tr('air|Very Unhealthy');
+      default: return tr('air|Hazardous');
+    }
+  }
+
   function moonName(p) {
     switch (p) {
       case 0: return tr('New Moon');
@@ -226,6 +249,33 @@ var Glance = (function () {
       else if (part === 1) text = name ? trf('Good afternoon, {name}', {name: name}) : tr('Good afternoon');
       else text = name ? trf('Good evening, {name}', {name: name}) : tr('Good evening');
       l.push(card(null, '<div class="g-big g-greet">' + esc(text) + '</div>'));
+    }
+    var wx = Data.weather;
+    if (wx && Prefs.flag('glanceForecast')) {
+      var evening = h24() >= 18 && wx.days.length > 0, fd = evening ? wx.days[0] : wx;
+      l.push(card(evening ? tr('Tomorrow') : tr('Today'), '<div class="g-big g-mid">' + esc(trf('H:{max}', {max: Data.degrees(fd.max)}) + '   ' +
+        trf('L:{min}', {min: Data.degrees(fd.min)})) + '</div><div class="g-line">' + esc(Data.condition(fd.code, evening || wx.isDay)) + '</div>'));
+    }
+    if (wx && Prefs.flag('glanceRain')) {
+      var soon = -1, hrs = wx.hours24;
+      for (i = 0; i < Math.min(12, hrs.length); i++) if (hrs[i].rain !== null && hrs[i].rain >= 50) { soon = i; break; }
+      var rc = wx.code, now2 = rc >= 51 && rc <= 67 || rc >= 80 && rc <= 82 || rc >= 95, body;
+      if (now2) body = '<div class="g-big g-mid">' + esc(tr('Raining now')) + '</div>';
+      else if (soon >= 0) body = '<div class="g-big g-mid">' + esc(trf('Around {time}', {time: Data.time(hrs[soon].at)})) + '</div><div class="g-line">' +
+        esc(trf('{n}% chance of rain', {n: hrs[soon].rain})) + '</div>';
+      else body = '<div class="g-big g-mid">' + esc(tr('No rain soon')) + '</div><div class="g-line">' + esc(tr('In the next 12 hours')) + '</div>';
+      l.push(card(tr('Rain Soon'), body));
+    }
+    if (wx && wx.uv !== null && wx.uv !== undefined && Prefs.flag('glanceUv')) {
+      var u = Math.round(wx.uv);
+      l.push(card(tr('UV Index'), '<div class="g-big g-mid">' + esc(u + ' · ' + uvName(u)) + '</div>' +
+        (wx.uvMax !== null ? '<div class="g-line">' + esc(trf("Today's highest: {n}", {n: Math.round(wx.uvMax)})) + '</div>' : '')));
+    }
+    var air = Prefs.flag('glanceAir') ? Data.air() : null;
+    if (air !== null) {
+      var lv = air <= 50 ? 0 : air <= 100 ? 1 : air <= 150 ? 2 : air <= 200 ? 3 : air <= 300 ? 4 : 5;
+      l.push(card(tr('Air Quality'), '<div class="g-big g-mid g-bins"><i style="background:' + AQI_COLORS[lv] + '"></i>' + air + '</div>' +
+        '<div class="g-line">' + esc(aqiName(lv)) + '</div>'));
     }
     var rows = '', seen = {};
     for (i = 1; i <= 3; i++) {

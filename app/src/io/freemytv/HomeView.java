@@ -1104,6 +1104,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         wake();
         updatePalette();
         checkNight(true);
+        updateAmbient(System.currentTimeMillis());   // the weather effects and the Glance card's weather follow the new data
         layoutStatus();
         layoutPill();
         heroDirty = statusDirty = drawerDirty = true;

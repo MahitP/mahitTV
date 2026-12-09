@@ -31,6 +31,7 @@ final class GlanceView extends View {
     private static final float CARD_W = 440, TOP = 196, RIGHT = 64, PAD = 28, RADIUS = 28, MOON = 30;
     private static final long ROTATE_MS = 12_000, FADE_MS = 500;
     private static final int TRASH = 0xFF8E8E93, RECYCLE = 0xFF0A84FF;
+    private static final int[] AQI_COLORS = {0xFF30D158, 0xFFFFD60A, 0xFFFF9F0A, 0xFFFF453A, 0xFFBF5AF2, 0xFFA2384A};
 
     private static final class Row {
         StaticLayout text;
@@ -103,6 +104,44 @@ final class GlanceView extends View {
                 default: text = anon ? Ui.tr("Good evening") : Ui.trf("Good evening, {name}", "name", name);
             }
             row(card(l, null), text, 38, bold(), 0xFFFFFFFF, 0);
+        }
+
+        HomeData data = HomeData.get(getContext());
+        HomeData.Weather wx = data.weather;
+        if (Prefs.glanceForecast() && wx.code >= 0) {
+            boolean evening = cal.get(Calendar.HOUR_OF_DAY) >= 18 && !wx.days.isEmpty();   // after 6 PM, tomorrow's
+            double max = evening ? wx.dayMax.get(0) : wx.max, min = evening ? wx.dayMin.get(0) : wx.min;
+            Card c = card(l, evening ? Ui.tr("Tomorrow") : Ui.tr("Today"));
+            row(c, Ui.trf("H:{max}", "max", HomeData.degrees(max)) + "   " + Ui.trf("L:{min}", "min", HomeData.degrees(min)), 40, bold(), 0xFFFFFFFF, 2);
+            row(c, HomeData.condition(evening ? wx.dayCode.get(0) : wx.code, evening || wx.isDay), 26, regular(), 0xB3FFFFFF, 6);
+        }
+        if (Prefs.glanceRain() && wx.code >= 0) {
+            int soon = Glance.rainSoon(wx.hour24Rain, 12, 50);
+            Card c = card(l, Ui.tr("Rain Soon"));
+            if (Glance.raining(wx.code)) {
+                row(c, Ui.tr("Raining now"), 40, bold(), 0xFFFFFFFF, 2);
+            } else if (soon >= 0) {
+                row(c, Ui.trf("Around {time}", "time", Ui.time(wx.hours24.get(soon))), 40, bold(), 0xFFFFFFFF, 2);
+                row(c, Ui.trf("{n}% chance of rain", "n", wx.hour24Rain.get(soon)), 26, regular(), 0xB3FFFFFF, 6);
+            } else {
+                row(c, Ui.tr("No rain soon"), 40, bold(), 0xFFFFFFFF, 2);
+                row(c, Ui.tr("In the next 12 hours"), 26, regular(), 0xB3FFFFFF, 6);
+            }
+        }
+        if (Prefs.glanceUv() && !Double.isNaN(wx.uv)) {
+            Card c = card(l, Ui.tr("UV Index"));
+            row(c, Math.round(wx.uv) + " · " + uvName(Glance.uvLevel(wx.uv)), 40, bold(), 0xFFFFFFFF, 2);
+            if (!Double.isNaN(wx.uvMax)) {
+                row(c, Ui.trf("Today's highest: {n}", "n", Math.round(wx.uvMax)), 26, regular(), 0xB3FFFFFF, 6);
+            }
+        }
+        if (Prefs.glanceAir() && data.aqi >= 0) {
+            int level = Glance.aqiLevel(data.aqi);
+            SpannableStringBuilder b = new SpannableStringBuilder();
+            dot(b, AQI_COLORS[level], Integer.toString(data.aqi));
+            Card c = card(l, Ui.tr("Air Quality"));
+            row(c, b, 40, bold(), 0xFFFFFFFF, 2);
+            row(c, aqiName(level), 26, regular(), 0xB3FFFFFF, 6);
         }
 
         List<String> zones = new ArrayList<>();
@@ -282,6 +321,27 @@ final class GlanceView extends View {
             case "thanksgiving": return Ui.tr("Thanksgiving");
             case "christmas": return Ui.tr("Christmas");
             default: return Ui.tr("state|Off");
+        }
+    }
+
+    private static String uvName(int level) {
+        switch (level) {
+            case 0: return Ui.tr("uv|Low");
+            case 1: return Ui.tr("uv|Moderate");
+            case 2: return Ui.tr("uv|High");
+            case 3: return Ui.tr("uv|Very High");
+            default: return Ui.tr("uv|Extreme");
+        }
+    }
+
+    private static String aqiName(int level) {
+        switch (level) {
+            case 0: return Ui.tr("air|Good");
+            case 1: return Ui.tr("air|Moderate");
+            case 2: return Ui.tr("air|Unhealthy for Sensitive Groups");
+            case 3: return Ui.tr("air|Unhealthy");
+            case 4: return Ui.tr("air|Very Unhealthy");
+            default: return Ui.tr("air|Hazardous");
         }
     }
 

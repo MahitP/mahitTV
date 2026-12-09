@@ -210,8 +210,8 @@ var Data = (function () {
   function place() { return Prefs.latitude() + ',' + Prefs.longitude(); }
   // Both forecasts in one answer, the next 48 hours and today plus 7 days: Home Settings → Forecast switches without
   // asking again, and offline too. The forecast overlay (weather.js) uses the longer lists and the extra fields.
-  var QUERY = '&current=temperature_2m,weather_code,is_day,relative_humidity_2m,wind_speed_10m'
-      + '&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,weather_code,precipitation_probability_max'
+  var QUERY = '&current=temperature_2m,weather_code,is_day,relative_humidity_2m,wind_speed_10m,uv_index'
+      + '&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,weather_code,precipitation_probability_max,uv_index_max'
       + '&hourly=temperature_2m,weather_code,is_day,precipitation_probability&timezone=auto&forecast_days=8&forecast_hours=48';
   var weather = null, weatherAt = 0, fetchingWeather = false;
   (function () {
@@ -235,7 +235,10 @@ var Data = (function () {
       max: dl.temperature_2m_max[0], min: dl.temperature_2m_min[0],
       sunrise: localTime(dl.sunrise[0], off), sunset: localTime(dl.sunset[0], off), hours: [], days: [],
       // The forecast overlay's: humidity (%), wind (km/h), 24 hours from this one, and 7 days from today.
-      humidity: o.current.relative_humidity_2m, wind: o.current.wind_speed_10m, hours24: [], days7: []
+      humidity: o.current.relative_humidity_2m, wind: o.current.wind_speed_10m, hours24: [], days7: [],
+      // The Glance card's UV index: now and today's highest (null when unknown).
+      uv: typeof o.current.uv_index === 'number' ? o.current.uv_index : null,
+      uvMax: dl.uv_index_max && typeof dl.uv_index_max[0] === 'number' ? dl.uv_index_max[0] : null
     };
     var hr = o.hourly, lastHour = -1, lastHour24 = -1;
     // The night the clocks go back has one hour twice (1 AM EDT, then 1 AM EST): keep the first, so no label repeats.
@@ -283,6 +286,23 @@ var Data = (function () {
       weather = parseWeather(body);
       weatherAt = Date.now();
       store('weather', {place: at, body: body, at: weatherAt, query: QUERY});
+      changed();
+    });
+  }
+
+  // The Glance card's air quality (US AQI now), fetched only while that card is on, once an hour.
+  var aqi = null, aqiAt = 0, aqiFor = '', fetchingAqi = false;
+  function refreshAir() {
+    var now = Date.now(), at = place();
+    if (!Prefs.flag('glanceAir') || fetchingAqi || (at === aqiFor && now - aqiAt < 3600000 && now >= aqiAt)) return;
+    fetchingAqi = true;
+    getMeteo('air-quality-api.open-meteo.com/v1/air-quality?latitude=' + Prefs.latitude() + '&longitude=' + Prefs.longitude()
+        + '&current=us_aqi', function (err, body) {
+      fetchingAqi = false;
+      if (err || !body || !body.current || typeof body.current.us_aqi !== 'number') return;
+      aqi = Math.round(body.current.us_aqi);
+      aqiAt = Date.now();
+      aqiFor = at;
       changed();
     });
   }
@@ -837,7 +857,9 @@ var Data = (function () {
     appFor: appFor,
     usable: usable,
     services: services,
-    refresh: function () { refreshWeather(); refreshPrices(); refreshRecs(); },
+    refresh: function () { refreshWeather(); refreshPrices(); refreshRecs(); refreshAir(); },
+    /** The US air quality index now, or null (the Glance card's; asks for it when the card is on). */
+    air: function () { refreshAir(); return aqiFor === place() ? aqi : null; },
     settingsChanged: function () { pricesAt = 0; refreshPrices(); changed(); },
     findCity: findCity,
     /** Another city picked: its weather now (none shown until it comes). */
