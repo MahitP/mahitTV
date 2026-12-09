@@ -5,6 +5,8 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.SystemClock;
@@ -22,9 +24,11 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * Settings › System › Phone Remote (after couch-tv's): a phone on the home network becomes the remote. The page lives at
@@ -39,6 +43,7 @@ final class PhoneRemote {
     private static final String FILE = "phone-remote.txt", PORT_FILE = "phone-remote-port.txt";
     private static final int MAX_HEAD = 8192, MAX_BODY = 1024, MAX_ANSWERING = 4, MAX_TEXT = 200;
     private static final long READ_FOR_NS = 10_000_000_000L;
+    private static final int SCREEN_WIDTH = 960, SCREEN_QUALITY = 70;
 
     // MARK: - State (Settings in :home writes it, :keys reads it)
 
@@ -196,6 +201,12 @@ final class PhoneRemote {
             else respond(out, "405 Method Not Allowed", "text/plain", new byte[0]);
             return;
         }
+        if (action.equals("screen") && method.equals("GET")) {   // DuoRemote's mirror polls this
+            byte[] jpeg = frame(PhoneRemote::capture);
+            if (jpeg != null) respond(out, "200 OK", "image/jpeg", jpeg);
+            else respond(out, "503 Service Unavailable", "text/plain", new byte[0]);
+            return;
+        }
         if (!method.equals("POST")) {
             respond(out, "405 Method Not Allowed", "text/plain", new byte[0]);
             return;
@@ -295,6 +306,67 @@ final class PhoneRemote {
             }
         });
         return true;
+    }
+
+    // MARK: - The screen (DuoRemote's mirror)
+
+    private static final ReentrantLock capturing = new ReentrantLock();
+    private static volatile byte[] lastFrame;
+
+    /**
+     * One capture at a time: a request that comes in during one gets the last frame instead of starting another (it
+     * waits only when there's no frame yet). Null when the capture failed.
+     */
+    static byte[] frame(Callable<byte[]> capture) {
+        if (!capturing.tryLock()) {
+            byte[] last = lastFrame;
+            if (last != null) return last;
+            capturing.lock();
+        }
+        try {
+            byte[] f = capture.call();
+            if (f != null) lastFrame = f;
+            return f;
+        } catch (Exception e) {
+            return null;
+        } finally {
+            capturing.unlock();
+        }
+    }
+
+    /**
+     * The TV's picture through its own ADB (`screencap`), as a JPEG about 960 px wide. DRM video (Netflix and the
+     * like) comes out black: Android keeps secure layers out of every screenshot. Null when it can't.
+     */
+    private static byte[] capture() {
+        AccessibilityService s = service;
+        if (s == null) return null;
+        try {
+            byte[] png;
+            try (Adb adb = Adb.connect(s.getApplicationContext(), 5_000, null)) {
+                png = adb.exec("screencap -p");
+            }
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(png, 0, png.length, o);
+            if (o.outWidth <= 0) throw new IOException("screencap gave no picture");
+            o.inJustDecodeBounds = false;
+            o.inSampleSize = Math.max(1, o.outWidth / SCREEN_WIDTH);   // 1920 → 960 while decoding, 4K → 960
+            Bitmap b = BitmapFactory.decodeByteArray(png, 0, png.length, o);
+            if (b == null) throw new IOException("screencap's picture didn't decode");
+            if (b.getWidth() > SCREEN_WIDTH) {
+                Bitmap scaled = Bitmap.createScaledBitmap(b, SCREEN_WIDTH, b.getHeight() * SCREEN_WIDTH / b.getWidth(), true);
+                b.recycle();
+                b = scaled;
+            }
+            ByteArrayOutputStream jpeg = new ByteArrayOutputStream();
+            b.compress(Bitmap.CompressFormat.JPEG, SCREEN_QUALITY, jpeg);
+            b.recycle();
+            return jpeg.toByteArray();
+        } catch (IOException | RuntimeException e) {
+            AppLog.w("phone remote screen: " + e.getMessage());
+            return null;
+        }
     }
 
     // MARK: - HTTP (as KeyPage's)

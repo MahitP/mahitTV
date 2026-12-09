@@ -163,8 +163,17 @@ final class Adb implements Closeable {
 
     /** Runs a command in the TV's shell and returns its output (stdout and stderr together). */
     String shell(String command) throws IOException {
+        return new String(run("shell:" + command), StandardCharsets.UTF_8);
+    }
+
+    /** Runs a command without a terminal, so binary output (screencap's PNG) comes back byte for byte. */
+    byte[] exec(String command) throws IOException {
+        return run("exec:" + command);
+    }
+
+    private byte[] run(String service) throws IOException {
         int local = nextLocalId++;
-        send(OPEN, local, 0, ("shell:" + command + "\0").getBytes(StandardCharsets.UTF_8));
+        send(OPEN, local, 0, (service + "\0").getBytes(StandardCharsets.UTF_8));
         int remote = 0;
         ByteArrayOutputStream result = new ByteArrayOutputStream();
         while (true) {
@@ -178,7 +187,7 @@ final class Adb implements Closeable {
             } else if (m.command == CLSE) {
                 if (remote == 0 && m.arg0 == 0) throw new IOException(Ui.tr("ADB refused the command"));
                 send(CLSE, local, m.arg0, null);
-                return result.toString("UTF-8");
+                return result.toByteArray();
             }
         }
     }
