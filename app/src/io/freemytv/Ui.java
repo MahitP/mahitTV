@@ -573,6 +573,14 @@ final class Ui {
         return clockPattern("format|h:mm", "Hm", "hmma").format(now);
     }
 
+    /** The clock in another time zone (the Glance card's world clocks). */
+    static String clock(long now, java.util.TimeZone zone) {
+        DatePattern p = clockPattern("format|h:mm a", "Hm", "hmma");
+        SimpleDateFormat f = new SimpleDateFormat(p.text, p.locale);
+        f.setTimeZone(zone);
+        return f.format(new Date(now));
+    }
+
     /** "5:21 PM" (sunrise and sunset), following the clock's 12/24-hour choice. */
     static String time(long at) {
         return once(h24() ? "time24" : "time", at, () -> clockPattern("format|h:mm a", "Hm", "hmma").format(at));

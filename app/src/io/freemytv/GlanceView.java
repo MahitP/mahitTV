@@ -1,0 +1,377 @@
+package io.freemytv;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.os.SystemClock;
+import android.text.Layout;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.StaticLayout;
+import android.text.TextPaint;
+import android.text.style.ForegroundColorSpan;
+import android.view.View;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.List;
+import java.util.TimeZone;
+
+/**
+ * The Glance card on the TV tab (couch-tv's small widgets): a glass card under the clock with a greeting, world clocks,
+ * the word and the quote of the day, the bin night, a countdown and the moon, each off by default. With more than one on
+ * it changes every 12 seconds (couch-tv's Smart stack). Text is laid out once a minute; drawing allocates nothing.
+ */
+final class GlanceView extends View {
+    private static final float CARD_W = 440, TOP = 196, RIGHT = 64, PAD = 28, RADIUS = 28, MOON = 30;
+    private static final long ROTATE_MS = 12_000, FADE_MS = 500;
+    private static final int TRASH = 0xFF8E8E93, RECYCLE = 0xFF0A84FF;
+
+    private static final class Row {
+        StaticLayout text;
+        String right;
+        TextPaint rightPaint;
+        float top;   // from the card's top, in px
+    }
+
+    private static final class Card {
+        final List<Row> rows = new ArrayList<>();
+        float height;
+        Path moon;   // the lit part, around (0, 0)
+    }
+
+    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), stroke = new Paint(Paint.ANTI_ALIAS_FLAG),
+            moonDark = new Paint(Paint.ANTI_ALIAS_FLAG), moonLit = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF rect = new RectF();
+    private final Runnable rotate = this::next;
+    private List<Card> cards = new ArrayList<>();
+    private int index, from = -1;
+    private long fadeAt, builtAt;
+    private boolean running;
+    private float scale;
+
+    GlanceView(Context c) {
+        super(c);
+        setFocusable(false);
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        fill.setColor(0x52000000);
+        stroke.setStyle(Paint.Style.STROKE);
+        stroke.setColor(0x33FFFFFF);
+        moonDark.setColor(0x33FFFFFF);
+        moonLit.setColor(0xFFF2EBDD);
+    }
+
+    boolean showing() {
+        return !cards.isEmpty();
+    }
+
+    void setRunning(boolean on) {
+        running = on;
+        schedule();
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int ow, int oh) {
+        if (builtAt != 0) update(builtAt);
+    }
+
+    /** Lays the cards out again from the settings; once a minute, on resume and when a setting changes. */
+    void update(long now) {
+        builtAt = now;
+        float s = getWidth() / 1920f;
+        if (s <= 0) return;   // laid out once the view has a size
+        scale = s;
+        List<Card> l = new ArrayList<>();
+        Calendar cal = Calendar.getInstance();
+        cal.setTimeInMillis(now);
+        int y = cal.get(Calendar.YEAR), m = cal.get(Calendar.MONTH) + 1, d = cal.get(Calendar.DAY_OF_MONTH);
+        long today = Glance.epochDay(y, m, d);
+
+        if (Prefs.glanceGreeting()) {
+            ProfileManager.Profile p = ProfileManager.current(getContext());
+            String name = p == null || p.name == null ? "" : p.name.trim();
+            boolean anon = name.isEmpty();
+            String text;
+            switch (Glance.partOfDay(cal.get(Calendar.HOUR_OF_DAY))) {
+                case 0: text = anon ? Ui.tr("Good morning") : Ui.trf("Good morning, {name}", "name", name); break;
+                case 1: text = anon ? Ui.tr("Good afternoon") : Ui.trf("Good afternoon, {name}", "name", name); break;
+                default: text = anon ? Ui.tr("Good evening") : Ui.trf("Good evening, {name}", "name", name);
+            }
+            row(card(l, null), text, 38, bold(), 0xFFFFFFFF, 0);
+        }
+
+        List<String> zones = new ArrayList<>();
+        for (int i = 1; i <= 3; i++) {
+            String z = Prefs.glanceClock(i);
+            if (cityOf(z) >= 0 && !zones.contains(z)) zones.add(z);
+        }
+        if (!zones.isEmpty()) {
+            Card c = card(l, Ui.tr("World Clocks"));
+            for (String z : zones) {
+                Row r = row(c, cityName(cityOf(z)), 30, regular(), 0xFFFFFFFF, 8);
+                r.right = clock(now, TimeZone.getTimeZone(z));
+                r.rightPaint = paint(30, semibold(), 0xFFFFFFFF);
+                r.rightPaint.setTextAlign(Paint.Align.RIGHT);
+            }
+        }
+
+        if (Prefs.glanceWord()) {
+            String[] w = Glance.WORDS[Glance.ofDay(today, Glance.WORDS.length)];
+            Card c = card(l, Ui.tr("Word of the Day"));
+            row(c, w[0], 44, bold(), 0xFFFFFFFF, 2);
+            row(c, w[1] + " · " + w[2], 25, regular(), 0xB3FFFFFF, 6);   // an English word: its meaning stays English
+        }
+
+        if (Prefs.glanceQuote()) {
+            String[] q = Glance.QUOTES[Glance.ofDay(today + 11, Glance.QUOTES.length)];
+            Card c = card(l, Ui.tr("Quote of the Day"));
+            row(c, "“" + q[0] + "”", 29, medium(), 0xFFFFFFFF, 4);
+            row(c, "— " + q[1], 23, regular(), 0x99FFFFFF, 10);
+        }
+
+        String bins = Prefs.glanceBins();
+        int bin = bins.matches("[1-7]") ? Integer.parseInt(bins) : 0;
+        if (bin > 0) {
+            int days = Glance.binDays(bin, cal.get(Calendar.DAY_OF_WEEK));
+            String when;
+            if (days == 0) when = Ui.tr("Tonight");
+            else if (days == 1) when = Ui.tr("Tomorrow night");
+            else {
+                Calendar on = (Calendar) cal.clone();
+                on.add(Calendar.DAY_OF_MONTH, days);
+                when = Ui.trf("{day} night", "day", new SimpleDateFormat("EEEE", Ui.locale()).format(on.getTime()));
+            }
+            Card c = card(l, Ui.tr("Bin Night"));
+            row(c, when, 40, bold(), 0xFFFFFFFF, 2);
+            SpannableStringBuilder b = new SpannableStringBuilder();
+            dot(b, TRASH, Ui.tr("Trash"));
+            if (!Prefs.glanceRecycle() || Glance.recycling(Prefs.glanceRecycleWeek(), today + days)) {
+                b.append("    ");
+                dot(b, RECYCLE, Ui.tr("Recycling"));
+            }
+            row(c, b, 26, medium(), 0xD9FFFFFF, 8);
+        }
+
+        String which = Prefs.glanceCountdown();
+        if (countdownIndex(which) >= 0) {
+            int n = Glance.daysUntil(which, y, m, d);
+            String name = countdownName(which);
+            Card c = card(l, Ui.tr("Countdown"));
+            row(c, n == 0 ? name : Ui.plural("plural|one:{n} day|other:{n} days", n), 44, bold(), 0xFFFFFFFF, 2);
+            row(c, n == 0 ? Ui.tr("Today") : Ui.trf("until {name}", "name", name), 26, regular(), 0xB3FFFFFF, 6);
+        }
+
+        if (Prefs.glanceMoon()) {
+            double age = Glance.moonAge(now);
+            int phase = Glance.moonPhase(age), toFull = Glance.daysToFull(age);
+            Card c = card(l, Ui.tr("Moon"));
+            row(c, moonName(phase), 34, bold(), 0xFFFFFFFF, 2);
+            String when = phase == 4 || toFull == 0 ? Ui.tr("Full moon tonight") : toFull == 1 ? Ui.tr("Full moon tomorrow")
+                    : Ui.plural("plural|one:Full moon in {n} day|other:Full moon in {n} days", toFull);
+            row(c, when, 25, regular(), 0xB3FFFFFF, 6);
+            c.moon = moonPath(age / Glance.SYNODIC, MOON * s);
+        }
+
+        for (Card c : l) {
+            float h = PAD * s;
+            for (Row r : c.rows) {
+                h += r.top;
+                r.top = h;
+                h += r.text.getHeight();
+            }
+            c.height = Math.max(h + PAD * s, c.moon != null ? (PAD * 2 + MOON * 2 + 30) * s : 0);
+        }
+        boolean same = l.size() == cards.size();
+        cards = l;
+        if (!same || index >= l.size()) {
+            index = 0;
+            from = -1;
+        }
+        schedule();
+        invalidate();
+    }
+
+    private Card card(List<Card> l, String title) {
+        Card c = new Card();
+        l.add(c);
+        if (title != null) row(c, title, 22, semibold(), 0x8CFFFFFF, 0);
+        return c;
+    }
+
+    private Row row(Card c, CharSequence text, float size, Typeface face, int color, float gap) {
+        Row r = new Row();
+        float w = (CARD_W - PAD * 2) * scale;
+        r.text = StaticLayout.Builder.obtain(text, 0, text.length(), paint(size, face, color), (int) w)
+                .setAlignment(Layout.Alignment.ALIGN_NORMAL).setMaxLines(4).setEllipsize(android.text.TextUtils.TruncateAt.END)
+                .setIncludePad(false).build();
+        r.top = gap * scale;
+        c.rows.add(r);
+        return r;
+    }
+
+    private TextPaint paint(float size, Typeface face, int color) {
+        TextPaint p = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        p.setTextSize(size * scale);
+        p.setTypeface(face);
+        p.setColor(color);
+        return p;
+    }
+
+    private static void dot(SpannableStringBuilder b, int color, String label) {
+        int at = b.length();
+        b.append("● ");
+        b.setSpan(new ForegroundColorSpan(color), at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        b.append(label);
+    }
+
+    private static Typeface bold() { return Ui.displayBold != null ? Ui.displayBold : Typeface.DEFAULT_BOLD; }
+    private static Typeface semibold() { return Ui.semibold != null ? Ui.semibold : Typeface.DEFAULT_BOLD; }
+    private static Typeface medium() { return Ui.medium != null ? Ui.medium : Typeface.DEFAULT; }
+    private static Typeface regular() { return Ui.regular != null ? Ui.regular : Typeface.DEFAULT; }
+
+    private static String clock(long now, TimeZone zone) {
+        return Ui.clock(now, zone);
+    }
+
+    static int cityOf(String zone) {
+        for (int i = 0; i < Glance.ZONES.length; i++) if (Glance.ZONES[i].equals(zone)) return i;
+        return -1;
+    }
+
+    /** A world clock city's name, in the TV's language (Glance.CITIES order). */
+    static String cityName(int i) {
+        switch (i) {
+            case 0: return Ui.tr("London");
+            case 1: return Ui.tr("Paris");
+            case 2: return Ui.tr("Berlin");
+            case 3: return Ui.tr("Moscow");
+            case 4: return Ui.tr("Dubai");
+            case 5: return Ui.tr("New Delhi");
+            case 6: return Ui.tr("Singapore");
+            case 7: return Ui.tr("Hong Kong");
+            case 8: return Ui.tr("Tokyo");
+            case 9: return Ui.tr("Sydney");
+            case 10: return Ui.tr("Auckland");
+            case 11: return Ui.tr("Honolulu");
+            case 12: return Ui.tr("Los Angeles");
+            case 13: return Ui.tr("Chicago");
+            case 14: return Ui.tr("New York");
+            case 15: return Ui.tr("São Paulo");
+            default: return Ui.tr("state|Off");
+        }
+    }
+
+    static int countdownIndex(String which) {
+        for (int i = 0; i < Glance.COUNTDOWNS.length; i++) if (Glance.COUNTDOWNS[i].equals(which)) return i;
+        return -1;
+    }
+
+    static String countdownName(String which) {
+        switch (which) {
+            case "newyear": return Ui.tr("New Year's Day");
+            case "valentine": return Ui.tr("Valentine's Day");
+            case "easter": return Ui.tr("Easter");
+            case "mother": return Ui.tr("Mother's Day");
+            case "father": return Ui.tr("Father's Day");
+            case "halloween": return Ui.tr("Halloween");
+            case "thanksgiving": return Ui.tr("Thanksgiving");
+            case "christmas": return Ui.tr("Christmas");
+            default: return Ui.tr("state|Off");
+        }
+    }
+
+    private static String moonName(int phase) {
+        switch (phase) {
+            case 0: return Ui.tr("New Moon");
+            case 1: return Ui.tr("Waxing Crescent");
+            case 2: return Ui.tr("First Quarter");
+            case 3: return Ui.tr("Waxing Gibbous");
+            case 4: return Ui.tr("Full Moon");
+            case 5: return Ui.tr("Waning Gibbous");
+            case 6: return Ui.tr("Last Quarter");
+            default: return Ui.tr("Waning Crescent");
+        }
+    }
+
+    /** The lit part of a moon of radius r around (0, 0), for a cycle fraction f (0 new, 0.5 full). */
+    private static Path moonPath(double f, float r) {
+        boolean waning = f > 0.5;
+        double g = waning ? 1 - f : f;   // drawn as waxing (lit on the right), mirrored when waning
+        float rx = (float) (r * Math.cos(2 * Math.PI * g));
+        Path p = new Path();
+        if (g < 0.02) return p;   // new moon: nothing lit
+        p.arcTo(new RectF(-r, -r, r, r), -90, 180, true);   // the lit limb, top to bottom through the right
+        float a = Math.abs(rx);
+        p.arcTo(new RectF(-a, -r, a, r), 90, rx > 0 ? -180 : 180, false);   // the terminator, back to the top
+        p.close();
+        if (waning) {
+            Matrix mirror = new Matrix();
+            mirror.setScale(-1, 1);
+            p.transform(mirror);
+        }
+        return p;
+    }
+
+    private void schedule() {
+        removeCallbacks(rotate);
+        if (running && cards.size() > 1) postDelayed(rotate, ROTATE_MS);
+    }
+
+    private void next() {
+        if (cards.size() > 1 && isShown()) {
+            from = index;
+            index = (index + 1) % cards.size();
+            fadeAt = SystemClock.uptimeMillis();
+            invalidate();
+        }
+        schedule();
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        if (cards.isEmpty() || scale <= 0) return;
+        float s = scale;
+        float p = from < 0 ? 1 : Math.min(1, (SystemClock.uptimeMillis() - fadeAt) / (float) FADE_MS);
+        p = p * p * (3 - 2 * p);
+        Card cur = cards.get(index), old = from >= 0 && from < cards.size() && p < 1 ? cards.get(from) : null;
+        float h = old == null ? cur.height : old.height + (cur.height - old.height) * p;
+        float x = getWidth() - (RIGHT + CARD_W) * s, y = TOP * s;
+        rect.set(x, y, x + CARD_W * s, y + h);
+        stroke.setStrokeWidth(1.5f * s);
+        canvas.drawRoundRect(rect, RADIUS * s, RADIUS * s, fill);
+        canvas.drawRoundRect(rect, RADIUS * s, RADIUS * s, stroke);
+        canvas.save();
+        canvas.clipRect(rect);
+        if (old != null) drawCard(canvas, old, x, y, 1 - p);
+        drawCard(canvas, cur, x, y, p);
+        canvas.restore();
+        if (old != null) postInvalidateOnAnimation();
+        else from = -1;
+    }
+
+    /** One card; while fading, through a layer at `alpha` (half a second every 12 s, on a small rect). */
+    private void drawCard(Canvas canvas, Card c, float x, float y, float alpha) {
+        if (alpha <= 0.004f) return;
+        float s = scale, left = x + PAD * s, right = x + (CARD_W - PAD) * s;
+        int saved = alpha < 1 ? canvas.saveLayerAlpha(rect, (int) (255 * alpha)) : canvas.save();
+        for (Row r : c.rows) {
+            canvas.save();
+            canvas.translate(left, y + r.top);
+            r.text.draw(canvas);
+            canvas.restore();
+            if (r.right != null) canvas.drawText(r.right, right, y + r.top + r.text.getLineBaseline(0), r.rightPaint);
+        }
+        if (c.moon != null) {
+            float cx = right - MOON * s, cy = y + (PAD + MOON + 22) * s;
+            canvas.drawCircle(cx, cy, MOON * s, moonDark);
+            canvas.translate(cx, cy);
+            canvas.drawPath(c.moon, moonLit);
+        }
+        canvas.restoreToCount(saved);
+    }
+}

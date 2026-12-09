@@ -86,6 +86,8 @@ var Prefs = (function () {
     holiday: function () { var s = pick('holiday', 'off'); return s === 'auto' || s === 'on' ? s : 'off'; },
     /** An on/off setting that's off until turned on (the Holiday Look's extras, the sun tint). */
     flag: function (key) { return pick(key, false) === true; },
+    /** Any other setting, as stored (the Glance card's choices). */
+    value: function (key, fallback) { return pick(key, fallback); },
     /** Weather Effects: 'off', 'live' (follows the forecast), 'rain' or 'snow'. */
     weatherFx: function () { var s = pick('weatherFx', 'off'); return /^(live|rain|snow)$/.test(s) ? s : 'off'; },
     saverStyle: function () { var s = pick('saverStyle', 'photos'); return /^(shuffle|nature|aurora|aerials|black)$/.test(s) ? s : 'photos'; },

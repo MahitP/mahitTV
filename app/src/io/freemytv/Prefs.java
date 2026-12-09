@@ -504,6 +504,34 @@ final class Prefs {
     static boolean sunTint() { return sp().getBoolean("sunTint", false); }
     static void setSunTint(boolean on) { put("sunTint", on); }
 
+    // The Glance card on the TV tab (GlanceView), every card off until turned on.
+    static boolean glanceGreeting() { return sp().getBoolean("glanceGreeting", false); }
+    static void setGlanceGreeting(boolean on) { put("glanceGreeting", on); }
+    static boolean glanceWord() { return sp().getBoolean("glanceWord", false); }
+    static void setGlanceWord(boolean on) { put("glanceWord", on); }
+    static boolean glanceQuote() { return sp().getBoolean("glanceQuote", false); }
+    static void setGlanceQuote(boolean on) { put("glanceQuote", on); }
+    static boolean glanceMoon() { return sp().getBoolean("glanceMoon", false); }
+    static void setGlanceMoon(boolean on) { put("glanceMoon", on); }
+    /** off, or one of Glance.COUNTDOWNS. */
+    static String glanceCountdown() { return sp().getString("glanceCountdown", "off"); }
+    static void setGlanceCountdown(String v) { put("glanceCountdown", v); }
+    /** off, or the bin night's weekday as Calendar.SUNDAY (1) … SATURDAY (7). */
+    static String glanceBins() { return sp().getString("glanceBins", "off"); }
+    static void setGlanceBins(String v) { put("glanceBins", v); }
+    /** Recycling every other week, counted from the week (Glance.week) it was turned on. */
+    static boolean glanceRecycle() { return sp().getBoolean("glanceRecycle", false); }
+    static long glanceRecycleWeek() {
+        try { return Long.parseLong(sp().getString("glanceRecycleWeek", "0")); } catch (NumberFormatException e) { return 0; }
+    }
+    static void setGlanceRecycle(boolean on, long week) {
+        if (on) put("glanceRecycleWeek", Long.toString(week));
+        put("glanceRecycle", on);
+    }
+    /** World clock `slot` (1–3): off, or one of Glance.ZONES. */
+    static String glanceClock(int slot) { return sp().getString("glanceClock" + slot, "off"); }
+    static void setGlanceClock(int slot, String zone) { put("glanceClock" + slot, zone); }
+
     static String forecast() { return "days".equals(sp().getString("forecast", "hours")) ? "days" : "hours"; }
     static void setForecast(String v) { put("forecast", v); }
 
