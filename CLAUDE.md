@@ -319,7 +319,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   *Original* revokes it with `pm revoke`. Watch Next pictures load only from the TV (`content://`, `android.resource://`),
   never from the network. The app talks only to TMDB, Open-Meteo, YouTube's public channel feeds and thumbnails (`YouTubeFeed`: no account, no key), Binance, Watchmode (with a `watchmode_key`), your Plex
   server (with a `plex_url`), your Immich server (with `immich_server` and its key), Trakt (with a `trakt_client_id`,
-  once the person signs in on the TV) and GitHub's releases (Updates), for Lyrics NetEase Cloud Music and LRCLIB (the title, artist and length only), and, only while their Glance cards are picked (owner's OK, 2026-12-08), the Headlines feed (BBC, NPR or The Guardian's RSS) and ESPN's public scoreboard: new sources (such as Stremio) must not add
+  once the person signs in on the TV) and GitHub's releases (Updates), for Lyrics NetEase Cloud Music and LRCLIB (the title, artist and length only), and, only while their Glance cards are picked (owner's OK, 2026-12-08), the Headlines feed (BBC, NPR or The Guardian's RSS) and ESPN's public scoreboard, and bing.com while the wallpaper is Bing Photo of the Day (`BingDaily`): new sources (such as Stremio) must not add
   network calls without the owner's OK.
 - Trakt (`Trakt`, Google TV only) needs the person's own API app: `trakt_client_id` (the Client ID only: device code
   with PKCE, so no secret is built in), with `http://localhost` registered: renewals send `TraktOauth.REDIRECT`, and a

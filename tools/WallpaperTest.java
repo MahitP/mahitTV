@@ -30,7 +30,7 @@ public final class WallpaperTest {
                 "aerial:yosemite", "aerial:iceland", "aerial:north-america-aurora",
                 "aerial:palau-coral", "aerial:new-york", "aerial:sonoma-coast",
                 "studio:black", "studio:space-gray", "studio:midnight-blue", "studio:deep-forest",
-                "studio:teal", "studio:warm-stone", "studio:silver-mist", "live:aerial"
+                "studio:teal", "studio:warm-stone", "studio:silver-mist", "live:aerial", "live:bing"
         };
         for (String id : ids) equal(id, Wallpaper.normalize(id), "valid id " + id);
         equal("horizon:auto", Wallpaper.normalize(null), "null default");
@@ -258,7 +258,7 @@ public final class WallpaperTest {
                 {"horizon:auto", "horizon:light", "horizon:dark"},
                 {"aerial:yosemite", "aerial:iceland", "aerial:north-america-aurora", "aerial:palau-coral", "aerial:new-york", "aerial:sonoma-coast"},
                 {"studio:black", "studio:space-gray", "studio:midnight-blue", "studio:deep-forest", "studio:teal", "studio:warm-stone", "studio:silver-mist"},
-                {"live:aerial"}
+                {"live:aerial", "live:bing"}
         };
         for (int i = 0; i < categories.length; i++) {
             array(options[i], Wallpaper.options(categories[i]), "picker options " + categories[i]);
