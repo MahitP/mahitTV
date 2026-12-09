@@ -928,6 +928,8 @@
   document.addEventListener('mousemove', function (e) {
     if (e.clientX === mouseX && e.clientY === mouseY) return;
     mouseX = e.clientX; mouseY = e.clientY; mouseAt = Date.now();
+    keyAt = mouseAt;   // the pointer counts as being here (Hide Rows When Idle)
+    if (hasClass(body, 'resting')) setClass(body, 'resting', false);
   });
   var was = {drawer: false, full: false, row: null};
 
@@ -3738,6 +3740,7 @@
           if (Prefs.sounds()) Sound.toggle(true);   // off is heard as it goes (settingsOk); on, once it's on
         }},
         flagRow(tr('Wrap Around the Dock'), 'wrapAround'),
+        flagRow(tr('Hide Rows When Idle'), 'hideIdle'),
         pickRow(tr('Bedtime Warm Tint'), 'bedtime', bedtimeChoices(), '0')
       ]},
       {header: tr('Holidays & Weather'), rows: ambienceRows(),
@@ -5309,6 +5312,8 @@
     // Away longer than the grace: the lock first (the screensaver goes with it).
     if (Profiles.needsLock()) { e.preventDefault(); showLock({from: 'idle'}); return; }
     touch();
+    // Hide Rows When Idle: resting on the picture, the first key only brings the rows back.
+    if (hasClass(body, 'resting')) { setClass(body, 'resting', false); e.preventDefault(); return; }
     // A guide is up: OK or Back closes it, the rest wait.
     if (guideNode) {
       if (k === TV.keys.ok || k === TV.keys.back || k === 27 || k === 8) closeGuide();
@@ -5452,6 +5457,12 @@
     follow();
     updateFocus();
   }
+
+  // Hide Rows When Idle: 20 s without a key on the TV tab's Dock or Top Shelf, and only the picture shows.
+  setInterval(function () {
+    if (!hasClass(body, 'resting') && Prefs.flag('hideIdle') && !Lock.showing() && !Intro.showing() && st.tab === TAB.TV && (st.zone === Z.SHELF || st.zone === Z.HERO)
+        && Date.now() - keyAt > 20000) setClass(body, 'resting', true);
+  }, 2000);
 
   Data.onChange(function () {
     renderQuotes();

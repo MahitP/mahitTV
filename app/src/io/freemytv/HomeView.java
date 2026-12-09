@@ -521,6 +521,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** The ⌃ above the Dock: its own small layer, so it fades and breathes without redrawing the tiles. */
     private Layer chevronLayer;
     private final Spring chevronShown = new Spring(Spring.SNAPPY_FOCUS, 0);
+    /** Hide Rows When Idle: 1 while the TV tab rests on its picture alone (the Dock, tabs and pill faded out). */
+    private final Spring rest = new Spring(Spring.ROOM_FADE, 0);
+    private long inputAt;
+    private static final long REST_MS = 20_000;
     private float chevronAlpha, chevronY;
     /** The status pill's avatar, cross-dissolving on a profile switch. The pill keeps its size while something plays. */
     private final Spring avatarFade = new Spring(Spring.ROOM_FADE, 1);
@@ -892,6 +896,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     // MARK: - Lifecycle (called by HomeActivity)
 
     void resume() {
+        inputAt = SystemClock.uptimeMillis();
+        rest.target = 0;
         if (running) return;
         running = true;
         AppLock.gate = this::askUnlock;
@@ -1371,6 +1377,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             tabBar.invalidate();
         }
         boolean chevronMoving = chevronShown.step(dt) | breathe(up);
+        if (rest.target == 0 && up - inputAt > REST_MS && tab == TAB_TV && (zone == Z_SHELF || zone == Z_HERO) && !drawerOpen
+                && !sheetOpen && folderOpen == null && board == null && Prefs.hideIdle()) rest.target = 1;
+        boolean restMoving = rest.step(dt);
+        chevronMoving |= restMoving;
         // Control Center's rows come in one after another while it opens.
         boolean ccStagger = drawer.target > 0.5f && Ui.SMALL_MOTION && !Spring.instant
                 && up - drawerOpenedAt < CC_ROW_MS * (drawerItems.size() / 2 + 3) + CC_ROW_IN_MS;
@@ -1475,17 +1485,18 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         float tv = 1 - Ui.clamp(tabAway.value);
         // No shrink on LEGACY: a new scale draws every shape again, and a slide reads the same at this speed.
         float tvA = tabAlpha(tv, TAB_TV), tvX = tabX(tv, TAB_TV), tvS = (Ui.LEGACY ? 1 : 0.96f + 0.04f * tv) * back;
+        float awake = 1 - smoothstep(0, 1, Ui.clamp(rest.value));   // Hide Rows When Idle
         show(heroLayer, top * dim * tvA, -rise, tvX, tvS);
         if (ambient.showing()) show(ambient, top * dim * tvA, 0, tvX, 1);   // INVISIBLE away from TV stops its frames
-        if (glance.showing()) show(glance, top * dim * tvA, 0, tvX, 1);
+        if (glance.showing()) show(glance, top * dim * tvA * awake, 0, tvX, 1);
         // The pill and the tab bar stay with Control Center (its panel starts under the pill, CC_TOP) and in full
         // screen; they leave with the title logo only when the app grid owns the screen.
-        show(status, top, -sheet.value * TV_GRID_LIFT * k, 0, 1);
-        show(tabBar, top, -sheet.value * TV_GRID_LIFT * k, 0, 1);
-        show(platter, dim * away * tvA, -rise + drop, tvX, tvS);
-        show(tiles, dim * away * tvA, -rise + drop, tvX, tvS);
+        show(status, top * awake, -sheet.value * TV_GRID_LIFT * k, 0, 1);
+        show(tabBar, top * awake, -sheet.value * TV_GRID_LIFT * k, 0, 1);
+        show(platter, dim * away * tvA * awake, -rise + drop, tvX, tvS);
+        show(tiles, dim * away * tvA * awake, -rise + drop, tvX, tvS);
         // The ⌃ points at the Top Shelf: in full screen we're there, so it goes.
-        chevronAlpha = dim * (1 - smoothstep(0, 0.5f, fs)) * tvA * Ui.clamp(chevronShown.value);
+        chevronAlpha = dim * (1 - smoothstep(0, 0.5f, fs)) * tvA * Ui.clamp(chevronShown.value) * awake;
         chevronY = -rise + drop;
         show(chevronLayer, chevronAlpha, chevronY + chevronBreath, tvX, 1);
         float hv = Ui.clamp(homeShown.value), wv = Ui.clamp(wellyShown.value);
@@ -1497,7 +1508,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         drawerLayer.setTranslationY(0);
         drawerLayer.setAlpha(da);
         drawerLayer.setVisibility(da > 0.002f ? VISIBLE : INVISIBLE);
-        float ga = dim * away * tv;
+        float ga = dim * away * tv * awake;
         sheetLayer.setVisibility(!others.isEmpty() && ga > 0.002f ? VISIBLE : INVISIBLE);
         sheetLayer.setAlpha(ga);
         sheetLayer.setTranslationY((1 - sheet.value) * TV_GRID_LIFT * k + drop);
@@ -5337,6 +5348,11 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (lock.showing()) return lock.onKey(e);
         if (appLock.showing()) return appLock.onKey(e);
         touch();
+        inputAt = SystemClock.uptimeMillis();
+        if (rest.target > 0) {   // resting on the picture: the first key only brings the rows back
+            rest.target = 0;
+            return true;
+        }
         if (weatherOverlay.showing()) return weatherOverlay.onKey(e);
         if (recentsOverlay.showing()) return recentsOverlay.onKey(e);
         if (e.getKeyCode() == KeyEvent.KEYCODE_CHANNEL_UP || e.getKeyCode() == KeyEvent.KEYCODE_CHANNEL_DOWN) return brightnessKey(e);
