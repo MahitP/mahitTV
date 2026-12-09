@@ -3806,7 +3806,9 @@
         checkNight();
       }},
       pickRow(tr('Countdown'), 'glanceCountdown', countdowns), flagRow(tr('Month Calendar'), 'glanceMonth'), flagRow(tr('Moon Phase'), 'glanceMoon'),
-      flagRow(tr('Shabbat Times'), 'glanceShabbat'));
+      flagRow(tr('Shabbat Times'), 'glanceShabbat'),
+      pickRow(tr('Scores'), 'glanceScores', [['off', tr('state|Off')], ['nfl', 'NFL'], ['nba', 'NBA'], ['mlb', 'MLB'], ['nhl', 'NHL'],
+        ['epl', 'Premier League'], ['mls', 'MLS']]));
     return rows;
   }
 

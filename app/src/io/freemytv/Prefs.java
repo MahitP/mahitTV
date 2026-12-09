@@ -549,6 +549,12 @@ final class Prefs {
     /** Up Next: Control Center's playing card adds the queue's next title. */
     static boolean upNext() { return sp().getBoolean("upNext", false); }
     static void setUpNext(boolean on) { put("upNext", on); }
+    /** Headlines: off, or a Glance.NEWS feed. */
+    static String glanceNews() { return sp().getString("glanceNews", "off"); }
+    static void setGlanceNews(String v) { put("glanceNews", v); }
+    /** Scores: off, or a Glance.LEAGUES league. */
+    static String glanceScores() { return sp().getString("glanceScores", "off"); }
+    static void setGlanceScores(String v) { put("glanceScores", v); }
     static boolean glanceMonth() { return sp().getBoolean("glanceMonth", false); }
     static void setGlanceMonth(boolean on) { put("glanceMonth", on); }
     /** Hide Rows When Idle: after 20 s without a key on the TV tab, only its picture shows. */

@@ -117,6 +117,41 @@ final class Glance {
         return u < 3 ? 0 : u < 6 ? 1 : u < 8 ? 2 : u < 11 ? 3 : 4;
     }
 
+    /** Headlines: the feeds offered, as {value, name, RSS address}. */
+    static final String[][] NEWS = {
+        {"bbc", "BBC World", "https://feeds.bbci.co.uk/news/world/rss.xml"},
+        {"npr", "NPR News", "https://feeds.npr.org/1001/rss.xml"},
+        {"guardian", "The Guardian US", "https://www.theguardian.com/us-news/rss"},
+    };
+
+    /** Scores: the leagues offered, as {value, name, ESPN's sport/league path}. */
+    static final String[][] LEAGUES = {
+        {"nfl", "NFL", "football/nfl"}, {"nba", "NBA", "basketball/nba"}, {"mlb", "MLB", "baseball/mlb"},
+        {"nhl", "NHL", "hockey/nhl"}, {"epl", "Premier League", "soccer/eng.1"}, {"mls", "MLS", "soccer/usa.1"},
+    };
+
+    /** The row of NEWS or LEAGUES whose value is `v`, or null. */
+    static String[] choice(String[][] all, String v) {
+        for (String[] c : all) if (c[0].equals(v)) return c;
+        return null;
+    }
+
+    private static final java.util.regex.Pattern ITEM_TITLE = java.util.regex.Pattern.compile(
+            "<item\\b.*?<title>\\s*(?:<!\\[CDATA\\[(.*?)\\]\\]>|(.*?))\\s*</title>", java.util.regex.Pattern.DOTALL);
+
+    /** An RSS feed's first `max` item titles, entities decoded. Pure, for the test. */
+    static java.util.List<String> rssTitles(String xml, int max) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        java.util.regex.Matcher m = ITEM_TITLE.matcher(xml);
+        while (out.size() < max && m.find()) {
+            String t = m.group(1) != null ? m.group(1) : m.group(2).replace("&lt;", "<").replace("&gt;", ">")
+                    .replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'").replace("&amp;", "&");
+            t = t.replaceAll("\\s+", " ").trim();
+            if (!t.isEmpty()) out.add(t);
+        }
+        return out;
+    }
+
     /** US AQI category: 0 good (0–50), 1 moderate, 2 unhealthy for sensitive groups, 3 unhealthy, 4 very unhealthy, 5 hazardous. */
     static int aqiLevel(int aqi) {
         return aqi <= 50 ? 0 : aqi <= 100 ? 1 : aqi <= 150 ? 2 : aqi <= 200 ? 3 : aqi <= 300 ? 4 : 5;

@@ -82,6 +82,16 @@ public final class WeatherParseTest {
         for (double t : w.dayMax) ok(!Double.isNaN(t), "widget days have highs");
         ok(w.dayMax.toString().equals("[21.0, 22.0, 24.0, 25.0, 26.0]"), "the widget's highs from tomorrow: " + w.dayMax);
 
+        // ESPN's scoreboard (Glance card's Scores): teams by home/away, state, and the order shown.
+        java.util.List<HomeData.Game> games = HomeData.parseGames("{\"events\":["
+                + "{\"date\":\"2026-12-09T00:00Z\",\"status\":{\"type\":{\"state\":\"post\",\"shortDetail\":\"Final\"}},\"competitions\":[{\"competitors\":["
+                + "{\"homeAway\":\"home\",\"score\":\"97\",\"team\":{\"abbreviation\":\"ATL\"}},{\"homeAway\":\"away\",\"score\":\"111\",\"team\":{\"abbreviation\":\"BOS\"}}]}]},"
+                + "{\"date\":\"2026-12-09T02:30Z\",\"status\":{\"type\":{\"state\":\"in\",\"shortDetail\":\"2:50 - 1st\"}},\"competitions\":[{\"competitors\":["
+                + "{\"homeAway\":\"home\",\"score\":\"13\",\"team\":{\"abbreviation\":\"MEM\"}},{\"homeAway\":\"away\",\"score\":\"23\",\"team\":{\"abbreviation\":\"SA\"}}]}]}]}");
+        ok(games.size() == 2 && "BOS".equals(games.get(0).away) && "97".equals(games.get(0).homeScore) && games.get(0).state == 2
+                && games.get(0).start == 1796774400000L, "a finished game, parsed");
+        ok("SA".equals(HomeData.ordered(games).get(0).away), "the game playing comes first");
+
         System.out.println("WeatherParseTest: " + checks + " checks passed");
     }
 }
