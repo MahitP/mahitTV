@@ -491,6 +491,18 @@ final class Prefs {
     /** Holiday Look (Holiday): "off" (the default), "auto" (1 December to 6 January) or "on". */
     static String holiday() { return sp().getString("holiday", Holiday.OFF); }
     static void setHoliday(String mode) { put("holiday", mode); }
+    // Holiday Look's extras and the TV tab's ambience (AmbientView), all off until turned on.
+    static boolean holidayLights() { return sp().getBoolean("holidayLights", false); }
+    static void setHolidayLights(boolean on) { put("holidayLights", on); }
+    static boolean holidayGreeting() { return sp().getBoolean("holidayGreeting", false); }
+    static void setHolidayGreeting(boolean on) { put("holidayGreeting", on); }
+    static boolean holidaySnow() { return sp().getBoolean("holidaySnow", false); }
+    static void setHolidaySnow(boolean on) { put("holidaySnow", on); }
+    /** off, live (follows the forecast), rain or snow. */
+    static String weatherFx() { return sp().getString("weatherFx", "off"); }
+    static void setWeatherFx(String mode) { put("weatherFx", mode); }
+    static boolean sunTint() { return sp().getBoolean("sunTint", false); }
+    static void setSunTint(boolean on) { put("sunTint", on); }
 
     static String forecast() { return "days".equals(sp().getString("forecast", "hours")) ? "days" : "hours"; }
     static void setForecast(String v) { put("forecast", v); }

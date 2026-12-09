@@ -406,6 +406,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private boolean volumeAvailable;
     /** The forecast and Recent Apps (TVOS-LAUNCHER-MERGE-SPEC.md S3, S4), over the home and under the lock. */
     private WeatherOverlay weatherOverlay;
+    /** The TV tab's ambience (AmbientView): weather effects, holiday snow and lights, the sun tint. Gone while all off. */
+    private AmbientView ambient;
     private RecentsOverlay recentsOverlay;
     private VolumeHud volumeHud;
     private boolean volumeKeyDown;   // the volume key whose press we took (its release is ours too)
@@ -803,6 +805,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         welcome = new WelcomeView(a, scene, welcomeListener);
         intro = new Intro(a, introListener);
         weatherOverlay = new WeatherOverlay(a, scene);
+        ambient = new AmbientView(a);
+        ambient.setVisibility(GONE);
         recentsOverlay = new RecentsOverlay(a, scene, item -> {
             recentsOverlay.hide();
             if (!HomeApps.open(a, item, null)) showToast(Ui.trf("Couldn't open {app}.", "app", item.label));
@@ -829,7 +833,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         // whatever moved. It's only drawn again when the photo behind it changes.
         if (Ui.SMALL_MOTION) platter.setLayerType(LAYER_TYPE_HARDWARE, null);
         // The Home and Welly tabs sit on the background, under the TV tab's layers and the tab bar.
-        for (View v : new View[] {sky, house, welly, heroLayer, status, tabBar, platter, tiles, chevronLayer, drawerLayer, sheetLayer, moveLayer, toastLayer, launchLayer}) {
+        for (View v : new View[] {sky, house, welly, heroLayer, ambient, status, tabBar, platter, tiles, chevronLayer, drawerLayer, sheetLayer, moveLayer, toastLayer, launchLayer}) {
             // TalkBack reads the items (Spoken); Welly speaks for itself.
             if (v != welly) v.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             addView(v);
@@ -888,6 +892,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (running) return;
         running = true;
         AppLock.gate = this::askUnlock;
+        if (ambient != null) ambient.setRunning(true);
         glowShown = Prefs.glowOn();   // Settings may have changed it
         // Text Size changed in Settings (another process): every text again at the new size, as after a resize.
         float scale = Prefs.textScale();
@@ -1003,6 +1008,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         liveUrl = null;
         setLiveVideoVisible(false);
         running = false;
+        if (ambient != null) ambient.setRunning(false);
         Reminders.onChange = null;
         welly.pause();
         cancelMove(true);
@@ -1115,6 +1121,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         float kk = width / 1920f;
         measure(sky, width, height);
         measure(heroLayer, width, height);
+        measure(ambient, width, height);
         measure(status, Math.round(1160 * kk), Math.round(240 * kk));
         // Sized to what they draw (the glass and its shadow; the grown tiles and their shadows): smaller layers are
         // cheaper for the GPU to composite on every frame of the drawer animation.
@@ -1150,6 +1157,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         float kk = width / 1920f;
         sky.layout(0, 0, width, height);
         place(heroLayer, 0, 0);
+        place(ambient, 0, 0);
         place(status, width - status.getMeasuredWidth(), 0);
         place(platter, 0, Math.round(640 * kk));
         place(tiles, 0, Math.round(640 * kk));
@@ -1460,6 +1468,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         // No shrink on LEGACY: a new scale draws every shape again, and a slide reads the same at this speed.
         float tvA = tabAlpha(tv, TAB_TV), tvX = tabX(tv, TAB_TV), tvS = (Ui.LEGACY ? 1 : 0.96f + 0.04f * tv) * back;
         show(heroLayer, top * dim * tvA, -rise, tvX, tvS);
+        if (ambient.showing()) show(ambient, top * dim * tvA, 0, tvX, 1);   // INVISIBLE away from TV stops its frames
         // The pill and the tab bar stay with Control Center (its panel starts under the pill, CC_TOP) and in full
         // screen; they leave with the title logo only when the app grid owns the screen.
         show(status, top, -sheet.value * TV_GRID_LIFT * k, 0, 1);
@@ -1634,10 +1643,25 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         clockMinute = minute;
         clockText = Ui.clock(now);
         dateText = Ui.date(now);
+        updateAmbient(now);
         if (cardDim != null) {   // Control Center's platter: the date cut to its first column
             platterDate = TextUtils.ellipsize(dateText, new TextPaint(cardDim), (CC_CARD_W - 34) * k, TextUtils.TruncateAt.END).toString();
         }
         return true;
+    }
+
+    /** The TV tab's ambience from the settings, the weather and the holidays; once a minute and on resume. */
+    private void updateAmbient(long now) {
+        if (ambient == null) return;
+        boolean holiday = Holiday.now();
+        HomeData.Weather wx = data.weather;
+        String fx = Prefs.weatherFx();
+        boolean holidaySnow = holiday && Prefs.holidaySnow();
+        int kind = AmbientView.kind(fx, wx.code, holidaySnow);
+        boolean soft = holidaySnow && AmbientView.kind(fx, wx.code, false) == AmbientView.NONE;
+        ambient.set(kind, soft, holiday && Prefs.holidayLights(), holiday && Prefs.holidayGreeting() ? Holiday.line() : null,
+                Prefs.sunTint() ? AmbientView.sunPhase(now, wx.sunrise, wx.sunset) : 0);
+        ambient.setVisibility(ambient.showing() ? VISIBLE : GONE);
     }
 
     private void updatePalette() {
