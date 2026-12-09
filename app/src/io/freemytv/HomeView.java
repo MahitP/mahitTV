@@ -1888,8 +1888,15 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** The default profile surface is Frosted Horizon; aerial/video/photos are opt-in wallpaper choices only. */
     private void showProfileBackground(long generation) {
         setLiveVideoVisible(false);
-        clearOfficialStill();
         String choice = Prefs.wallpaper();
+        if ("live:bing".equals(choice)) {
+            aerialPlayback.hide(generation);
+            Backdrop still = bingStill();
+            if (still != null) { scene.setAurora(); showBackdrop(still); return; }
+        }
+        // A still kept only while it's the wallpaper: cleared before the still's own branch, the next load would start over.
+        Wallpaper.Aerial aerial = Wallpaper.find(choice);
+        if (!"live:bing".equals(choice) && (aerial == null || !Wallpaper.allowed(aerial.preview))) clearOfficialStill();
         if (Photos.on(getContext()) && "photos".equals(choice)) {
             aerialPlayback.hide(generation);
             Backdrop photo = Photos.backdrop(getContext(), ownReady);
@@ -1901,7 +1908,6 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             showBackdrop(null);
             return;
         }
-        Wallpaper.Aerial aerial = Wallpaper.find(choice);
         if (aerial != null && Wallpaper.allowed(aerial.preview)) {
             scene.setAurora();
             aerialPlayback.hide(generation);
@@ -1927,6 +1933,19 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         File cached = aerialCache.get(url);
         if (cached != null) loadOfficialStill(cached, url);
         else aerialCache.fetch(url, file -> { if (file != null) loadOfficialStill(file, url); else handler.post(() -> failOfficialStill(url)); });
+        return wallpaper;
+    }
+
+    /** Bing's photo of the day: today's file once it's in (fetched the first time it's missing), through the stills' loader. */
+    private Backdrop bingStill() {
+        File today = BingDaily.today(getContext());
+        String key = today.getAbsolutePath();
+        if (!key.equals(officialStill)) { officialStill = key; officialStillLoaded = null; wallpaper = null; }
+        if (key.equals(officialStillLoaded)) return wallpaper;
+        if (today.exists()) loadOfficialStill(today, key);
+        else BingDaily.fetch(getContext(), Backdrop.W <= 1280, file -> handler.post(() -> {
+            if (file != null && key.equals(officialStill)) loadOfficialStill(file, key);
+        }));
         return wallpaper;
     }
 

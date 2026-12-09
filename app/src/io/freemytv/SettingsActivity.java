@@ -4663,6 +4663,7 @@ public class SettingsActivity extends Activity {
             if ("studio:warm-stone".equals(id)) return Ui.tr("Warm Stone");
             if ("studio:silver-mist".equals(id)) return Ui.tr("Silver Mist");
             if ("live:aerial".equals(id)) return Ui.tr("Live Aerial Screensaver");
+            if ("live:bing".equals(id)) return Ui.tr("Bing Photo of the Day");
             Wallpaper.Aerial aerial = Wallpaper.find(id);
             if (aerial != null) return aerial.title;
             if (!id.startsWith("studio:")) return Ui.tr("Automatic");
@@ -4674,6 +4675,7 @@ public class SettingsActivity extends Activity {
             if ("Aerial preview ready".equals(status)) return Ui.tr("Aerial preview ready");
             if ("Live Aerial preview ready".equals(status)) return Ui.tr("Live Aerial preview ready");
             if ("Unavailable — showing Frosted Horizon".equals(status)) return Ui.tr("Unavailable — showing Frosted Horizon");
+            if ("A new photo from Bing every day".equals(status)) return Ui.tr("A new photo from Bing every day");
             return status;
         }
 
