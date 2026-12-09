@@ -19,9 +19,22 @@ import android.view.WindowManager;
 final class KeysOverlay {
     private final AccessibilityService service;
     private final WindowManager wm;
-    private View dimmer;
+    private View dimmer, tint;
     private VolumeHud hud;
-    private boolean homeInFront = true;
+    private boolean homeInFront = true, tintOn, bedtimeWatched;
+    /** Bedtime's tint: warm amber, light enough to read through. */
+    private static final int TINT = 0xFFFF8A1F;
+    private static final float TINT_ALPHA = 0.2f;
+    private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable bedtimeTick = new Runnable() {
+        @Override public void run() {
+            bedtime();
+            main.postDelayed(this, 60_000L - System.currentTimeMillis() % 60_000L);
+        }
+    };
+    private final android.content.BroadcastReceiver settings = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(android.content.Context c, android.content.Intent i) { bedtime(); }
+    };
 
     KeysOverlay(AccessibilityService service) {
         this.service = service;
@@ -44,6 +57,14 @@ final class KeysOverlay {
                     WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                     flags | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
             wm.addView(d, dp);
+            View t = new View(service);   // Bedtime's tint, over every app and the home screen alike
+            t.setBackgroundColor(TINT);
+            t.setAlpha(0);
+            t.setVisibility(View.GONE);
+            wm.addView(t, new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                    flags | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT));
+            tint = t;
             VolumeHud h = new VolumeHud(service, null);
             int hw = Math.round(VolumeHud.VIEW_W * k), hh = Math.round(VolumeHud.VIEW_H * k);
             WindowManager.LayoutParams hp = new WindowManager.LayoutParams(hw, hh,
@@ -95,16 +116,58 @@ final class KeysOverlay {
         dimmer.setVisibility(on ? View.VISIBLE : View.GONE);
     }
 
+    /** Bedtime: checked every minute and when Settings changes it, for as long as the service runs. */
+    void watchBedtime() {
+        if (bedtimeWatched) return;
+        bedtimeWatched = true;
+        android.content.IntentFilter f = new android.content.IntentFilter(GlowRing.ACTION_SETTINGS);
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 33) service.registerReceiver(settings, f, android.content.Context.RECEIVER_NOT_EXPORTED);
+            else service.registerReceiver(settings, f);
+        } catch (RuntimeException e) {
+            AppLog.w("bedtime: " + e.getMessage());
+        }
+        main.post(bedtimeTick);
+    }
+
+    /** Whether Bedtime's tint shows at this hour: from `start` (0 is off) until 7 AM. */
+    static boolean bedtime(int start, int hour) {
+        return start != 0 && (hour >= start || hour < 7);
+    }
+
+    private void bedtime() {
+        boolean on = bedtime(Prefs.bedtime(), java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY));
+        if (on == tintOn || on && !ensure() || tint == null) return;
+        tintOn = on;
+        final View t = tint;
+        t.animate().cancel();
+        if (on) {
+            t.setVisibility(View.VISIBLE);
+            t.animate().alpha(TINT_ALPHA).setDuration(3000).start();
+        } else {
+            t.animate().alpha(0).setDuration(3000).withEndAction(() -> t.setVisibility(View.GONE)).start();
+        }
+    }
+
     /** The service is going (Original, or the switch turned it off): its windows with it. */
     void gone() {
-        for (View v : new View[] {dimmer, hud}) {
+        main.removeCallbacks(bedtimeTick);
+        if (bedtimeWatched) {
+            try {
+                service.unregisterReceiver(settings);
+            } catch (RuntimeException ignored) {
+            }
+            bedtimeWatched = false;
+        }
+        for (View v : new View[] {dimmer, tint, hud}) {
             if (v == null) continue;
             try {
                 wm.removeView(v);
             } catch (RuntimeException ignored) {
             }
         }
-        dimmer = null;
+        dimmer = tint = null;
+        tintOn = false;
         hud = null;
     }
 }

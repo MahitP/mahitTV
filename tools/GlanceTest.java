@@ -45,6 +45,8 @@ public final class GlanceTest {
                 && Glance.aqiLevel(250) == 4 && Glance.aqiLevel(400) == 5, "AQI categories");
         java.util.List<Integer> rain = java.util.Arrays.asList(10, 20, 40, 70, 90);
         check(Glance.rainSoon(rain, 12, 50) == 3 && Glance.rainSoon(rain, 3, 50) == -1, "rain soon");
+        check(!KeysOverlay.bedtime(0, 23) && KeysOverlay.bedtime(22, 22) && KeysOverlay.bedtime(22, 3) && !KeysOverlay.bedtime(22, 7)
+                && !KeysOverlay.bedtime(22, 21) && KeysOverlay.bedtime(20, 6), "bedtime hours");
         check(Glance.raining(61) && Glance.raining(81) && Glance.raining(95) && !Glance.raining(3) && !Glance.raining(71), "raining codes");
         System.out.println("GlanceTest: " + checks + " checks passed");
     }

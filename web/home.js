@@ -3737,7 +3737,8 @@
           Prefs.set('sounds', !Prefs.sounds());
           if (Prefs.sounds()) Sound.toggle(true);   // off is heard as it goes (settingsOk); on, once it's on
         }},
-        flagRow(tr('Wrap Around the Dock'), 'wrapAround')
+        flagRow(tr('Wrap Around the Dock'), 'wrapAround'),
+        pickRow(tr('Bedtime Warm Tint'), 'bedtime', bedtimeChoices(), '0')
       ]},
       {header: tr('Holidays & Weather'), rows: ambienceRows(),
         footer: tr('On the TV tab. Fairy Lights, the greeting and the snow show while the Holiday Look does.')},
@@ -3752,9 +3753,22 @@
     return {label: label, toggle: Prefs.flag(key), step: function () { Prefs.set(key, !Prefs.flag(key)); checkNight(); }};
   }
 
+  /** Bedtime's hours: "Off", or "9:00 PM to 7:00 AM". */
+  function bedtimeChoices() {
+    var l = [['0', tr('Off')]], at = new Date(), end;
+    at.setMinutes(0, 0, 0);
+    end = new Date(at.getTime());
+    end.setHours(7);
+    for (var h = 20; h <= 23; h++) {
+      at.setHours(h);
+      l.push([String(h), trf('{start} to {end}', {start: Data.time(at.getTime()), end: Data.time(end.getTime())})]);
+    }
+    return l;
+  }
+
   /** A row with a list of choices for a stored setting (the Glance card's). */
-  function pickRow(label, key, options) {
-    return {label: label, choice: {title: label, current: Prefs.value(key, 'off'), options: options,
+  function pickRow(label, key, options, fallback) {
+    return {label: label, choice: {title: label, current: Prefs.value(key, fallback || 'off'), options: options,
       set: function (v) { Prefs.set(key, v); checkNight(); }}};
   }
 
@@ -5106,6 +5120,8 @@
     setClass(body, 'night', night);
     setClass(body, 'frosted', Prefs.glass() === 'frosted');
     setClass(body, 'holiday', Holiday.active());   // Holiday Look: the warm glow on the TV tab's art
+    var bedFrom = +Prefs.value('bedtime', '0'), hour = new Date().getHours();
+    setClass(body, 'bedtime', bedFrom > 0 && (hour >= bedFrom || hour < 7));
     updateAmbient();
     Glance.update();
     refreshBackground();

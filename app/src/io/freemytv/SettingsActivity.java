@@ -1735,7 +1735,7 @@ public class SettingsActivity extends Activity {
                 R_GLANCE_BINS = 49, R_GLANCE_RECYCLE = 53, R_GLANCE_CLOCK1 = 54, R_GLANCE_CLOCK2 = 55, R_GLANCE_CLOCK3 = 56,
                 R_GLANCE_FORECAST = 57, R_GLANCE_RAIN = 58, R_GLANCE_UV = 59, R_GLANCE_AIR = 99,
                 // Rows from R_MORE on are plain rows again (the ranges below it are profiles, coins and lights).
-                R_WRAP = 400, R_GLANCE_MONTH = 401,
+                R_WRAP = 400, R_GLANCE_MONTH = 401, R_BEDTIME = 402,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300, R_MORE = 400;
         /** The four Kasa lights (house.json fixtures). */
         private static final String[] LIGHTS = {"parents.bulb", "mine.lamp", "mine.bulb", "living.bulb"};
@@ -1867,7 +1867,7 @@ public class SettingsActivity extends Activity {
                     if ("nature".equals(Prefs.saverStyle())) add(R_SAVER_SCENE, R_SAVER_CLOCK);
                     add(R_SCREENSAVER);
                     group(G_STARTUP);
-                    add(R_INTRO, R_INTRO_PREVIEW, R_SOUNDS, R_MOTION, R_TRANSPARENCY, R_WRAP);
+                    add(R_INTRO, R_INTRO_PREVIEW, R_SOUNDS, R_MOTION, R_TRANSPARENCY, R_WRAP, R_BEDTIME);
                     break;
                 case S_LOCATION:
                     group(G_WEATHER);
@@ -2213,6 +2213,7 @@ public class SettingsActivity extends Activity {
                 case R_GLANCE_MOON: return Ui.tr("Moon Phase");
                 case R_GLANCE_MONTH: return Ui.tr("Month Calendar");
                 case R_WRAP: return Ui.tr("Wrap Around the Dock");
+                case R_BEDTIME: return Ui.tr("Bedtime Warm Tint");
                 case R_LOCK_WITH: return Ui.tr("Unlock With");
                 case R_APP_CODE: return AppLock.hasAppCode(c) ? Ui.tr("Change App Passcode") : Ui.tr("Set App Passcode");
                 case R_THEME: return Ui.tr("Theme");
@@ -2319,6 +2320,7 @@ public class SettingsActivity extends Activity {
                 case R_SHELF_MODE: return shelfModeName(Prefs.topShelf());
                 case R_LOCK_WITH: return AppLock.usesProfile(c) ? Ui.tr("Profile Passcode") : Ui.tr("App Passcode");
                 case R_GLOW_STYLE: return glowName(Prefs.glowStyle());
+                case R_BEDTIME: return bedtimeName(Prefs.bedtime());
                 case R_HOLIDAY: return Holiday.name(Prefs.holiday());
                 case R_WEATHER_FX: return weatherFxName(Prefs.weatherFx());
                 case R_GLANCE_COUNTDOWN: return GlanceView.countdownName(Prefs.glanceCountdown());
@@ -2493,7 +2495,7 @@ public class SettingsActivity extends Activity {
             switch (id) {
                 case R_THEME: case R_TEMPERATURE: case R_FORECAST: case R_SAVER_STYLE: case R_SAVER_SCENE: case R_SAVER_CLOCK:
                 case R_GLASS: case R_SETTINGS_STYLE: case R_SHELF_MODE: case R_TEXT_SIZE: case R_CLOCK: case R_POWER_ON: case R_PHOTO_SOURCE:
-                case R_LOCK_WITH: case R_GLOW_STYLE: case R_HOLIDAY: case R_WEATHER_FX:
+                case R_LOCK_WITH: case R_GLOW_STYLE: case R_HOLIDAY: case R_WEATHER_FX: case R_BEDTIME:
                 case R_GLANCE_COUNTDOWN: case R_GLANCE_BINS: case R_GLANCE_CLOCK1: case R_GLANCE_CLOCK2: case R_GLANCE_CLOCK3:
                     return true;
                 default:
@@ -2505,6 +2507,17 @@ public class SettingsActivity extends Activity {
                 SHELF_MODES = {"app", "picks", "all", "off"};
 
         /** Music Glow's styles: a fine line, the default, a broad band that washes the room. */
+        /** "Off", or "9:00 PM to 7:00 AM" in the clock's 12/24-hour style. */
+        private static String bedtimeName(int hour) {
+            if (hour == 0) return Ui.tr("Off");
+            java.util.Calendar at = java.util.Calendar.getInstance();
+            at.set(java.util.Calendar.MINUTE, 0);
+            at.set(java.util.Calendar.HOUR_OF_DAY, hour);
+            long start = at.getTimeInMillis();
+            at.set(java.util.Calendar.HOUR_OF_DAY, 7);
+            return Ui.trf("{start} to {end}", "start", Ui.time(start), "end", Ui.time(at.getTimeInMillis()));
+        }
+
         static String glowName(int style) {
             return style == 0 ? Ui.tr("Subtle") : style == 2 ? Ui.tr("Vivid") : Ui.tr("Balanced");
         }
@@ -2622,6 +2635,9 @@ public class SettingsActivity extends Activity {
                 case R_GLOW_STYLE:
                     for (int i = 0; i < 3; i++) l.add(new String[] {Integer.toString(i), glowName(i)});
                     break;
+                case R_BEDTIME:
+                    for (int h : new int[] {0, 20, 21, 22, 23}) l.add(new String[] {Integer.toString(h), bedtimeName(h)});
+                    break;
                 case R_HOLIDAY:
                     for (String v : new String[] {Holiday.OFF, Holiday.AUTO, Holiday.ON}) l.add(new String[] {v, Holiday.name(v)});
                     break;
@@ -2655,6 +2671,7 @@ public class SettingsActivity extends Activity {
             switch (id) {
                 case R_LOCK_WITH: return AppLock.with(getContext());
                 case R_GLOW_STYLE: return Integer.toString(Prefs.glowStyle());
+                case R_BEDTIME: return Integer.toString(Prefs.bedtime());
                 case R_HOLIDAY: return Prefs.holiday();
                 case R_WEATHER_FX: return Prefs.weatherFx();
                 case R_GLANCE_COUNTDOWN: return Prefs.glanceCountdown();
@@ -2744,6 +2761,7 @@ public class SettingsActivity extends Activity {
                     return;
                 case R_SHELF_MODE: Prefs.setTopShelf(v); break;
                 case R_GLOW_STYLE: Prefs.setGlow(Prefs.glowOn(), Integer.parseInt(v)); break;
+                case R_BEDTIME: Prefs.setBedtime(Integer.parseInt(v)); break;
                 case R_HOLIDAY: Prefs.setHoliday(v); break;
                 case R_WEATHER_FX: Prefs.setWeatherFx(v); break;
                 case R_GLANCE_COUNTDOWN: Prefs.setGlanceCountdown(v); break;
