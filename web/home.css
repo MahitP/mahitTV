@@ -1363,6 +1363,9 @@ body.holiday #holiday { opacity: 1; }
 #glance .g-big { font-size: 42px; font-weight: 700; line-height: 1.15; }
 #glance .g-greet { font-size: 38px; }
 #glance .g-mid { font-size: 40px; }
+/* Bedtime: a warm tint over everything, from the chosen hour until 7 AM. */
+#bedtime { position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: #ff8a1f; opacity: 0; pointer-events: none; z-index: 1000; transition: opacity 3s; }
+body.bedtime #bedtime { opacity: 0.2; }
 #glance .g-month { width: 100%; border-collapse: collapse; margin-top: 6px; }
 #glance .g-month th { font-size: 17px; font-weight: 600; color: rgba(255,255,255,0.55); text-align: left; padding-bottom: 4px; }
 #glance .g-month td { font-size: 22px; padding: 1px 0; }

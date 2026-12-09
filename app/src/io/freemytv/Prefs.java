@@ -409,6 +409,33 @@ final class Prefs {
         return v;
     }
 
+    /**
+     * Bedtime (Startup & Accessibility): the hour a warm tint comes over every app (KeysOverlay), until 7 AM; 0 is off.
+     * A file, as the glow: :keys draws it, Settings writes it and tells it (GlowRing.ACTION_SETTINGS).
+     */
+    static int bedtime() {
+        File f = new File(app.getFilesDir(), "bedtime.txt");
+        if (!f.isFile()) return 0;
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(f))) {
+            int h = Integer.parseInt(r.readLine().trim());
+            return h >= 18 && h <= 23 ? h : 0;
+        } catch (IOException | RuntimeException e) {
+            return 0;
+        }
+    }
+
+    static void setBedtime(int hour) {
+        File f = new File(app.getFilesDir(), "bedtime.txt"), tmp = new File(app.getFilesDir(), "bedtime.tmp");
+        try (java.io.FileWriter w = new java.io.FileWriter(tmp)) {
+            w.write(Integer.toString(hour));
+        } catch (IOException e) {
+            AppLog.w("bedtime: " + e.getMessage());
+            return;
+        }
+        if (!tmp.renameTo(f)) AppLog.w("bedtime: couldn't save");
+        app.sendBroadcast(new android.content.Intent(GlowRing.ACTION_SETTINGS).setPackage(app.getPackageName()));
+    }
+
     static void setGlow(boolean on, int style) {
         File f = new File(app.getFilesDir(), "glow.txt"), tmp = new File(app.getFilesDir(), "glow.tmp");
         try (java.io.FileWriter w = new java.io.FileWriter(tmp)) {

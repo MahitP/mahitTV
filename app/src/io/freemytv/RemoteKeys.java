@@ -283,6 +283,7 @@ final class RemoteKeys {
 
     static void serviceStarted(android.accessibilityservice.AccessibilityService s) {
         if (overlay == null) overlay = new KeysOverlay(s);
+        overlay.watchBedtime();
         if (reminder == null) {
             reminder = new Reminders.Popup(s);
             reminder.check();   // one that came due while the service was off
