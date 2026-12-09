@@ -543,6 +543,9 @@ final class Prefs {
     static void setGlanceSun(boolean on) { put("glanceSun", on); }
     static boolean glanceShabbat() { return sp().getBoolean("glanceShabbat", false); }
     static void setGlanceShabbat(boolean on) { put("glanceShabbat", on); }
+    /** Batteries (Google TV only): the paired remote's, controllers' and headphones' levels. */
+    static boolean glanceBattery() { return sp().getBoolean("glanceBattery", false); }
+    static void setGlanceBattery(boolean on) { put("glanceBattery", on); }
     static boolean glanceMonth() { return sp().getBoolean("glanceMonth", false); }
     static void setGlanceMonth(boolean on) { put("glanceMonth", on); }
     /** Hide Rows When Idle: after 20 s without a key on the TV tab, only its picture shows. */

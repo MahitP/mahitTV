@@ -226,6 +226,8 @@ final class GlanceView extends View {
             row(c, n == 0 ? Ui.tr("Today") : Ui.trf("until {name}", "name", name), 26, regular(), 0xB3FFFFFF, 6);
         }
 
+        if (Prefs.glanceBattery()) batteries(l);
+
         if (Prefs.glanceMonth()) {
             Calendar mc = Calendar.getInstance(Ui.locale());
             mc.setTimeInMillis(now);
@@ -313,6 +315,47 @@ final class GlanceView extends View {
         p.setTypeface(face);
         p.setColor(color);
         return p;
+    }
+
+    /**
+     * Batteries: the connected Bluetooth devices that report a level (a remote, a controller, headphones), lowest
+     * first. getBatteryLevel and isConnected are hidden APIs, read by reflection: a TV that refuses them shows no card.
+     */
+    private void batteries(List<Card> l) {
+        android.bluetooth.BluetoothAdapter bt = android.bluetooth.BluetoothAdapter.getDefaultAdapter();
+        if (bt == null || android.os.Build.VERSION.SDK_INT >= 31 && getContext().checkSelfPermission(
+                android.Manifest.permission.BLUETOOTH_CONNECT) != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+        List<String> names = new ArrayList<>();
+        List<Integer> levels = new ArrayList<>();
+        try {
+            java.lang.reflect.Method connected = android.bluetooth.BluetoothDevice.class.getMethod("isConnected");
+            java.lang.reflect.Method battery = android.bluetooth.BluetoothDevice.class.getMethod("getBatteryLevel");
+            for (android.bluetooth.BluetoothDevice d : bt.getBondedDevices()) {
+                if (!(Boolean) connected.invoke(d)) continue;
+                int level = (Integer) battery.invoke(d);
+                if (level < 0 || level > 100) continue;
+                String name = d.getName();
+                names.add(name == null || name.trim().isEmpty() ? d.getAddress() : name.trim());
+                levels.add(level);
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return;
+        }
+        if (levels.isEmpty()) return;
+        Card c = card(l, Ui.tr("Batteries"));
+        int[] all = new int[levels.size()];
+        for (int i = 0; i < all.length; i++) all[i] = levels.get(i);
+        int[] shown = Glance.lowestFirst(all, 3);
+        boolean[] used = new boolean[all.length];
+        for (int level : shown) {
+            int i = 0;
+            while (used[i] || all[i] != level) i++;
+            used[i] = true;
+            SpannableStringBuilder b = new SpannableStringBuilder();
+            dot(b, level <= 20 ? 0xFFFF453A : 0xFF30D158, level + "%  ");
+            b.append(names.get(i));
+            row(c, b, 28, regular(), 0xFFFFFFFF, 6);
+        }
     }
 
     private static void dot(SpannableStringBuilder b, int color, String label) {

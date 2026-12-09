@@ -55,6 +55,8 @@ public final class GlanceTest {
         check(Glance.shabbat(sets.get(4) + Glance.HAVDALAH_MS, wd, sets) == null, "no Shabbat once the forecast's is over");
         long[] ns = Glance.nextSun(400_000_000L, rises, sets);
         check(ns != null && ns[0] == 600_000_000L && ns[1] == 0 && Glance.nextSun(700_000_000L, rises, sets)[1] == 1, "next sunrise or sunset");
+        check(java.util.Arrays.equals(Glance.lowestFirst(new int[] {80, -1, 15, 100, 40}, 3), new int[] {15, 40, 80})
+                && Glance.lowestFirst(new int[] {-1}, 3).length == 0, "batteries, lowest first");
         check(Glance.raining(61) && Glance.raining(81) && Glance.raining(95) && !Glance.raining(3) && !Glance.raining(71), "raining codes");
         System.out.println("GlanceTest: " + checks + " checks passed");
     }
