@@ -228,6 +228,25 @@ final class GlanceView extends View {
 
         if (Prefs.glanceBattery()) batteries(l);
 
+        List<String> news = data.headlines;
+        String[] feed = Glance.choice(Glance.NEWS, Prefs.glanceNews());
+        if (feed != null && !news.isEmpty()) {
+            Card c = card(l, feed[1]);
+            for (int i = 0; i < news.size(); i++) row(c, news.get(i), 26, medium(), 0xFFFFFFFF, i == 0 ? 6 : 12, 3);
+        }
+        String[] league = Glance.choice(Glance.LEAGUES, Prefs.glanceScores());
+        List<HomeData.Game> games = data.games;
+        if (league != null && !games.isEmpty()) {
+            Card c = card(l, league[1]);
+            int shown = 0;
+            for (HomeData.Game g : HomeData.ordered(games)) {
+                if (shown++ == 4) break;
+                String score = g.state == 0 ? g.away + "  @  " + g.home : g.away + "  " + g.awayScore + " – " + g.homeScore + "  " + g.home;
+                row(c, score, 28, semibold(), 0xFFFFFFFF, shown == 1 ? 6 : 12);
+                row(c, g.state == 0 && g.start > 0 ? Ui.time(g.start) : g.detail, 22, regular(), g.state == 1 ? 0xFFFF453A : 0xB3FFFFFF, 2);
+            }
+        }
+
         if (Prefs.glanceMonth()) {
             Calendar mc = Calendar.getInstance(Ui.locale());
             mc.setTimeInMillis(now);
@@ -299,10 +318,14 @@ final class GlanceView extends View {
     }
 
     private Row row(Card c, CharSequence text, float size, Typeface face, int color, float gap) {
+        return row(c, text, size, face, color, gap, 6);
+    }
+
+    private Row row(Card c, CharSequence text, float size, Typeface face, int color, float gap, int lines) {
         Row r = new Row();
         float w = (CARD_W - PAD * 2) * scale;
         r.text = StaticLayout.Builder.obtain(text, 0, text.length(), paint(size, face, color), (int) w)
-                .setAlignment(Layout.Alignment.ALIGN_NORMAL).setMaxLines(6).setEllipsize(android.text.TextUtils.TruncateAt.END)
+                .setAlignment(Layout.Alignment.ALIGN_NORMAL).setMaxLines(lines).setEllipsize(android.text.TextUtils.TruncateAt.END)
                 .setIncludePad(false).build();
         r.top = gap * scale;
         c.rows.add(r);

@@ -244,6 +244,8 @@ var Glance = (function () {
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
+  var LEAGUE_NAMES = {nfl: 'NFL', nba: 'NBA', mlb: 'MLB', nhl: 'NHL', epl: 'Premier League', mls: 'MLS'};
+
   function card(title, body) { return (title ? '<div class="g-title">' + esc(title) + '</div>' : '') + body; }
 
   /** A world clock's time, or null where the TV has no Intl time zones (Tizen 2.x). */
@@ -319,6 +321,16 @@ var Glance = (function () {
       var lv = air <= 50 ? 0 : air <= 100 ? 1 : air <= 150 ? 2 : air <= 200 ? 3 : air <= 300 ? 4 : 5;
       l.push(card(tr('Air Quality'), '<div class="g-big g-mid g-bins"><i style="background:' + AQI_COLORS[lv] + '"></i>' + air + '</div>' +
         '<div class="g-line">' + esc(aqiName(lv)) + '</div>'));
+    }
+    var league = Prefs.value('glanceScores', 'off'), games = LEAGUE_NAMES[league] ? Data.games() : null;
+    if (games && games.length) {
+      var lines = '';
+      for (i = 0; i < Math.min(4, games.length); i++) {
+        var g = games[i];
+        lines += '<div class="g-score">' + esc(g.state === 0 ? g.away + '  @  ' + g.home : g.away + '  ' + g.awayScore + ' – ' + g.homeScore + '  ' + g.home) + '</div>'
+          + '<div class="g-line' + (g.state === 1 ? ' g-live' : '') + '">' + esc(g.state === 0 && g.start ? Data.time(g.start) : g.detail) + '</div>';
+      }
+      l.push(card(LEAGUE_NAMES[league], lines));
     }
     var rows = '', seen = {};
     for (i = 1; i <= 3; i++) {

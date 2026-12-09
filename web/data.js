@@ -314,6 +314,40 @@ var Data = (function () {
     });
   }
 
+  /** Scores (Glance card): one league's games from ESPN's public scoreboard, every 5 minutes while a league is picked. */
+  var LEAGUES = {nfl: 'football/nfl', nba: 'basketball/nba', mlb: 'baseball/mlb', nhl: 'hockey/nhl', epl: 'soccer/eng.1', mls: 'soccer/usa.1'};
+  var games = null, gamesAt = 0, gamesFor = '', fetchingGames = false;
+  function refreshScores() {
+    var now = Date.now(), league = Prefs.value('glanceScores', 'off');
+    if (!LEAGUES[league] || fetchingGames || (league === gamesFor && now - gamesAt < 300000 && now >= gamesAt)) return;
+    fetchingGames = true;
+    get('https://site.api.espn.com/apis/site/v2/sports/' + LEAGUES[league] + '/scoreboard', {}, function (err, body) {
+      fetchingGames = false;
+      if (err || !body || !body.events) return;
+      var out = [];
+      for (var i = 0; i < body.events.length; i++) {
+        var e = body.events[i], c = e.competitions && e.competitions[0], type = (e.status && e.status.type) || {}, g = {};
+        if (!c || !c.competitors) continue;
+        for (var t = 0; t < c.competitors.length; t++) {
+          var team = c.competitors[t], name = team.team ? team.team.abbreviation : '';
+          if (team.homeAway === 'home') { g.home = name; g.homeScore = team.score; } else { g.away = name; g.awayScore = team.score; }
+        }
+        g.state = type.state === 'in' ? 1 : type.state === 'post' ? 2 : 0;
+        g.detail = type.shortDetail || '';
+        g.start = Date.parse(e.date) || 0;
+        if (g.home && g.away) out.push(g);
+      }
+      out.sort(function (a, b) {   // playing, then to come by start, then over
+        var ra = a.state === 1 ? 0 : a.state === 0 ? 1 : 2, rb = b.state === 1 ? 0 : b.state === 0 ? 1 : 2;
+        return ra !== rb ? ra - rb : a.start - b.start;
+      });
+      games = out;
+      gamesAt = Date.now();
+      gamesFor = league;
+      changed();
+    });
+  }
+
   /** Places with this name (Open-Meteo, in the app's language): done(error, [{label, city, lat, lon}]). */
   function findCity(name, done) {
     var lang = I18N.lang.replace(/-.*/, '');   // Open-Meteo takes the language without the country
@@ -864,9 +898,10 @@ var Data = (function () {
     appFor: appFor,
     usable: usable,
     services: services,
-    refresh: function () { refreshWeather(); refreshPrices(); refreshRecs(); refreshAir(); },
+    refresh: function () { refreshWeather(); refreshPrices(); refreshRecs(); refreshAir(); refreshScores(); },
     /** The US air quality index now, or null (the Glance card's; asks for it when the card is on). */
     air: function () { refreshAir(); return aqiFor === place() ? aqi : null; },
+    games: function () { refreshScores(); return gamesFor === Prefs.value('glanceScores', 'off') ? games : null; },
     settingsChanged: function () { pricesAt = 0; refreshPrices(); changed(); },
     findCity: findCity,
     /** Another city picked: its weather now (none shown until it comes). */

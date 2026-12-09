@@ -45,6 +45,12 @@ public class JSONArray {
         return v instanceof Number ? ((Number) v).intValue() : fallback;
     }
 
+    public JSONObject getJSONObject(int i) throws JSONException {
+        Object v = get(i);
+        if (!(v instanceof JSONObject)) throw new JSONException("not an object at " + i);
+        return (JSONObject) v;
+    }
+
     public JSONObject optJSONObject(int i) {
         Object v = opt(i);
         return v instanceof JSONObject ? (JSONObject) v : null;

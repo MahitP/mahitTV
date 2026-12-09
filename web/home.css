@@ -1377,6 +1377,9 @@ body.bedtime #bedtime { opacity: 0.2; }
 #glance .g-mid i { width: 18px; height: 18px; border-radius: 9px; margin-right: 12px; vertical-align: 6px; }
 #glance .g-moonname { font-size: 34px; margin-right: 72px; }
 #glance .g-line { font-size: 25px; line-height: 1.3; color: rgba(255, 255, 255, 0.72); margin-top: 6px; }
+#glance .g-score { font-size: 28px; font-weight: 600; margin-top: 12px; }
+#glance .g-score + .g-line { font-size: 22px; margin-top: 2px; }
+#glance .g-live { color: #ff453a; }
 #glance .g-dim { font-size: 23px; color: rgba(255, 255, 255, 0.6); margin-top: 10px; }
 #glance .g-quote { font-size: 29px; font-weight: 500; line-height: 1.3; }
 #glance .g-clock { font-size: 30px; line-height: 1.5; overflow: hidden; }

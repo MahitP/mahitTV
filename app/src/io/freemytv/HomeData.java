@@ -60,7 +60,8 @@ final class HomeData {
     private static String weatherUrl() {
         return "https://api.open-meteo.com/v1/forecast?latitude=" + Prefs.latitude() + "&longitude=" + Prefs.longitude() + WEATHER_QUERY;
     }
-    private static final long PRICES_EVERY = 5 * 60_000L, WEATHER_EVERY = 30 * 60_000L, AQI_EVERY = 60 * 60_000L;
+    private static final long PRICES_EVERY = 5 * 60_000L, WEATHER_EVERY = 30 * 60_000L, AQI_EVERY = 60 * 60_000L,
+            NEWS_EVERY = 30 * 60_000L, SCORES_EVERY = 5 * 60_000L;
     interface Listener { void onData(); }
 
     /** BTC, ETH and SOL; in Brazilian reais also the dollar (USDT/BRL), which Binance doesn't list for most currencies. */
@@ -190,6 +191,24 @@ final class HomeData {
     private volatile String aqiFor = "";
     private volatile boolean fetchingAqi;
 
+    /** Headlines (the Glance card's, fetched only while a feed is picked): the newest titles. */
+    volatile List<String> headlines = new ArrayList<>();
+    private volatile long newsAt, newsFailedAt;
+    private volatile String newsFor = "";
+    private volatile boolean fetchingNews;
+
+    /** Scores: one league's games of the day, from ESPN's public scoreboard (only while a league is picked). */
+    static final class Game {
+        String away, home, awayScore, homeScore, detail;
+        long start;
+        /** 0 not started, 1 playing, 2 over. */
+        int state;
+    }
+    volatile List<Game> games = new ArrayList<>();
+    private volatile long scoresAt, scoresFailedAt;
+    private volatile String scoresFor = "";
+    private volatile boolean fetchingScores;
+
     private final SharedPreferences cache;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -290,6 +309,44 @@ final class HomeData {
                     AppLog.w("air quality: " + e.getMessage());
                 } finally {
                     fetchingAqi = false;
+                }
+            });
+        }
+        String feed = Prefs.glanceNews();
+        String[] news = Glance.choice(Glance.NEWS, feed);
+        if (news != null && !fetchingNews && (!feed.equals(newsFor) || now - newsAt > NEWS_EVERY || now < newsAt)
+                && !failedRecently(newsFailedAt, now)) {
+            fetchingNews = true;
+            io.execute(() -> {
+                try {
+                    headlines = Glance.rssTitles(get(news[2]), 3);
+                    newsAt = System.currentTimeMillis();
+                    newsFor = feed;
+                    notifyListeners();
+                } catch (Exception e) {
+                    newsFailedAt = System.currentTimeMillis();
+                    AppLog.w("headlines: " + e.getMessage());
+                } finally {
+                    fetchingNews = false;
+                }
+            });
+        }
+        String league = Prefs.glanceScores();
+        String[] sport = Glance.choice(Glance.LEAGUES, league);
+        if (sport != null && !fetchingScores && (!league.equals(scoresFor) || now - scoresAt > SCORES_EVERY || now < scoresAt)
+                && !failedRecently(scoresFailedAt, now)) {
+            fetchingScores = true;
+            io.execute(() -> {
+                try {
+                    games = parseGames(get("https://site.api.espn.com/apis/site/v2/sports/" + sport[2] + "/scoreboard"));
+                    scoresAt = System.currentTimeMillis();
+                    scoresFor = league;
+                    notifyListeners();
+                } catch (Exception e) {
+                    scoresFailedAt = System.currentTimeMillis();
+                    AppLog.w("scores: " + e.getMessage());
+                } finally {
+                    fetchingScores = false;
                 }
             });
         }
@@ -475,6 +532,45 @@ final class HomeData {
             if (!seen.add(label.toString())) continue;
             out.add(new String[] {label.toString(), city,
                     String.format(Locale.US, "%.4f", r.getDouble("latitude")), String.format(Locale.US, "%.4f", r.getDouble("longitude"))});
+        }
+        return out;
+    }
+
+    /** Games playing first, then the ones to come by start, then the finished ones. */
+    static List<Game> ordered(List<Game> games) {
+        List<Game> out = new ArrayList<>(games);
+        java.util.Collections.sort(out, (a, b) -> {
+            int ra = a.state == 1 ? 0 : a.state == 0 ? 1 : 2, rb = b.state == 1 ? 0 : b.state == 0 ? 1 : 2;
+            return ra != rb ? ra - rb : Long.compare(a.start, b.start);
+        });
+        return out;
+    }
+
+    /** ESPN's scoreboard: each game's teams (abbreviations), scores, state and ESPN's short detail ("Final", "Q3 5:12"). */
+    static List<Game> parseGames(String body) throws org.json.JSONException {
+        List<Game> out = new ArrayList<>();
+        JSONArray events = new JSONObject(body).optJSONArray("events");
+        SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm'Z'", Locale.US);
+        iso.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        for (int i = 0; events != null && i < events.length(); i++) {
+            JSONObject e = events.getJSONObject(i);
+            JSONObject c = e.getJSONArray("competitions").getJSONObject(0), type = e.getJSONObject("status").getJSONObject("type");
+            Game g = new Game();
+            JSONArray teams = c.getJSONArray("competitors");
+            for (int t = 0; t < teams.length(); t++) {
+                JSONObject team = teams.getJSONObject(t);
+                String name = team.getJSONObject("team").optString("abbreviation"), score = team.optString("score");
+                if ("home".equals(team.optString("homeAway"))) { g.home = name; g.homeScore = score; }
+                else { g.away = name; g.awayScore = score; }
+            }
+            String state = type.optString("state");
+            g.state = "in".equals(state) ? 1 : "post".equals(state) ? 2 : 0;
+            g.detail = type.optString("shortDetail");
+            try {
+                g.start = iso.parse(e.optString("date")).getTime();
+            } catch (ParseException ignored) {
+            }
+            if (g.home != null && g.away != null) out.add(g);
         }
         return out;
     }
