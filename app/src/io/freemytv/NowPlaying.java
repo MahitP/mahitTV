@@ -92,6 +92,10 @@ public class NowPlaying extends NotificationListenerService {
             @Override public void onPlaybackStateChanged(PlaybackState state) { update(); }
             @Override public void onMetadataChanged(MediaMetadata metadata) { update(); }
             @Override public void onSessionDestroyed() { update(); }
+            @Override public void onQueueChanged(List<android.media.session.MediaSession.QueueItem> queue) {
+                queueDirty = true;
+                update();
+            }
         };
         private boolean on;
         volatile String text;
@@ -104,6 +108,9 @@ public class NowPlaying extends NotificationListenerService {
         /** Control Center's playback card: the session it follows (Transport.pick), and what it says. */
         private MediaController media;
         volatile String mediaTitle, mediaDetail;
+        /** Up Next (Home Settings, off by default): the queue's next title, or null. Read on a new song or queue only. */
+        volatile String mediaNext;
+        private boolean queueDirty = true;
         /** The playing app's package and name (the dynamic dot opens it on a long press). */
         volatile String mediaPkg, mediaApp;
         volatile boolean mediaPlaying;
@@ -204,8 +211,14 @@ public class NowPlaying extends NotificationListenerService {
                 newDetail = line == null || line.equals(newTitle) ? "" : line.startsWith(newTitle + " · ") ? line.substring(newTitle.length() + 3) : line;
             }
             Bitmap art = art(mc);
+            String next = mediaNext;
+            if (mc != media || queueDirty || !Objects.equals(newTitle, mediaTitle)) {   // players report every second
+                next = mc != null && Prefs.upNext() ? upNext(mc) : null;
+                queueDirty = false;
+            }
             boolean same = mc == media && Objects.equals(newTitle, mediaTitle) && Objects.equals(newDetail, mediaDetail)
-                    && nowPlaying == mediaPlaying && actions == mediaActions && art == mediaArt;
+                    && nowPlaying == mediaPlaying && actions == mediaActions && art == mediaArt && Objects.equals(next, mediaNext);
+            mediaNext = next;
             mediaArt = art;
             media = mc;
             mediaPkg = mc == null ? null : mc.getPackageName();
@@ -215,6 +228,22 @@ public class NowPlaying extends NotificationListenerService {
             mediaPlaying = nowPlaying;
             mediaActions = actions;
             return !same;
+        }
+
+        /** The title after the active one in the player's queue (Spotify and most music apps publish it), or null. */
+        private static String upNext(MediaController mc) {
+            try {
+                List<android.media.session.MediaSession.QueueItem> q = mc.getQueue();
+                PlaybackState s = mc.getPlaybackState();
+                if (q == null || s == null || s.getActiveQueueItemId() == android.media.session.MediaSession.QueueItem.UNKNOWN_ID) return null;
+                for (int i = 0; i + 1 < q.size(); i++) {
+                    if (q.get(i).getQueueId() != s.getActiveQueueItemId()) continue;
+                    CharSequence t = q.get(i + 1).getDescription().getTitle();
+                    return TextUtils.isEmpty(t) ? null : t.toString().trim();
+                }
+            } catch (RuntimeException ignored) {   // a player that dies mid-call
+            }
+            return null;
         }
 
         static final int ART = 128;
