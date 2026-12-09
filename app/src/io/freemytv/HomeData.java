@@ -157,6 +157,9 @@ final class HomeData {
         double wind = Double.NaN;
         // The Glance card's UV index: now and today's highest.
         double uv = Double.NaN, uvMax = Double.NaN;
+        // Every forecast day's weekday (Calendar.SUNDAY…), sunrise and sunset: the Glance card's sun and Shabbat times.
+        final List<Integer> sunWeekday = new ArrayList<>();
+        final List<Long> sunrises = new ArrayList<>(), sunsets = new ArrayList<>();
         final List<Long> hours24 = new ArrayList<>();
         final List<Double> hour24Temp = new ArrayList<>();
         final List<Integer> hour24Code = new ArrayList<>();
@@ -379,6 +382,16 @@ final class HomeData {
             w.min = daily.getJSONArray("temperature_2m_min").getDouble(0);
             w.sunrise = localTime(daily.getJSONArray("sunrise").getString(0), zone);
             w.sunset = localTime(daily.getJSONArray("sunset").getString(0), zone);
+            JSONArray rises = daily.getJSONArray("sunrise"), sets = daily.getJSONArray("sunset"), dayNames = daily.getJSONArray("time");
+            Calendar dayOf = Calendar.getInstance();
+            for (int i = 0; i < Math.min(rises.length(), sets.length()); i++) {
+                if (rises.isNull(i) || sets.isNull(i)) continue;
+                dayOf.setTimeInMillis(localTime(dayNames.getString(i) + "T12:00", TimeZone.getTimeZone("GMT")));
+                dayOf.setTimeZone(TimeZone.getTimeZone("GMT"));
+                w.sunWeekday.add(dayOf.get(Calendar.DAY_OF_WEEK));
+                w.sunrises.add(localTime(rises.getString(i), zone));
+                w.sunsets.add(localTime(sets.getString(i), zone));
+            }
             JSONArray uvMax = daily.optJSONArray("uv_index_max");
             w.uvMax = uvMax == null || uvMax.isNull(0) ? Double.NaN : uvMax.optDouble(0);
             JSONObject hourly = o.optJSONObject("hourly");

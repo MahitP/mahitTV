@@ -47,6 +47,14 @@ public final class GlanceTest {
         check(Glance.rainSoon(rain, 12, 50) == 3 && Glance.rainSoon(rain, 3, 50) == -1, "rain soon");
         check(!KeysOverlay.bedtime(0, 23) && KeysOverlay.bedtime(22, 22) && KeysOverlay.bedtime(22, 3) && !KeysOverlay.bedtime(22, 7)
                 && !KeysOverlay.bedtime(22, 21) && KeysOverlay.bedtime(20, 6), "bedtime hours");
+        java.util.List<Integer> wd = java.util.Arrays.asList(3, 4, 5, 6, 7, 1, 2, 3);   // Tue … Tue
+        java.util.List<Long> sets = new java.util.ArrayList<>(), rises = new java.util.ArrayList<>();
+        for (int i = 0; i < 8; i++) { sets.add(1000_000_000L * i + 600_000_000L); rises.add(1000_000_000L * i + 300_000_000L); }
+        long[] sh = Glance.shabbat(0, wd, sets);
+        check(sh != null && sh[0] == sets.get(3) - Glance.CANDLES_MS && sh[1] == sets.get(4) + Glance.HAVDALAH_MS, "Shabbat times");
+        check(Glance.shabbat(sets.get(4) + Glance.HAVDALAH_MS, wd, sets) == null, "no Shabbat once the forecast's is over");
+        long[] ns = Glance.nextSun(400_000_000L, rises, sets);
+        check(ns != null && ns[0] == 600_000_000L && ns[1] == 0 && Glance.nextSun(700_000_000L, rises, sets)[1] == 1, "next sunrise or sunset");
         check(Glance.raining(61) && Glance.raining(81) && Glance.raining(95) && !Glance.raining(3) && !Glance.raining(71), "raining codes");
         System.out.println("GlanceTest: " + checks + " checks passed");
     }

@@ -1735,7 +1735,7 @@ public class SettingsActivity extends Activity {
                 R_GLANCE_BINS = 49, R_GLANCE_RECYCLE = 53, R_GLANCE_CLOCK1 = 54, R_GLANCE_CLOCK2 = 55, R_GLANCE_CLOCK3 = 56,
                 R_GLANCE_FORECAST = 57, R_GLANCE_RAIN = 58, R_GLANCE_UV = 59, R_GLANCE_AIR = 99,
                 // Rows from R_MORE on are plain rows again (the ranges below it are profiles, coins and lights).
-                R_WRAP = 400, R_GLANCE_MONTH = 401, R_BEDTIME = 402,
+                R_WRAP = 400, R_GLANCE_MONTH = 401, R_BEDTIME = 402, R_GLANCE_SUN = 403, R_GLANCE_SHABBAT = 404,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300, R_MORE = 400;
         /** The four Kasa lights (house.json fixtures). */
         private static final String[] LIGHTS = {"parents.bulb", "mine.lamp", "mine.bulb", "living.bulb"};
@@ -1856,9 +1856,9 @@ public class SettingsActivity extends Activity {
                     group(G_AMBIENCE);
                     add(R_HOLIDAY, R_HOLIDAY_LIGHTS, R_HOLIDAY_GREETING, R_HOLIDAY_SNOW, R_WEATHER_FX, R_SUN_TINT);
                     group(G_GLANCE);
-                    add(R_GLANCE_GREETING, R_GLANCE_FORECAST, R_GLANCE_RAIN, R_GLANCE_UV, R_GLANCE_AIR, R_GLANCE_CLOCK1, R_GLANCE_CLOCK2, R_GLANCE_CLOCK3, R_GLANCE_WORD, R_GLANCE_QUOTE, R_GLANCE_BINS);
+                    add(R_GLANCE_GREETING, R_GLANCE_FORECAST, R_GLANCE_RAIN, R_GLANCE_UV, R_GLANCE_AIR, R_GLANCE_SUN, R_GLANCE_CLOCK1, R_GLANCE_CLOCK2, R_GLANCE_CLOCK3, R_GLANCE_WORD, R_GLANCE_QUOTE, R_GLANCE_BINS);
                     if (!"off".equals(Prefs.glanceBins())) add(R_GLANCE_RECYCLE);
-                    add(R_GLANCE_COUNTDOWN, R_GLANCE_MONTH, R_GLANCE_MOON);
+                    add(R_GLANCE_COUNTDOWN, R_GLANCE_MONTH, R_GLANCE_MOON, R_GLANCE_SHABBAT);
                     group(G_GLOW);
                     add(R_GLOW);
                     if (Prefs.glowOn()) add(R_GLOW_STYLE);
@@ -2212,6 +2212,8 @@ public class SettingsActivity extends Activity {
                 case R_GLANCE_COUNTDOWN: return Ui.tr("Countdown");
                 case R_GLANCE_MOON: return Ui.tr("Moon Phase");
                 case R_GLANCE_MONTH: return Ui.tr("Month Calendar");
+                case R_GLANCE_SUN: return Ui.tr("Sunrise & Sunset");
+                case R_GLANCE_SHABBAT: return Ui.tr("Shabbat Times");
                 case R_WRAP: return Ui.tr("Wrap Around the Dock");
                 case R_BEDTIME: return Ui.tr("Bedtime Warm Tint");
                 case R_LOCK_WITH: return Ui.tr("Unlock With");
@@ -2428,7 +2430,7 @@ public class SettingsActivity extends Activity {
                 case R_GLOW: case R_SAVER_LYRICS: case R_KEEP_DEBUG: case R_HOLIDAY_LIGHTS: case R_HOLIDAY_GREETING: case R_HOLIDAY_SNOW:
                 case R_SUN_TINT: case R_GLANCE_GREETING: case R_GLANCE_WORD: case R_GLANCE_QUOTE: case R_GLANCE_MOON:
                 case R_GLANCE_RECYCLE: case R_GLANCE_FORECAST: case R_GLANCE_RAIN: case R_GLANCE_UV: case R_GLANCE_AIR:
-                case R_GLANCE_MONTH: case R_WRAP:
+                case R_GLANCE_MONTH: case R_WRAP: case R_GLANCE_SUN: case R_GLANCE_SHABBAT:
                     return true;
                 default:
                     return false;
@@ -2458,6 +2460,8 @@ public class SettingsActivity extends Activity {
                 case R_GLANCE_QUOTE: return Prefs.glanceQuote();
                 case R_GLANCE_MOON: return Prefs.glanceMoon();
                 case R_GLANCE_MONTH: return Prefs.glanceMonth();
+                case R_GLANCE_SUN: return Prefs.glanceSun();
+                case R_GLANCE_SHABBAT: return Prefs.glanceShabbat();
                 case R_WRAP: return Prefs.wrapAround();
                 case R_GLANCE_RECYCLE: return Prefs.glanceRecycle();
                 case R_GLANCE_FORECAST: return Prefs.glanceForecast();
@@ -3951,6 +3955,8 @@ public class SettingsActivity extends Activity {
                 case R_GLANCE_QUOTE: Prefs.setGlanceQuote(!Prefs.glanceQuote()); return;
                 case R_GLANCE_MOON: Prefs.setGlanceMoon(!Prefs.glanceMoon()); return;
                 case R_GLANCE_MONTH: Prefs.setGlanceMonth(!Prefs.glanceMonth()); return;
+                case R_GLANCE_SUN: Prefs.setGlanceSun(!Prefs.glanceSun()); return;
+                case R_GLANCE_SHABBAT: Prefs.setGlanceShabbat(!Prefs.glanceShabbat()); return;
                 case R_WRAP: Prefs.setWrapAround(!Prefs.wrapAround()); return;
                 case R_GLANCE_FORECAST: Prefs.setGlanceForecast(!Prefs.glanceForecast()); return;
                 case R_GLANCE_RAIN: Prefs.setGlanceRain(!Prefs.glanceRain()); return;

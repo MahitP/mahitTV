@@ -240,6 +240,13 @@ var Data = (function () {
       uv: typeof o.current.uv_index === 'number' ? o.current.uv_index : null,
       uvMax: dl.uv_index_max && typeof dl.uv_index_max[0] === 'number' ? dl.uv_index_max[0] : null
     };
+    // Every forecast day's weekday (0 Sunday), sunrise and sunset: the Glance card's sun and Shabbat times.
+    w.sun = [];
+    for (var sd = 0; dl.sunrise && dl.sunset && sd < dl.time.length; sd++) {
+      var dp = dl.time[sd].split('-');
+      w.sun.push({weekday: new Date(Date.UTC(+dp[0], dp[1] - 1, +dp[2], 12)).getUTCDay(), rise: localTime(dl.sunrise[sd], off),
+        set: localTime(dl.sunset[sd], off)});
+    }
     var hr = o.hourly, lastHour = -1, lastHour24 = -1;
     // The night the clocks go back has one hour twice (1 AM EDT, then 1 AM EST): keep the first, so no label repeats.
     for (var i = 0; hr && i < hr.time.length && w.hours.length < 6; i++) {

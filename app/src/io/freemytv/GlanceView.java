@@ -128,6 +128,27 @@ final class GlanceView extends View {
                 row(c, Ui.tr("In the next 12 hours"), 26, regular(), 0xB3FFFFFF, 6);
             }
         }
+        long[] sun = Prefs.glanceSun() ? Glance.nextSun(now, wx.sunrises, wx.sunsets) : null;
+        if (sun != null) {
+            Card c = card(l, Ui.tr("Sunrise & Sunset"));
+            row(c, sun[1] == 1 ? Ui.trf("Sunrise {time}", "time", Ui.time(sun[0])) : Ui.trf("Sunset {time}", "time", Ui.time(sun[0])),
+                    36, bold(), 0xFFFFFFFF, 2);
+            if (!wx.sunrises.isEmpty() && !wx.sunsets.isEmpty()) {
+                long light = (wx.sunsets.get(0) - wx.sunrises.get(0)) / 60_000L;
+                row(c, Ui.trf("{h} h {m} min of daylight", "h", light / 60, "m", light % 60), 26, regular(), 0xB3FFFFFF, 6);
+            }
+        }
+        long[] shabbat = Prefs.glanceShabbat() ? Glance.shabbat(now, wx.sunWeekday, wx.sunsets) : null;
+        if (shabbat != null) {
+            Card c = card(l, Ui.tr("Shabbat"));
+            if (now >= shabbat[0]) {
+                row(c, Ui.tr("Shabbat Shalom"), 40, bold(), 0xFFFFFFFF, 2);
+            } else {
+                row(c, Ui.time(shabbat[0]), 40, bold(), 0xFFFFFFFF, 2);
+                row(c, Ui.trf("Candle lighting, {day}", "day", HomeData.weekdayName(shabbat[0])), 26, regular(), 0xB3FFFFFF, 6);
+            }
+            row(c, Ui.trf("Havdalah {time}", "time", Ui.time(shabbat[1])), 26, regular(), 0xB3FFFFFF, 4);
+        }
         if (Prefs.glanceUv() && !Double.isNaN(wx.uv)) {
             Card c = card(l, Ui.tr("UV Index"));
             row(c, Math.round(wx.uv) + " · " + uvName(Glance.uvLevel(wx.uv)), 40, bold(), 0xFFFFFFFF, 2);
