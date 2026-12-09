@@ -111,6 +111,28 @@ final class Glance {
         return (int) Math.floorMod(epochDay * 7 + 3, (long) n);
     }
 
+    /** UV level: 0 low (under 3), 1 moderate, 2 high (6–7), 3 very high (8–10), 4 extreme (11+). */
+    static int uvLevel(double uv) {
+        long u = Math.round(uv);
+        return u < 3 ? 0 : u < 6 ? 1 : u < 8 ? 2 : u < 11 ? 3 : 4;
+    }
+
+    /** US AQI category: 0 good (0–50), 1 moderate, 2 unhealthy for sensitive groups, 3 unhealthy, 4 very unhealthy, 5 hazardous. */
+    static int aqiLevel(int aqi) {
+        return aqi <= 50 ? 0 : aqi <= 100 ? 1 : aqi <= 150 ? 2 : aqi <= 200 ? 3 : aqi <= 300 ? 4 : 5;
+    }
+
+    /** The first of the next `hours` hourly chances of rain (%) at or over `likely`, or -1. */
+    static int rainSoon(java.util.List<Integer> chances, int hours, int likely) {
+        for (int i = 0; i < Math.min(hours, chances.size()); i++) if (chances.get(i) >= likely) return i;
+        return -1;
+    }
+
+    /** Whether a WMO weather code is rain, showers or a thunderstorm. */
+    static boolean raining(int code) {
+        return code >= 51 && code <= 67 || code >= 80 && code <= 82 || code >= 95;
+    }
+
     /** The greeting's part of the day for an hour 0–23: 0 morning (5–11), 1 afternoon (12–17), 2 evening. */
     static int partOfDay(int hour) {
         return hour >= 5 && hour < 12 ? 0 : hour >= 12 && hour < 18 ? 1 : 2;

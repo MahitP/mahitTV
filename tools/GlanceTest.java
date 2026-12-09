@@ -39,6 +39,13 @@ public final class GlanceTest {
         check(a >= 0 && a < Glance.WORDS.length && a != b && a == Glance.ofDay(d0, Glance.WORDS.length), "a word a day");
         check(Glance.partOfDay(8) == 0 && Glance.partOfDay(13) == 1 && Glance.partOfDay(20) == 2 && Glance.partOfDay(3) == 2, "greeting");
         check(Glance.ZONES.length == Glance.CITIES.length, "a name per city");
+        check(Glance.uvLevel(0) == 0 && Glance.uvLevel(2.4) == 0 && Glance.uvLevel(3) == 1 && Glance.uvLevel(6.6) == 2
+                && Glance.uvLevel(9) == 3 && Glance.uvLevel(11) == 4, "UV levels");
+        check(Glance.aqiLevel(12) == 0 && Glance.aqiLevel(51) == 1 && Glance.aqiLevel(150) == 2 && Glance.aqiLevel(151) == 3
+                && Glance.aqiLevel(250) == 4 && Glance.aqiLevel(400) == 5, "AQI categories");
+        java.util.List<Integer> rain = java.util.Arrays.asList(10, 20, 40, 70, 90);
+        check(Glance.rainSoon(rain, 12, 50) == 3 && Glance.rainSoon(rain, 3, 50) == -1, "rain soon");
+        check(Glance.raining(61) && Glance.raining(81) && Glance.raining(95) && !Glance.raining(3) && !Glance.raining(71), "raining codes");
         System.out.println("GlanceTest: " + checks + " checks passed");
     }
 }

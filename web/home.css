@@ -1362,6 +1362,9 @@ body.holiday #holiday { opacity: 1; }
 #glance .g-title { font-size: 22px; font-weight: 600; color: rgba(255, 255, 255, 0.55); margin-bottom: 4px; }
 #glance .g-big { font-size: 42px; font-weight: 700; line-height: 1.15; }
 #glance .g-greet { font-size: 38px; }
+#glance .g-mid { font-size: 40px; }
+#glance .g-bins i.recycle, #glance .g-bins i.trash { vertical-align: 2px; }
+#glance .g-mid i { width: 18px; height: 18px; border-radius: 9px; margin-right: 12px; vertical-align: 6px; }
 #glance .g-moonname { font-size: 34px; margin-right: 72px; }
 #glance .g-line { font-size: 25px; line-height: 1.3; color: rgba(255, 255, 255, 0.72); margin-top: 6px; }
 #glance .g-dim { font-size: 23px; color: rgba(255, 255, 255, 0.6); margin-top: 10px; }

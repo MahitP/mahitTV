@@ -49,8 +49,8 @@ final class HomeData {
     }
     // Both forecasts in one answer, the next 48 hours and today plus 7 days: Home Settings → Forecast switches without
     // asking again, and offline too; the weather overlay (WeatherOverlay) reads the longer lists and the extras.
-    private static final String WEATHER_QUERY = "&current=temperature_2m,weather_code,is_day,relative_humidity_2m,wind_speed_10m"
-            + "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,weather_code,precipitation_probability_max"
+    private static final String WEATHER_QUERY = "&current=temperature_2m,weather_code,is_day,relative_humidity_2m,wind_speed_10m,uv_index"
+            + "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,weather_code,precipitation_probability_max,uv_index_max"
             + "&hourly=temperature_2m,weather_code,is_day,precipitation_probability&timezone=auto&forecast_days=8&forecast_hours=48";
 
     private static String weatherPlace() {
@@ -60,7 +60,7 @@ final class HomeData {
     private static String weatherUrl() {
         return "https://api.open-meteo.com/v1/forecast?latitude=" + Prefs.latitude() + "&longitude=" + Prefs.longitude() + WEATHER_QUERY;
     }
-    private static final long PRICES_EVERY = 5 * 60_000L, WEATHER_EVERY = 30 * 60_000L;
+    private static final long PRICES_EVERY = 5 * 60_000L, WEATHER_EVERY = 30 * 60_000L, AQI_EVERY = 60 * 60_000L;
     interface Listener { void onData(); }
 
     /** BTC, ETH and SOL; in Brazilian reais also the dollar (USDT/BRL), which Binance doesn't list for most currencies. */
@@ -155,6 +155,8 @@ final class HomeData {
         // chance of rain (%, -1 when unknown).
         int humidity = -1;
         double wind = Double.NaN;
+        // The Glance card's UV index: now and today's highest.
+        double uv = Double.NaN, uvMax = Double.NaN;
         final List<Long> hours24 = new ArrayList<>();
         final List<Double> hour24Temp = new ArrayList<>();
         final List<Integer> hour24Code = new ArrayList<>();
@@ -179,6 +181,11 @@ final class HomeData {
     final double[] changes = {Double.NaN, Double.NaN, Double.NaN, Double.NaN};
     volatile long pricesAt, weatherAt;
     volatile Weather weather = new Weather();
+    /** The US air quality index now (the Glance card's, fetched only while it's on), -1 until known. */
+    volatile int aqi = -1;
+    private volatile long aqiAt, aqiFailedAt;
+    private volatile String aqiFor = "";
+    private volatile boolean fetchingAqi;
 
     private final SharedPreferences cache;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
@@ -259,6 +266,27 @@ final class HomeData {
                     AppLog.w("prices: " + e.getMessage());
                 } finally {
                     fetchingPrices = false;
+                }
+            });
+        }
+        if (Prefs.glanceAir() && !fetchingAqi && (!weatherPlace().equals(aqiFor) || now - aqiAt > AQI_EVERY || now < aqiAt)
+                && !failedRecently(aqiFailedAt, now)) {
+            fetchingAqi = true;
+            io.execute(() -> {
+                try {
+                    String place = weatherPlace();
+                    JSONObject o = new JSONObject(get("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + Prefs.latitude()
+                            + "&longitude=" + Prefs.longitude() + "&current=us_aqi"));
+                    JSONObject cur = o.optJSONObject("current");
+                    aqi = cur == null || cur.isNull("us_aqi") ? -1 : (int) Math.round(cur.getDouble("us_aqi"));
+                    aqiAt = System.currentTimeMillis();
+                    aqiFor = place;
+                    notifyListeners();
+                } catch (Exception e) {
+                    aqiFailedAt = System.currentTimeMillis();
+                    AppLog.w("air quality: " + e.getMessage());
+                } finally {
+                    fetchingAqi = false;
                 }
             });
         }
@@ -345,11 +373,14 @@ final class HomeData {
             w.isDay = current.optInt("is_day", 1) == 1;
             w.humidity = current.optInt("relative_humidity_2m", -1);
             w.wind = current.optDouble("wind_speed_10m", Double.NaN);
+            w.uv = current.optDouble("uv_index", Double.NaN);
             JSONObject daily = o.getJSONObject("daily");
             w.max = daily.getJSONArray("temperature_2m_max").getDouble(0);
             w.min = daily.getJSONArray("temperature_2m_min").getDouble(0);
             w.sunrise = localTime(daily.getJSONArray("sunrise").getString(0), zone);
             w.sunset = localTime(daily.getJSONArray("sunset").getString(0), zone);
+            JSONArray uvMax = daily.optJSONArray("uv_index_max");
+            w.uvMax = uvMax == null || uvMax.isNull(0) ? Double.NaN : uvMax.optDouble(0);
             JSONObject hourly = o.optJSONObject("hourly");
             if (hourly != null) {
                 JSONArray times = hourly.getJSONArray("time");
