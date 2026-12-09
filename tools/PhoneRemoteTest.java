@@ -1,8 +1,13 @@
 package io.freemytv;
 
 import java.net.InetAddress;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicInteger;
 
-/** Phone Remote: which paths answer (only with the secret), what reaches `input text`, and which phones are answered. */
+/**
+ * Phone Remote: which paths answer (only with the secret), what reaches `input text`, which phones are answered, and
+ * that the mirror's screen is captured once at a time.
+ */
 public final class PhoneRemoteTest {
     private static int checks;
 
@@ -41,6 +46,35 @@ public final class PhoneRemoteTest {
         check(!PhoneRemote.privateAddress(InetAddress.getByName("8.8.8.8")), "public");
         check(!PhoneRemote.privateAddress(InetAddress.getByName("127.0.0.1")), "loopback");
         check(!PhoneRemote.privateAddress(InetAddress.getByName("fe80::1")), "IPv6");
+        check("screen".equals(PhoneRemote.route("/" + s + "/screen", s)), "the mirror's screen");
+        screen();
         System.out.println("PhoneRemoteTest: " + checks + " checks passed");
+    }
+
+    /** The single-capture guard: no second capture while one runs; the waiting request gets the last frame. */
+    private static void screen() throws Exception {
+        byte[] first = {1}, second = {2};
+        check(PhoneRemote.frame(() -> first) == first, "a capture's frame");
+        check(PhoneRemote.frame(() -> null) == null, "a failed capture says so");
+
+        CountDownLatch started = new CountDownLatch(1), finish = new CountDownLatch(1);
+        AtomicInteger running = new AtomicInteger(), most = new AtomicInteger();
+        Thread slow = new Thread(() -> PhoneRemote.frame(() -> {
+            most.set(Math.max(most.get(), running.incrementAndGet()));
+            started.countDown();
+            finish.await();
+            running.decrementAndGet();
+            return second;
+        }));
+        slow.start();
+        started.await();
+        AtomicInteger calls = new AtomicInteger();
+        byte[] during = PhoneRemote.frame(() -> { calls.incrementAndGet(); return new byte[]{3}; });
+        check(during == first, "during a capture: the last frame");
+        check(calls.get() == 0, "during a capture: no second one");
+        finish.countDown();
+        slow.join();
+        check(most.get() == 1, "one capture at a time");
+        check(PhoneRemote.frame(() -> null) == null && PhoneRemote.frame(() -> second) == second, "next capture runs");
     }
 }
