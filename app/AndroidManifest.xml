@@ -10,6 +10,9 @@
          Background Apps (Android's killBackgroundProcesses). All normal permissions, granted at install. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <!-- The Glance card's Batteries (off by default): the paired devices' battery levels. Android 12+ asks once, when
+         that card is turned on in Settings; never asked otherwise. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
     <!-- Control Center's Do Not Disturb (setInterruptionFilter): a normal permission; the access itself is allowed once
          through ADB in Free My TV mode (HomeMode.allowDnd), and Original and the watchdog's revert take it back. -->

@@ -158,6 +158,12 @@ final class Glance {
         return null;
     }
 
+    /** Batteries: the levels to show, lowest first, at most `max`; unknown (-1) ones left out. Pure, for the test. */
+    static int[] lowestFirst(int[] levels, int max) {
+        int[] known = java.util.Arrays.stream(levels).filter(l -> l >= 0 && l <= 100).sorted().toArray();
+        return java.util.Arrays.copyOf(known, Math.min(max, known.length));
+    }
+
     /** The greeting's part of the day for an hour 0–23: 0 morning (5–11), 1 afternoon (12–17), 2 evening. */
     static int partOfDay(int hour) {
         return hour >= 5 && hour < 12 ? 0 : hour >= 12 && hour < 18 ? 1 : 2;
