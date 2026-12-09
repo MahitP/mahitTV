@@ -291,4 +291,153 @@ final class Glance {
         {"No act of kindness, no matter how small, is ever wasted.", "Aesop"},
         {"Be not afraid of going slowly; be afraid only of standing still.", "Chinese proverb"},
     };
+
+    // MARK: - Calendar (an iCal link sent with tools/send_key.py)
+
+    /** One occurrence of a calendar event. */
+    static final class Event {
+        final long start;
+        final boolean allDay;
+        final String title;
+        Event(long start, boolean allDay, String title) { this.start = start; this.allDay = allDay; this.title = title; }
+    }
+
+    /**
+     * The events of an iCalendar file that are on from `now` until `until`, earliest first, at most `max`. Repeating
+     * events are expanded for DAILY, WEEKLY (with BYDAY), MONTHLY and YEARLY with INTERVAL, UNTIL and COUNT.
+     * shortcut: EXDATE, RECURRENCE-ID changes and BYMONTHDAY/BYSETPOS are ignored, and a TZID Java doesn't know (Outlook's
+     * Windows names) is read in the TV's zone; enough for a glance, a real iCal library if it ever shows wrong events.
+     */
+    static java.util.List<Event> icsEvents(String ics, long now, long until, java.util.TimeZone local, int max) {
+        java.util.List<Event> out = new java.util.ArrayList<>();
+        String[] lines = ics.replace("\r\n", "\n").replace('\r', '\n').replaceAll("\n[ \t]", "").split("\n");
+        java.util.Map<String, String> ev = null;
+        java.util.Map<String, String> params = null;
+        for (String line : lines) {
+            if (line.equals("BEGIN:VEVENT")) { ev = new java.util.HashMap<>(); params = new java.util.HashMap<>(); continue; }
+            if (ev == null) continue;
+            if (line.equals("END:VEVENT")) {
+                occurrences(ev, params, now, until, local, out);
+                ev = null;
+                continue;
+            }
+            int colon = line.indexOf(':');
+            if (colon < 0) continue;
+            String head = line.substring(0, colon), value = line.substring(colon + 1);
+            int semi = head.indexOf(';');
+            String key = semi < 0 ? head : head.substring(0, semi);
+            if (!ev.containsKey(key)) {
+                ev.put(key, value);
+                params.put(key, semi < 0 ? "" : head.substring(semi + 1));
+            }
+        }
+        java.util.Collections.sort(out, (a, b) -> Long.compare(a.start, b.start));
+        return out.size() > max ? new java.util.ArrayList<>(out.subList(0, max)) : out;
+    }
+
+    private static void occurrences(java.util.Map<String, String> ev, java.util.Map<String, String> params, long now, long until,
+                                    java.util.TimeZone local, java.util.List<Event> out) {
+        String start = ev.get("DTSTART");
+        if (start == null || "CANCELLED".equals(ev.get("STATUS"))) return;
+        boolean allDay = start.length() == 8;
+        java.util.TimeZone zone = zoneOf(params.get("DTSTART"), start, local, allDay);
+        Calendar first = parseIcsTime(start, zone);
+        if (first == null) return;
+        long length = allDay ? 86_400_000L : 0;
+        Calendar end = ev.containsKey("DTEND") ? parseIcsTime(ev.get("DTEND"), zoneOf(params.get("DTEND"), ev.get("DTEND"), local, allDay)) : null;
+        if (end != null) length = Math.max(0, end.getTimeInMillis() - first.getTimeInMillis());
+        String title = unescape(ev.containsKey("SUMMARY") ? ev.get("SUMMARY") : "");
+        String rule = ev.get("RRULE");
+        if (rule == null) {
+            long at = first.getTimeInMillis();
+            if (at < until && at + Math.max(length, 1) > now) out.add(new Event(at, allDay, title));
+            return;
+        }
+        java.util.Map<String, String> r = new java.util.HashMap<>();
+        for (String part : rule.split(";")) { int eq = part.indexOf('='); if (eq > 0) r.put(part.substring(0, eq), part.substring(eq + 1)); }
+        String freq = r.get("FREQ");
+        int interval = Math.max(1, parseInt(r.get("INTERVAL"), 1)), count = parseInt(r.get("COUNT"), Integer.MAX_VALUE);
+        Calendar last = r.containsKey("UNTIL") ? parseIcsTime(r.get("UNTIL"), r.get("UNTIL").endsWith("Z") ? java.util.TimeZone.getTimeZone("UTC") : zone) : null;
+        java.util.List<Integer> byDay = new java.util.ArrayList<>();
+        if (r.containsKey("BYDAY")) {
+            for (String d : r.get("BYDAY").split(",")) {
+                int w = java.util.Arrays.asList("SU", "MO", "TU", "WE", "TH", "FR", "SA").indexOf(d.replaceAll("^[+-]?\\d+", ""));
+                if (w >= 0) byDay.add(w + 1);
+            }
+        }
+        if ("WEEKLY".equals(freq) && byDay.isEmpty()) byDay.add(first.get(Calendar.DAY_OF_WEEK));
+        // Walk the days the window touches, in the event's zone, from a day before (an event still on from yesterday).
+        Calendar day = Calendar.getInstance(zone);
+        day.setTimeInMillis(now - Math.max(length, 86_400_000L));
+        day.set(Calendar.HOUR_OF_DAY, first.get(Calendar.HOUR_OF_DAY));
+        day.set(Calendar.MINUTE, first.get(Calendar.MINUTE));
+        day.set(Calendar.SECOND, first.get(Calendar.SECOND));
+        day.set(Calendar.MILLISECOND, 0);
+        for (int guard = 0; guard < 400 && day.getTimeInMillis() < until; guard++, day.add(Calendar.DAY_OF_MONTH, 1)) {
+            long at = day.getTimeInMillis();
+            if (at < first.getTimeInMillis() || last != null && at > last.getTimeInMillis()) continue;
+            long days = daysBetween(first, day);
+            int index;
+            if ("DAILY".equals(freq)) {
+                if (days % interval != 0) continue;
+                index = (int) (days / interval);
+            } else if ("WEEKLY".equals(freq)) {
+                long weeks = Math.floorDiv(days + (first.get(Calendar.DAY_OF_WEEK) - first.getFirstDayOfWeek() + 7) % 7, 7);
+                if (weeks % interval != 0 || !byDay.contains(day.get(Calendar.DAY_OF_WEEK))) continue;
+                index = (int) (weeks / interval) * byDay.size() + byDay.indexOf(day.get(Calendar.DAY_OF_WEEK));
+            } else if ("MONTHLY".equals(freq)) {
+                int months = (day.get(Calendar.YEAR) - first.get(Calendar.YEAR)) * 12 + day.get(Calendar.MONTH) - first.get(Calendar.MONTH);
+                if (day.get(Calendar.DAY_OF_MONTH) != first.get(Calendar.DAY_OF_MONTH) || months % interval != 0) continue;
+                index = months / interval;
+            } else if ("YEARLY".equals(freq)) {
+                int years = day.get(Calendar.YEAR) - first.get(Calendar.YEAR);
+                if (day.get(Calendar.MONTH) != first.get(Calendar.MONTH) || day.get(Calendar.DAY_OF_MONTH) != first.get(Calendar.DAY_OF_MONTH)
+                        || years % interval != 0) continue;
+                index = years / interval;
+            } else return;
+            if (index >= count || at + Math.max(length, 1) <= now) continue;
+            out.add(new Event(at, allDay, title));
+        }
+    }
+
+    private static long daysBetween(Calendar a, Calendar b) {
+        long da = Math.floorDiv(a.getTimeInMillis() + a.getTimeZone().getOffset(a.getTimeInMillis()), 86_400_000L);
+        long db = Math.floorDiv(b.getTimeInMillis() + b.getTimeZone().getOffset(b.getTimeInMillis()), 86_400_000L);
+        return db - da;
+    }
+
+    private static java.util.TimeZone zoneOf(String params, String value, java.util.TimeZone local, boolean allDay) {
+        if (value != null && value.endsWith("Z")) return java.util.TimeZone.getTimeZone("UTC");
+        if (!allDay && params != null) {
+            for (String p : params.split(";")) {
+                if (!p.startsWith("TZID=")) continue;
+                String id = p.substring(5).replace("\"", "");
+                java.util.TimeZone z = java.util.TimeZone.getTimeZone(id);
+                if (z.getID().equals(id)) return z;
+            }
+        }
+        return local;
+    }
+
+    /** 20261209, 20261209T150000 or 20261209T150000Z in `zone`, or null. */
+    private static Calendar parseIcsTime(String v, java.util.TimeZone zone) {
+        if (v == null || !v.matches("\\d{8}(T\\d{6}Z?)?")) return null;
+        Calendar c = Calendar.getInstance(zone);
+        c.clear();
+        c.set(Integer.parseInt(v.substring(0, 4)), Integer.parseInt(v.substring(4, 6)) - 1, Integer.parseInt(v.substring(6, 8)));
+        if (v.length() > 8) {
+            c.set(Calendar.HOUR_OF_DAY, Integer.parseInt(v.substring(9, 11)));
+            c.set(Calendar.MINUTE, Integer.parseInt(v.substring(11, 13)));
+            c.set(Calendar.SECOND, Integer.parseInt(v.substring(13, 15)));
+        }
+        return c;
+    }
+
+    private static String unescape(String s) {
+        return s.replace("\\n", " ").replace("\\N", " ").replace("\\,", ",").replace("\\;", ";").replace("\\\\", "\\").trim();
+    }
+
+    private static int parseInt(String s, int fallback) {
+        try { return s == null ? fallback : Integer.parseInt(s); } catch (NumberFormatException e) { return fallback; }
+    }
 }

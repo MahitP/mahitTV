@@ -55,6 +55,32 @@ public final class GlanceTest {
         check(Glance.shabbat(sets.get(4) + Glance.HAVDALAH_MS, wd, sets) == null, "no Shabbat once the forecast's is over");
         long[] ns = Glance.nextSun(400_000_000L, rises, sets);
         check(ns != null && ns[0] == 600_000_000L && ns[1] == 0 && Glance.nextSun(700_000_000L, rises, sets)[1] == 1, "next sunrise or sunset");
+        {
+            java.util.TimeZone ny = java.util.TimeZone.getTimeZone("America/New_York");
+            java.util.Calendar at = java.util.Calendar.getInstance(ny);
+            at.clear();
+            at.set(2026, java.util.Calendar.DECEMBER, 8, 12, 0);
+            long now = at.getTimeInMillis();
+            at.set(2026, java.util.Calendar.DECEMBER, 10, 0, 0);
+            String ics = "BEGIN:VCALENDAR\r\n"
+                    + "BEGIN:VEVENT\r\nDTSTART:20261208T200000Z\r\nDTEND:20261208T210000Z\r\nSUMMARY:Dinner\\, family\r\nEND:VEVENT\r\n"
+                    + "BEGIN:VEVENT\r\nDTSTART;TZID=America/New_York:20261102T090000\r\nRRULE:FREQ=WEEKLY;BYDAY=MO,WE\r\nSUMMARY:Team\r\n  standup\r\nEND:VEVENT\r\n"
+                    + "BEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20261209\r\nDTEND;VALUE=DATE:20261210\r\nSUMMARY:Holiday\r\nEND:VEVENT\r\n"
+                    + "BEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20001209\r\nRRULE:FREQ=YEARLY\r\nSUMMARY:Birthday\r\nEND:VEVENT\r\n"
+                    + "BEGIN:VEVENT\r\nDTSTART:20261201T140000Z\r\nRRULE:FREQ=DAILY;COUNT=3\r\nSUMMARY:Ended\r\nEND:VEVENT\r\n"
+                    + "BEGIN:VEVENT\r\nDTSTART:20261208T220000Z\r\nSTATUS:CANCELLED\r\nSUMMARY:Cancelled\r\nEND:VEVENT\r\n"
+                    + "BEGIN:VEVENT\r\nDTSTART;TZID=America/New_York:20261208T100000\r\nDTEND;TZID=America/New_York:20261208T110000\r\nSUMMARY:Over\r\nEND:VEVENT\r\n"
+                    + "END:VCALENDAR\r\n";
+            java.util.List<Glance.Event> ev = Glance.icsEvents(ics, now, at.getTimeInMillis(), ny, 10);
+            StringBuilder got = new StringBuilder();
+            for (Glance.Event e : ev) got.append(e.title).append(e.allDay ? "*" : "").append('@').append(e.start).append(' ');
+            at.set(2026, java.util.Calendar.DECEMBER, 9, 9, 0);
+            long standup = at.getTimeInMillis();
+            at.set(2026, java.util.Calendar.DECEMBER, 9, 0, 0);
+            long dec9 = at.getTimeInMillis();
+            check(got.toString().equals("Dinner, family@1796760000000 Holiday*@" + dec9 + " Birthday*@" + dec9 + " Team standup@" + standup + " "),
+                    "calendar: one-off, all-day, yearly, weekly BYDAY; ended, cancelled and past left out: " + got);
+        }
         check(Glance.rssTitles("<rss><channel><title>Feed</title><item><title><![CDATA[One &amp; two]]></title></item>"
                 + "<item>\n<title>Tom &amp; Jerry&#39;s  day</title></item><item><title>Three</title></item></channel></rss>", 2)
                 .equals(java.util.Arrays.asList("One &amp; two", "Tom & Jerry's day")), "headlines: CDATA kept, entities decoded, at most 2");

@@ -1735,7 +1735,7 @@ public class SettingsActivity extends Activity {
                 R_GLANCE_BINS = 49, R_GLANCE_RECYCLE = 53, R_GLANCE_CLOCK1 = 54, R_GLANCE_CLOCK2 = 55, R_GLANCE_CLOCK3 = 56,
                 R_GLANCE_FORECAST = 57, R_GLANCE_RAIN = 58, R_GLANCE_UV = 59, R_GLANCE_AIR = 99,
                 // Rows from R_MORE on are plain rows again (the ranges below it are profiles, coins and lights).
-                R_WRAP = 400, R_GLANCE_MONTH = 401, R_BEDTIME = 402, R_GLANCE_SUN = 403, R_GLANCE_SHABBAT = 404, R_HIDE_IDLE = 405, R_GLANCE_BATTERY = 406, R_UP_NEXT = 407, R_GLANCE_NEWS = 408, R_GLANCE_SCORES = 409,
+                R_WRAP = 400, R_GLANCE_MONTH = 401, R_BEDTIME = 402, R_GLANCE_SUN = 403, R_GLANCE_SHABBAT = 404, R_HIDE_IDLE = 405, R_GLANCE_BATTERY = 406, R_UP_NEXT = 407, R_GLANCE_NEWS = 408, R_GLANCE_SCORES = 409, R_GLANCE_CALENDAR = 410,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300, R_MORE = 400;
         /** The four Kasa lights (house.json fixtures). */
         private static final String[] LIGHTS = {"parents.bulb", "mine.lamp", "mine.bulb", "living.bulb"};
@@ -1858,7 +1858,7 @@ public class SettingsActivity extends Activity {
                     group(G_GLANCE);
                     add(R_GLANCE_GREETING, R_GLANCE_FORECAST, R_GLANCE_RAIN, R_GLANCE_UV, R_GLANCE_AIR, R_GLANCE_SUN, R_GLANCE_CLOCK1, R_GLANCE_CLOCK2, R_GLANCE_CLOCK3, R_GLANCE_WORD, R_GLANCE_QUOTE, R_GLANCE_BINS);
                     if (!"off".equals(Prefs.glanceBins())) add(R_GLANCE_RECYCLE);
-                    add(R_GLANCE_COUNTDOWN, R_GLANCE_MONTH, R_GLANCE_MOON, R_GLANCE_SHABBAT, R_GLANCE_BATTERY, R_GLANCE_NEWS, R_GLANCE_SCORES);
+                    add(R_GLANCE_COUNTDOWN, R_GLANCE_MONTH, R_GLANCE_MOON, R_GLANCE_SHABBAT, R_GLANCE_BATTERY, R_GLANCE_CALENDAR, R_GLANCE_NEWS, R_GLANCE_SCORES);
                     group(G_GLOW);
                     add(R_GLOW);
                     if (Prefs.glowOn()) add(R_GLOW_STYLE);
@@ -2216,6 +2216,7 @@ public class SettingsActivity extends Activity {
                 case R_GLANCE_SHABBAT: return Ui.tr("Shabbat Times");
                 case R_GLANCE_BATTERY: return Ui.tr("Batteries");
                 case R_GLANCE_NEWS: return Ui.tr("Headlines");
+                case R_GLANCE_CALENDAR: return Ui.tr("Calendar");
                 case R_GLANCE_SCORES: return Ui.tr("Scores");
                 case R_WRAP: return Ui.tr("Wrap Around the Dock");
                 case R_HIDE_IDLE: return Ui.tr("Hide Rows When Idle");
@@ -2438,7 +2439,7 @@ public class SettingsActivity extends Activity {
                 case R_GLOW: case R_SAVER_LYRICS: case R_KEEP_DEBUG: case R_HOLIDAY_LIGHTS: case R_HOLIDAY_GREETING: case R_HOLIDAY_SNOW:
                 case R_SUN_TINT: case R_GLANCE_GREETING: case R_GLANCE_WORD: case R_GLANCE_QUOTE: case R_GLANCE_MOON:
                 case R_GLANCE_RECYCLE: case R_GLANCE_FORECAST: case R_GLANCE_RAIN: case R_GLANCE_UV: case R_GLANCE_AIR:
-                case R_GLANCE_MONTH: case R_WRAP: case R_GLANCE_SUN: case R_GLANCE_SHABBAT: case R_HIDE_IDLE: case R_GLANCE_BATTERY: case R_UP_NEXT:
+                case R_GLANCE_MONTH: case R_WRAP: case R_GLANCE_SUN: case R_GLANCE_SHABBAT: case R_HIDE_IDLE: case R_GLANCE_BATTERY: case R_UP_NEXT: case R_GLANCE_CALENDAR:
                     return true;
                 default:
                     return false;
@@ -2472,6 +2473,7 @@ public class SettingsActivity extends Activity {
                 case R_GLANCE_SHABBAT: return Prefs.glanceShabbat();
                 case R_GLANCE_BATTERY: return Prefs.glanceBattery();
                 case R_UP_NEXT: return Prefs.upNext();
+                case R_GLANCE_CALENDAR: return Prefs.glanceCalendar();
                 case R_WRAP: return Prefs.wrapAround();
                 case R_HIDE_IDLE: return Prefs.hideIdle();
                 case R_GLANCE_RECYCLE: return Prefs.glanceRecycle();
@@ -3994,6 +3996,16 @@ public class SettingsActivity extends Activity {
                 case R_GLANCE_SUN: Prefs.setGlanceSun(!Prefs.glanceSun()); return;
                 case R_GLANCE_SHABBAT: Prefs.setGlanceShabbat(!Prefs.glanceShabbat()); return;
                 case R_UP_NEXT: Prefs.setUpNext(!Prefs.upNext()); return;
+                case R_GLANCE_CALENDAR: {
+                    Prefs.setGlanceCalendar(!Prefs.glanceCalendar());
+                    Context c = getContext();
+                    // The link is sent from a computer (it opens the calendar, so it's never typed into Settings or kept in Prefs).
+                    if (Prefs.glanceCalendar()) new Thread(() -> {
+                        if (Secrets.get(c, Secrets.ICAL_URL).isEmpty()) post(() -> Toast.makeText(c, Ui.tr(
+                                "Send your calendar's iCal link from a computer: python3 tools/send_key.py ical_url"), Toast.LENGTH_LONG).show());
+                    }).start();
+                    return;
+                }
                 case R_GLANCE_BATTERY:
                     Prefs.setGlanceBattery(!Prefs.glanceBattery());
                     // Android 12+: the paired devices need Nearby devices, asked once here as it's turned on.
