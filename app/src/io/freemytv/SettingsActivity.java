@@ -1734,7 +1734,9 @@ public class SettingsActivity extends Activity {
                 R_GLANCE_GREETING = 6, R_GLANCE_WORD = 7, R_GLANCE_QUOTE = 8, R_GLANCE_MOON = 9, R_GLANCE_COUNTDOWN = 48,
                 R_GLANCE_BINS = 49, R_GLANCE_RECYCLE = 53, R_GLANCE_CLOCK1 = 54, R_GLANCE_CLOCK2 = 55, R_GLANCE_CLOCK3 = 56,
                 R_GLANCE_FORECAST = 57, R_GLANCE_RAIN = 58, R_GLANCE_UV = 59, R_GLANCE_AIR = 99,
-                R_OTHER = 100, R_COIN = 200, R_LIGHT = 300;
+                // Rows from R_MORE on are plain rows again (the ranges below it are profiles, coins and lights).
+                R_WRAP = 400, R_GLANCE_MONTH = 401,
+                R_OTHER = 100, R_COIN = 200, R_LIGHT = 300, R_MORE = 400;
         /** The four Kasa lights (house.json fixtures). */
         private static final String[] LIGHTS = {"parents.bulb", "mine.lamp", "mine.bulb", "living.bulb"};
         /** How often the Top Shelf moves on (HomeView.ROTATE_MS): there's no setting for it yet, so the row only reads. */
@@ -1856,7 +1858,7 @@ public class SettingsActivity extends Activity {
                     group(G_GLANCE);
                     add(R_GLANCE_GREETING, R_GLANCE_FORECAST, R_GLANCE_RAIN, R_GLANCE_UV, R_GLANCE_AIR, R_GLANCE_CLOCK1, R_GLANCE_CLOCK2, R_GLANCE_CLOCK3, R_GLANCE_WORD, R_GLANCE_QUOTE, R_GLANCE_BINS);
                     if (!"off".equals(Prefs.glanceBins())) add(R_GLANCE_RECYCLE);
-                    add(R_GLANCE_COUNTDOWN, R_GLANCE_MOON);
+                    add(R_GLANCE_COUNTDOWN, R_GLANCE_MONTH, R_GLANCE_MOON);
                     group(G_GLOW);
                     add(R_GLOW);
                     if (Prefs.glowOn()) add(R_GLOW_STYLE);
@@ -1865,7 +1867,7 @@ public class SettingsActivity extends Activity {
                     if ("nature".equals(Prefs.saverStyle())) add(R_SAVER_SCENE, R_SAVER_CLOCK);
                     add(R_SCREENSAVER);
                     group(G_STARTUP);
-                    add(R_INTRO, R_INTRO_PREVIEW, R_SOUNDS, R_MOTION, R_TRANSPARENCY);
+                    add(R_INTRO, R_INTRO_PREVIEW, R_SOUNDS, R_MOTION, R_TRANSPARENCY, R_WRAP);
                     break;
                 case S_LOCATION:
                     group(G_WEATHER);
@@ -2167,12 +2169,12 @@ public class SettingsActivity extends Activity {
 
         private String rowName(int id) {
             Context c = getContext();
-            if (id >= R_LIGHT) return lightName(id - R_LIGHT);
-            if (id >= R_COIN) {
+            if (id >= R_LIGHT && id < R_MORE) return lightName(id - R_LIGHT);
+            if (id >= R_COIN && id < R_LIGHT) {
                 int i = id - R_COIN;
                 return i == 0 ? "Bitcoin" : i == 1 ? "Ethereum" : i == 2 ? "Solana" : Ui.tr("Dollar");
             }
-            if (id >= R_OTHER) return other(id).name;
+            if (id >= R_OTHER && id < R_COIN) return other(id).name;
             if (id >= R_USAGE && id < R_USAGE + ScreenTime.TOP) {
                 int i = id - R_USAGE;
                 return usage != null && i < usage.size() ? usage.get(i).label : "";
@@ -2209,6 +2211,8 @@ public class SettingsActivity extends Activity {
                 case R_GLANCE_RECYCLE: return Ui.tr("Recycling Every Other Week");
                 case R_GLANCE_COUNTDOWN: return Ui.tr("Countdown");
                 case R_GLANCE_MOON: return Ui.tr("Moon Phase");
+                case R_GLANCE_MONTH: return Ui.tr("Month Calendar");
+                case R_WRAP: return Ui.tr("Wrap Around the Dock");
                 case R_LOCK_WITH: return Ui.tr("Unlock With");
                 case R_APP_CODE: return AppLock.hasAppCode(c) ? Ui.tr("Change App Passcode") : Ui.tr("Set App Passcode");
                 case R_THEME: return Ui.tr("Theme");
@@ -2277,15 +2281,15 @@ public class SettingsActivity extends Activity {
 
         private String rowState(int id) {
             Context c = getContext();
-            if (id >= R_LIGHT) {
+            if (id >= R_LIGHT && id < R_MORE) {
                 SmartHome.Device d = light(id);
                 if (d == null) return Ui.tr("Not set up");
                 if (!d.problem.isEmpty()) return Ui.trf("Problem: {problem}", "problem", d.problem);
                 String now = !d.reachable ? Ui.tr("Unreachable") : d.known ? onOff(d.on) : Ui.tr("Checking…");
                 return d.host + "  ·  " + now;
             }
-            if (id >= R_COIN) return onOff(Prefs.quotes() && Prefs.coin(id - R_COIN));
-            if (id >= R_OTHER) {
+            if (id >= R_COIN && id < R_LIGHT) return onOff(Prefs.quotes() && Prefs.coin(id - R_COIN));
+            if (id >= R_OTHER && id < R_COIN) {
                 return ProfileManager.needsPin(c, other(id)) ? Ui.tr("Set") : Ui.tr("No PIN");
             }
             if (armed == id) return Ui.tr("Press OK again");
@@ -2422,6 +2426,7 @@ public class SettingsActivity extends Activity {
                 case R_GLOW: case R_SAVER_LYRICS: case R_KEEP_DEBUG: case R_HOLIDAY_LIGHTS: case R_HOLIDAY_GREETING: case R_HOLIDAY_SNOW:
                 case R_SUN_TINT: case R_GLANCE_GREETING: case R_GLANCE_WORD: case R_GLANCE_QUOTE: case R_GLANCE_MOON:
                 case R_GLANCE_RECYCLE: case R_GLANCE_FORECAST: case R_GLANCE_RAIN: case R_GLANCE_UV: case R_GLANCE_AIR:
+                case R_GLANCE_MONTH: case R_WRAP:
                     return true;
                 default:
                     return false;
@@ -2450,6 +2455,8 @@ public class SettingsActivity extends Activity {
                 case R_GLANCE_WORD: return Prefs.glanceWord();
                 case R_GLANCE_QUOTE: return Prefs.glanceQuote();
                 case R_GLANCE_MOON: return Prefs.glanceMoon();
+                case R_GLANCE_MONTH: return Prefs.glanceMonth();
+                case R_WRAP: return Prefs.wrapAround();
                 case R_GLANCE_RECYCLE: return Prefs.glanceRecycle();
                 case R_GLANCE_FORECAST: return Prefs.glanceForecast();
                 case R_GLANCE_RAIN: return Prefs.glanceRain();
@@ -2753,7 +2760,7 @@ public class SettingsActivity extends Activity {
          */
         private boolean activateRow(int id) {
             Context c = getContext();
-            if (id >= R_LIGHT) return false;   // read only
+            if (id >= R_LIGHT && id < R_MORE) return false;   // read only
             if (id >= R_USAGE && id < R_USAGE + ScreenTime.TOP) return false;
             if (id >= R_OTHER && id < R_COIN) {
                 // With a PIN: a list (Set PIN, Remove PIN); without one, straight to setting it. Both ask the manager.
@@ -3882,12 +3889,12 @@ public class SettingsActivity extends Activity {
             }
             if (screen != SECTION) return;
             int id = rows[focus];
-            if (id >= R_LIGHT) return;   // read only
+            if (id >= R_LIGHT && id < R_MORE) return;   // read only
             if (isSwitch(id)) {   // its sound as it flips: rising on, falling off
                 Click k = Click.current();
                 if (k != null) k.toggle(!switchOn(id));
             }
-            if (id >= R_COIN) {
+            if (id >= R_COIN && id < R_LIGHT) {
                 if (!Prefs.quotes()) return;
                 Prefs.setCoin(id - R_COIN, !Prefs.coin(id - R_COIN));
                 HomeData.get(getContext()).settingsChanged();
@@ -3925,6 +3932,8 @@ public class SettingsActivity extends Activity {
                 case R_GLANCE_WORD: Prefs.setGlanceWord(!Prefs.glanceWord()); return;
                 case R_GLANCE_QUOTE: Prefs.setGlanceQuote(!Prefs.glanceQuote()); return;
                 case R_GLANCE_MOON: Prefs.setGlanceMoon(!Prefs.glanceMoon()); return;
+                case R_GLANCE_MONTH: Prefs.setGlanceMonth(!Prefs.glanceMonth()); return;
+                case R_WRAP: Prefs.setWrapAround(!Prefs.wrapAround()); return;
                 case R_GLANCE_FORECAST: Prefs.setGlanceForecast(!Prefs.glanceForecast()); return;
                 case R_GLANCE_RAIN: Prefs.setGlanceRain(!Prefs.glanceRain()); return;
                 case R_GLANCE_UV: Prefs.setGlanceUv(!Prefs.glanceUv()); return;

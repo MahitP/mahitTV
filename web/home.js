@@ -3736,7 +3736,8 @@
         {label: tr('Navigation sounds'), toggle: Prefs.sounds(), step: function () {
           Prefs.set('sounds', !Prefs.sounds());
           if (Prefs.sounds()) Sound.toggle(true);   // off is heard as it goes (settingsOk); on, once it's on
-        }}
+        }},
+        flagRow(tr('Wrap Around the Dock'), 'wrapAround')
       ]},
       {header: tr('Holidays & Weather'), rows: ambienceRows(),
         footer: tr('On the TV tab. Fairy Lights, the greeting and the snow show while the Holiday Look does.')},
@@ -3773,7 +3774,7 @@
         Prefs.set('glanceRecycle', !Prefs.flag('glanceRecycle'));
         checkNight();
       }},
-      pickRow(tr('Countdown'), 'glanceCountdown', countdowns), flagRow(tr('Moon Phase'), 'glanceMoon'));
+      pickRow(tr('Countdown'), 'glanceCountdown', countdowns), flagRow(tr('Month Calendar'), 'glanceMonth'), flagRow(tr('Moon Phase'), 'glanceMoon'));
     return rows;
   }
 
@@ -4909,6 +4910,7 @@
         if (dx) {
           var was = st.shelf;
           st.shelf = Math.max(0, Math.min(shelf.length - 1, st.shelf + dx));
+          if (st.shelf === was && Prefs.flag('wrapAround') && shelf.length > 1) st.shelf = dx > 0 ? 0 : shelf.length - 1;
           if (st.shelf !== was) follow(dx);
         } else if (dy > 0) {
           // ↓: the app grid comes up, on the app under this one.

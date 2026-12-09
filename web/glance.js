@@ -70,6 +70,26 @@ var Glance = (function () {
     }
   }
 
+  function monthCard(now) {
+    var title;
+    try { title = now.toLocaleDateString(I18N.lang, {month: 'long', year: 'numeric'}); } catch (e) { title = ''; }
+    // Without Intl (Tizen 2.4) the options are ignored and the whole date comes back: the month's name and the year then.
+    if (!title || /\d{1,2}\D+\d{4}|\d{4}\D+\d{1,2}\D+\d{1,2}/.test(title)) title = I18N.dateNames('months')[now.getMonth()] + ' ' + now.getFullYear();
+    // shortcut: Sunday first for the languages whose countries mostly start the week on it, else Monday; Intl's weekInfo isn't on TVs.
+    var first = /^(en|pt|ja|ko|zh-TW|th|hi|id)/.test(I18N.lang) ? 0 : 1, names = I18N.dateNames('short');
+    var html = '<table class="g-month"><tr>', i;
+    for (i = 0; i < 7; i++) html += '<th>' + esc(names[(first + i) % 7].replace('.', '')) + '</th>';
+    html += '</tr><tr>';
+    var lead = (new Date(now.getFullYear(), now.getMonth(), 1).getDay() - first + 7) % 7;
+    var days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    for (i = 0; i < lead + days; i++) {
+      if (i > 0 && i % 7 === 0) html += '</tr><tr>';
+      var day = i - lead + 1;
+      html += i < lead ? '<td></td>' : '<td' + (day === now.getDate() ? ' class="today"' : '') + '>' + day + '</td>';
+    }
+    return card(title, html + '</tr></table>');
+  }
+
   function moonName(p) {
     switch (p) {
       case 0: return tr('New Moon');
@@ -305,6 +325,7 @@ var Glance = (function () {
       l.push(card(tr('Countdown'), '<div class="g-big">' + esc(n === 0 ? nm : plural('plural|one:{n} day|other:{n} days', n)) + '</div>' +
         '<div class="g-line">' + esc(n === 0 ? tr('Today') : trf('until {name}', {name: nm})) + '</div>'));
     }
+    if (Prefs.flag('glanceMonth')) l.push(monthCard(now));
     if (Prefs.flag('glanceMoon')) {
       var age = moonAge(now.getTime()), ph = moonPhase(age), full = daysToFull(age);
       var line = ph === 4 || full === 0 ? tr('Full moon tonight') : full === 1 ? tr('Full moon tomorrow')
