@@ -286,6 +286,29 @@ var Glance = (function () {
       else body = '<div class="g-big g-mid">' + esc(tr('No rain soon')) + '</div><div class="g-line">' + esc(tr('In the next 12 hours')) + '</div>';
       l.push(card(tr('Rain Soon'), body));
     }
+    var sun = wx && wx.sun ? wx.sun : [], t = now.getTime(), k;
+    if (sun.length && Prefs.flag('glanceSun')) {
+      var next = null;
+      for (k = 0; k < sun.length && !next; k++) {
+        if (sun[k].rise > t) next = trf('Sunrise {time}', {time: Data.time(sun[k].rise)});
+        else if (sun[k].set > t) next = trf('Sunset {time}', {time: Data.time(sun[k].set)});
+      }
+      var light = Math.round((sun[0].set - sun[0].rise) / 60000);
+      if (next) l.push(card(tr('Sunrise & Sunset'), '<div class="g-big g-mid">' + esc(next) + '</div><div class="g-line">' +
+        esc(trf('{h} h {m} min of daylight', {h: Math.floor(light / 60), m: light % 60})) + '</div>'));
+    }
+    if (sun.length && Prefs.flag('glanceShabbat')) {
+      // Candle lighting 18 minutes before Friday's sunset, Havdalah 42 minutes after Saturday's (Glance.shabbat).
+      for (k = 0; k + 1 < sun.length; k++) {
+        if (sun[k].weekday !== 5 || sun[k + 1].weekday !== 6 || sun[k + 1].set + 42 * 60000 <= t) continue;
+        var candles = sun[k].set - 18 * 60000, end = sun[k + 1].set + 42 * 60000;
+        l.push(card(tr('Shabbat'), (t >= candles ? '<div class="g-big g-mid">' + esc(tr('Shabbat Shalom')) + '</div>'
+          : '<div class="g-big g-mid">' + esc(Data.time(candles)) + '</div><div class="g-line">' +
+            esc(trf('Candle lighting, {day}', {day: I18N.dateNames('weekdays')[5]})) + '</div>') +
+          '<div class="g-line">' + esc(trf('Havdalah {time}', {time: Data.time(end)})) + '</div>'));
+        break;
+      }
+    }
     if (wx && wx.uv !== null && wx.uv !== undefined && Prefs.flag('glanceUv')) {
       var u = Math.round(wx.uv);
       l.push(card(tr('UV Index'), '<div class="g-big g-mid">' + esc(u + ' · ' + uvName(u)) + '</div>' +

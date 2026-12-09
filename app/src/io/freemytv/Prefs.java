@@ -539,6 +539,10 @@ final class Prefs {
     static boolean glanceQuote() { return sp().getBoolean("glanceQuote", false); }
     static void setGlanceQuote(boolean on) { put("glanceQuote", on); }
     static boolean glanceMoon() { return sp().getBoolean("glanceMoon", false); }
+    static boolean glanceSun() { return sp().getBoolean("glanceSun", false); }
+    static void setGlanceSun(boolean on) { put("glanceSun", on); }
+    static boolean glanceShabbat() { return sp().getBoolean("glanceShabbat", false); }
+    static void setGlanceShabbat(boolean on) { put("glanceShabbat", on); }
     static boolean glanceMonth() { return sp().getBoolean("glanceMonth", false); }
     static void setGlanceMonth(boolean on) { put("glanceMonth", on); }
     /** ← → at either end of the Dock go round to the other end. */

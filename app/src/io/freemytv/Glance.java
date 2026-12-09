@@ -133,6 +133,31 @@ final class Glance {
         return code >= 51 && code <= 67 || code >= 80 && code <= 82 || code >= 95;
     }
 
+    /** Candle lighting: 18 minutes before Friday's sunset. Havdalah: 42 minutes after Saturday's (a common custom). */
+    static final long CANDLES_MS = 18 * 60_000L, HAVDALAH_MS = 42 * 60_000L;
+
+    /**
+     * This week's Shabbat from the forecast's days: {candle lighting, havdalah} in epoch ms, the first whose havdalah
+     * is still ahead, or null when the forecast doesn't reach it.
+     */
+    static long[] shabbat(long now, java.util.List<Integer> weekday, java.util.List<Long> sunsets) {
+        for (int i = 0; i + 1 < Math.min(weekday.size(), sunsets.size()); i++) {
+            if (weekday.get(i) != java.util.Calendar.FRIDAY || weekday.get(i + 1) != java.util.Calendar.SATURDAY) continue;
+            long end = sunsets.get(i + 1) + HAVDALAH_MS;
+            if (end > now) return new long[] {sunsets.get(i) - CANDLES_MS, end};
+        }
+        return null;
+    }
+
+    /** The next sunrise or sunset after now: {at, 1 for a sunrise / 0 for a sunset}, or null. */
+    static long[] nextSun(long now, java.util.List<Long> rises, java.util.List<Long> sets) {
+        for (int i = 0; i < Math.min(rises.size(), sets.size()); i++) {
+            if (rises.get(i) > now) return new long[] {rises.get(i), 1};
+            if (sets.get(i) > now) return new long[] {sets.get(i), 0};
+        }
+        return null;
+    }
+
     /** The greeting's part of the day for an hour 0–23: 0 morning (5–11), 1 afternoon (12–17), 2 evening. */
     static int partOfDay(int hour) {
         return hour >= 5 && hour < 12 ? 0 : hour >= 12 && hour < 18 ? 1 : 2;

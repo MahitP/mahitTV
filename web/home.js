@@ -3779,7 +3779,8 @@
     for (i = 0; i < 7; i++) bins.push([String(i + 1), days[i]]);
     for (i = 0; i < Glance.COUNTDOWNS.length; i++) countdowns.push([Glance.COUNTDOWNS[i], Glance.countdownName(Glance.COUNTDOWNS[i])]);
     var rows = [flagRow(tr('Greeting'), 'glanceGreeting'), flagRow(tr('Today & Tomorrow'), 'glanceForecast'),
-      flagRow(tr('Rain Soon'), 'glanceRain'), flagRow(tr('UV Index'), 'glanceUv'), flagRow(tr('Air Quality'), 'glanceAir')];
+      flagRow(tr('Rain Soon'), 'glanceRain'), flagRow(tr('UV Index'), 'glanceUv'), flagRow(tr('Air Quality'), 'glanceAir'),
+      flagRow(tr('Sunrise & Sunset'), 'glanceSun')];
     for (i = 1; i <= 3; i++) rows.push(pickRow(trf('World Clock {n}', {n: i}), 'glanceClock' + i, cities));
     rows.push(flagRow(tr('Word of the Day'), 'glanceWord'), flagRow(tr('Quote of the Day'), 'glanceQuote'),
       pickRow(tr('Bin Night'), 'glanceBins', bins),
@@ -3788,7 +3789,8 @@
         Prefs.set('glanceRecycle', !Prefs.flag('glanceRecycle'));
         checkNight();
       }},
-      pickRow(tr('Countdown'), 'glanceCountdown', countdowns), flagRow(tr('Month Calendar'), 'glanceMonth'), flagRow(tr('Moon Phase'), 'glanceMoon'));
+      pickRow(tr('Countdown'), 'glanceCountdown', countdowns), flagRow(tr('Month Calendar'), 'glanceMonth'), flagRow(tr('Moon Phase'), 'glanceMoon'),
+      flagRow(tr('Shabbat Times'), 'glanceShabbat'));
     return rows;
   }
 
