@@ -1730,6 +1730,9 @@ public class SettingsActivity extends Activity {
                 R_HOLIDAY_LIGHTS = 35, R_HOLIDAY_GREETING = 36, R_HOLIDAY_SNOW = 37, R_WEATHER_FX = 38, R_SUN_TINT = 39,
                 // Screen Time (ScreenTime): turn it on, today's total, and the top apps (R_USAGE + i).
                 R_SCREEN_TIME = 41, R_SCREEN_TODAY = 42, R_USAGE = 43,
+                // The Glance card (GlanceView): its cards; the world clocks are slots 1–3 (id - R_GLANCE_CLOCK1 + 1).
+                R_GLANCE_GREETING = 6, R_GLANCE_WORD = 7, R_GLANCE_QUOTE = 8, R_GLANCE_MOON = 9, R_GLANCE_COUNTDOWN = 48,
+                R_GLANCE_BINS = 49, R_GLANCE_RECYCLE = 53, R_GLANCE_CLOCK1 = 54, R_GLANCE_CLOCK2 = 55, R_GLANCE_CLOCK3 = 56,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300;
         /** The four Kasa lights (house.json fixtures). */
         private static final String[] LIGHTS = {"parents.bulb", "mine.lamp", "mine.bulb", "living.bulb"};
@@ -1788,7 +1791,7 @@ public class SettingsActivity extends Activity {
         // A section's groups (tvOS: grouped inset containers): each one's header above and footer under it.
         private static final int G_YOU = 0, G_PINS = 1, G_LOOK = 2, G_SAVER = 3, G_STARTUP = 4, G_WEATHER = 5, G_WIDGETS = 6,
                 G_MEDIA = 7, G_LIGHTS = 8, G_BRAIN = 9, G_MEMORY = 10, G_HOME = 11, G_REMOTE = 12, G_TV = 13, G_RESET = 14,
-                G_RESTORE = 15, G_TV_MENU = 16, G_APP_LOCK = 17, G_GLOW = 18, G_DEBUG = 19, G_SCREEN_TIME = 20, G_AMBIENCE = 21;
+                G_RESTORE = 15, G_TV_MENU = 16, G_APP_LOCK = 17, G_GLOW = 18, G_DEBUG = 19, G_SCREEN_TIME = 20, G_AMBIENCE = 21, G_GLANCE = 22;
         private final List<Integer> buildRows = new ArrayList<>(), buildGroups = new ArrayList<>();
 
         private void group(int kind) {
@@ -1849,6 +1852,10 @@ public class SettingsActivity extends Activity {
                     if (!Photos.files(c).isEmpty()) add(R_PHOTOS_REMOVE);
                     group(G_AMBIENCE);
                     add(R_HOLIDAY, R_HOLIDAY_LIGHTS, R_HOLIDAY_GREETING, R_HOLIDAY_SNOW, R_WEATHER_FX, R_SUN_TINT);
+                    group(G_GLANCE);
+                    add(R_GLANCE_GREETING, R_GLANCE_CLOCK1, R_GLANCE_CLOCK2, R_GLANCE_CLOCK3, R_GLANCE_WORD, R_GLANCE_QUOTE, R_GLANCE_BINS);
+                    if (!"off".equals(Prefs.glanceBins())) add(R_GLANCE_RECYCLE);
+                    add(R_GLANCE_COUNTDOWN, R_GLANCE_MOON);
                     group(G_GLOW);
                     add(R_GLOW);
                     if (Prefs.glowOn()) add(R_GLOW_STYLE);
@@ -1937,6 +1944,7 @@ public class SettingsActivity extends Activity {
                 case G_GLOW: return Ui.tr("Music Glow");
                 case G_SCREEN_TIME: return Ui.tr("Screen Time");
                 case G_AMBIENCE: return Ui.tr("Holidays & Weather");
+                case G_GLANCE: return Ui.tr("Glance Card");
                 default: return null;
             }
         }
@@ -1950,6 +1958,7 @@ public class SettingsActivity extends Activity {
                 case G_PINS: return Ui.tr("Changing a PIN asks for the manager's PIN.");
                 case G_GLOW: return Ui.tr("A light around the picture in the album art's colours, pulsing with the beat while a music app plays.");
                 case G_AMBIENCE: return Ui.tr("On the TV tab. Fairy Lights, the greeting and the snow show while the Holiday Look does.");
+                case G_GLANCE: return Ui.tr("A small card on the TV tab, under the clock. With more than one on, it changes every 12 seconds.");
                 case G_SCREEN_TIME: return Ui.tr("Today's time in each app, from the TV's own records. Nothing leaves the TV.");
                 case G_APP_LOCK: return Ui.tr("Locked apps ask for a passcode when opened from mahitTV. Forgot the App Passcode? Your profile's passcode resets it.");
                 case G_LOOK: return Photos.files(c).isEmpty() ? Ui.tr("Send them from a computer: see “Your own photos” in the README.") : null;
@@ -2186,6 +2195,15 @@ public class SettingsActivity extends Activity {
                 case R_HOLIDAY_SNOW: return Ui.tr("Holiday Snow");
                 case R_WEATHER_FX: return Ui.tr("Weather Effects");
                 case R_SUN_TINT: return Ui.tr("Sunrise & Sunset Tint");
+                case R_GLANCE_GREETING: return Ui.tr("Greeting");
+                case R_GLANCE_CLOCK1: case R_GLANCE_CLOCK2: case R_GLANCE_CLOCK3:
+                    return Ui.trf("World Clock {n}", "n", id - R_GLANCE_CLOCK1 + 1);
+                case R_GLANCE_WORD: return Ui.tr("Word of the Day");
+                case R_GLANCE_QUOTE: return Ui.tr("Quote of the Day");
+                case R_GLANCE_BINS: return Ui.tr("Bin Night");
+                case R_GLANCE_RECYCLE: return Ui.tr("Recycling Every Other Week");
+                case R_GLANCE_COUNTDOWN: return Ui.tr("Countdown");
+                case R_GLANCE_MOON: return Ui.tr("Moon Phase");
                 case R_LOCK_WITH: return Ui.tr("Unlock With");
                 case R_APP_CODE: return AppLock.hasAppCode(c) ? Ui.tr("Change App Passcode") : Ui.tr("Set App Passcode");
                 case R_THEME: return Ui.tr("Theme");
@@ -2294,6 +2312,10 @@ public class SettingsActivity extends Activity {
                 case R_GLOW_STYLE: return glowName(Prefs.glowStyle());
                 case R_HOLIDAY: return Holiday.name(Prefs.holiday());
                 case R_WEATHER_FX: return weatherFxName(Prefs.weatherFx());
+                case R_GLANCE_COUNTDOWN: return GlanceView.countdownName(Prefs.glanceCountdown());
+                case R_GLANCE_BINS: return binsName(Prefs.glanceBins());
+                case R_GLANCE_CLOCK1: case R_GLANCE_CLOCK2: case R_GLANCE_CLOCK3:
+                    return cityName(Prefs.glanceClock(id - R_GLANCE_CLOCK1 + 1));
                 case R_WALLPAPER: {
                     return wallpaperName(Prefs.wallpaper());
                 }
@@ -2393,7 +2415,8 @@ public class SettingsActivity extends Activity {
                 case R_CARTOONS: return true;
                 case R_INTRO: case R_SOUNDS: case R_WEATHER: case R_PLAYING: case R_QUOTES: case R_SAVER: case R_SYSTEM_APPS:
                 case R_GLOW: case R_SAVER_LYRICS: case R_KEEP_DEBUG: case R_HOLIDAY_LIGHTS: case R_HOLIDAY_GREETING: case R_HOLIDAY_SNOW:
-                case R_SUN_TINT:
+                case R_SUN_TINT: case R_GLANCE_GREETING: case R_GLANCE_WORD: case R_GLANCE_QUOTE: case R_GLANCE_MOON:
+                case R_GLANCE_RECYCLE:
                     return true;
                 default:
                     return false;
@@ -2418,9 +2441,26 @@ public class SettingsActivity extends Activity {
                 case R_HOLIDAY_GREETING: return Prefs.holidayGreeting();
                 case R_HOLIDAY_SNOW: return Prefs.holidaySnow();
                 case R_SUN_TINT: return Prefs.sunTint();
+                case R_GLANCE_GREETING: return Prefs.glanceGreeting();
+                case R_GLANCE_WORD: return Prefs.glanceWord();
+                case R_GLANCE_QUOTE: return Prefs.glanceQuote();
+                case R_GLANCE_MOON: return Prefs.glanceMoon();
+                case R_GLANCE_RECYCLE: return Prefs.glanceRecycle();
                 case R_KEEP_DEBUG: return KeepDebugging.wanted(getContext());
                 default: return false;
             }
+        }
+
+        private static String binsName(String v) {
+            if (!v.matches("[1-7]")) return Ui.tr("state|Off");
+            java.util.Calendar c = java.util.Calendar.getInstance();
+            c.set(java.util.Calendar.DAY_OF_WEEK, Integer.parseInt(v));
+            return new java.text.SimpleDateFormat("EEEE", Ui.locale()).format(c.getTime());
+        }
+
+        private static String cityName(String zone) {
+            int i = GlanceView.cityOf(zone);
+            return GlanceView.cityName(i);
         }
 
         private static String weatherFxName(String v) {
@@ -2438,6 +2478,7 @@ public class SettingsActivity extends Activity {
                 case R_THEME: case R_TEMPERATURE: case R_FORECAST: case R_SAVER_STYLE: case R_SAVER_SCENE: case R_SAVER_CLOCK:
                 case R_GLASS: case R_SETTINGS_STYLE: case R_SHELF_MODE: case R_TEXT_SIZE: case R_CLOCK: case R_POWER_ON: case R_PHOTO_SOURCE:
                 case R_LOCK_WITH: case R_GLOW_STYLE: case R_HOLIDAY: case R_WEATHER_FX:
+                case R_GLANCE_COUNTDOWN: case R_GLANCE_BINS: case R_GLANCE_CLOCK1: case R_GLANCE_CLOCK2: case R_GLANCE_CLOCK3:
                     return true;
                 default:
                     return false;
@@ -2571,6 +2612,18 @@ public class SettingsActivity extends Activity {
                 case R_WEATHER_FX:
                     for (String v : new String[] {"off", "live", "rain", "snow"}) l.add(new String[] {v, weatherFxName(v)});
                     break;
+                case R_GLANCE_COUNTDOWN:
+                    l.add(new String[] {"off", Ui.tr("state|Off")});
+                    for (String v : Glance.COUNTDOWNS) l.add(new String[] {v, GlanceView.countdownName(v)});
+                    break;
+                case R_GLANCE_BINS:
+                    l.add(new String[] {"off", Ui.tr("state|Off")});
+                    for (int d = 1; d <= 7; d++) l.add(new String[] {Integer.toString(d), binsName(Integer.toString(d))});
+                    break;
+                case R_GLANCE_CLOCK1: case R_GLANCE_CLOCK2: case R_GLANCE_CLOCK3:
+                    l.add(new String[] {"off", Ui.tr("state|Off")});
+                    for (String z : Glance.ZONES) l.add(new String[] {z, cityName(z)});
+                    break;
                 case R_LOCK_WITH:
                     l.add(new String[] {AppLock.WITH_PROFILE, Ui.tr("Profile Passcode")});
                     l.add(new String[] {AppLock.WITH_APP, Ui.tr("App Passcode")});
@@ -2588,6 +2641,9 @@ public class SettingsActivity extends Activity {
                 case R_GLOW_STYLE: return Integer.toString(Prefs.glowStyle());
                 case R_HOLIDAY: return Prefs.holiday();
                 case R_WEATHER_FX: return Prefs.weatherFx();
+                case R_GLANCE_COUNTDOWN: return Prefs.glanceCountdown();
+                case R_GLANCE_BINS: return Prefs.glanceBins();
+                case R_GLANCE_CLOCK1: case R_GLANCE_CLOCK2: case R_GLANCE_CLOCK3: return Prefs.glanceClock(id - R_GLANCE_CLOCK1 + 1);
                 case R_CLOCK: return Prefs.clockFormat();
                 case R_POWER_ON: return Prefs.powerOn();
                 case R_PHOTO_SOURCE: return "album".equals(Prefs.photoSource()) ? "album:" + Prefs.photoAlbum() : Prefs.photoSource();
@@ -2674,6 +2730,9 @@ public class SettingsActivity extends Activity {
                 case R_GLOW_STYLE: Prefs.setGlow(Prefs.glowOn(), Integer.parseInt(v)); break;
                 case R_HOLIDAY: Prefs.setHoliday(v); break;
                 case R_WEATHER_FX: Prefs.setWeatherFx(v); break;
+                case R_GLANCE_COUNTDOWN: Prefs.setGlanceCountdown(v); break;
+                case R_GLANCE_BINS: Prefs.setGlanceBins(v); break;   // Recycling comes and goes with it
+                case R_GLANCE_CLOCK1: case R_GLANCE_CLOCK2: case R_GLANCE_CLOCK3: Prefs.setGlanceClock(id - R_GLANCE_CLOCK1 + 1, v); break;
                 default: break;
             }
             openSection(section, id);
@@ -3853,6 +3912,16 @@ public class SettingsActivity extends Activity {
                 case R_HOLIDAY_GREETING: Prefs.setHolidayGreeting(!Prefs.holidayGreeting()); return;
                 case R_HOLIDAY_SNOW: Prefs.setHolidaySnow(!Prefs.holidaySnow()); return;
                 case R_SUN_TINT: Prefs.setSunTint(!Prefs.sunTint()); return;
+                case R_GLANCE_GREETING: Prefs.setGlanceGreeting(!Prefs.glanceGreeting()); return;
+                case R_GLANCE_WORD: Prefs.setGlanceWord(!Prefs.glanceWord()); return;
+                case R_GLANCE_QUOTE: Prefs.setGlanceQuote(!Prefs.glanceQuote()); return;
+                case R_GLANCE_MOON: Prefs.setGlanceMoon(!Prefs.glanceMoon()); return;
+                case R_GLANCE_RECYCLE: {
+                    java.util.Calendar n = java.util.Calendar.getInstance();
+                    long today = Glance.epochDay(n.get(java.util.Calendar.YEAR), n.get(java.util.Calendar.MONTH) + 1, n.get(java.util.Calendar.DAY_OF_MONTH));
+                    Prefs.setGlanceRecycle(!Prefs.glanceRecycle(), Glance.week(today));
+                    return;
+                }
                 case R_KEEP_DEBUG: KeepDebugging.setWanted(getContext(), !KeepDebugging.wanted(getContext())); return;
                 case R_GLOW:
                     Prefs.setGlow(!Prefs.glowOn(), Prefs.glowStyle());

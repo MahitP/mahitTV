@@ -1356,6 +1356,22 @@ body.glowing #glow { opacity: 0.62; }
 body.holiday #holiday { opacity: 1; }
 /* The ambience (ambient.js): weather, holiday snow and lights, the sun tint. Shown only while something is on. */
 #ambient { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
+#glance { position: absolute; right: 64px; top: 196px; width: 440px; box-sizing: border-box; padding: 26px 28px 28px;
+  border-radius: 28px; background: rgba(0, 0, 0, 0.32); border: 1.5px solid rgba(255, 255, 255, 0.2); color: #fff;
+  pointer-events: none; display: none; transition: opacity 0.25s ease; }
+#glance .g-title { font-size: 22px; font-weight: 600; color: rgba(255, 255, 255, 0.55); margin-bottom: 4px; }
+#glance .g-big { font-size: 42px; font-weight: 700; line-height: 1.15; }
+#glance .g-greet { font-size: 38px; }
+#glance .g-moonname { font-size: 34px; margin-right: 72px; }
+#glance .g-line { font-size: 25px; line-height: 1.3; color: rgba(255, 255, 255, 0.72); margin-top: 6px; }
+#glance .g-dim { font-size: 23px; color: rgba(255, 255, 255, 0.6); margin-top: 10px; }
+#glance .g-quote { font-size: 29px; font-weight: 500; line-height: 1.3; }
+#glance .g-clock { font-size: 30px; line-height: 1.5; overflow: hidden; }
+#glance .g-clock b { float: right; font-weight: 600; }
+#glance .g-moon { float: right; margin-top: 2px; }
+#glance .g-bins i { display: inline-block; width: 14px; height: 14px; border-radius: 7px; margin: 0 8px 0 0; }
+#glance .g-bins i.recycle { margin-left: 26px; background: #0a84ff; }
+#glance .g-bins i.trash { background: #8e8e93; }
 /* Its snow, on the screensaver only. */
 #saver .snow { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; z-index: 3; }
 #saver .snow i { position: absolute; top: -12px; border-radius: 50%; background: #fff;

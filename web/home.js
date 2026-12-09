@@ -3740,24 +3740,53 @@
       ]},
       {header: tr('Holidays & Weather'), rows: ambienceRows(),
         footer: tr('On the TV tab. Fairy Lights, the greeting and the snow show while the Holiday Look does.')},
+      {header: tr('Glance Card'), rows: glanceRows(),
+        footer: tr('A small card on the TV tab, under the clock. With more than one on, it changes every 12 seconds.')},
       {header: tr('Screensaver'), rows: saver, footer: tr('It starts after 5 minutes without a button press.')}
     ];
   }
 
+  /** An on/off row for a setting that's off until turned on (labels come translated, so translate.py finds them). */
+  function flagRow(label, key) {
+    return {label: label, toggle: Prefs.flag(key), step: function () { Prefs.set(key, !Prefs.flag(key)); checkNight(); }};
+  }
+
+  /** A row with a list of choices for a stored setting (the Glance card's). */
+  function pickRow(label, key, options) {
+    return {label: label, choice: {title: label, current: Prefs.value(key, 'off'), options: options,
+      set: function (v) { Prefs.set(key, v); checkNight(); }}};
+  }
+
+  /** The Glance card's cards (glance.js), all off until turned on. */
+  function glanceRows() {
+    var off = ['off', tr('state|Off')], cities = [off], bins = [off], countdowns = [off], days = I18N.dateNames('weekdays'), i;
+    for (i = 0; i < Glance.ZONES.length; i++) cities.push([Glance.ZONES[i], Glance.cityName(i)]);
+    for (i = 0; i < 7; i++) bins.push([String(i + 1), days[i]]);
+    for (i = 0; i < Glance.COUNTDOWNS.length; i++) countdowns.push([Glance.COUNTDOWNS[i], Glance.countdownName(Glance.COUNTDOWNS[i])]);
+    var rows = [flagRow(tr('Greeting'), 'glanceGreeting')];
+    for (i = 1; i <= 3; i++) rows.push(pickRow(trf('World Clock {n}', {n: i}), 'glanceClock' + i, cities));
+    rows.push(flagRow(tr('Word of the Day'), 'glanceWord'), flagRow(tr('Quote of the Day'), 'glanceQuote'),
+      pickRow(tr('Bin Night'), 'glanceBins', bins),
+      {label: tr('Recycling Every Other Week'), toggle: Prefs.flag('glanceRecycle'), step: function () {
+        if (!Prefs.flag('glanceRecycle')) Prefs.set('glanceRecycleWeek', Glance.week(Glance.today()));
+        Prefs.set('glanceRecycle', !Prefs.flag('glanceRecycle'));
+        checkNight();
+      }},
+      pickRow(tr('Countdown'), 'glanceCountdown', countdowns), flagRow(tr('Moon Phase'), 'glanceMoon'));
+    return rows;
+  }
+
   /** Holiday Look and the TV tab's ambience (ambient.js), all off until turned on. */
   function ambienceRows() {
-    function flag(label, key) {
-      return {label: tr(label), toggle: Prefs.flag(key), step: function () { Prefs.set(key, !Prefs.flag(key)); checkNight(); }};
-    }
     return [
       {label: tr('Holiday Look'), choice: {title: tr('Holiday Look'), current: Prefs.holiday(),
         options: [['off', tr('state|Off')], ['auto', tr('During the Holidays')], ['on', tr('Always')]],
         set: function (v) { Prefs.set('holiday', v); checkNight(); }}},
-      flag('Fairy Lights', 'holidayLights'), flag('Holiday Greeting', 'holidayGreeting'), flag('Holiday Snow', 'holidaySnow'),
+      flagRow(tr('Fairy Lights'), 'holidayLights'), flagRow(tr('Holiday Greeting'), 'holidayGreeting'), flagRow(tr('Holiday Snow'), 'holidaySnow'),
       {label: tr('Weather Effects'), choice: {title: tr('Weather Effects'), current: Prefs.weatherFx(),
         options: [['off', tr('state|Off')], ['live', tr('Follow the Weather')], ['rain', tr('Always Rain')], ['snow', tr('Always Snow')]],
         set: function (v) { Prefs.set('weatherFx', v); checkNight(); }}},
-      flag('Sunrise & Sunset Tint', 'sunTint')
+      flagRow(tr('Sunrise & Sunset Tint'), 'sunTint')
     ];
   }
 
@@ -5075,6 +5104,7 @@
     setClass(body, 'frosted', Prefs.glass() === 'frosted');
     setClass(body, 'holiday', Holiday.active());   // Holiday Look: the warm glow on the TV tab's art
     updateAmbient();
+    Glance.update();
     refreshBackground();
     Motion.kick();   // the page's shades are darker at night
     if (night === lastNight) return;
@@ -5483,6 +5513,7 @@
   // The Top Shelf pages by itself while the focus is elsewhere (and not on an app whose pick it shows).
   Ambient.init($('ambient'), function () { return st.tab === TAB.TV && !saverOn && !document.hidden; });
   updateAmbient();
+  Glance.init($('glance'), function () { return st.tab === TAB.TV && !saverOn && !document.hidden; });
   setInterval(function () {
     if (!saverOn && st.zone === Z.SHELF && st.tab === TAB.TV) page(1);   // the focused app's picks, when it has several
   }, 8000);

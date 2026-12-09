@@ -408,6 +408,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private WeatherOverlay weatherOverlay;
     /** The TV tab's ambience (AmbientView): weather effects, holiday snow and lights, the sun tint. Gone while all off. */
     private AmbientView ambient;
+    private GlanceView glance;
     private RecentsOverlay recentsOverlay;
     private VolumeHud volumeHud;
     private boolean volumeKeyDown;   // the volume key whose press we took (its release is ours too)
@@ -807,6 +808,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         weatherOverlay = new WeatherOverlay(a, scene);
         ambient = new AmbientView(a);
         ambient.setVisibility(GONE);
+        glance = new GlanceView(a);
+        glance.setVisibility(GONE);
         recentsOverlay = new RecentsOverlay(a, scene, item -> {
             recentsOverlay.hide();
             if (!HomeApps.open(a, item, null)) showToast(Ui.trf("Couldn't open {app}.", "app", item.label));
@@ -833,7 +836,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         // whatever moved. It's only drawn again when the photo behind it changes.
         if (Ui.SMALL_MOTION) platter.setLayerType(LAYER_TYPE_HARDWARE, null);
         // The Home and Welly tabs sit on the background, under the TV tab's layers and the tab bar.
-        for (View v : new View[] {sky, house, welly, heroLayer, ambient, status, tabBar, platter, tiles, chevronLayer, drawerLayer, sheetLayer, moveLayer, toastLayer, launchLayer}) {
+        for (View v : new View[] {sky, house, welly, heroLayer, ambient, glance, status, tabBar, platter, tiles, chevronLayer, drawerLayer, sheetLayer, moveLayer, toastLayer, launchLayer}) {
             // TalkBack reads the items (Spoken); Welly speaks for itself.
             if (v != welly) v.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             addView(v);
@@ -893,6 +896,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         running = true;
         AppLock.gate = this::askUnlock;
         if (ambient != null) ambient.setRunning(true);
+        if (glance != null) glance.setRunning(true);
         glowShown = Prefs.glowOn();   // Settings may have changed it
         // Text Size changed in Settings (another process): every text again at the new size, as after a resize.
         float scale = Prefs.textScale();
@@ -1009,6 +1013,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         setLiveVideoVisible(false);
         running = false;
         if (ambient != null) ambient.setRunning(false);
+        if (glance != null) glance.setRunning(false);
         Reminders.onChange = null;
         welly.pause();
         cancelMove(true);
@@ -1122,6 +1127,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         measure(sky, width, height);
         measure(heroLayer, width, height);
         measure(ambient, width, height);
+        measure(glance, width, height);
         measure(status, Math.round(1160 * kk), Math.round(240 * kk));
         // Sized to what they draw (the glass and its shadow; the grown tiles and their shadows): smaller layers are
         // cheaper for the GPU to composite on every frame of the drawer animation.
@@ -1158,6 +1164,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         sky.layout(0, 0, width, height);
         place(heroLayer, 0, 0);
         place(ambient, 0, 0);
+        place(glance, 0, 0);
         place(status, width - status.getMeasuredWidth(), 0);
         place(platter, 0, Math.round(640 * kk));
         place(tiles, 0, Math.round(640 * kk));
@@ -1469,6 +1476,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         float tvA = tabAlpha(tv, TAB_TV), tvX = tabX(tv, TAB_TV), tvS = (Ui.LEGACY ? 1 : 0.96f + 0.04f * tv) * back;
         show(heroLayer, top * dim * tvA, -rise, tvX, tvS);
         if (ambient.showing()) show(ambient, top * dim * tvA, 0, tvX, 1);   // INVISIBLE away from TV stops its frames
+        if (glance.showing()) show(glance, top * dim * tvA, 0, tvX, 1);
         // The pill and the tab bar stay with Control Center (its panel starts under the pill, CC_TOP) and in full
         // screen; they leave with the title logo only when the app grid owns the screen.
         show(status, top, -sheet.value * TV_GRID_LIFT * k, 0, 1);
@@ -1662,6 +1670,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         ambient.set(kind, soft, holiday && Prefs.holidayLights(), holiday && Prefs.holidayGreeting() ? Holiday.line() : null,
                 Prefs.sunTint() ? AmbientView.sunPhase(now, wx.sunrise, wx.sunset) : 0);
         ambient.setVisibility(ambient.showing() ? VISIBLE : GONE);
+        glance.update(now);
+        glance.setVisibility(glance.showing() ? VISIBLE : GONE);
     }
 
     private void updatePalette() {
