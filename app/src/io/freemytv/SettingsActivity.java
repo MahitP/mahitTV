@@ -2316,7 +2316,8 @@ public class SettingsActivity extends Activity {
                 }
                 case R_THEME: {
                     String theme = Prefs.theme();
-                    return theme.equals("light") ? Ui.tr("Light") : theme.equals("dark") ? Ui.tr("Dark") : Ui.tr("Automatic");
+                    return theme.equals("light") ? Ui.tr("Light") : theme.equals("dark") ? Ui.tr("Dark")
+                            : theme.startsWith("h") ? darkHours(Integer.parseInt(theme.substring(1))) : Ui.tr("Automatic");
                 }
                 case R_TEXT_SIZE: return textSizeName(Prefs.textSize());
                 case R_GLASS: return glassName(Prefs.glass());
@@ -2515,6 +2516,16 @@ public class SettingsActivity extends Activity {
                 SHELF_MODES = {"app", "picks", "all", "off"};
 
         /** Music Glow's styles: a fine line, the default, a broad band that washes the room. */
+        /** Theme's own hours: "Dark from 8:00 PM to 7:00 AM". */
+        private static String darkHours(int hour) {
+            java.util.Calendar at = java.util.Calendar.getInstance();
+            at.set(java.util.Calendar.MINUTE, 0);
+            at.set(java.util.Calendar.HOUR_OF_DAY, hour);
+            long start = at.getTimeInMillis();
+            at.set(java.util.Calendar.HOUR_OF_DAY, 7);
+            return Ui.trf("Dark from {start} to {end}", "start", Ui.time(start), "end", Ui.time(at.getTimeInMillis()));
+        }
+
         /** "Off", or "9:00 PM to 7:00 AM" in the clock's 12/24-hour style. */
         private static String bedtimeName(int hour) {
             if (hour == 0) return Ui.tr("Off");
@@ -2612,6 +2623,7 @@ public class SettingsActivity extends Activity {
                     l.add(new String[] {"auto", Ui.tr("Automatic")});
                     l.add(new String[] {"light", Ui.tr("Light")});
                     l.add(new String[] {"dark", Ui.tr("Dark")});
+                    for (int h = 19; h <= 22; h++) l.add(new String[] {"h" + h, darkHours(h)});
                     break;
                 case R_TEMPERATURE:
                     l.add(new String[] {"auto", Ui.tr("unit|Automatic")});

@@ -149,6 +149,7 @@
  "Custom button": "ปุ่มกำหนดเอง",
  "Dark": "มืด",
  "Dark Mode": "โหมดมืด",
+ "Dark from {start} to {end}": "มืดตั้งแต่ {start} ถึง {end}",
  "Date & Time": "วันที่และเวลา",
  "Deep Forest Green": "เขียวป่าลึก",
  "Developer": "นักพัฒนา",
