@@ -4259,7 +4259,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private void fitMedia(float body) {
         if (ccLabel == null || ccDetail == null || playing == null) return;
         float room = body - (24 + 3 * CC_MEDIA_SLOT + 24) * k;
-        String t = playing.mediaTitle, d = playing.mediaDetail;
+        String t = playing.mediaTitle, d = playing.mediaDetail, next = playing.mediaNext;
+        if (next != null) d = d == null || d.isEmpty() ? Ui.trf("Next: {title}", "title", next) : d + "  ·  " + Ui.trf("Next: {title}", "title", next);
         mediaLine = t == null ? null : TextUtils.ellipsize(t, new TextPaint(ccLabel), room, TextUtils.TruncateAt.END).toString();
         mediaSub = d == null || d.isEmpty() ? null : TextUtils.ellipsize(d, new TextPaint(ccDetail), room, TextUtils.TruncateAt.END).toString();
     }

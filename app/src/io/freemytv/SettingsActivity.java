@@ -1735,7 +1735,7 @@ public class SettingsActivity extends Activity {
                 R_GLANCE_BINS = 49, R_GLANCE_RECYCLE = 53, R_GLANCE_CLOCK1 = 54, R_GLANCE_CLOCK2 = 55, R_GLANCE_CLOCK3 = 56,
                 R_GLANCE_FORECAST = 57, R_GLANCE_RAIN = 58, R_GLANCE_UV = 59, R_GLANCE_AIR = 99,
                 // Rows from R_MORE on are plain rows again (the ranges below it are profiles, coins and lights).
-                R_WRAP = 400, R_GLANCE_MONTH = 401, R_BEDTIME = 402, R_GLANCE_SUN = 403, R_GLANCE_SHABBAT = 404, R_HIDE_IDLE = 405, R_GLANCE_BATTERY = 406,
+                R_WRAP = 400, R_GLANCE_MONTH = 401, R_BEDTIME = 402, R_GLANCE_SUN = 403, R_GLANCE_SHABBAT = 404, R_HIDE_IDLE = 405, R_GLANCE_BATTERY = 406, R_UP_NEXT = 407,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300, R_MORE = 400;
         /** The four Kasa lights (house.json fixtures). */
         private static final String[] LIGHTS = {"parents.bulb", "mine.lamp", "mine.bulb", "living.bulb"};
@@ -1873,7 +1873,7 @@ public class SettingsActivity extends Activity {
                     group(G_WEATHER);
                     add(R_CITY, R_TEMPERATURE, R_DATE_TIME, R_WEATHER, R_FORECAST);
                     group(G_WIDGETS);
-                    add(R_PLAYING, R_QUOTES);
+                    add(R_PLAYING, R_UP_NEXT, R_QUOTES);
                     for (int i = 0; i < (dollar() ? 4 : 3); i++) add(R_COIN + i);
                     group(G_MEDIA);
                     add(R_SHELF_MODE, R_SAVER, R_TMDB, R_WATCHMODE, R_TOP_SHELF);
@@ -2239,6 +2239,7 @@ public class SettingsActivity extends Activity {
                 case R_WEATHER: return Ui.tr("Weather widget");
                 case R_FORECAST: return Ui.tr("Forecast");
                 case R_PLAYING: return Ui.tr("Now Playing widget");
+                case R_UP_NEXT: return Ui.tr("Up Next in Control Center");
                 case R_QUOTES: return Ui.tr("Quotes widget");
                 case R_SAVER: return Ui.tr("Watch from the screensaver");
                 case R_TMDB: return Ui.tr("TMDB key");
@@ -2433,7 +2434,7 @@ public class SettingsActivity extends Activity {
                 case R_GLOW: case R_SAVER_LYRICS: case R_KEEP_DEBUG: case R_HOLIDAY_LIGHTS: case R_HOLIDAY_GREETING: case R_HOLIDAY_SNOW:
                 case R_SUN_TINT: case R_GLANCE_GREETING: case R_GLANCE_WORD: case R_GLANCE_QUOTE: case R_GLANCE_MOON:
                 case R_GLANCE_RECYCLE: case R_GLANCE_FORECAST: case R_GLANCE_RAIN: case R_GLANCE_UV: case R_GLANCE_AIR:
-                case R_GLANCE_MONTH: case R_WRAP: case R_GLANCE_SUN: case R_GLANCE_SHABBAT: case R_HIDE_IDLE: case R_GLANCE_BATTERY:
+                case R_GLANCE_MONTH: case R_WRAP: case R_GLANCE_SUN: case R_GLANCE_SHABBAT: case R_HIDE_IDLE: case R_GLANCE_BATTERY: case R_UP_NEXT:
                     return true;
                 default:
                     return false;
@@ -2466,6 +2467,7 @@ public class SettingsActivity extends Activity {
                 case R_GLANCE_SUN: return Prefs.glanceSun();
                 case R_GLANCE_SHABBAT: return Prefs.glanceShabbat();
                 case R_GLANCE_BATTERY: return Prefs.glanceBattery();
+                case R_UP_NEXT: return Prefs.upNext();
                 case R_WRAP: return Prefs.wrapAround();
                 case R_HIDE_IDLE: return Prefs.hideIdle();
                 case R_GLANCE_RECYCLE: return Prefs.glanceRecycle();
@@ -3582,7 +3584,7 @@ public class SettingsActivity extends Activity {
                     int id = rows[pickScroll + i];
                     return id == R_HOME ? Capabilities.NEED_SWITCH : id == R_POWER_ON ? Capabilities.NEED_LIVE_TV
                             : id == R_REMOTE ? Capabilities.NEED_REMOTE_BUTTONS : id == R_PHONE_REMOTE ? Capabilities.NEED_PHONE_REMOTE : id == R_SLEEP || id == R_CLEAN || id == R_SCREEN_TIME ? Capabilities.NEED_ADB
-                            : id == R_PLAYING ? Capabilities.NEED_LISTENER : null;
+                            : id == R_PLAYING || id == R_UP_NEXT ? Capabilities.NEED_LISTENER : null;
                 }
                 case POWER: {
                     int id = powerRows()[i];
@@ -3973,6 +3975,7 @@ public class SettingsActivity extends Activity {
                 case R_GLANCE_MONTH: Prefs.setGlanceMonth(!Prefs.glanceMonth()); return;
                 case R_GLANCE_SUN: Prefs.setGlanceSun(!Prefs.glanceSun()); return;
                 case R_GLANCE_SHABBAT: Prefs.setGlanceShabbat(!Prefs.glanceShabbat()); return;
+                case R_UP_NEXT: Prefs.setUpNext(!Prefs.upNext()); return;
                 case R_GLANCE_BATTERY:
                     Prefs.setGlanceBattery(!Prefs.glanceBattery());
                     // Android 12+: the paired devices need Nearby devices, asked once here as it's turned on.
