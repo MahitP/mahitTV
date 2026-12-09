@@ -1726,6 +1726,8 @@ public class SettingsActivity extends Activity {
                 R_LOCKED_APPS = 90, R_LOCK_WITH = 91, R_APP_CODE = 92,
                 // Music Glow (GlowRing): on, and its style.
                 R_GLOW = 93, R_GLOW_STYLE = 94, R_SAVER_LYRICS = 95, R_KEEP_DEBUG = 96, R_PHONE_REMOTE = 97, R_HOLIDAY = 98,
+                // Holidays & Weather (AmbientView): the Holiday Look's extras, the weather effects and the sun tint.
+                R_HOLIDAY_LIGHTS = 35, R_HOLIDAY_GREETING = 36, R_HOLIDAY_SNOW = 37, R_WEATHER_FX = 38, R_SUN_TINT = 39,
                 // Screen Time (ScreenTime): turn it on, today's total, and the top apps (R_USAGE + i).
                 R_SCREEN_TIME = 41, R_SCREEN_TODAY = 42, R_USAGE = 43,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300;
@@ -1786,7 +1788,7 @@ public class SettingsActivity extends Activity {
         // A section's groups (tvOS: grouped inset containers): each one's header above and footer under it.
         private static final int G_YOU = 0, G_PINS = 1, G_LOOK = 2, G_SAVER = 3, G_STARTUP = 4, G_WEATHER = 5, G_WIDGETS = 6,
                 G_MEDIA = 7, G_LIGHTS = 8, G_BRAIN = 9, G_MEMORY = 10, G_HOME = 11, G_REMOTE = 12, G_TV = 13, G_RESET = 14,
-                G_RESTORE = 15, G_TV_MENU = 16, G_APP_LOCK = 17, G_GLOW = 18, G_DEBUG = 19, G_SCREEN_TIME = 20;
+                G_RESTORE = 15, G_TV_MENU = 16, G_APP_LOCK = 17, G_GLOW = 18, G_DEBUG = 19, G_SCREEN_TIME = 20, G_AMBIENCE = 21;
         private final List<Integer> buildRows = new ArrayList<>(), buildGroups = new ArrayList<>();
 
         private void group(int kind) {
@@ -1845,7 +1847,8 @@ public class SettingsActivity extends Activity {
                     if (may("clock")) add(R_CLOCK);
                     add(R_WALLPAPER, R_GLASS, R_SETTINGS_STYLE, R_PHOTOS);
                     if (!Photos.files(c).isEmpty()) add(R_PHOTOS_REMOVE);
-                    add(R_HOLIDAY);
+                    group(G_AMBIENCE);
+                    add(R_HOLIDAY, R_HOLIDAY_LIGHTS, R_HOLIDAY_GREETING, R_HOLIDAY_SNOW, R_WEATHER_FX, R_SUN_TINT);
                     group(G_GLOW);
                     add(R_GLOW);
                     if (Prefs.glowOn()) add(R_GLOW_STYLE);
@@ -1933,6 +1936,7 @@ public class SettingsActivity extends Activity {
                 case G_APP_LOCK: return Ui.tr("App Lock");
                 case G_GLOW: return Ui.tr("Music Glow");
                 case G_SCREEN_TIME: return Ui.tr("Screen Time");
+                case G_AMBIENCE: return Ui.tr("Holidays & Weather");
                 default: return null;
             }
         }
@@ -1945,6 +1949,7 @@ public class SettingsActivity extends Activity {
                         ? Ui.tr("Guest's Dock, theme and Welly chats are forgotten when the TV locks.") : null;
                 case G_PINS: return Ui.tr("Changing a PIN asks for the manager's PIN.");
                 case G_GLOW: return Ui.tr("A light around the picture in the album art's colours, pulsing with the beat while a music app plays.");
+                case G_AMBIENCE: return Ui.tr("On the TV tab. Fairy Lights, the greeting and the snow show while the Holiday Look does.");
                 case G_SCREEN_TIME: return Ui.tr("Today's time in each app, from the TV's own records. Nothing leaves the TV.");
                 case G_APP_LOCK: return Ui.tr("Locked apps ask for a passcode when opened from mahitTV. Forgot the App Passcode? Your profile's passcode resets it.");
                 case G_LOOK: return Photos.files(c).isEmpty() ? Ui.tr("Send them from a computer: see “Your own photos” in the README.") : null;
@@ -2176,6 +2181,11 @@ public class SettingsActivity extends Activity {
                 case R_KEEP_DEBUG: return Ui.tr("Keep Debugging On");
                 case R_GLOW_STYLE: return Ui.tr("Glow Style");
                 case R_HOLIDAY: return Ui.tr("Holiday Look");
+                case R_HOLIDAY_LIGHTS: return Ui.tr("Fairy Lights");
+                case R_HOLIDAY_GREETING: return Ui.tr("Holiday Greeting");
+                case R_HOLIDAY_SNOW: return Ui.tr("Holiday Snow");
+                case R_WEATHER_FX: return Ui.tr("Weather Effects");
+                case R_SUN_TINT: return Ui.tr("Sunrise & Sunset Tint");
                 case R_LOCK_WITH: return Ui.tr("Unlock With");
                 case R_APP_CODE: return AppLock.hasAppCode(c) ? Ui.tr("Change App Passcode") : Ui.tr("Set App Passcode");
                 case R_THEME: return Ui.tr("Theme");
@@ -2283,6 +2293,7 @@ public class SettingsActivity extends Activity {
                 case R_LOCK_WITH: return AppLock.usesProfile(c) ? Ui.tr("Profile Passcode") : Ui.tr("App Passcode");
                 case R_GLOW_STYLE: return glowName(Prefs.glowStyle());
                 case R_HOLIDAY: return Holiday.name(Prefs.holiday());
+                case R_WEATHER_FX: return weatherFxName(Prefs.weatherFx());
                 case R_WALLPAPER: {
                     return wallpaperName(Prefs.wallpaper());
                 }
@@ -2381,7 +2392,8 @@ public class SettingsActivity extends Activity {
                 case R_PHOTOS: return !Photos.files(getContext()).isEmpty();   // with none, it only says so
                 case R_CARTOONS: return true;
                 case R_INTRO: case R_SOUNDS: case R_WEATHER: case R_PLAYING: case R_QUOTES: case R_SAVER: case R_SYSTEM_APPS:
-                case R_GLOW: case R_SAVER_LYRICS: case R_KEEP_DEBUG:
+                case R_GLOW: case R_SAVER_LYRICS: case R_KEEP_DEBUG: case R_HOLIDAY_LIGHTS: case R_HOLIDAY_GREETING: case R_HOLIDAY_SNOW:
+                case R_SUN_TINT:
                     return true;
                 default:
                     return false;
@@ -2402,8 +2414,21 @@ public class SettingsActivity extends Activity {
                 case R_SYSTEM_APPS: return Prefs.systemApps();
                 case R_GLOW: return Prefs.glowOn();
                 case R_SAVER_LYRICS: return Prefs.saverLyrics();
+                case R_HOLIDAY_LIGHTS: return Prefs.holidayLights();
+                case R_HOLIDAY_GREETING: return Prefs.holidayGreeting();
+                case R_HOLIDAY_SNOW: return Prefs.holidaySnow();
+                case R_SUN_TINT: return Prefs.sunTint();
                 case R_KEEP_DEBUG: return KeepDebugging.wanted(getContext());
                 default: return false;
+            }
+        }
+
+        private static String weatherFxName(String v) {
+            switch (v) {
+                case "live": return Ui.tr("Follow the Weather");
+                case "rain": return Ui.tr("Always Rain");
+                case "snow": return Ui.tr("Always Snow");
+                default: return Ui.tr("state|Off");
             }
         }
 
@@ -2412,7 +2437,7 @@ public class SettingsActivity extends Activity {
             switch (id) {
                 case R_THEME: case R_TEMPERATURE: case R_FORECAST: case R_SAVER_STYLE: case R_SAVER_SCENE: case R_SAVER_CLOCK:
                 case R_GLASS: case R_SETTINGS_STYLE: case R_SHELF_MODE: case R_TEXT_SIZE: case R_CLOCK: case R_POWER_ON: case R_PHOTO_SOURCE:
-                case R_LOCK_WITH: case R_GLOW_STYLE: case R_HOLIDAY:
+                case R_LOCK_WITH: case R_GLOW_STYLE: case R_HOLIDAY: case R_WEATHER_FX:
                     return true;
                 default:
                     return false;
@@ -2543,6 +2568,9 @@ public class SettingsActivity extends Activity {
                 case R_HOLIDAY:
                     for (String v : new String[] {Holiday.OFF, Holiday.AUTO, Holiday.ON}) l.add(new String[] {v, Holiday.name(v)});
                     break;
+                case R_WEATHER_FX:
+                    for (String v : new String[] {"off", "live", "rain", "snow"}) l.add(new String[] {v, weatherFxName(v)});
+                    break;
                 case R_LOCK_WITH:
                     l.add(new String[] {AppLock.WITH_PROFILE, Ui.tr("Profile Passcode")});
                     l.add(new String[] {AppLock.WITH_APP, Ui.tr("App Passcode")});
@@ -2559,6 +2587,7 @@ public class SettingsActivity extends Activity {
                 case R_LOCK_WITH: return AppLock.with(getContext());
                 case R_GLOW_STYLE: return Integer.toString(Prefs.glowStyle());
                 case R_HOLIDAY: return Prefs.holiday();
+                case R_WEATHER_FX: return Prefs.weatherFx();
                 case R_CLOCK: return Prefs.clockFormat();
                 case R_POWER_ON: return Prefs.powerOn();
                 case R_PHOTO_SOURCE: return "album".equals(Prefs.photoSource()) ? "album:" + Prefs.photoAlbum() : Prefs.photoSource();
@@ -2644,6 +2673,7 @@ public class SettingsActivity extends Activity {
                 case R_SHELF_MODE: Prefs.setTopShelf(v); break;
                 case R_GLOW_STYLE: Prefs.setGlow(Prefs.glowOn(), Integer.parseInt(v)); break;
                 case R_HOLIDAY: Prefs.setHoliday(v); break;
+                case R_WEATHER_FX: Prefs.setWeatherFx(v); break;
                 default: break;
             }
             openSection(section, id);
@@ -3819,6 +3849,10 @@ public class SettingsActivity extends Activity {
                     countApps();
                     return;
                 case R_SAVER_LYRICS: Prefs.setSaverLyrics(!Prefs.saverLyrics()); return;
+                case R_HOLIDAY_LIGHTS: Prefs.setHolidayLights(!Prefs.holidayLights()); return;
+                case R_HOLIDAY_GREETING: Prefs.setHolidayGreeting(!Prefs.holidayGreeting()); return;
+                case R_HOLIDAY_SNOW: Prefs.setHolidaySnow(!Prefs.holidaySnow()); return;
+                case R_SUN_TINT: Prefs.setSunTint(!Prefs.sunTint()); return;
                 case R_KEEP_DEBUG: KeepDebugging.setWanted(getContext(), !KeepDebugging.wanted(getContext())); return;
                 case R_GLOW:
                     Prefs.setGlow(!Prefs.glowOn(), Prefs.glowStyle());

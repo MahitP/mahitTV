@@ -3728,9 +3728,6 @@
           step: function () { openWallpaperPicker(); }},
         {label: tr('Glass'), choice: {title: tr('Glass'), current: Prefs.glass(), options: [['liquid', tr('Liquid Glass')], ['frosted', tr('Frosted Glass')]],
           set: function (v) { Prefs.set('glass', v); checkNight(); }}},
-        {label: tr('Holiday Look'), choice: {title: tr('Holiday Look'), current: Prefs.holiday(),
-          options: [['off', tr('state|Off')], ['auto', tr('During the Holidays')], ['on', tr('Always')]],
-          set: function (v) { Prefs.set('holiday', v); checkNight(); }}},
         {label: tr('Settings Style'), choice: {title: tr('Settings Style'), current: Prefs.settingsStyle(),
           options: [['full', tr('Full Screen (tvOS)')], ['sidebar', tr('Floating Sidebar')]],
           set: function (v) { Prefs.set('settingsStyle', v); }}},
@@ -3741,8 +3738,36 @@
           if (Prefs.sounds()) Sound.toggle(true);   // off is heard as it goes (settingsOk); on, once it's on
         }}
       ]},
+      {header: tr('Holidays & Weather'), rows: ambienceRows(),
+        footer: tr('On the TV tab. Fairy Lights, the greeting and the snow show while the Holiday Look does.')},
       {header: tr('Screensaver'), rows: saver, footer: tr('It starts after 5 minutes without a button press.')}
     ];
+  }
+
+  /** Holiday Look and the TV tab's ambience (ambient.js), all off until turned on. */
+  function ambienceRows() {
+    function flag(label, key) {
+      return {label: tr(label), toggle: Prefs.flag(key), step: function () { Prefs.set(key, !Prefs.flag(key)); checkNight(); }};
+    }
+    return [
+      {label: tr('Holiday Look'), choice: {title: tr('Holiday Look'), current: Prefs.holiday(),
+        options: [['off', tr('state|Off')], ['auto', tr('During the Holidays')], ['on', tr('Always')]],
+        set: function (v) { Prefs.set('holiday', v); checkNight(); }}},
+      flag('Fairy Lights', 'holidayLights'), flag('Holiday Greeting', 'holidayGreeting'), flag('Holiday Snow', 'holidaySnow'),
+      {label: tr('Weather Effects'), choice: {title: tr('Weather Effects'), current: Prefs.weatherFx(),
+        options: [['off', tr('state|Off')], ['live', tr('Follow the Weather')], ['rain', tr('Always Rain')], ['snow', tr('Always Snow')]],
+        set: function (v) { Prefs.set('weatherFx', v); checkNight(); }}},
+      flag('Sunrise & Sunset Tint', 'sunTint')
+    ];
+  }
+
+  /** The ambience from the settings, the weather and the holidays (checkNight: every 30 s and on a change). */
+  function updateAmbient() {
+    var holiday = Holiday.active(), w = Data.weather, code = w ? w.code : -1, fx = Prefs.weatherFx();
+    var hs = holiday && Prefs.flag('holidaySnow'), k = Ambient.kind(fx, code, hs);
+    Ambient.set({kind: k, soft: hs && Ambient.kind(fx, code, false) === Ambient.NONE, lights: holiday && Prefs.flag('holidayLights'),
+      greeting: holiday && Prefs.flag('holidayGreeting') ? Holiday.line() : null,
+      sun: Prefs.flag('sunTint') && w ? Ambient.sunPhase(Date.now(), w.sunrise, w.sunset) : 0});
   }
 
   function wallpaperName(id) {
@@ -5049,6 +5074,7 @@
     setClass(body, 'night', night);
     setClass(body, 'frosted', Prefs.glass() === 'frosted');
     setClass(body, 'holiday', Holiday.active());   // Holiday Look: the warm glow on the TV tab's art
+    updateAmbient();
     refreshBackground();
     Motion.kick();   // the page's shades are darker at night
     if (night === lastNight) return;
@@ -5455,6 +5481,8 @@
   }
   if (!PREVIEW && zoneWrong()) setTimeout(function () { toast(tr("The TV's clock looks set to the wrong time zone. Fix it in Home Settings › Location & Media.")); }, 8000);
   // The Top Shelf pages by itself while the focus is elsewhere (and not on an app whose pick it shows).
+  Ambient.init($('ambient'), function () { return st.tab === TAB.TV && !saverOn && !document.hidden; });
+  updateAmbient();
   setInterval(function () {
     if (!saverOn && st.zone === Z.SHELF && st.tab === TAB.TV) page(1);   // the focused app's picks, when it has several
   }, 8000);

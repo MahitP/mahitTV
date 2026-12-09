@@ -84,6 +84,10 @@ var Prefs = (function () {
     /** The screensaver, for the whole TV: 'photos' (the picks, the default), 'shuffle', 'nature', 'aurora', 'aerials' or 'black'. */
     /** Holiday Look (Holiday below): 'off' (the default), 'auto' (1 December to 6 January) or 'on'. */
     holiday: function () { var s = pick('holiday', 'off'); return s === 'auto' || s === 'on' ? s : 'off'; },
+    /** An on/off setting that's off until turned on (the Holiday Look's extras, the sun tint). */
+    flag: function (key) { return pick(key, false) === true; },
+    /** Weather Effects: 'off', 'live' (follows the forecast), 'rain' or 'snow'. */
+    weatherFx: function () { var s = pick('weatherFx', 'off'); return /^(live|rain|snow)$/.test(s) ? s : 'off'; },
     saverStyle: function () { var s = pick('saverStyle', 'photos'); return /^(shuffle|nature|aurora|aerials|black)$/.test(s) ? s : 'photos'; },
     /** Nature Clock's scene: 'shuffle' (a new one every minute) or one of saver.js's SCENES ids. */
     saverScene: function () { var s = pick('saverScene', 'shuffle'); return /^(night|golden|water|fog|dawn)$/.test(s) ? s : 'shuffle'; },
