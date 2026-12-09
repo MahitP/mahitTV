@@ -205,6 +205,32 @@ final class GlanceView extends View {
             row(c, n == 0 ? Ui.tr("Today") : Ui.trf("until {name}", "name", name), 26, regular(), 0xB3FFFFFF, 6);
         }
 
+        if (Prefs.glanceMonth()) {
+            Calendar mc = Calendar.getInstance(Ui.locale());
+            mc.setTimeInMillis(now);
+            int dom = mc.get(Calendar.DAY_OF_MONTH), first = mc.getFirstDayOfWeek();
+            Card c = card(l, new SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(Ui.locale(), "MMMMy"),
+                    Ui.locale()).format(now));
+            String[] names = new java.text.DateFormatSymbols(Ui.locale()).getShortWeekdays();
+            SpannableStringBuilder head = new SpannableStringBuilder();
+            for (int i = 0; i < 7; i++) head.append(i == 0 ? "" : "\t").append(names[(first - 1 + i) % 7 + 1].replace(".", ""));
+            row(c, columns(head), 17, semibold(), 0x8CFFFFFF, 4);
+            mc.set(Calendar.DAY_OF_MONTH, 1);
+            int lead = (mc.get(Calendar.DAY_OF_WEEK) - first + 7) % 7, days = mc.getActualMaximum(Calendar.DAY_OF_MONTH);
+            SpannableStringBuilder b = new SpannableStringBuilder();
+            for (int cell = 0; cell < lead + days; cell++) {
+                if (cell > 0) b.append(cell % 7 == 0 ? "\n" : "\t");
+                if (cell < lead) continue;
+                int day = cell - lead + 1, at = b.length();
+                b.append(String.format(Ui.locale(), "%d", day));
+                if (day == dom) {
+                    b.setSpan(new ForegroundColorSpan(RECYCLE), at, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    b.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), at, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+            }
+            row(c, columns(b), 22, regular(), 0xFFFFFFFF, 2);
+        }
+
         if (Prefs.glanceMoon()) {
             double age = Glance.moonAge(now);
             int phase = Glance.moonPhase(age), toFull = Glance.daysToFull(age);
@@ -235,6 +261,13 @@ final class GlanceView extends View {
         invalidate();
     }
 
+    /** The month card's seven columns: a tab stop every seventh of the card. */
+    private SpannableStringBuilder columns(SpannableStringBuilder b) {
+        b.setSpan(new android.text.style.TabStopSpan.Standard((int) ((CARD_W - PAD * 2) * scale / 7)), 0, b.length(),
+                Spanned.SPAN_INCLUSIVE_INCLUSIVE);
+        return b;
+    }
+
     private Card card(List<Card> l, String title) {
         Card c = new Card();
         l.add(c);
@@ -246,7 +279,7 @@ final class GlanceView extends View {
         Row r = new Row();
         float w = (CARD_W - PAD * 2) * scale;
         r.text = StaticLayout.Builder.obtain(text, 0, text.length(), paint(size, face, color), (int) w)
-                .setAlignment(Layout.Alignment.ALIGN_NORMAL).setMaxLines(4).setEllipsize(android.text.TextUtils.TruncateAt.END)
+                .setAlignment(Layout.Alignment.ALIGN_NORMAL).setMaxLines(6).setEllipsize(android.text.TextUtils.TruncateAt.END)
                 .setIncludePad(false).build();
         r.top = gap * scale;
         c.rows.add(r);

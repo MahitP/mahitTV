@@ -5470,6 +5470,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             case Z_SHELF:
                 if (dx != 0) {
                     int next = Math.max(0, Math.min(shelf.size() - 1, shelfIndex + dx));
+                    if (next == shelfIndex && Prefs.wrapAround() && shelf.size() > 1) next = dx > 0 ? 0 : shelf.size() - 1;
                     if (next == shelfIndex) {
                         deadEnd(dx, 0);
                         return;

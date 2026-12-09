@@ -1363,6 +1363,10 @@ body.holiday #holiday { opacity: 1; }
 #glance .g-big { font-size: 42px; font-weight: 700; line-height: 1.15; }
 #glance .g-greet { font-size: 38px; }
 #glance .g-mid { font-size: 40px; }
+#glance .g-month { width: 100%; border-collapse: collapse; margin-top: 6px; }
+#glance .g-month th { font-size: 17px; font-weight: 600; color: rgba(255,255,255,0.55); text-align: left; padding-bottom: 4px; }
+#glance .g-month td { font-size: 22px; padding: 1px 0; }
+#glance .g-month td.today { color: #0a84ff; font-weight: 700; }
 #glance .g-bins i.recycle, #glance .g-bins i.trash { vertical-align: 2px; }
 #glance .g-mid i { width: 18px; height: 18px; border-radius: 9px; margin-right: 12px; vertical-align: 6px; }
 #glance .g-moonname { font-size: 34px; margin-right: 72px; }
