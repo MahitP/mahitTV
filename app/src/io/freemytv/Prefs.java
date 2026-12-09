@@ -545,6 +545,9 @@ final class Prefs {
     static void setGlanceShabbat(boolean on) { put("glanceShabbat", on); }
     static boolean glanceMonth() { return sp().getBoolean("glanceMonth", false); }
     static void setGlanceMonth(boolean on) { put("glanceMonth", on); }
+    /** Hide Rows When Idle: after 20 s without a key on the TV tab, only its picture shows. */
+    static boolean hideIdle() { return sp().getBoolean("hideIdle", false); }
+    static void setHideIdle(boolean on) { put("hideIdle", on); }
     /** ← → at either end of the Dock go round to the other end. */
     static boolean wrapAround() { return sp().getBoolean("wrapAround", false); }
     static void setWrapAround(boolean on) { put("wrapAround", on); }
