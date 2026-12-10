@@ -226,6 +226,27 @@ python3 tools/photos.py <TV IP> beach.jpg hills.jpg Holidays/
 
 They land in the app's own folder on the TV (no permission needed); on Android 11, which keeps adb out of other apps' folders, they go through Free My TV itself. The next time the home screen, the screensaver or Free My TV's settings open, the app imports each one: turned upright, cropped to 16:9, resized for the TV and saved without its GPS and other tags; what was sent is then deleted. The screensaver shows them in the order you sent them, instead of the picks' photos; without a TMDB key, one of them is the home screen's background, a new one every hour. *Home Settings* → *My Photos*: the arrows turn them on or off, OK removes them. Up to 100; JPEG, PNG and WebP, and HEIC on Android 9 and newer.
 
+#### As Clock Scenes
+
+A photo can also become a Clock Scene, with the clock behind what's in front, as in the built-in ones. A depth model
+on your computer (Depth Anything V2 Small, Apache-2.0: 99 MB, downloaded once from Hugging Face into
+`~/.freemytv/models` and checked against its checksum) tells near from far, and the photo goes nowhere but the TV.
+It needs onnxruntime, numpy, Pillow and certifi, once:
+
+```bash
+python3 -m venv ~/.freemytv/scene-venv && ~/.freemytv/scene-venv/bin/pip install onnxruntime numpy pillow certifi
+```
+
+```bash
+~/.freemytv/scene-venv/bin/python tools/scene.py <TV IP> lake.jpg
+```
+
+Landscapes work best: everything but the sky becomes the cut-out, and the clock goes where the skyline covers about the
+bottom third of its digits (dark where the picture is bright). `--preview` only makes it
+(`out/scenes/<name>/preview.jpg` shows where the clock landed), `--name "Lake Tahoe"` names it, `--clock-top 110` moves
+the clock (1/540s of the height, 60 to 220), and `--clear` takes every scene you sent off the TV. Sent scenes join the
+others on the TV tab and in the Nature Clock screensaver once the home screen opens.
+
 #### From an Immich server
 
 With an [Immich](https://immich.app) server, the TV can fetch them by itself. In `config.properties`, set `immich_server` to its address (`http://192.168.1.20:2283` on your network, or its `https://` address), then build and install again. Then make a key in Immich → *Account Settings* → *API Keys* (`asset.read`, `asset.view`, `asset.download` and `album.read` are enough) and send it to each TV that should show your photos (Android 9 and newer):

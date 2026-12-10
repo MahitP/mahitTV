@@ -468,7 +468,11 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
 - Clock Scenes (`Prefs.wallpaper` `live:clock`, the default; every profile moved to it once, `clockScenes`): couch-tv's
   five scenes and BetterTab's four (Mountain Night, Prairie Dusk, Green Valley, Misty Lake; MIT) behind the TV tab, each a `Backdrop.plain` photo (no scrims, so the cut-out lines up) with its glass
   clock, cut-out and date on a strip over it (`DreamView.Nature.strip`, the Nature Clock's drawing, the date dropped
-  under the tab bar), a new scene every 20 s and the strip every minute, built on `LOADER`. The Top Shelf's picks come
+  under the tab bar), a new scene every 20 s and the strip every minute, built on `LOADER`.
+  `tools/scene.py` makes more from the owner's photos (a depth model on the Mac, Depth Anything V2 Small, pinned and
+  checked by SHA-256; owner's OK, 2026-12-10) and sends `scene~<id>~<part>` through the photo inbox; `Photos.scene`
+  moves them to `files/scenes/<id>/` (bg.jpg, fg.webp, spec.txt last), and `Nature.refresh` adds those after the built-in
+  scenes (`Nature.at` for any index, since the list can change). Google TV and Android TV only. The Top Shelf's picks come
   only after the focus rests 5 s on a Dock app (`DWELL_MS`; the web's `?nodwell` skips it for tests). Web: `#scenes`.
   On the home screen every scene's clock is centred, framed by the widgets (`GlanceView`, web `glance.js`): couch-tv's
   glass tiles in two columns, cards alternating left and right, two per column where they fit above the Dock, taking
