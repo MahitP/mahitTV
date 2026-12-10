@@ -2593,7 +2593,7 @@ public class SettingsActivity extends Activity {
         }
 
         private static final String[] SAVER_STYLES = {"shuffle", "photos", "nature", "aurora", "aerials", "landscapes", "black"},
-                SAVER_SCENES = {"rotate", "night", "golden", "water", "fog", "dawn"}, SAVER_CLOCKS = {"tall", "rounded"};
+                SAVER_SCENES = {"rotate", "night", "golden", "water", "fog", "dawn", "mountains", "dusk", "glen", "mist"}, SAVER_CLOCKS = {"tall", "rounded"};
 
         /** Text Size's choices, as the list names them. */
         private static String textSizeName(String v) {
@@ -2621,6 +2621,10 @@ public class SettingsActivity extends Activity {
                 case "water": return Ui.tr("Waterline");
                 case "fog": return Ui.tr("Fog");
                 case "dawn": return Ui.tr("Rainforest Dawn");
+                case "mountains": return Ui.tr("Mountain Night");
+                case "dusk": return Ui.tr("Prairie Dusk");
+                case "glen": return Ui.tr("Green Valley");
+                case "mist": return Ui.tr("Misty Lake");
                 default: return Ui.tr("Change every minute");
             }
         }

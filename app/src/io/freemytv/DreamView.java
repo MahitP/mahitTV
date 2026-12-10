@@ -661,6 +661,10 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             case "golden": return Ui.tr("Golden Hour");
             case "water": return Ui.tr("Waterline");
             case "fog": return Ui.tr("Fog");
+            case "mountains": return Ui.tr("Mountain Night");
+            case "dusk": return Ui.tr("Prairie Dusk");
+            case "glen": return Ui.tr("Green Valley");
+            case "mist": return Ui.tr("Misty Lake");
             default: return Ui.tr("Rainforest Dawn");
         }
     }
@@ -1322,7 +1326,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
     }
 
     /**
-     * The five scenes and their drawing (adapted from tvOS-Launcher's Scenes, Apache-2.0): positions in a 960 × 540
+     * The nine scenes and their drawing (adapted from tvOS-Launcher's Scenes, Apache-2.0): positions in a 960 × 540
      * frame, scaled to the screen. No dark shade over the photos: only the faintest top fade under the date.
      */
     static final class Nature {
@@ -1354,6 +1358,11 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             new Spec("fog", false, true, true, true, 86, 235, 48, 58, 52),
             new Spec("water", true, false, false, false, 134, 210, 0, 108, 0),
             new Spec("golden", false, false, false, false, 76, 195, 0, 53, 0),
+            // better-tab's four (MIT): the clock where better-tab places it, as a share of the picture's height.
+            new Spec("mountains", false, false, false, false, 90, 230, 0, 64, 0),
+            new Spec("dusk", false, false, false, false, 136, 212, 0, 110, 0),
+            new Spec("glen", false, false, false, true, 101, 212, 0, 75, 0),
+            new Spec("mist", false, false, true, true, 82, 212, 0, 56, 0),
         };
 
         /** The scene with this id (Prefs.saverScene), or -1 ("rotate": a new one every minute). */
@@ -1362,15 +1371,15 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             return -1;
         }
 
-        /** The scene that suits the hour to start with: night, dawn, the day ones, golden hour. */
+        /** The scene that suits the hour to start with: the night ones, morning, day, evening (as web/saver.js). */
         static int first(long now) {
             java.util.Calendar cal = java.util.Calendar.getInstance();
             cal.setTimeInMillis(now);
             int hour = cal.get(java.util.Calendar.HOUR_OF_DAY);
-            if (hour < 6 || hour >= 20) return 0;
-            if (hour < 10) return 1;
-            if (hour < 16) return hour % 2 == 0 ? 2 : 3;
-            return 4;
+            boolean odd = hour % 2 == 1;
+            String id = hour < 6 || hour >= 20 ? (odd ? "mountains" : "night") : hour < 10 ? (odd ? "mist" : "dawn")
+                    : hour < 16 ? new String[] {"fog", "water", "glen"}[hour % 3] : odd ? "dusk" : "golden";
+            return Math.max(0, index(id));
         }
 
         /** One scene's pictures: the photo, its foreground cut-out (none on the water) and the baked glass textures. */

@@ -202,7 +202,12 @@ var Saver = (function () {
     {id: 'golden', clockTop: 76, size: 195, left: 0, dateTop: 53, dateLeft: 0},
     {id: 'water', clockTop: 134, size: 210, left: 0, dateTop: 108, dateLeft: 0, water: true},
     {id: 'fog', clockTop: 86, size: 235, left: 48, dateTop: 58, dateLeft: 52, darkClock: true, darkDate: true},
-    {id: 'dawn', clockTop: 115, size: 200, left: 0, dateTop: 88, dateLeft: 0}
+    {id: 'dawn', clockTop: 115, size: 200, left: 0, dateTop: 88, dateLeft: 0},
+    // better-tab's four (MIT): the clock where better-tab places it, as a share of the picture's height.
+    {id: 'mountains', clockTop: 90, size: 230, left: 0, dateTop: 64, dateLeft: 0},
+    {id: 'dusk', clockTop: 136, size: 212, left: 0, dateTop: 110, dateLeft: 0},
+    {id: 'glen', clockTop: 101, size: 212, left: 0, dateTop: 75, dateLeft: 0, darkDate: true},
+    {id: 'mist', clockTop: 82, size: 212, left: 0, dateTop: 56, dateLeft: 0, darkClock: true, darkDate: true}
   ];
   var images = {};
   // The clock's glass, made once and reused every minute (the water scene's wet copy has its own): no canvas per draw.
@@ -404,7 +409,8 @@ var Saver = (function () {
   /** A scene's name, as the Scene list in Settings has it. */
   function sceneName(id) {
     return id === 'night' ? tr('saver|Night') : id === 'golden' ? tr('Golden Hour') : id === 'water' ? tr('Waterline')
-      : id === 'fog' ? tr('Fog') : tr('Rainforest Dawn');
+      : id === 'fog' ? tr('Fog') : id === 'mountains' ? tr('Mountain Night') : id === 'dusk' ? tr('Prairie Dusk')
+      : id === 'glen' ? tr('Green Valley') : id === 'mist' ? tr('Misty Lake') : tr('Rainforest Dawn');
   }
 
   // MARK: - The place's name (tvOS 12): bottom left, 32 px above the safe area, gone after 4 s
@@ -501,10 +507,11 @@ var Saver = (function () {
     sceneImages(sc, function (im) { drawScene(canvas, sc, im, 156); if (then) then(); });
   }
 
-  /** The scene that suits the hour to start with, as Android's Nature.first: night, dawn, the day ones, golden hour. */
+  /** The scene that suits the hour to start with, as Android's Nature.first: the night ones, morning, day, evening. */
   function firstScene(now) {
-    var hour = new Date(now).getHours();
-    var id = hour < 6 || hour >= 20 ? 'night' : hour < 10 ? 'dawn' : hour < 16 ? (hour % 2 ? 'water' : 'fog') : 'golden';
+    var hour = new Date(now).getHours(), odd = hour % 2;
+    var id = hour < 6 || hour >= 20 ? (odd ? 'mountains' : 'night') : hour < 10 ? (odd ? 'mist' : 'dawn')
+      : hour < 16 ? ['fog', 'water', 'glen'][hour % 3] : odd ? 'dusk' : 'golden';
     for (var i = 0; i < SCENES.length; i++) if (SCENES[i].id === id) return i;
     return 0;
   }
