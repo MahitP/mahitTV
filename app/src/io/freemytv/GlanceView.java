@@ -854,6 +854,12 @@ final class GlanceView extends View {
         });
     }
 
+    /** Something was hidden from Up Next: read the list again now. */
+    void refresh() {
+        upAt = 0;
+        update(System.currentTimeMillis());
+    }
+
     /** The Watch Next list's first item and its picture, read again every 5 minutes. */
     private void loadUpNext(long now) {
         Context c = getContext();

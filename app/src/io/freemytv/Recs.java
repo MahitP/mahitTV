@@ -463,15 +463,12 @@ final class Recs {
     }
 
     private static MediaChoice watchChoice(List<WatchLog.Entry> history, String pkg) {
-        if (pkg == null || pkg.isEmpty() || "com.apple.android.music".equals(pkg)) return null;
-        for (WatchLog.Entry entry : history) {
-            if (!pkg.equals(entry.pkg) || entry.tmdbId <= 0 || entry.tmdbId > Integer.MAX_VALUE
-                    || !("movie".equals(entry.kind) || "tv".equals(entry.kind))) continue;
-            String app = serviceKey(pkg);
-            return new MediaChoice(entry.kind, (int) entry.tmdbId, entry.title == null ? "" : entry.title, pkg, app,
-                    SERVICE_NAME.get(app));
-        }
-        return null;
+        if ("com.apple.android.music".equals(pkg)) return null;
+        WatchLog.Entry entry = WatchLog.shown(history, pkg);
+        if (entry == null) return null;
+        String app = serviceKey(pkg);
+        return new MediaChoice(entry.kind, (int) entry.tmdbId, entry.title == null ? "" : entry.title, pkg, app,
+                SERVICE_NAME.get(app));
     }
 
     private Pick knownPick(MediaChoice choice) {

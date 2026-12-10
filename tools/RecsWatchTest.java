@@ -13,6 +13,15 @@ public final class RecsWatchTest {
         if (!value) throw new AssertionError(message);
     }
 
+    private static WatchLog.Entry entry(String pkg, String kind, String title, long tmdb) {
+        WatchLog.Entry e = new WatchLog.Entry();
+        e.pkg = pkg;
+        e.kind = kind;
+        e.title = title;
+        e.tmdbId = tmdb;
+        return e;
+    }
+
     public static void main(String[] args) {
         Recs.Pick shared = new Recs.Pick();
         shared.id = 22;
@@ -177,6 +186,24 @@ public final class RecsWatchTest {
         WatchNext.Item next = new WatchNext.Item("p", null, null);
         next.engaged = now;
         check(next.current(now) && next.minutesLeft() == -1, "a next episode not started is suggested, with no time left");
+        // Hide from Continue Watching: the Top Shelf's title for an app, and Up Next's hidden items coming back.
+        WatchLog.Entry app = entry("com.netflix.ninja", "", "", 0), show = entry("com.netflix.ninja", "tv", "Dark", 7);
+        WatchLog.Entry other = entry("com.disney.disneyplus", "movie", "Up", 9);
+        check(WatchLog.shown(Arrays.asList(app, other, show), "com.netflix.ninja") == show, "the app's newest titled show");
+        check(WatchLog.shown(Arrays.asList(app), "com.netflix.ninja") == null, "only the app opened: no title");
+        check(WatchLog.shown(Arrays.asList(show), null) == null, "no app");
+        WatchNext.Item item = new WatchNext.Item("com.netflix.ninja", null, null);
+        item.title = "Dark";
+        item.engaged = 1000;
+        java.util.Set<String> hidden = new java.util.HashSet<>(Arrays.asList("com.netflix.ninja|Dark|2000"));
+        check(WatchNext.hidden(hidden, item), "hidden after it was last watched");
+        item.engaged = 3000;
+        check(!WatchNext.hidden(hidden, item), "watched again since: back");
+        item.title = "Darker";
+        item.engaged = 1000;
+        check(!WatchNext.hidden(hidden, item), "another title isn't hidden");
+        check(!WatchNext.hidden(new java.util.HashSet<>(Arrays.asList("com.netflix.ninja|Darker|x")), item), "a broken entry hides nothing");
+
         System.out.println("RecsWatchTest: " + checks + " checks passed");
     }
 }

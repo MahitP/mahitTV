@@ -546,7 +546,7 @@
    * Holding OK on an app: its menu, as on Android (AppMenuView), with Open and Move. A web app can't uninstall TV apps,
    * so Delete and App Info are the Android app's only. ↑ ↓ move, OK picks, Back closes.
    */
-  var menuNode = null, menuAt = 0;
+  var menuNode = null, menuAt = 0, menuRows = [], menuWatching = null;
 
   function focusedApp() {
     if (st.zone === Z.FOLDER) return folderOpen.apps[st.folder];
@@ -557,15 +557,22 @@
   function openAppMenu() {
     var x = focusedApp();
     if (!x) return;
+    // On the TV tab's Dock, the title its Top Shelf shows: Hide from Continue Watching (as Android's AppMenuView).
+    var d = mediaDescriptor(x), choice = st.zone === Z.SHELF && st.tab === TAB.TV && d.media && !d.music && window.Profiles
+      ? Wallpaper.selectMedia(Profiles.log(), [], d, null) : null;
+    menuWatching = choice && choice.source === 'history' && choice.item.title ? choice.item : null;
+    menuRows = menuWatching ? ['open', 'move', 'hide'] : ['open', 'move'];
     var layer = menuNode = el('div', 'layer', $('stage'));
     layer.id = 'appmenu';
     el('div', 'veil', layer);
     var card = el('div', 'card', layer);
     el('div', 'title', card, x.title || '');
+    if (menuWatching) el('div', 'sub', card, trf('Continue Watching: {title}', {title: menuWatching.title}));
     var rows = el('div', 'rows', card);
     el('div', 'pill', rows);
     el('div', 'row', rows, tr('Open'));
     el('div', 'row', rows, tr('Move'));
+    if (menuWatching) el('div', 'row', rows, tr('Hide from Continue Watching'));
     menuAt = 0;
     menuFocus();
     setTimeout(function () { setClass(layer, 'open', true); }, 20);
@@ -588,15 +595,21 @@
   function menuKey(k) {
     if (k === TV.keys.up || k === TV.keys.down) {
       var next = menuAt + (k === TV.keys.up ? -1 : 1);
-      if (next < 0 || next > 1) { Sound.bump(); return; }
+      if (next < 0 || next >= menuRows.length) { Sound.bump(); return; }
       menuAt = next;
       Sound.tick();
       menuFocus();
     } else if (k === TV.keys.ok) {
-      var pick = menuAt;
+      var pick = menuRows[menuAt], watching = menuWatching;
       closeAppMenu();
       Sound.select();
-      if (pick === 0) activate(); else startMove();
+      if (pick === 'open') activate();
+      else if (pick === 'move') startMove();
+      else {
+        Profiles.hide(watching);
+        refreshBackground();
+        toast(tr('Hidden. It comes back when you watch it again.'));
+      }
     } else if (k === TV.keys.back || k === 27 || k === 8) {
       closeAppMenu();
     }

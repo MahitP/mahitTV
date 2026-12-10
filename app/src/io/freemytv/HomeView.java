@@ -6337,7 +6337,11 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         wake();
         okHeld = true;   // the press that opened it: its repeats and release do nothing here
         HomeApps.Item it = focusedApp();
-        appMenu.show(it, it.kind == HomeApps.APP && HomeMode.mayUninstall(getContext(), it.pkg));
+        // On the TV tab's Dock, the title its Top Shelf shows (a short read of this profile's log).
+        WatchLog.Entry shown = folderOpen == null && !sheetOpen && tab == TAB_TV && it.kind == HomeApps.APP
+                ? WatchLog.shown(WatchLog.list(getContext()), it.pkg) : null;
+        appMenu.show(it, it.kind == HomeApps.APP && HomeMode.mayUninstall(getContext(), it.pkg),
+                shown == null || shown.title.isEmpty() ? null : shown.title);
     }
 
     private void appMenuChoice(int action, HomeApps.Item it) {
@@ -6347,6 +6351,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 break;
             case AppMenuView.MOVE:
                 startMove();
+                break;
+            case AppMenuView.HIDE:
+                hideWatching(it);
                 break;
             case AppMenuView.INFO:
                 try {
@@ -6362,6 +6369,17 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             default:
                 break;
         }
+    }
+
+    /** Hide from Continue Watching: the app's Top Shelf title goes (and from Up Next), until it's opened or played again. */
+    private void hideWatching(HomeApps.Item it) {
+        WatchLog.Entry shown = WatchLog.shown(WatchLog.list(getContext()), it.pkg);
+        if (shown == null) return;
+        WatchLog.hide(getContext(), it.pkg, shown.title);
+        WatchNext.hide(it.pkg, shown.title, System.currentTimeMillis());
+        glance.refresh();
+        syncBackgroundFocus(true);
+        showToast(Ui.tr("Hidden. It comes back when you watch it again."));
     }
 
     /** The person said yes: uninstalled through our ADB (no second question), else Android's own installer asks. */

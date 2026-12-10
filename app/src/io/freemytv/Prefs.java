@@ -485,7 +485,7 @@ final class Prefs {
     static Set<String> watchOff() { return new HashSet<>(sp().getStringSet("watchOff", new HashSet<>())); }
     static void setWatchOff(Set<String> packages) { putQuietly("watchOff", packages); }
 
-    /** Single items hidden from Continue Watching (holding OK on a card), as WatchNext.hideKey. */
+    /** Items hidden from Up Next ("pkg|title|when", WatchNext.hidden), with the app menu's Hide from Continue Watching. */
     static Set<String> watchHidden() { return new HashSet<>(sp().getStringSet("watchHidden", new HashSet<>())); }
     static void setWatchHidden(Set<String> keys) { putQuietly("watchHidden", keys); }
 

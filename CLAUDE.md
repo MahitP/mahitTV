@@ -496,6 +496,9 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   minutes; nothing until photos are sent with `tools/photos.py`) and Up Next (the first of Android TV's Watch Next list that's under 95 % watched and touched in the last 21 days, with the time left;
   `READ_TV_LISTINGS` is granted through the TV's own ADB while it's on, Original revokes it; the picture is the TV's own,
   else TMDB's backdrop found by the title, same name and kind first).
+  Hide from Continue Watching (owner's wish, 2026-12-10): holding OK on a Dock app whose Top Shelf shows a title, or
+  Welly's `continue_watching` with `hide`, marks it hidden in the profile's `WatchLog` (`hid`) and in Up Next's
+  `Prefs.watchHidden` (`pkg|title|when`); opening or playing it again brings it back. Web: `Profiles.hide`.
 - Music Glow (`GlowRing`, `GlowRingView`, DESIGN-MUSIC-GLOW.md, after the Mac app Lumn): while a music app plays (never a
   video app, IPTV or YouTube), a ring of light around the picture in the album art's two colours, pulsing with the beat,
   in the key service's own overlay window (so `:keys` runs it, and only while it glows). The beat comes from Android's
