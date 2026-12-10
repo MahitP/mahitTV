@@ -371,7 +371,7 @@ final class PhoneRemote {
 
     // MARK: - HTTP (as KeyPage's)
 
-    private static String readHead(InputStream in, long deadline) throws IOException {
+    static String readHead(InputStream in, long deadline) throws IOException {
         ByteArrayOutputStream head = new ByteArrayOutputStream();
         int matched = 0, b;
         while (matched < 4 && (b = in.read()) >= 0) {
@@ -383,7 +383,7 @@ final class PhoneRemote {
         return matched == 4 ? head.toString(StandardCharsets.ISO_8859_1.name()) : null;
     }
 
-    private static int contentLength(String head) {
+    static int contentLength(String head) {
         for (String h : head.split("\r\n")) {
             int colon = h.indexOf(':');
             if (colon > 0 && h.substring(0, colon).trim().equalsIgnoreCase("Content-Length")) {
@@ -397,7 +397,7 @@ final class PhoneRemote {
         return 0;   // a POST without a body (a key)
     }
 
-    private static void respond(OutputStream out, String status, String type, byte[] body) throws IOException {
+    static void respond(OutputStream out, String status, String type, byte[] body) throws IOException {
         String head = "HTTP/1.1 " + status + "\r\nContent-Type: " + type + "\r\nContent-Length: " + body.length
                 + "\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff"
                 + "\r\nX-Frame-Options: DENY\r\nConnection: close\r\n\r\n";

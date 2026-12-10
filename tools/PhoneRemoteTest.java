@@ -31,6 +31,15 @@ public final class PhoneRemoteTest {
         check(PhoneRemote.route("/" + s + "/up/down", s) == null, "deeper");
         check(PhoneRemote.route("/" + s + "/UP", s) == null, "only lower-case names");
 
+        // The tool server (tools/tv_mcp.py): the same secret, only its two shapes.
+        check("tools".equals(ToolServer.route("/" + s + "/tools", s)), "the tool list");
+        check(("tool/launch_app").equals(ToolServer.route("/" + s + "/tool/launch_app?x=1", s)), "a tool");
+        check(ToolServer.route("/" + s, s) == null && ToolServer.route("/" + s + "/", s) == null, "no page there");
+        check(ToolServer.route("/ffffffffffffffffffffffffffffffff/tools", s) == null, "old secret");
+        check(ToolServer.route("/" + s + "/tool/../tools", s) == null, "dots");
+        check(ToolServer.route("/" + s + "/tool/Launch", s) == null, "only lower-case names");
+        check(ToolServer.route("/" + s + "/tool/a/b", s) == null, "deeper");
+
         check(PhoneRemote.inputText("hello world").equals("hello%sworld"), "space as %s");
         check(PhoneRemote.inputText("it's 100%").equals("its%s100"), "no quote, no percent");
         check(PhoneRemote.inputText("a'; reboot; echo '").equals("a;%sreboot;%secho%s"), "can't leave the quotes");

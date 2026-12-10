@@ -79,6 +79,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
     private final ExecutorService loader = Executors.newSingleThreadExecutor();
     private final WellyCards cardArt;
     private final WellyTools tools;
+    private final ToolServer toolServer;   // Welly's tools for Claude on a computer (tools/tv_mcp.py)
     private final WellyBrain brain;
     private final Click click;
     private final boolean preview = Config.PREVIEW;
@@ -195,6 +196,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         this.scene = scene;
         cardArt = new WellyCards(a);
         tools = new WellyTools(a);
+        toolServer = new ToolServer(a, tools);
         brain = new WellyBrain(tools);
         click = new Click(a);
         for (int i = 0; i < MAX_CARDS; i++) {
@@ -974,11 +976,13 @@ final class WellyView extends View implements Choreographer.FrameCallback {
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        toolServer.start();   // while attached, even under another app: Claude can pause what plays
         kick();
     }
 
     @Override protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        toolServer.stop();
         Choreographer.getInstance().removeFrameCallback(this);
         posted = false;
     }

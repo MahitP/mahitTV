@@ -455,6 +455,10 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   14 tested).
   Welly's tools (`WellyTools`) run the TV: apps (open, close), playback (incl. stop and skipping seconds), volume,
   brightness, Do Not Disturb, the sleep timer, YouTube search, the TV's settings pages, its status and standby.
+  The same tools serve Claude on a computer (`ToolServer`, owner's wish, 2026-12-10): in `:home` with `WellyView`'s own
+  `WellyTools`, from port 7080, `GET /<secret>/tools` and `POST /<secret>/tool/<name>`, behind Phone Remote's secret and
+  only while it's on, only private addresses; `tools/tv_mcp.py` (stdlib, `MAHITTV_URL` = the Phone Remote address) is the
+  MCP server over stdio. The address is a key: it goes only in the person's own MCP config, never in the chat.
   Reminders (`Reminders`): Welly's `reminder` tool sets, lists and cancels them from what was said ("in 20 minutes", "at 8
   pm"; `Reminders.Plan` parses it, `tools/RemindersTest.java`), kept in `reminders.txt`, which `:home` and `:keys` both
   read. One exact alarm for the earliest wakes `Reminders$Alarm` in `:keys`, whose pop-up shows over any app in the key
