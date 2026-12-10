@@ -128,6 +128,13 @@ final class Glance {
     static final String[][] LEAGUES = {
         {"nfl", "NFL", "football/nfl"}, {"nba", "NBA", "basketball/nba"}, {"mlb", "MLB", "baseball/mlb"},
         {"nhl", "NHL", "hockey/nhl"}, {"epl", "Premier League", "soccer/eng.1"}, {"mls", "MLS", "soccer/usa.1"},
+        {"laliga", "La Liga", "soccer/esp.1"},
+        {"seriea", "Serie A", "soccer/ita.1"},
+        {"bundesliga", "Bundesliga", "soccer/ger.1"},
+        {"ucl", "Champions League", "soccer/uefa.champions"},
+        {"ncaaf", "NCAA Football", "football/college-football"},
+        {"ncaab", "NCAA Basketball", "basketball/mens-college-basketball"},
+        {"wnba", "WNBA", "basketball/wnba"},
     };
 
     /** The row of NEWS or LEAGUES whose value is `v`, or null. */

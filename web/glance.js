@@ -253,7 +253,8 @@ var Glance = (function () {
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
-  var LEAGUE_NAMES = {nfl: 'NFL', nba: 'NBA', mlb: 'MLB', nhl: 'NHL', epl: 'Premier League', mls: 'MLS'};
+  var LEAGUE_NAMES = {nfl: 'NFL', nba: 'NBA', mlb: 'MLB', nhl: 'NHL', epl: 'Premier League', mls: 'MLS',
+    laliga: 'La Liga', seriea: 'Serie A', bundesliga: 'Bundesliga', ucl: 'Champions League', ncaaf: 'NCAA Football', ncaab: 'NCAA Basketball', wnba: 'WNBA'};
 
   function card(title, body) { return (title ? '<div class="g-title">' + esc(title) + '</div>' : '') + body; }
 
