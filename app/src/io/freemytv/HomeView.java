@@ -1686,7 +1686,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         dateText = Ui.date(now);
         int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
         sceneDim = hour >= 21 || hour < 6;
-        if (sceneShown != null && !sceneLoading) buildScene(false);   // the clock's new minute
+        if (sceneShown != null && !sceneLoading) buildScene();   // the clock's new minute (and, on the quarter, scene)
         updateAmbient(now);
         if (cardDim != null) {   // Control Center's platter: the date cut to its first column
             platterDate = TextUtils.ellipsize(dateText, new TextPaint(cardDim), (CC_CARD_W - 34) * k, TextUtils.TruncateAt.END).toString();
@@ -1727,14 +1727,14 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private long picksHour = -1;
 
     // Clock Scenes (Prefs.wallpaper "live:clock", couch-tv's Night look): a scene's photo as the background with its glass
-    // clock, cut-out and date on a strip over it. A new scene every sceneMs(), the strip again every minute, both built
-    // on LOADER; what's on screen stays until the next is ready.
+    // clock, cut-out and date on a strip over it. Which scene comes from the clock (Nature.forTime: a new one on the
+    // quarter hour), the strip again every minute, both built on LOADER; what's on screen stays until the next is ready.
     private Backdrop sceneShown;
-    private long sceneAt, sceneMinute = -1;
+    private long sceneMinute = -1;
     private boolean sceneLoading, sceneDim;
     private DreamView.Nature.Loaded sceneLoaded;   // only touched on LOADER
     private final RectF stripRect = new RectF();
-    private final Runnable sceneTick = () -> buildScene(true);
+    private final Runnable sceneTick = this::buildScene;
 
     /** The Top Shelf's picks come only once the focus has rested on a Dock app this long (the owner's wish: the clock
      *  scene shows the rest of the time). */
@@ -1743,8 +1743,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private long dwellSince;
     private final Runnable dwellDone = () -> syncBackgroundFocus(true);
 
-    private static long sceneMs() {
-        return Ui.LEGACY ? 60_000 : 20_000;   // older GPUs: fewer full-screen cross-fades
+    /** Until just after the next minute: the clock's digits and, on the quarter hour, the scene. */
+    private static long untilMinute() {
+        return 60_500 - System.currentTimeMillis() % 60_000;
     }
 
     private static boolean clockScenes() {
@@ -1765,31 +1766,30 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** The clock scene on screen (null until the first is built: the Frosted Horizon meanwhile); starts its loop. */
     private Backdrop clockScene() {
-        if (sceneShown == null || SystemClock.uptimeMillis() - sceneAt >= sceneMs()) buildScene(sceneShown != null);
-        else if (sceneMinute != System.currentTimeMillis() / 60_000 || !sceneInk.equals(Prefs.clockColor())) {
-            buildScene(false);   // back from the picks or Settings: this minute, the clock's colour
+        long now = System.currentTimeMillis();
+        if (sceneShown == null || sceneShown.sceneIndex != DreamView.Nature.forTime(now)
+                || sceneMinute != now / 60_000 || !sceneInk.equals(Prefs.clockColor())) {
+            buildScene();   // the time's scene, this minute, the clock's colour
         }
         return sceneShown;
     }
 
     /**
-     * Builds the next scene (`next`) or the current one's strip again (a new minute, new weather) in the background,
-     * then shows it. Not while another is building, nor while another wallpaper or the picks show.
+     * Builds the scene for this time (Nature.forTime) or the current one's strip again (a new minute, new weather) in
+     * the background, then shows it. Not while another is building, nor while another wallpaper or the picks show.
      */
-    private void buildScene(boolean next) {
+    private void buildScene() {
         handler.removeCallbacks(sceneTick);
         if (sceneLoading || w == 0 || !clockScenes()) return;
         if (!running || backgroundMode != BACKGROUND_PROFILE || !sceneHere()) {   // back on the scene, it goes on
-            handler.postDelayed(sceneTick, sceneShown == null ? 1000 : sceneMs());
+            handler.postDelayed(sceneTick, sceneShown == null ? 1000 : untilMinute());
             return;
         }
         sceneLoading = true;
         long now = System.currentTimeMillis();
         sceneMinute = now / 60_000;
         sceneInk = Prefs.clockColor();
-        final int count = DreamView.Nature.SCENES.length;
-        final int index = sceneShown == null ? DreamView.Nature.first(now)
-                : next ? (sceneShown.sceneIndex + 1) % count : sceneShown.sceneIndex;
+        final int index = DreamView.Nature.forTime(now);
         final Backdrop keep = sceneShown != null && sceneShown.sceneIndex == index ? sceneShown : null;
         final String time = Ui.clock(now), header = sceneHeader();
         final int bw = Backdrop.W, bh = Backdrop.H;
@@ -1820,18 +1820,15 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             handler.post(() -> {
                 sceneLoading = false;
                 if (ready == null || madeStrip == null) {   // try again later, the current one stays
-                    handler.postDelayed(sceneTick, sceneMs());
+                    handler.postDelayed(sceneTick, untilMinute());
                     return;
                 }
                 Bitmap old = ready.strip;
                 ready.strip = madeStrip;
                 ready.stripTop = stripTop;
                 if (old != null) handler.postDelayed(old::recycle, 1000);   // after the last frame that drew it
-                if (ready != sceneShown) {
-                    sceneShown = ready;
-                    sceneAt = SystemClock.uptimeMillis();
-                }
-                handler.postDelayed(sceneTick, Math.max(1000, sceneMs() - (SystemClock.uptimeMillis() - sceneAt)));
+                sceneShown = ready;
+                handler.postDelayed(sceneTick, untilMinute());
                 sky.invalidate();
                 if (running && backgroundMode == BACKGROUND_PROFILE && clockScenes()) updateBackground();
             });

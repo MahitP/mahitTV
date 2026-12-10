@@ -1726,20 +1726,19 @@
   }
 
   // Clock Scenes (Prefs.wallpaper 'live:clock', couch-tv's Night look, as Android's): a scene drawn whole on a canvas over
-  // the photo (which the glass reads), a new one every 20 s (60 s on lite TVs) cross-fading, the clock again each minute.
-  var sceneIndex = -1, sceneAt = 0, sceneMinute = '', sceneFront = 'sceneA', sceneTimer = 0, sceneFont = false, sceneWasHere = true, sceneInk = '';
+  // the photo (which the glass reads), the scene for the time of day (Saver.firstScene: a new one on the quarter hour)
+  // cross-fading, the clock again each minute.
+  var sceneIndex = -1, sceneMinute = '', sceneFront = 'sceneA', sceneTimer = 0, sceneFont = false, sceneWasHere = true, sceneInk = '';
 
   function sceneTick() {
     clearTimeout(sceneTimer);
     var on = Prefs.wallpaper() === 'live:clock';
     setClass(body, 'clock-scenes', on);
     if (!on) { sceneIndex = -1; return; }
-    var now = Date.now(), minute = formatDate('format|h:mm', now), every = hasClass(document.documentElement, 'lite') ? 60000 : 20000;
-    if (sceneIndex < 0 || now - sceneAt >= every) {
-      var next = sceneIndex < 0 ? Saver.firstScene(now) : (sceneIndex + 1) % Saver.SCENES.length;
+    var now = Date.now(), minute = formatDate('format|h:mm', now), next = Saver.firstScene(now);
+    if (sceneIndex !== next) {
       var canvas = $(sceneFront === 'sceneA' ? 'sceneB' : 'sceneA');
       sceneIndex = next;
-      sceneAt = now;
       sceneMinute = minute;
       sceneInk = Prefs.clockColor();
       Saver.homeScene(canvas, next, function () {

@@ -4782,7 +4782,7 @@ public class SettingsActivity extends Activity {
             if ("Live Aerial preview ready".equals(status)) return Ui.tr("Live Aerial preview ready");
             if ("Unavailable — showing Frosted Horizon".equals(status)) return Ui.tr("Unavailable — showing Frosted Horizon");
             if ("A new photo from Bing every day".equals(status)) return Ui.tr("A new photo from Bing every day");
-            if ("A glass clock over a new scene every 20 seconds".equals(status)) return Ui.tr("A glass clock over a new scene every 20 seconds");
+            if ("A clock over a scene that follows the time of day".equals(status)) return Ui.tr("A clock over a scene that follows the time of day");
             return status;
         }
 
