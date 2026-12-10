@@ -74,6 +74,28 @@ final class WatchNext {
     }
 
     /** Everything to show, newest first (off the main thread: these are content provider queries). */
+    /** The item's picture from the TV (never the network), sampled to cover w × h, or null. Off the main thread. */
+    static android.graphics.Bitmap picture(Context c, Item it, int w, int h) {
+        if (it.pictureUri == null) return null;
+        ContentResolver cr = c.getContentResolver();
+        android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        try (java.io.InputStream in = cr.openInputStream(it.pictureUri)) {
+            android.graphics.BitmapFactory.decodeStream(in, null, o);
+        } catch (Exception e) {
+            return null;
+        }
+        if (o.outWidth <= 0 || o.outHeight <= 0) return null;
+        o.inJustDecodeBounds = false;
+        o.inSampleSize = 1;
+        while (o.outWidth / (o.inSampleSize * 2) >= w && o.outHeight / (o.inSampleSize * 2) >= h) o.inSampleSize *= 2;
+        try (java.io.InputStream in = cr.openInputStream(it.pictureUri)) {
+            return android.graphics.BitmapFactory.decodeStream(in, null, o);
+        } catch (Exception | OutOfMemoryError e) {
+            return null;
+        }
+    }
+
     static List<Item> load(Context c) {
         if (!allowed(c)) return Collections.emptyList();
         ContentResolver cr = c.getContentResolver();

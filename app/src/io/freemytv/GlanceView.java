@@ -2,6 +2,7 @@ package io.freemytv;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
@@ -24,6 +25,8 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.TimeZone;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * The widgets on the TV tab (couch-tv's): couch-tv's glass tiles in two columns framing the clock, a greeting, the
@@ -46,7 +49,8 @@ final class GlanceView extends View {
         float top;   // from the card's top, in px
     }
 
-    private static final int K_TEXT = 0, K_HOURLY = 1, K_WEEK = 2, K_ANALOG = 3;
+    private static final int K_TEXT = 0, K_HOURLY = 1, K_WEEK = 2, K_ANALOG = 3, K_PICTURE = 4;
+    private static final int PICTURE_H = 264;   // the Photo Frame and Up Next tiles: near 16:9 at a column's width
 
     private static final class Card {
         final List<Row> rows = new ArrayList<>();
@@ -60,6 +64,8 @@ final class GlanceView extends View {
         Bitmap[] icons;
         float[] lo, hi;             // the 7-day bars: where each day's low and high sit, 0–1
         Shader sheen, bar;
+        Shader art, scrim;          // a picture filling the tile, and the shade under its text
+        float progress = -1;        // Up Next's progress bar, 0–1
         int hour, minute;
     }
 
@@ -95,6 +101,15 @@ final class GlanceView extends View {
             track = new Paint(Paint.ANTI_ALIAS_FLAG), bar = new Paint(Paint.ANTI_ALIAS_FLAG), face = new Paint(Paint.ANTI_ALIAS_FLAG),
             tick = new Paint(Paint.ANTI_ALIAS_FLAG), hand = new Paint(Paint.ANTI_ALIAS_FLAG), pin = new Paint(Paint.ANTI_ALIAS_FLAG);
     private TextPaint hourLabel, hourTemp, dayName, dayLow, dayHigh;
+    private final Paint artPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG), progressPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    // Photo Frame and Up Next load off the UI thread, then lay the cards out again.
+    private static final ExecutorService LOADER = Executors.newSingleThreadExecutor();
+    private Bitmap photo, upArt;
+    private java.io.File photoFile;
+    private WatchNext.Item upNext;
+    private String upArtTitle;   // whose picture upArt is: TMDB is asked once per title
+    private long upAt;
+    private boolean photoLoading, upLoading, grantAsked;
     private List<Reminders.Item> reminders = new ArrayList<>();
     private long remindersAt = -1;
     private int turn;
@@ -122,6 +137,8 @@ final class GlanceView extends View {
         hand.setStrokeCap(Paint.Cap.ROUND);
         hand.setShadowLayer(4, 0, 1, 0x59000000);
         pin.setColor(0xFFFF9F0A);   // the second hand's orange, as Apple's clock face
+        progressPaint.setColor(0xFFFFFFFF);
+        progressPaint.setStrokeCap(Paint.Cap.ROUND);
     }
 
     boolean showing() {
@@ -381,6 +398,35 @@ final class GlanceView extends View {
                 row(c, when, 22, regular(), 0xB3FFFFFF, 2);
             }
         }
+        // Photo Frame: one of My Photos, edge to edge.
+        if (Prefs.glancePhoto()) {
+            loadPhoto(now);
+            if (photo != null) {
+                Card c = new Card();
+                c.w = CARD_W * s;
+                c.kind = K_PICTURE;
+                c.extra = PICTURE_H * s - PAD * 2 * s;
+                c.art = cover(photo, c.w, PICTURE_H * s);
+                l.add(c);
+            }
+        }
+        // Up Next: the first of Android TV's Watch Next list, its picture behind the title, as couch-tv's.
+        if (Prefs.glanceUpNext()) {
+            loadUpNext(now);
+            WatchNext.Item it = upNext;
+            if (it != null && it.title != null) {
+                Card c = new Card();
+                c.w = CARD_W * s;
+                c.kind = K_PICTURE;
+                c.art = upArt == null ? null : cover(upArt, c.w, PICTURE_H * s);
+                c.progress = it.progress();
+                l.add(c);
+                row(c, it.app == null ? Ui.tr("Up Next") : Ui.trf("Up Next · {app}", "app", it.app), 21, semibold(), 0xD9FFFFFF, 0, 1);
+                row(c, it.title, 32, bold(), 0xFFFFFFFF, 4, 2);
+                if (it.episode != null) row(c, it.episode, 22, medium(), 0xD9FFFFFF, 2, 1);
+                if (c.progress >= 0) c.extra = 10 * s;
+            }
+        }
         if (Prefs.glanceReminders()) {
             long changed = Reminders.changed(getContext());   // a small file, read again only when it changed
             if (changed != remindersAt) {
@@ -461,6 +507,16 @@ final class GlanceView extends View {
             if (c.extra > 0) h = c.extraTop + c.extra;
             c.height = Math.max(h + PAD * s, c.moon != null ? (PAD * 2 + MOON * 2 + 30) * s : 0);
             if (c.half) c.height = Math.max(c.height, c.w);   // square at least
+            if (c.kind == K_PICTURE && c.height < PICTURE_H * s) {
+                float down = PICTURE_H * s - c.height;   // the text sits at the bottom, over the picture
+                if (!c.rows.isEmpty()) for (Row r : c.rows) r.top += down;
+                c.extraTop += down;
+                c.height = PICTURE_H * s;
+            }
+            if (c.kind == K_PICTURE && !c.rows.isEmpty()) {
+                c.scrim = new LinearGradient(0, 0, 0, c.height, new int[] {0x00000000, 0x8C000000, 0xE6000000},
+                        new float[] {0.2f, 0.6f, 1}, Shader.TileMode.CLAMP);
+            }
         }
         // Rows: one tile, or two small ones side by side (as tall as each other); rows alternate left and right.
         List<Card[]> rows = new ArrayList<>();
@@ -748,6 +804,87 @@ final class GlanceView extends View {
         canvas.drawCircle(cx, cy, 7 * s, pin);
     }
 
+    /** A shader drawing `b` over w × h, cropped to fill it from the centre. */
+    private static Shader cover(Bitmap b, float w, float h) {
+        BitmapShader sh = new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        float k = Math.max(w / b.getWidth(), h / b.getHeight());
+        Matrix m = new Matrix();
+        m.setScale(k, k);
+        m.postTranslate((w - b.getWidth() * k) / 2, (h - b.getHeight() * k) / 2);
+        sh.setLocalMatrix(m);
+        return sh;
+    }
+
+    /** This 10 minutes' photo of My Photos; once decoded, the cards are laid out again. */
+    private void loadPhoto(long now) {
+        List<java.io.File> list = Photos.files(getContext());
+        if (list.isEmpty()) {
+            photo = null;
+            photoFile = null;
+            return;
+        }
+        java.io.File want = list.get((int) ((now / 600_000L) % list.size()));
+        if (want.equals(photoFile) || photoLoading) return;
+        photoLoading = true;
+        int w = Math.round(CARD_W * scale), h = Math.round(PICTURE_H * scale);
+        LOADER.execute(() -> {
+            Bitmap b = null;
+            try {
+                b = Photos.thumb(want, w, h);
+            } catch (RuntimeException e) {   // :home's watchdog counts anything that escapes
+                AppLog.w("photo frame: " + e.getMessage());
+            }
+            Bitmap got = b;
+            post(() -> {
+                photoLoading = false;
+                photoFile = want;   // tried, even if it failed: no retry loop
+                if (got != null) photo = got;
+                update(builtAt);
+            });
+        });
+    }
+
+    /** The Watch Next list's first item and its picture, read again every 5 minutes. */
+    private void loadUpNext(long now) {
+        Context c = getContext();
+        if (!WatchNext.allowed(c)) {
+            if (!grantAsked) {   // once per start: the TV's own ADB grants it, as Continue Watching did
+                grantAsked = true;
+                HomeMode.requestWatchGrant(c);
+            }
+            upNext = null;
+            return;
+        }
+        if (upLoading || (upAt != 0 && now - upAt < 300_000L && now >= upAt)) return;
+        upLoading = true;
+        upAt = now;
+        int w = Math.round(CARD_W * scale), h = Math.round(PICTURE_H * scale);
+        String knownTitle = upArtTitle;   // read here, on the UI thread
+        Bitmap knownArt = upArt;
+        LOADER.execute(() -> {
+            WatchNext.Item it = null;
+            Bitmap art = null;
+            try {
+                List<WatchNext.Item> items = WatchNext.load(c);
+                it = items.isEmpty() ? null : items.get(0);
+                if (it != null) art = WatchNext.picture(c, it, w, h);
+                String title = it == null ? null : it.title;
+                if (art == null && title != null) art = title.equals(knownTitle) && knownArt != null ? knownArt : Recs.titleBackdrop(title, it.episode != null, w, h);
+            } catch (RuntimeException e) {
+                AppLog.w("up next: " + e.getMessage());
+            }
+            WatchNext.Item got = it;
+            Bitmap gotArt = art;
+            post(() -> {
+                upLoading = false;
+                upNext = got;
+                upArt = gotArt;
+                upArtTitle = got == null ? null : got.title;
+                update(builtAt);
+            });
+        });
+    }
+
     private void schedule() {
         removeCallbacks(rotate);
         if (running && (columns[0].pages.size() > 1 || columns[1].pages.size() > 1)) postDelayed(rotate, ROTATE_MS);
@@ -807,6 +944,14 @@ final class GlanceView extends View {
         canvas.translate(x, y);
         rect.set(0, 0, c.w, c.height);
         canvas.drawRoundRect(rect, RADIUS * s, RADIUS * s, fill);
+        if (c.art != null) {
+            artPaint.setShader(c.art);
+            canvas.drawRoundRect(rect, RADIUS * s, RADIUS * s, artPaint);
+        }
+        if (c.scrim != null) {
+            sheen.setShader(c.scrim);
+            canvas.drawRoundRect(rect, RADIUS * s, RADIUS * s, sheen);
+        }
         sheen.setShader(c.sheen);   // light from above, as couch-tv's glass
         canvas.drawRoundRect(rect, RADIUS * s, RADIUS * s, sheen);
         canvas.drawRoundRect(rect, RADIUS * s, RADIUS * s, stroke);
@@ -822,6 +967,13 @@ final class GlanceView extends View {
         if (c.kind == K_HOURLY) drawHours(canvas, c);
         else if (c.kind == K_WEEK) drawWeek(canvas, c);
         else if (c.kind == K_ANALOG) drawClock(canvas, c);
+        if (c.progress >= 0) {
+            float y2 = c.extraTop + 5 * s, a = left, b = right;
+            track.setStrokeWidth(6 * s);
+            progressPaint.setStrokeWidth(6 * s);
+            canvas.drawLine(a, y2, b, y2, track);
+            canvas.drawLine(a, y2, a + (b - a) * c.progress, y2, progressPaint);
+        }
         if (c.moon != null) {
             float cx = right - MOON * s, cy = (PAD + MOON + 22) * s;
             canvas.drawCircle(cx, cy, MOON * s, moonDark);

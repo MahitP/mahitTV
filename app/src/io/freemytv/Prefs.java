@@ -542,6 +542,12 @@ final class Prefs {
     static boolean glanceAnalog() { return sp().getBoolean("glanceAnalog", true); }
     static void setGlanceAnalog(boolean on) { put("glanceAnalog", on); }
     /** Reminders (Google TV only): the next three Welly was asked for. */
+    /** Photo Frame: one of My Photos, a new one every 10 minutes. */
+    static boolean glancePhoto() { return sp().getBoolean("glancePhoto", true); }
+    static void setGlancePhoto(boolean on) { put("glancePhoto", on); }
+    /** Up Next: the first of Android TV's Watch Next list (needs READ_TV_LISTINGS, granted through the TV's ADB). */
+    static boolean glanceUpNext() { return sp().getBoolean("glanceUpNext", true); }
+    static void setGlanceUpNext(boolean on) { put("glanceUpNext", on); }
     static boolean glanceReminders() { return sp().getBoolean("glanceReminders", false); }
     static void setGlanceReminders(boolean on) { put("glanceReminders", on); }
     static void setGlanceGreeting(boolean on) { put("glanceGreeting", on); }
