@@ -36,6 +36,8 @@
     <!-- Screen Time (ScreenTime): today's time in each app. Usage access is granted only through the TV's own ADB,
          when Settings > Profiles > Turn On Screen Time is pressed. -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+    <!-- Holding OK on an app > Delete: Android's installer asks when our ADB can't uninstall it -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <!-- Android 11+: without this list the app can't "see" the other apps (getLeanbackLaunchIntentForPackage
          returns null). The shelf and streaming apps, the live TV apps and, through the <intent>, every TV app

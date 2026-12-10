@@ -332,6 +332,45 @@ final class HomeMode {
     }
 
     /**
+     * Whether Delete (holding OK on an app) may uninstall it: an installed app the person added themselves, never a
+     * system app (CLAUDE.md: they're never uninstalled, updated or not), never ours or the setup app.
+     */
+    static boolean mayUninstall(Context c, String pkg) {
+        if (pkg == null || !pkg.matches("[A-Za-z][\\w.]*") || pkg.equals(PKG) || pkg.equals(GOOGLE_SETUP)) return false;
+        try {
+            android.content.pm.ApplicationInfo ai = c.getPackageManager().getApplicationInfo(pkg, 0);
+            return (ai.flags & (android.content.pm.ApplicationInfo.FLAG_SYSTEM
+                    | android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) == 0;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    static final int UNINSTALLED = 0, UNINSTALL_REFUSED = 1, UNINSTALL_WIFI = 2, UNINSTALL_NO_ADB = 3;
+
+    /**
+     * Delete, after the person said yes: `pm uninstall` through our own ADB, like the Play Store's Uninstall, with no
+     * second question. Refused for what mayUninstall refuses, and for an app that saved a Wi-Fi network (Android forgets
+     * its networks with it, as with turning it off). UNINSTALL_NO_ADB when the TV's ADB can't be reached: the caller
+     * asks Android's installer instead. Blocking: call it off the UI thread.
+     */
+    static int uninstall(Context c, String pkg) {
+        if (!mayUninstall(c, pkg)) return UNINSTALL_REFUSED;
+        synchronized (RUN) {
+            try (Adb adb = Adb.connect(c, 5_000, null)) {
+                Set<String> owners = wifiOwners(adb);
+                if (owners != null && owners.contains(pkg)) return UNINSTALL_WIFI;
+                String out = adb.shell("pm uninstall " + pkg).trim();
+                AppLog.w("uninstalled " + pkg + ": " + out);
+                return out.startsWith("Success") ? UNINSTALLED : UNINSTALL_REFUSED;
+            } catch (Exception e) {
+                AppLog.w("couldn't uninstall " + pkg + " over ADB: " + e.getClass().getSimpleName());
+                return UNINSTALL_NO_ADB;
+            }
+        }
+    }
+
+    /**
      * Which apps Recent Apps may close: an installed package name (nothing else reaches the shell), never ours or the
      * setup app; STOPPABLE and Amazon's streaming apps; otherwise never a Live TV app, any home screen, a system app that
      * wasn't updated, or one mayTurnOff refuses (Android's pieces, PROTECTED, Amazon's, factory menus).

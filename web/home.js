@@ -542,6 +542,66 @@
     setTimeout(function () { setClass(layer, 'open', true); }, 20);
   }
 
+  /**
+   * Holding OK on an app: its menu, as on Android (AppMenuView), with Open and Move. A web app can't uninstall TV apps,
+   * so Delete and App Info are the Android app's only. ↑ ↓ move, OK picks, Back closes.
+   */
+  var menuNode = null, menuAt = 0;
+
+  function focusedApp() {
+    if (st.zone === Z.FOLDER) return folderOpen.apps[st.folder];
+    if (st.zone === Z.APPS) return others[st.grid];
+    return shelf[st.shelf];
+  }
+
+  function openAppMenu() {
+    var x = focusedApp();
+    if (!x) return;
+    var layer = menuNode = el('div', 'layer', $('stage'));
+    layer.id = 'appmenu';
+    el('div', 'veil', layer);
+    var card = el('div', 'card', layer);
+    el('div', 'title', card, x.title || '');
+    var rows = el('div', 'rows', card);
+    el('div', 'pill', rows);
+    el('div', 'row', rows, tr('Open'));
+    el('div', 'row', rows, tr('Move'));
+    menuAt = 0;
+    menuFocus();
+    setTimeout(function () { setClass(layer, 'open', true); }, 20);
+  }
+
+  function menuFocus() {
+    var rows = menuNode.getElementsByClassName('row'), pill = menuNode.getElementsByClassName('pill')[0];
+    for (var i = 0; i < rows.length; i++) setClass(rows[i], 'on', i === menuAt);
+    pill.style.webkitTransform = pill.style.transform = 'translateY(' + menuAt * 82 + 'px)';
+  }
+
+  function closeAppMenu() {
+    var layer = menuNode;
+    if (!layer) return;
+    menuNode = null;
+    setClass(layer, 'open', false);
+    setTimeout(function () { if (layer.parentNode) layer.parentNode.removeChild(layer); }, 320);
+  }
+
+  function menuKey(k) {
+    if (k === TV.keys.up || k === TV.keys.down) {
+      var next = menuAt + (k === TV.keys.up ? -1 : 1);
+      if (next < 0 || next > 1) { Sound.bump(); return; }
+      menuAt = next;
+      Sound.tick();
+      menuFocus();
+    } else if (k === TV.keys.ok) {
+      var pick = menuAt;
+      closeAppMenu();
+      Sound.select();
+      if (pick === 0) activate(); else startMove();
+    } else if (k === TV.keys.back || k === 27 || k === 8) {
+      closeAppMenu();
+    }
+  }
+
   function closeGuide(quiet) {
     var layer = guideNode;
     if (!layer) return;
@@ -5360,6 +5420,7 @@
     if (naming) { if (nameKey(e)) e.preventDefault(); return; }
     if (mm && mm.landing) endLanding();
     if (mm) { e.preventDefault(); moveKey(e); return; }
+    if (menuNode) { e.preventDefault(); if (!e.repeat || k !== TV.keys.ok) menuKey(k); return; }
     // Welly's text field has the keyboard: the field keeps the letters and the ← →, Welly takes OK and ↑ ↓ Back.
     if (st.zone === Z.WELLY && Welly.typing()) {
       var r = Welly.typingKey(k, TV.keys);
@@ -5398,7 +5459,7 @@
           if (pressed) pressed.p.set(0);
           pressed = null;
           Sound.holdCommit();
-          if (canOpenFromIsland()) openFromIsland(); else startMove();
+          if (canOpenFromIsland()) openFromIsland(); else openAppMenu();
         }, HOLD_MS);
       }
       return;
