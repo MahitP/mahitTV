@@ -531,12 +531,12 @@ final class Prefs {
     static boolean sunTint() { return sp().getBoolean("sunTint", false); }
     static void setSunTint(boolean on) { put("sunTint", on); }
 
-    // The Glance card on the TV tab (GlanceView), every card off until turned on.
-    static boolean glanceGreeting() { return sp().getBoolean("glanceGreeting", false); }
+    // The widgets on the TV tab (GlanceView): the greeting, the forecast, the quote and the month are on by default.
+    static boolean glanceGreeting() { return sp().getBoolean("glanceGreeting", true); }
     static void setGlanceGreeting(boolean on) { put("glanceGreeting", on); }
     static boolean glanceWord() { return sp().getBoolean("glanceWord", false); }
     static void setGlanceWord(boolean on) { put("glanceWord", on); }
-    static boolean glanceQuote() { return sp().getBoolean("glanceQuote", false); }
+    static boolean glanceQuote() { return sp().getBoolean("glanceQuote", true); }
     static void setGlanceQuote(boolean on) { put("glanceQuote", on); }
     static boolean glanceMoon() { return sp().getBoolean("glanceMoon", false); }
     static boolean glanceSun() { return sp().getBoolean("glanceSun", false); }
@@ -558,7 +558,7 @@ final class Prefs {
     /** Calendar: the next events from the iCal link sent to the TV (Secrets.ICAL_URL). */
     static boolean glanceCalendar() { return sp().getBoolean("glanceCalendar", false); }
     static void setGlanceCalendar(boolean on) { put("glanceCalendar", on); }
-    static boolean glanceMonth() { return sp().getBoolean("glanceMonth", false); }
+    static boolean glanceMonth() { return sp().getBoolean("glanceMonth", true); }
     static void setGlanceMonth(boolean on) { put("glanceMonth", on); }
     /** Hide Rows When Idle: after 20 s without a key on the TV tab, only its picture shows. */
     static boolean hideIdle() { return sp().getBoolean("hideIdle", false); }
@@ -566,7 +566,7 @@ final class Prefs {
     /** ← → at either end of the Dock go round to the other end. */
     static boolean wrapAround() { return sp().getBoolean("wrapAround", false); }
     static void setWrapAround(boolean on) { put("wrapAround", on); }
-    static boolean glanceForecast() { return sp().getBoolean("glanceForecast", false); }
+    static boolean glanceForecast() { return sp().getBoolean("glanceForecast", true); }
     static void setGlanceForecast(boolean on) { put("glanceForecast", on); }
     static boolean glanceRain() { return sp().getBoolean("glanceRain", false); }
     static void setGlanceRain(boolean on) { put("glanceRain", on); }

@@ -1947,7 +1947,7 @@ public class SettingsActivity extends Activity {
                 case G_GLOW: return Ui.tr("Music Glow");
                 case G_SCREEN_TIME: return Ui.tr("Screen Time");
                 case G_AMBIENCE: return Ui.tr("Holidays & Weather");
-                case G_GLANCE: return Ui.tr("Glance Card");
+                case G_GLANCE: return Ui.tr("Widgets");
                 default: return null;
             }
         }

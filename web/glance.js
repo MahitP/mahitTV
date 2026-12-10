@@ -240,7 +240,9 @@ var Glance = (function () {
 
   // MARK: - The card
 
-  var el, isVisible, cards = [], index = 0;
+  // Two columns of glass tiles framing the clock (GlanceView): cards alternate left and right; a column shows two where
+  // they fit above the Dock, and its tiles take turns every 12 s, the columns 6 s apart.
+  var el, isVisible, cards = [], cols = [], turn = 0, MAX_H = 754 - 196;
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
@@ -370,33 +372,58 @@ var Glance = (function () {
     return l;
   }
 
-  function render(fade) {
-    if (!cards.length) { el.style.display = 'none'; return; }
-    el.style.display = 'block';
-    var html = cards[index];
-    if (!fade) { el.innerHTML = html; return; }
-    el.style.opacity = '0';
-    setTimeout(function () { el.innerHTML = html; el.style.opacity = '1'; }, 260);
+  /** Column c's page from its card `start`: one tile, and the next one too if both fit. */
+  function fill(c) {
+    var col = cols[c], list = col.cards, html = '';
+    col.shown = 0;
+    if (!list.length) { col.node.innerHTML = ''; return; }
+    col.node.innerHTML = '<div class="gtile">' + list[col.start] + '</div>';
+    col.shown = 1;
+    if (list.length > 1 && col.start + 1 < list.length) {
+      html = '<div class="gtile">' + list[col.start + 1] + '</div>';
+      col.node.insertAdjacentHTML('beforeend', html);
+      if (col.node.offsetHeight > MAX_H) col.node.removeChild(col.node.lastChild);
+      else col.shown = 2;
+    }
+  }
+
+  function render() {
+    el.style.display = cards.length ? 'block' : 'none';
+    for (var c = 0; c < 2; c++) {
+      cols[c].cards = [];
+      for (var i = c; i < cards.length; i += 2) cols[c].cards.push(cards[i]);
+      if (cols[c].start >= cols[c].cards.length) cols[c].start = 0;
+      fill(c);
+    }
   }
 
   /** Builds the cards again from the settings; on start, every 30 s and when a setting changes. */
   function update() {
     if (!el) return;
-    var next = build(), same = next.length === cards.length;
-    cards = next;
-    if (!same || index >= cards.length) index = 0;
-    render(false);
+    cards = build();
+    render();
   }
 
   function init(element, visible) {
     el = element;
     isVisible = visible;
+    for (var c = 0; c < 2; c++) {
+      var node = document.createElement('div');
+      node.className = 'gcol ' + (c ? 'r' : 'l');
+      el.appendChild(node);
+      cols.push({node: node, cards: [], start: 0, shown: 0});
+    }
     setInterval(function () { el.style.visibility = isVisible() ? 'visible' : 'hidden'; }, 500);
     setInterval(function () {
-      if (cards.length < 2 || !isVisible()) return;
-      index = (index + 1) % cards.length;
-      render(true);
-    }, 12000);
+      var col = cols[turn++ % 2], c = col === cols[0] ? 0 : 1;
+      if (col.shown >= col.cards.length || !isVisible()) return;
+      col.node.style.opacity = '0';
+      setTimeout(function () {
+        col.start = col.start + col.shown >= col.cards.length ? 0 : col.start + col.shown;
+        fill(c);
+        col.node.style.opacity = '1';
+      }, 260);
+    }, 6000);
     update();
   }
 

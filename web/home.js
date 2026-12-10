@@ -3857,7 +3857,7 @@
       ]},
       {header: tr('Holidays & Weather'), rows: ambienceRows(),
         footer: tr('On the TV tab. Fairy Lights, the greeting and the snow show while the Holiday Look does.')},
-      {header: tr('Glance Card'), rows: glanceRows(),
+      {header: tr('Widgets'), rows: glanceRows(),
         footer: tr('A small card on the TV tab, under the clock. With more than one on, it changes every 12 seconds.')},
       {header: tr('Screensaver'), rows: saver, footer: tr('It starts after 5 minutes without a button press.')}
     ];
@@ -3900,7 +3900,7 @@
       set: function (v) { Prefs.set(key, v); checkNight(); }}};
   }
 
-  /** The Glance card's cards (glance.js), all off until turned on. */
+  /** The widgets (glance.js): the greeting, the forecast, the quote and the month on until turned off. */
   function glanceRows() {
     var off = ['off', tr('state|Off')], cities = [off], bins = [off], countdowns = [off], days = I18N.dateNames('weekdays'), i;
     for (i = 0; i < Glance.ZONES.length; i++) cities.push([Glance.ZONES[i], Glance.cityName(i)]);
