@@ -476,7 +476,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   Hourly, Date, Analog Clock and the month are on by default; 7-Day, Reminders (Google TV) and the rest in Settings >
   Widgets. Show Widgets (`Prefs.widgets`, web `widgets`), off by default, hides them all and keeps each one's switch.
   They fade out behind picks. Google TV only, on by default: Photo Frame (one of My Photos, a new one every 10
-  minutes; nothing until photos are sent with `tools/photos.py`) and Up Next (the first of Android TV's Watch Next list;
+  minutes; nothing until photos are sent with `tools/photos.py`) and Up Next (the first of Android TV's Watch Next list that's under 95 % watched and touched in the last 21 days, with the time left;
   `READ_TV_LISTINGS` is granted through the TV's own ADB while it's on, Original revokes it; the picture is the TV's own,
   else TMDB's backdrop found by the title, same name and kind first).
 - Music Glow (`GlowRing`, `GlowRingView`, DESIGN-MUSIC-GLOW.md, after the Mac app Lumn): while a music app plays (never a

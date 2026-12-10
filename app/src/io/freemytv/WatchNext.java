@@ -57,6 +57,16 @@ final class WatchNext {
             return picture;
         }
 
+        /** Worth suggesting (BetterTab's rule): not nearly over (credits rolling) and touched in the last 21 days. */
+        boolean current(long now) {
+            return progress() < 0.95f && (engaged <= 0 || now - engaged < 21 * 86_400_000L);
+        }
+
+        /** Whole minutes still to watch, or -1 without a position. */
+        int minutesLeft() {
+            return progress() < 0 ? -1 : (int) ((duration - position + 59_999) / 60_000);
+        }
+
         /** 0 to 1, or -1 when there is no position worth showing (not started, or no length). */
         float progress() {
             if (duration <= 0 || position < 1000 || position >= duration) return -1;

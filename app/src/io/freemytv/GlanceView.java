@@ -417,7 +417,7 @@ final class GlanceView extends View {
                 l.add(c);
             }
         }
-        // Up Next: the first of Android TV's Watch Next list, its picture behind the title, as couch-tv's.
+        // Up Next: the first of Android TV's Watch Next list that isn't over or stale, its picture behind the title, as couch-tv's.
         if (Prefs.glanceUpNext()) {
             loadUpNext(now);
             WatchNext.Item it = upNext;
@@ -430,7 +430,10 @@ final class GlanceView extends View {
                 l.add(c);
                 row(c, it.app == null ? Ui.tr("Up Next") : Ui.trf("Up Next · {app}", "app", it.app), 21, semibold(), 0xD9FFFFFF, 0, 1);
                 row(c, it.title, 32, bold(), 0xFFFFFFFF, 4, 2);
-                if (it.episode != null) row(c, it.episode, 22, medium(), 0xD9FFFFFF, 2, 1);
+                int left = it.minutesLeft();
+                String more = left > 0 ? Ui.trf("{time} left", "time", SleepTimer.duration(left)) : null;
+                String line = it.episode == null ? more : more == null ? it.episode : it.episode + " · " + more;
+                if (line != null) row(c, line, 22, medium(), 0xD9FFFFFF, 2, 1);
                 if (c.progress >= 0) c.extra = 10 * s;
             }
         }
@@ -872,8 +875,8 @@ final class GlanceView extends View {
             WatchNext.Item it = null;
             Bitmap art = null;
             try {
-                List<WatchNext.Item> items = WatchNext.load(c);
-                it = items.isEmpty() ? null : items.get(0);
+                long at = System.currentTimeMillis();
+                for (WatchNext.Item one : WatchNext.load(c)) if (one.current(at)) { it = one; break; }
                 if (it != null) art = WatchNext.picture(c, it, w, h);
                 String title = it == null ? null : it.title;
                 if (art == null && title != null) art = title.equals(knownTitle) && knownArt != null ? knownArt : Recs.titleBackdrop(title, it.episode != null, w, h);
