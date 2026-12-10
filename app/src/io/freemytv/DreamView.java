@@ -1501,7 +1501,9 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             dateBase += drop;
             float top = Math.max((sp.clockTop + 19) * u + drop, dateBase + 14 * u), base = top + cap;
             float tw = fill.measureText(time);
-            return new float[] {sp.left ? sp.clockLeft * u : (w - tw) / 2, base, dateBase, cap};
+            // On the home screen (minDate) every clock is centred: the widgets frame it on both sides.
+            boolean left = sp.left && minDate <= 0;
+            return new float[] {left ? sp.clockLeft * u : (w - tw) / 2, base, dateBase, cap, left ? 1 : 0};
         }
 
         private static void paint(Canvas c, Loaded ls, int w, int h, String time, String header, Paint fill, float[] at) {
@@ -1555,7 +1557,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             date.setLetterSpacing(0.01f);
             if (!sp.darkDate) date.setShadowLayer(8 * u, 0, 1.5f * u, 0x91000000);
             float dw = date.measureText(header);
-            c.drawText(header, sp.left ? sp.dateLeft * u : (w - dw) / 2, dateBase, date);
+            c.drawText(header, at[4] > 0 ? sp.dateLeft * u : (w - dw) / 2, dateBase, date);
         }
 
         private static void clock(Canvas c, String time, float x, float base, float u, Paint shadow, Paint fill, Paint frost,

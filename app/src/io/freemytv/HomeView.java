@@ -524,6 +524,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private final Spring chevronShown = new Spring(Spring.SNAPPY_FOCUS, 0);
     /** Hide Rows When Idle: 1 while the TV tab rests on its picture alone (the Dock, tabs and pill faded out). */
     private final Spring rest = new Spring(Spring.ROOM_FADE, 0);
+    private final Spring widgetsAway = new Spring(Spring.ROOM_FADE, 0);   // 1 while picks are the background
     private long inputAt;
     private static final long REST_MS = 20_000;
     private float chevronAlpha, chevronY;
@@ -1392,7 +1393,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         boolean chevronMoving = chevronShown.step(dt) | breathe(up);
         if (rest.target == 0 && up - inputAt > REST_MS && tab == TAB_TV && (zone == Z_SHELF || zone == Z_HERO) && !drawerOpen
                 && !sheetOpen && folderOpen == null && board == null && Prefs.hideIdle()) rest.target = 1;
-        boolean restMoving = rest.step(dt);
+        widgetsAway.target = backgroundMode == BACKGROUND_MEDIA ? 1 : 0;
+        boolean restMoving = rest.step(dt) | widgetsAway.step(dt);
         chevronMoving |= restMoving;
         // Control Center's rows come in one after another while it opens.
         boolean ccStagger = drawer.target > 0.5f && Ui.SMALL_MOTION && !Spring.instant
@@ -1501,7 +1503,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         float awake = 1 - smoothstep(0, 1, Ui.clamp(rest.value));   // Hide Rows When Idle
         show(heroLayer, top * dim * tvA, -rise, tvX, tvS);
         if (ambient.showing()) show(ambient, top * dim * tvA, 0, tvX, 1);   // INVISIBLE away from TV stops its frames
-        if (glance.showing()) show(glance, top * dim * tvA * awake, 0, tvX, 1);
+        if (glance.showing()) show(glance, top * dim * tvA * awake * (1 - Ui.clamp(widgetsAway.value)), 0, tvX, 1);
         // The pill and the tab bar stay with Control Center (its panel starts under the pill, CC_TOP) and in full
         // screen; they leave with the title logo only when the app grid owns the screen.
         show(status, top * awake, -sheet.value * TV_GRID_LIFT * k, 0, 1);

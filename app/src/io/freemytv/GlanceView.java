@@ -23,13 +23,16 @@ import java.util.List;
 import java.util.TimeZone;
 
 /**
- * The Glance card on the TV tab (couch-tv's small widgets): a glass card under the clock with a greeting, world clocks,
- * the word and the quote of the day, the bin night, a countdown and the moon, each off by default. With more than one on
- * it changes every 12 seconds (couch-tv's Smart stack). Text is laid out once a minute; drawing allocates nothing.
+ * The widgets on the TV tab (couch-tv's): couch-tv's glass tiles in two columns framing the clock, a greeting, the
+ * forecast, the quote of the day and the month by default, and world clocks, the word of the day, the bin night, a
+ * countdown, the moon and more in Settings > Widgets. Each column shows two tiles where they fit; with more, its tiles
+ * take turns every 12 seconds (the columns 6 s apart, couch-tv's Smart stack). Text is laid out once a minute; drawing
+ * allocates nothing.
  */
 final class GlanceView extends View {
-    private static final float CARD_W = 440, TOP = 196, RIGHT = 64, PAD = 28, RADIUS = 28, MOON = 30;
-    private static final long ROTATE_MS = 12_000, FADE_MS = 500;
+    private static final float CARD_W = 440, TOP = 196, SIDE = 64, PAD = 28, RADIUS = 36, MOON = 30, GAP = 20;
+    private static final float BOTTOM = 754;   // above the Dock (HomeView.TV_DOCK_TOP 782)
+    private static final long ROTATE_MS = 6_000, FADE_MS = 500;
     private static final int TRASH = 0xFF8E8E93, RECYCLE = 0xFF0A84FF;
     private static final int[] AQI_COLORS = {0xFF30D158, 0xFFFFD60A, 0xFFFF9F0A, 0xFFFF453A, 0xFFBF5AF2, 0xFFA2384A};
 
@@ -46,13 +49,36 @@ final class GlanceView extends View {
         Path moon;   // the lit part, around (0, 0)
     }
 
+    /** A column's tiles, in pages of one or two that fit between the top and the Dock. */
+    private static final class Column {
+        List<Card> cards = new ArrayList<>();
+        final List<int[]> pages = new ArrayList<>();   // {first card, count}
+        int page, from = -1;
+        long fadeAt;
+
+        void set(List<Card> c, float max, float gap) {
+            int before = pages.size();
+            cards = c;
+            pages.clear();
+            for (int i = 0; i < c.size(); ) {
+                int n = i + 1 < c.size() && c.get(i).height + gap + c.get(i + 1).height <= max ? 2 : 1;
+                pages.add(new int[] {i, n});
+                i += n;
+            }
+            if (pages.size() != before || page >= pages.size()) {
+                page = 0;
+                from = -1;
+            }
+        }
+    }
+
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), stroke = new Paint(Paint.ANTI_ALIAS_FLAG),
             moonDark = new Paint(Paint.ANTI_ALIAS_FLAG), moonLit = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
     private final Runnable rotate = this::next;
-    private List<Card> cards = new ArrayList<>();
-    private int index, from = -1;
-    private long fadeAt, builtAt;
+    private final Column[] columns = {new Column(), new Column()};
+    private int turn;
+    private long builtAt;
     private boolean running;
     private float scale;
 
@@ -65,10 +91,12 @@ final class GlanceView extends View {
         stroke.setColor(0x33FFFFFF);
         moonDark.setColor(0x33FFFFFF);
         moonLit.setColor(0xFFF2EBDD);
+        fill.setColor(0x6116121A);     // couch-tv's glass: rgba(22, 18, 26, 0.38)
+        stroke.setColor(0x24FFFFFF);   // its rim: 1.5 px at 0.14
     }
 
     boolean showing() {
-        return !cards.isEmpty();
+        return !columns[0].cards.isEmpty();
     }
 
     void setRunning(boolean on) {
@@ -308,12 +336,10 @@ final class GlanceView extends View {
             }
             c.height = Math.max(h + PAD * s, c.moon != null ? (PAD * 2 + MOON * 2 + 30) * s : 0);
         }
-        boolean same = l.size() == cards.size();
-        cards = l;
-        if (!same || index >= l.size()) {
-            index = 0;
-            from = -1;
-        }
+        List<Card> left = new ArrayList<>(), right = new ArrayList<>();
+        for (int i = 0; i < l.size(); i++) (i % 2 == 0 ? left : right).add(l.get(i));
+        columns[0].set(left, (BOTTOM - TOP) * s, GAP * s);
+        columns[1].set(right, (BOTTOM - TOP) * s, GAP * s);
         schedule();
         invalidate();
     }
@@ -514,14 +540,16 @@ final class GlanceView extends View {
 
     private void schedule() {
         removeCallbacks(rotate);
-        if (running && cards.size() > 1) postDelayed(rotate, ROTATE_MS);
+        if (running && (columns[0].pages.size() > 1 || columns[1].pages.size() > 1)) postDelayed(rotate, ROTATE_MS);
     }
 
+    /** Every 6 s one column, in turn, shows its next page. */
     private void next() {
-        if (cards.size() > 1 && isShown()) {
-            from = index;
-            index = (index + 1) % cards.size();
-            fadeAt = SystemClock.uptimeMillis();
+        Column col = columns[turn++ % 2];
+        if (col.pages.size() > 1 && isShown()) {
+            col.from = col.page;
+            col.page = (col.page + 1) % col.pages.size();
+            col.fadeAt = SystemClock.uptimeMillis();
             invalidate();
         }
         schedule();
@@ -529,31 +557,46 @@ final class GlanceView extends View {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        if (cards.isEmpty() || scale <= 0) return;
+        if (scale <= 0) return;
         float s = scale;
-        float p = from < 0 ? 1 : Math.min(1, (SystemClock.uptimeMillis() - fadeAt) / (float) FADE_MS);
-        p = p * p * (3 - 2 * p);
-        Card cur = cards.get(index), old = from >= 0 && from < cards.size() && p < 1 ? cards.get(from) : null;
-        float h = old == null ? cur.height : old.height + (cur.height - old.height) * p;
-        float x = getWidth() - (RIGHT + CARD_W) * s, y = TOP * s;
-        rect.set(x, y, x + CARD_W * s, y + h);
         stroke.setStrokeWidth(1.5f * s);
-        canvas.drawRoundRect(rect, RADIUS * s, RADIUS * s, fill);
-        canvas.drawRoundRect(rect, RADIUS * s, RADIUS * s, stroke);
-        canvas.save();
-        canvas.clipRect(rect);
-        if (old != null) drawCard(canvas, old, x, y, 1 - p);
-        drawCard(canvas, cur, x, y, p);
-        canvas.restore();
-        if (old != null) postInvalidateOnAnimation();
-        else from = -1;
+        boolean fading = false;
+        for (int i = 0; i < 2; i++) {
+            Column col = columns[i];
+            if (col.pages.isEmpty()) continue;
+            float x = i == 0 ? SIDE * s : getWidth() - (SIDE + CARD_W) * s;
+            float p = col.from < 0 ? 1 : Math.min(1, (SystemClock.uptimeMillis() - col.fadeAt) / (float) FADE_MS);
+            p = p * p * (3 - 2 * p);
+            if (col.from >= 0 && col.from < col.pages.size() && p < 1) {
+                drawPage(canvas, col, col.from, x, 1 - p);
+                fading = true;
+            } else {
+                col.from = -1;
+            }
+            drawPage(canvas, col, col.page, x, p);
+        }
+        if (fading) postInvalidateOnAnimation();
     }
 
-    /** One card; while fading, through a layer at `alpha` (half a second every 12 s, on a small rect). */
+    private void drawPage(Canvas canvas, Column col, int page, float x, float alpha) {
+        int[] pg = col.pages.get(page);
+        float y = TOP * scale;
+        for (int k = pg[0]; k < pg[0] + pg[1]; k++) {
+            Card c = col.cards.get(k);
+            drawCard(canvas, c, x, y, alpha);
+            y += c.height + GAP * scale;
+        }
+    }
+
+    /** One glass tile; while fading, through a layer at `alpha` (half a second every 12 s, on a small rect). */
     private void drawCard(Canvas canvas, Card c, float x, float y, float alpha) {
         if (alpha <= 0.004f) return;
         float s = scale, left = x + PAD * s, right = x + (CARD_W - PAD) * s;
+        rect.set(x, y, x + CARD_W * s, y + c.height);
         int saved = alpha < 1 ? canvas.saveLayerAlpha(rect, (int) (255 * alpha)) : canvas.save();
+        canvas.drawRoundRect(rect, RADIUS * s, RADIUS * s, fill);
+        canvas.drawRoundRect(rect, RADIUS * s, RADIUS * s, stroke);
+        canvas.clipRect(rect);
         for (Row r : c.rows) {
             canvas.save();
             canvas.translate(left, y + r.top);

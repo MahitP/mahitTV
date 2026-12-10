@@ -306,7 +306,8 @@ var Saver = (function () {
     var dateBase = Math.max((46 + 19) * u, (sc.dateTop + 19) * u), drop = Math.max(0, (minDate || 0) - dateBase);
     dateBase += drop;
     var top = Math.max((sc.clockTop + 19) * u + drop, dateBase + 14 * u), base = top + cap;
-    var x = sc.left ? sc.left * u : (1920 - tw) / 2;
+    var left = sc.left && !minDate;   // on the home screen every clock is centred: the widgets frame it
+    var x = left ? sc.left * u : (1920 - tw) / 2;
     var waterY = sc.water ? 1080 * 0.55 : 1080;
     // The clock: its shadow, the glass, the rim (above the waterline); under it, the wet copy.
     g.save();
@@ -341,10 +342,10 @@ var Saver = (function () {
     var line = Holiday.date(formatDate('format|EEEE, MMMM d', now), now);
     if (w) line = trf('{date} · {temp} {sky}', {date: line, temp: Data.degrees(w.temp), sky: Data.condition(w.code, w.isDay)});
     g.font = '600 ' + Math.round(13.5 * u) + 'px Inter, sans-serif';
-    g.textAlign = sc.dateLeft ? 'left' : 'center';
+    g.textAlign = left ? 'left' : 'center';
     g.fillStyle = sc.darkDate ? 'rgba(22, 32, 29, 0.78)' : 'rgba(240, 242, 248, 0.92)';
     if (!sc.darkDate) { g.shadowColor = 'rgba(0, 0, 0, 0.45)'; g.shadowBlur = 14; g.shadowOffsetY = 3; }
-    g.fillText(line, sc.dateLeft ? sc.dateLeft * u : 960, dateBase);
+    g.fillText(line, left ? sc.dateLeft * u : 960, dateBase);
     g.shadowColor = 'rgba(0, 0, 0, 0)';
     g.textAlign = 'left';
   }

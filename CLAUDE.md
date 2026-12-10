@@ -470,6 +470,9 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   clock, cut-out and date on a strip over it (`DreamView.Nature.strip`, the Nature Clock's drawing, the date dropped
   under the tab bar), a new scene every 20 s and the strip every minute, built on `LOADER`. The Top Shelf's picks come
   only after the focus rests 5 s on a Dock app (`DWELL_MS`; the web's `?nodwell` skips it for tests). Web: `#scenes`.
+  On the home screen every scene's clock is centred, framed by the widgets (`GlanceView`, web `glance.js`): couch-tv's
+  glass tiles in two columns, cards alternating left and right, two per column where they fit above the Dock, taking
+  turns every 12 s; greeting, forecast, quote and month on by default (Settings > Widgets). They fade out behind picks.
 - Music Glow (`GlowRing`, `GlowRingView`, DESIGN-MUSIC-GLOW.md, after the Mac app Lumn): while a music app plays (never a
   video app, IPTV or YouTube), a ring of light around the picture in the album art's two colours, pulsing with the beat,
   in the key service's own overlay window (so `:keys` runs it, and only while it glows). The beat comes from Android's
