@@ -43,59 +43,79 @@ def photos(paths):
     return out
 
 
-def main():
-    args = sys.argv[1:]
-    if not args or args[0] in ('-h', '--help'):
-        print(__doc__.strip())
-        return 0 if args else 2
+def connect(args):
+    """Connects to the IP address `args` may start with (taken off it); False, having said why, when it can't."""
     if not shutil.which('adb'):
         print('adb not found: install the Android platform tools (see the README).')
-        return 1
-    if not os.path.exists(args[0]) and args[0][0].isdigit():
+        return False
+    if args and not os.path.exists(args[0]) and args[0][0].isdigit():
         ip = args.pop(0)
         target = ip if ':' in ip else ip + ':5555'
         r = adb('connect', target)
         if 'connected' not in r.stdout:
             print(f'Could not connect to {target}: {(r.stdout + r.stderr).strip()}')
-            return 1
+            return False
         SERIAL[:] = ['-s', target]
+    return True
+
+
+def way_in():
+    """True to push into the app's folder, False to go through PhotoInbox, None (having said why) for neither."""
+    listed = adb('shell', 'pm', 'list', 'packages', 'io.freemytv')
+    if listed.returncode != 0:
+        print('No TV connected: give its IP address first (adb devices lists the connected ones).')
+        return None
+    if 'package:io.freemytv' not in listed.stdout.split():
+        print('Free My TV is not installed on this TV.')
+        return None
+    # Android 11 (Fire OS 8 too) keeps adb out of other apps' Android/data folders: then through the app itself.
+    if adb('shell', 'mkdir', '-p', INBOX).returncode == 0:
+        return True
+    # Check once that its Free My TV has the way in.
+    probe = adb('shell', 'content', 'query', '--uri', 'content://io.freemytv.photos/')
+    if 'Could not find provider' in probe.stdout + probe.stderr:
+        print('This TV keeps adb out of the app\'s folder, and the Free My TV on it is too old for the other way '
+              'in: install the new FreeMyTV.apk (see Install), then send them again.')
+        return None
+    return False
+
+
+def send(path, name, direct):
+    """Puts one file in the app's inbox as `name`; the error text, or None once it's there."""
+    if direct:
+        r = adb('push', path, f'{INBOX}/{name}')
+    else:
+        # Encoded (a # or ? would cut the name; quote leaves no ' for the shell), and with its size, so the app
+        # drops a send cut short. Read from a file on the TV: fed by `adb exec-in`, `content write` read a terminal
+        # that adb hangs up as soon as this side is done, and the photo could be lost while this said Sent (#380).
+        uri = f'content://io.freemytv.photos/{urllib.parse.quote(name)}?size={os.path.getsize(path)}'
+        r = adb('push', path, STAGED)
+        if r.returncode == 0:
+            r = adb('shell', f"content write --uri '{uri}' < {STAGED}; rm -f {STAGED}")
+            if 'Exception' in r.stdout + r.stderr:   # `content` prints what went wrong, and exits with 0
+                r.returncode = 1
+    return None if r.returncode == 0 else (r.stdout + r.stderr).strip()
+
+
+def main():
+    args = sys.argv[1:]
+    if not args or args[0] in ('-h', '--help'):
+        print(__doc__.strip())
+        return 0 if args else 2
+    if not connect(args):
+        return 1
     found = photos(args)
     if not found:
         print('No photos to send.')
         return 1
-    listed = adb('shell', 'pm', 'list', 'packages', 'io.freemytv')
-    if listed.returncode != 0:
-        print('No TV connected: give its IP address first (adb devices lists the connected ones).')
+    direct = way_in()
+    if direct is None:
         return 1
-    if 'package:io.freemytv' not in listed.stdout.split():
-        print('Free My TV is not installed on this TV.')
-        return 1
-    # Android 11 (Fire OS 8 too) keeps adb out of other apps' Android/data folders: then through the app itself.
-    direct = adb('shell', 'mkdir', '-p', INBOX).returncode == 0
-    if not direct:
-        # Check once that its Free My TV has the way in.
-        probe = adb('shell', 'content', 'query', '--uri', 'content://io.freemytv.photos/')
-        if 'Could not find provider' in probe.stdout + probe.stderr:
-            print('This TV keeps adb out of the app\'s folder, and the Free My TV on it is too old for the other way '
-                  'in: install the new FreeMyTV.apk (see Install), then send them again.')
-            return 1
     for i, path in enumerate(found):
         # Numbered so the app imports them in this order.
-        name = f'{i:03d}-' + os.path.basename(path).replace(' ', '_')
-        if direct:
-            r = adb('push', path, f'{INBOX}/{name}')
-        else:
-            # Encoded (a # or ? would cut the name; quote leaves no ' for the shell), and with its size, so the app
-            # drops a send cut short. Read from a file on the TV: fed by `adb exec-in`, `content write` read a terminal
-            # that adb hangs up as soon as this side is done, and the photo could be lost while this said Sent (#380).
-            uri = f'content://io.freemytv.photos/{urllib.parse.quote(name)}?size={os.path.getsize(path)}'
-            r = adb('push', path, STAGED)
-            if r.returncode == 0:
-                r = adb('shell', f"content write --uri '{uri}' < {STAGED}; rm -f {STAGED}")
-                if 'Exception' in r.stdout + r.stderr:   # `content` prints what went wrong, and exits with 0
-                    r.returncode = 1
-        if r.returncode != 0:
-            print(f'Could not send {path}: {(r.stdout + r.stderr).strip()}')
+        error = send(path, f'{i:03d}-' + os.path.basename(path).replace(' ', '_'), direct)
+        if error is not None:
+            print(f'Could not send {path}: {error}')
             return 1
         print(f'Sent {path}')
     print(f'{len(found)} photo(s) on the TV. Open the home screen or Free My TV\'s settings to import them.')

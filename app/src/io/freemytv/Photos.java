@@ -19,8 +19,10 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -245,6 +247,10 @@ final class Photos {
             String name = sent.getName();
             if (name.startsWith(CLAIM) && !abandoned(name)) continue;   // another process is importing it
             String original = original(name);
+            if (original.startsWith(SCENE)) {
+                scene(c, sent, original);
+                continue;
+            }
             if (!image(original.toLowerCase(Locale.ROOT))) {
                 sent.delete();
                 continue;
@@ -422,6 +428,32 @@ final class Photos {
         } catch (IOException | RuntimeException e) {
             return 0;
         }
+    }
+
+    /** tools/scene.py sends "scene~<id>~<part>", moved to files/scenes/<id>/<part>; "scene~clear" removes them all. */
+    static final String SCENE = "scene~";
+    private static final Set<String> SCENE_PARTS = new HashSet<>(Arrays.asList("bg.jpg", "fg.webp", "spec.txt"));
+
+    private static void scene(Context c, File sent, String name) {
+        File root = new File(c.getFilesDir(), "scenes");
+        String[] p = name.split("~");
+        try {
+            if (name.equals(SCENE + "clear")) {
+                File[] all = root.listFiles();
+                if (all != null) for (File d : all) if (d.isDirectory()) clear(d);
+            } else if (p.length == 3 && p[1].matches("[a-z0-9-]{1,40}") && SCENE_PARTS.contains(p[2])) {
+                File d = new File(root, p[1]);
+                if (!d.isDirectory() && !d.mkdirs()) return;
+                // Copied (the inbox may be on another volume), under a name of this process's (both import), then named.
+                File part = new File(d, "." + p[2] + "." + android.os.Process.myPid());
+                java.nio.file.Files.copy(sent.toPath(), part.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                if (!part.renameTo(new File(d, p[2]))) part.delete();
+            }
+        } catch (java.io.IOException | RuntimeException e) {
+            AppLog.w("photos: scene " + name + ": " + e.getMessage());
+            return;   // stays in the inbox for the next import
+        }
+        sent.delete();
     }
 
     private static void clear(File d) {

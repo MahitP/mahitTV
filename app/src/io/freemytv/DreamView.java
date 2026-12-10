@@ -644,7 +644,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
 
     /** The place on screen: the scene's name, or where the still was filmed. */
     private String placeName() {
-        if (mode == NATURE && natureScene >= 0) return sceneName(Nature.SCENES[natureScene].id);
+        if (mode == NATURE && natureScene >= 0) return sceneName(Nature.at(natureScene));
         if (mode == AERIALS && current != null && current.pick != null && current.pick.id >= 0 && current.pick.id < AERIAL_PLACES.length) {
             return AERIAL_PLACES[(int) current.pick.id];
         }
@@ -655,8 +655,9 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         return null;
     }
 
-    private static String sceneName(String id) {
-        switch (id) {
+    private static String sceneName(Nature.Spec sp) {
+        if (sp.name != null) return sp.name;
+        switch (sp.id) {
             case "night": return Ui.tr("saver|Night");
             case "golden": return Ui.tr("Golden Hour");
             case "water": return Ui.tr("Waterline");
@@ -1336,6 +1337,9 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             final String id;
             final boolean water, left, darkClock, darkDate;
             final float clockTop, clockSize, clockLeft, dateTop, dateLeft;
+            /** A scene sent with tools/scene.py: its folder (bg.jpg, fg.webp, spec.txt) and its name; null when built in. */
+            File dir;
+            String name;
 
             Spec(String id, boolean water, boolean left, boolean darkClock, boolean darkDate, float clockTop, float clockSize,
                     float clockLeft, float dateTop, float dateLeft) {
@@ -1352,7 +1356,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             }
         }
 
-        static final Spec[] SCENES = {
+        static final Spec[] BUILT_IN = {
             new Spec("night", false, false, false, false, 62, 178, 0, 42, 0),
             new Spec("dawn", false, false, false, false, 115, 200, 0, 88, 0),
             new Spec("fog", false, true, true, true, 86, 235, 48, 58, 52),
@@ -1365,9 +1369,61 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             new Spec("mist", false, false, true, true, 82, 212, 0, 56, 0),
         };
 
+        /** The built-in scenes, then the ones sent with tools/scene.py (refresh). */
+        static volatile Spec[] SCENES = BUILT_IN;
+
+        /** Scene `i` of the list as it is now (it can change between choosing an index and loading it). */
+        static Spec at(int i) {
+            Spec[] all = SCENES;
+            return all[Math.floorMod(i, all.length)];
+        }
+
+        /** Reads the scenes tools/scene.py sent (Photos moved them to files/scenes/<id>). Off the UI thread. */
+        static void refresh(Context c) {
+            File[] dirs = new File(c.getFilesDir(), "scenes").listFiles(File::isDirectory);
+            java.util.List<Spec> all = new java.util.ArrayList<>(java.util.Arrays.asList(BUILT_IN));
+            if (dirs != null) {
+                java.util.Arrays.sort(dirs);
+                for (File d : dirs) {
+                    Spec sp = read(d);
+                    if (sp != null) all.add(sp);
+                }
+            }
+            SCENES = all.toArray(new Spec[0]);
+        }
+
+        /** A sent scene, once all three of its files are there (spec.txt comes last); null otherwise. */
+        static Spec read(File d) {
+            File spec = new File(d, "spec.txt");
+            if (!spec.isFile() || !new File(d, "bg.jpg").isFile() || !new File(d, "fg.webp").isFile()) return null;
+            java.util.Properties p = new java.util.Properties();
+            try (java.io.Reader r = new java.io.InputStreamReader(new java.io.FileInputStream(spec), "UTF-8")) {
+                p.load(r);
+            } catch (java.io.IOException | IllegalArgumentException e) {
+                return null;
+            }
+            float top = number(p, "clockTop", 86, 60, 220);
+            Spec sp = new Spec("mine:" + d.getName(), false, false, "true".equals(p.getProperty("darkClock")),
+                    "true".equals(p.getProperty("darkDate")), top, number(p, "size", 212, 150, 240), 0,
+                    number(p, "dateTop", top - 26, 30, 200), 0);
+            sp.dir = d;
+            String name = p.getProperty("name", "").trim();
+            sp.name = name.isEmpty() ? d.getName() : name.substring(0, Math.min(40, name.length()));
+            return sp;
+        }
+
+        private static float number(java.util.Properties p, String key, float fallback, float lo, float hi) {
+            try {
+                return Math.max(lo, Math.min(hi, Float.parseFloat(p.getProperty(key, ""))));
+            } catch (NumberFormatException e) {
+                return fallback;
+            }
+        }
+
         /** The scene with this id (Prefs.saverScene), or -1 ("rotate": a new one every minute). */
         static int index(String id) {
-            for (int i = 0; i < SCENES.length; i++) if (SCENES[i].id.equals(id)) return i;
+            Spec[] all = SCENES;
+            for (int i = 0; i < all.length; i++) if (all[i].id.equals(id)) return i;
             return -1;
         }
 
@@ -1385,10 +1441,12 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         /** One scene's pictures: the photo, its foreground cut-out (none on the water) and the baked glass textures. */
         static final class Loaded {
             final int index;
+            final Spec sp;
             Bitmap bg, fg, glass, wet;
 
-            Loaded(int index) {
+            Loaded(int index, Spec sp) {
                 this.index = index;
+                this.sp = sp;
             }
 
             void recycle() {
@@ -1399,8 +1457,17 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
 
         /** The scene's pictures decoded at the screen's width (`width`): a 720p TV gets 720p pictures. */
         static Loaded load(Context c, int index, int width) throws java.io.IOException {
-            Spec sp = SCENES[index];
-            Loaded ls = new Loaded(index);
+            refresh(c);
+            Spec sp = at(index);
+            Loaded ls = new Loaded(index, sp);
+            if (sp.dir != null) {   // sent with tools/scene.py: the glass is baked from the photo itself
+                ls.bg = file(new File(sp.dir, "bg.jpg"), width);
+                ls.fg = file(new File(sp.dir, "fg.webp"), width);
+                Bitmap raw = file(new File(sp.dir, "bg.jpg"), 480);
+                ls.glass = bake(raw, sp.darkClock, false);
+                raw.recycle();
+                return ls;
+            }
             ls.bg = asset(c, "scenes/scene-" + sp.id + ".jpg", width);
             if (!sp.water) ls.fg = asset(c, "scenes/scene-" + sp.id + "-fg.webp", width);
             Bitmap raw = asset(c, "scenes/scene-" + sp.id + "-glass.jpg", 480);   // baked down to 120 px anyway
@@ -1412,9 +1479,21 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
 
         /** Decodes an asset no wider than `maxWidth` (scaled while decoding, so the full size is never in memory). */
         private static Bitmap asset(Context c, String path, int maxWidth) throws java.io.IOException {
+            return decode(() -> c.getAssets().open(path), path, maxWidth);
+        }
+
+        private static Bitmap file(File f, int maxWidth) throws java.io.IOException {
+            return decode(() -> new java.io.FileInputStream(f), f.getPath(), maxWidth);
+        }
+
+        private interface Source {
+            java.io.InputStream open() throws java.io.IOException;
+        }
+
+        private static Bitmap decode(Source source, String path, int maxWidth) throws java.io.IOException {
             android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
             bounds.inJustDecodeBounds = true;
-            try (java.io.InputStream in = c.getAssets().open(path)) {
+            try (java.io.InputStream in = source.open()) {
                 android.graphics.BitmapFactory.decodeStream(in, null, bounds);
             }
             android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
@@ -1426,7 +1505,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
                 o.inDensity = bounds.outWidth / sample;
                 o.inTargetDensity = maxWidth;
             }
-            try (java.io.InputStream in = c.getAssets().open(path)) {
+            try (java.io.InputStream in = source.open()) {
                 Bitmap b = android.graphics.BitmapFactory.decodeStream(in, null, o);
                 if (b == null) throw new java.io.IOException("can't decode " + path);
                 return b;
@@ -1456,7 +1535,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
 
         /** One frame: photo, glass clock (Antonio, or Varela Round when `rounded`), foreground over it, the date line. Off the UI thread. */
         static Bitmap render(Loaded ls, int w, int h, String time, String header, boolean rounded) {
-            Spec sp = SCENES[ls.index];
+            Spec sp = ls.sp;
             Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(out);
             Paint image = new Paint(Paint.FILTER_BITMAP_FLAG);
@@ -1478,7 +1557,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
          * cut-out over the strip matches the photo pixel for pixel, as long as the photo is drawn as it is.
          */
         static Bitmap strip(Loaded ls, int w, int h, String time, String header, float minDate, int[] top) {
-            Spec sp = SCENES[ls.index];
+            Spec sp = ls.sp;
             float u = Math.min(w / 960f, h / 540f);
             Paint fill = clockPaint(sp, u, false);
             float[] at = place(sp, w, h, time, fill, minDate);
@@ -1516,7 +1595,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         }
 
         private static void paint(Canvas c, Loaded ls, int w, int h, String time, String header, Paint fill, float[] at) {
-            Spec sp = SCENES[ls.index];
+            Spec sp = ls.sp;
             float u = Math.min(w / 960f, h / 540f);
             float x = at[0], base = at[1], dateBase = at[2], cap = at[3];
             Paint image = new Paint(Paint.FILTER_BITMAP_FLAG);
