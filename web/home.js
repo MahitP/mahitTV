@@ -1004,7 +1004,7 @@
 
   function updateFocus() {
     var i, list;
-    // The top right: Control Center's bubble is st.top 3, the pill (the time and you: the profile panel) right of it 4.
+    // The top right: Control Center's bubble is st.top 3, the pill (your name and face: the profile panel) right of it 4.
     var onBubble = st.zone === Z.TOP && st.top === 3, onPill = st.zone === Z.TOP && st.top === 4;
     setClass($('pill'), 'focus', onPill);
     if (fxPill) fxPill.focus(onPill);
@@ -1252,10 +1252,11 @@
 
   function avatarUrl(p) { return 'url(' + Profiles.avatarUrl(p) + ')'; }
 
-  /** The status pill: the time, then the current profile's avatar; the quotes (or what's playing) left of it. */
+  /** The status pill: the profile's first name (the TV tab has the big clock), then its avatar; the quotes (or what's playing) left of it. */
   function renderPill() {
     var pill = $('pill'), avatar = pill.querySelector('.avatar'), url = avatarUrl(person());
-    pill.querySelector('.time').textContent = formatDate('format|h:mm a', Date.now());
+    var name = String((person() && person().name) || '').replace(/^\s+|\s+$/g, '').split(/\s+/)[0];
+    pill.querySelector('.time').textContent = name || formatDate('format|h:mm a', Date.now());
     // Another profile: the new face dissolves in over the old one.
     if (avatar.style.backgroundImage && avatar.getAttribute('data-url') !== url && !Motion.instant) {
       var old = el('span', 'prev', avatar);

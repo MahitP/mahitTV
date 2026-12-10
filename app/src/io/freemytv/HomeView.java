@@ -373,6 +373,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private Bitmap pillAvatar;
     private int pillFrom = Z_SHELF;          // where ↓ from the pill goes back to
     private float pillTimeW;
+    private String pillName = "";   // the profile pill's text: the profile's first name (the TV tab has the big clock)
     private android.graphics.Path chevron;
     private Shader fullScrim;   // full screen: the soft dark gradient under the details (made once per size)
     private Shader fullScrimBright;
@@ -7720,7 +7721,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                     String what = l.sub.isEmpty() ? l.title : l.title + ", " + l.sub;
                     return islandAt == LIVE_MUSIC ? Ui.trf("Now playing: {what}", "what", what) : what;
                 }
-                return onBubble ? Ui.tr("Control Center") : clockText + ". " + Ui.tr("Profile");
+                return onBubble ? Ui.tr("Control Center") : pillName + ". " + Ui.tr("Profile");
             case WIDGETS:
                 if (i == VOLUME_ITEM) return Ui.trf("Volume, {n}%", "n", Math.round(100f * volumeIndex / Math.max(1, volumeMax)));
                 return i == 0 ? weatherText() : quotesText();
@@ -7982,7 +7983,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
         pillAvatarProfile = current;
         pillAvatar = avatar;
-        pillTimeW = tvPill.measureText(clockText);
+        String name = profiles.get(current).name == null ? "" : profiles.get(current).name.trim();
+        pillName = name.isEmpty() ? clockText : name.split("\\s+")[0];
+        pillTimeW = tvPill.measureText(pillName);
         float right = PILL_RIGHT * k, top = PILL_TOP * k, ph = PILL_H * k;
         float width = 24 * k + pillTimeW + 18 * k + PILL_AVATAR * k + 4 * k;
         pillRect.set(right - width, top, right, top + ph);
@@ -8626,7 +8629,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         int ink = blend(0xFFFFFFFF, INK, white);
         tvPill.setColor(ink);
         float base = pillNow.centerY() + Ui.halfCap(tvPill);
-        c.drawText(clockText, pillRect.left + 24 * k, base, tvPill);
+        c.drawText(pillName, pillRect.left + 24 * k, base, tvPill);
         if (pillAvatar != null) {
             float d = PILL_AVATAR * k, ax = pillNow.right - 4 * k - d, ay = pillNow.centerY() - d / 2;
             boolean pop = f > 0.01f;
