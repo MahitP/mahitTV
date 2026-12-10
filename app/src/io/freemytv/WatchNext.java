@@ -79,6 +79,33 @@ final class WatchNext {
         return it.pkg + "|" + it.title;
     }
 
+    /** Hidden (Prefs.watchHidden: "pkg|title|when"), unless the app noted it again since: watched again, it's back. */
+    static boolean hidden(Set<String> stored, Item it) {
+        String key = hideKey(it) + "|";
+        for (String s : stored) {
+            if (!s.startsWith(key)) continue;
+            try {
+                if (it.engaged <= Long.parseLong(s.substring(key.length()))) return true;
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return false;
+    }
+
+    /** Hides this app's title from Up Next too (with the app menu's Hide from Continue Watching); a month later it's forgotten. */
+    static void hide(String pkg, String title, long now) {
+        Set<String> kept = new HashSet<>();
+        for (String s : Prefs.watchHidden()) {
+            int bar = s.lastIndexOf('|');
+            try {
+                if (bar > 0 && now - Long.parseLong(s.substring(bar + 1)) < 30 * 86_400_000L) kept.add(s);
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        kept.add(pkg + "|" + title + "|" + now);
+        Prefs.setWatchHidden(kept);
+    }
+
     static boolean allowed(Context c) {
         return c.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED;
     }
@@ -116,7 +143,7 @@ final class WatchNext {
         Set<String> off = Prefs.watchOff(), hidden = Prefs.watchHidden();
         for (java.util.Iterator<Item> i = all.iterator(); i.hasNext(); ) {
             Item it = i.next();
-            if (off.contains(it.pkg) || hidden.contains(hideKey(it))) i.remove();
+            if (off.contains(it.pkg) || hidden(hidden, it)) i.remove();
         }
         Collections.sort(all, (a, b) -> Long.compare(b.engaged, a.engaged));
         List<Item> out = new ArrayList<>();

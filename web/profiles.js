@@ -129,7 +129,14 @@ var Profiles = (function () {
 
   // MARK: - The watch log (Welly's "Continue watching"), newest first
 
-  function log() { return current().role === 'guest' ? [] : store().get('watchLog', []); }
+  /** Without the titles hidden from Continue Watching (the app menu): those come back when opened again. */
+  function log() {
+    var all = rawLog(), out = [];
+    for (var i = 0; i < all.length; i++) if (!all[i].hid) out.push(all[i]);
+    return out;
+  }
+
+  function rawLog() { return current().role === 'guest' ? [] : store().get('watchLog', []); }
 
   function saveLog(l) { if (current().role !== 'guest') store().set('watchLog', l.slice(0, LOG_MAX)); }
 
@@ -253,7 +260,7 @@ var Profiles = (function () {
     /** Opened from mahitTV: a title (a pick) or an app. The same title again moves to the top. */
     launched: function (title, tmdb, kind, app, appKey, pkg) {
       if (current().role === 'guest') return;
-      var l = log(), e = null;
+      var l = rawLog(), e = null;
       for (var i = 0; i < l.length; i++) {
         if ((tmdb && l[i].tmdb === tmdb) || (!tmdb && title && l[i].title === title)) { e = l.splice(i, 1)[0]; break; }
       }
@@ -265,7 +272,16 @@ var Profiles = (function () {
       e.appKey = appKey || '';
       e.pkg = pkg || e.pkg || '';
       e.at = Date.now();
+      delete e.hid;   // opened again: back on Continue Watching
       l.unshift(e);
+      saveLog(l);
+    },
+    /** Hide from Continue Watching (the app menu): the title (Wallpaper.selectMedia's item) until it's opened again. */
+    hide: function (item) {
+      var l = rawLog();
+      for (var i = 0; i < l.length; i++) {
+        if ((item.tmdb && Number(l[i].tmdb) === Number(item.tmdb)) || (!item.tmdb && item.title && l[i].title === item.title)) l[i].hid = true;
+      }
       saveLog(l);
     },
     clearLog: function () { if (current().role !== 'guest') store().remove('watchLog'); },

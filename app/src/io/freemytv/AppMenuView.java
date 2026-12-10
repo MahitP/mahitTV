@@ -22,10 +22,10 @@ import java.util.List;
  * question, back to the menu). Measured on show; frames only move springs (no allocation in doFrame or onDraw).
  */
 final class AppMenuView extends View implements Choreographer.FrameCallback {
-    static final int OPEN = 0, MOVE = 1, INFO = 2, DELETE = 3, CANCEL = 4;
+    static final int OPEN = 0, MOVE = 1, INFO = 2, DELETE = 3, CANCEL = 4, HIDE = 5;
 
     interface Listener {
-        /** A row was picked: OPEN, MOVE, INFO, or DELETE once the question was answered. */
+        /** A row was picked: OPEN, MOVE, HIDE, INFO, or DELETE once the question was answered. */
         void onChoice(int action, HomeApps.Item it);
 
         /** The menu is gone. */
@@ -41,6 +41,7 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
     private final List<Integer> rows = new ArrayList<>();
     private HomeApps.Item item;
     private boolean night = true, posted, leaving, asking, deletable;
+    private String watching;   // the title the Top Shelf shows for the app (Hide from Continue Watching), or null
     private int index;
     private long lastNanos;
     private String title = "", subtitle = "", note = "";
@@ -64,10 +65,14 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
         return getVisibility() == VISIBLE;
     }
 
-    /** The menu for `it` (an app or a folder); `deletable` says whether Delete can run (HomeMode.mayUninstall). */
-    void show(HomeApps.Item it, boolean deletable) {
+    /**
+     * The menu for `it` (an app or a folder); `deletable` says whether Delete can run (HomeMode.mayUninstall);
+     * `watching`, its Continue Watching title, adds Hide from Continue Watching.
+     */
+    void show(HomeApps.Item it, boolean deletable, String watching) {
         item = it;
         this.deletable = deletable;
+        this.watching = watching;
         night = Wallpaper.dark(Prefs.wallpaper(), HomeData.get(getContext()).isNight(System.currentTimeMillis()));
         leaving = false;
         appear.tune(Spring.SHEET_OPEN);
@@ -88,12 +93,13 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
         rows.add(OPEN);
         rows.add(MOVE);
         boolean app = item.kind == HomeApps.APP && item.pkg != null;
+        if (app && watching != null) rows.add(HIDE);
         if (app) {
             rows.add(INFO);
             rows.add(DELETE);
         }
         title = item.label != null ? item.label : "";
-        subtitle = "";
+        subtitle = app && watching != null ? Ui.trf("Continue Watching: {title}", "title", watching) : "";
         note = app && !deletable ? Ui.tr("Apps that came with the TV can't be deleted.") : "";
         index = 0;
         focus.snap(0);
@@ -121,6 +127,7 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
             case OPEN: return Ui.tr("Open");
             case MOVE: return Ui.tr("Move");
             case INFO: return Ui.tr("App Info");
+            case HIDE: return Ui.tr("Hide from Continue Watching");
             case DELETE: return asking ? Ui.tr("Delete") : Ui.tr("Delete App");
             default: return Ui.tr("Cancel");
         }

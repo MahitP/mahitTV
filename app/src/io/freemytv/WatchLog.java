@@ -24,10 +24,13 @@ final class WatchLog {
     static final class Entry {
         String title, kind, app, pkg, uri;
         long tmdbId, at, position, duration;
+        /** Hidden from Continue Watching (the app menu, or Welly): left out until it's opened or played again. */
+        boolean hidden;
 
         JSONObject json() throws Exception {
-            return new JSONObject().put("title", title).put("kind", kind).put("app", app).put("pkg", pkg).put("uri", uri)
+            JSONObject o = new JSONObject().put("title", title).put("kind", kind).put("app", app).put("pkg", pkg).put("uri", uri)
                     .put("tmdb", tmdbId).put("at", at).put("pos", position).put("dur", duration);
+            return hidden ? o.put("hid", true) : o;
         }
 
         static Entry from(JSONObject o) {
@@ -41,6 +44,7 @@ final class WatchLog {
             e.at = o.optLong("at");
             e.position = o.optLong("pos");
             e.duration = o.optLong("dur");
+            e.hidden = o.optBoolean("hid");
             return e;
         }
 
@@ -55,8 +59,48 @@ final class WatchLog {
         return list(c, ProfileManager.current(c));
     }
 
-    /** One captured profile's log, even if another profile becomes active before a queued read runs. */
+    /** One captured profile's log, even if another profile becomes active before a queued read runs; without hidden ones. */
     static synchronized List<Entry> list(Context c, ProfileManager.Profile profile) {
+        List<Entry> out = all(c, profile);
+        for (java.util.Iterator<Entry> i = out.iterator(); i.hasNext(); ) if (i.next().hidden) i.remove();
+        return out;
+    }
+
+    /** The title the Top Shelf shows for this app (Recs.watchChoice): its newest movie or show with a TMDB id, or null. */
+    static Entry shown(List<Entry> log, String pkg) {
+        if (pkg == null || pkg.isEmpty()) return null;
+        for (Entry e : log) {
+            if (pkg.equals(e.pkg) && e.tmdbId > 0 && e.tmdbId <= Integer.MAX_VALUE && ("movie".equals(e.kind) || "tv".equals(e.kind))) {
+                return e;
+            }
+        }
+        return null;
+    }
+
+    /** Hides this app's entries of this title (the app menu's Hide from Continue Watching). */
+    static synchronized void hide(Context c, String pkg, String title) {
+        List<Entry> all = all(c, ProfileManager.current(c));
+        for (Entry e : all) if (e.pkg.equals(pkg) && e.title.equals(title)) e.hidden = true;
+        save(c, all);
+    }
+
+    /** Hides every entry of a title Welly was told about (the same title, else one that contains it); one of them, or null. */
+    static synchronized Entry hide(Context c, String title) {
+        if (title == null || title.trim().isEmpty()) return null;
+        String want = title.trim().toLowerCase(java.util.Locale.ROOT);
+        List<Entry> all = all(c, ProfileManager.current(c));
+        Entry found = null;
+        for (Entry e : all) if (found == null && !e.hidden && e.title.toLowerCase(java.util.Locale.ROOT).equals(want)) found = e;
+        for (Entry e : all) {
+            if (found == null && !e.hidden && !e.title.isEmpty() && e.title.toLowerCase(java.util.Locale.ROOT).contains(want)) found = e;
+        }
+        if (found == null) return null;
+        for (Entry e : all) if (e.title.equals(found.title)) e.hidden = true;
+        save(c, all);
+        return found;
+    }
+
+    private static List<Entry> all(Context c, ProfileManager.Profile profile) {
         List<Entry> out = new ArrayList<>();
         if (profile.guest()) return out;
         try {
@@ -74,7 +118,7 @@ final class WatchLog {
      */
     static synchronized void launched(Context c, String title, long tmdbId, String kind, String app, String pkg, String uri) {
         if (ProfileManager.current(c).guest() || pkg == null || pkg.isEmpty()) return;
-        List<Entry> all = list(c);
+        List<Entry> all = all(c, ProfileManager.current(c));
         Entry e = null;
         for (int i = 0; i < all.size(); i++) {
             Entry x = all.get(i);
@@ -92,6 +136,7 @@ final class WatchLog {
         e.pkg = pkg;
         e.uri = uri == null ? "" : uri;
         e.at = System.currentTimeMillis();
+        e.hidden = false;   // opened again: back on Continue Watching
         all.add(0, e);
         save(c, all);
     }
@@ -102,7 +147,7 @@ final class WatchLog {
      */
     static synchronized void playing(Context c, String pkg, String title, long position, long duration) {
         if (ProfileManager.current(c).guest() || pkg == null || pkg.isEmpty()) return;
-        List<Entry> all = list(c);
+        List<Entry> all = all(c, ProfileManager.current(c));
         long now = System.currentTimeMillis();
         Entry e = null;
         for (Entry x : all) {
@@ -123,6 +168,7 @@ final class WatchLog {
         if (position >= 0) e.position = position;
         if (duration > 0) e.duration = duration;
         e.at = now;
+        e.hidden = false;   // played again: back on Continue Watching
         save(c, all);
     }
 

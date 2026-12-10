@@ -81,7 +81,9 @@ final class WellyTools {
             tools.put(tool("open_title", "Open a title from search_titles in its app.", "!title_id:integer:TMDB id", "!kind:string:movie or tv"));
             tools.put(tool("whats_playing", "What is playing on the TV right now (title, artist, app)."));
             tools.put(tool("continue_watching", "This person's own Continue Watching: what they opened or watched lately on this TV, newest first "
-                    + "(title, app, minutes in and left). Use it for \"what am I watching\", \"continue watching\", \"pick up where I left off\"."));
+                    + "(title, app, minutes in and left). Use it for \"what am I watching\", \"continue watching\", \"pick up where I left off\". "
+                    + "With hide, takes that title off instead (\"I'm done with that show\"); it comes back when they watch it again.",
+                    "hide:string:A title to take off Continue Watching"));
             tools.put(tool("whats_on", "TV listings for tonight in the US (TVmaze): broadcast and cable, or streaming premieres.",
                     "date:string:YYYY-MM-DD, default today", "streaming:boolean:true for streaming services instead of broadcast/cable"));
             tools.put(tool("scores", "Live and recent scores (ESPN).", "!league:string:nfl, nba, mlb, nhl, mls, wnba, ncaaf, ncaab, epl"));
@@ -148,7 +150,7 @@ final class WellyTools {
                 case "search_titles": return searchTitles(a.optString("query"), a.optString("kind"), a.optInt("max_runtime"), a.optString("genre"));
                 case "open_title": return openTitle(a.optInt("title_id"), a.optString("kind", "movie"));
                 case "whats_playing": return whatsPlaying();
-                case "continue_watching": return continueWatching();
+                case "continue_watching": return a.optString("hide").trim().isEmpty() ? continueWatching() : hideWatching(a.optString("hide"));
                 case "whats_on": return whatsOn(a.optString("date"), a.optBoolean("streaming"));
                 case "scores": return scores(a.optString("league", "nfl"));
                 case "weather": return weather(a.optString("place"));
@@ -364,6 +366,17 @@ final class WellyTools {
         }
         r.say = sayWatching(latest);
         r.json = new JSONObject().put("entries", out).toString();
+        return r;
+    }
+
+    /** continue_watching with hide: the title leaves Continue Watching and Up Next until it's watched again. */
+    private Result hideWatching(String title) throws JSONException {
+        WatchLog.Entry e = WatchLog.hide(context, title);
+        if (e == null) return new Result(new JSONObject().put("error", "nothing called that on Continue Watching").toString());
+        WatchNext.hide(e.pkg, e.title, System.currentTimeMillis());
+        Result r = new Result(new JSONObject().put("hidden", e.title).put("note", "It comes back when they watch it again.").toString());
+        r.acted = true;
+        r.say = Ui.trf("{title} is off Continue Watching. It comes back if you watch it again.", "title", e.title);
         return r;
     }
 
