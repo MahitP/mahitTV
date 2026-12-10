@@ -179,6 +179,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private final LockView lock;
     /** App Lock's passcode sheet over the home screen (AppLock, DESIGN-PASSCODE.md). */
     private final AppLockView appLock;
+    private final AppMenuView appMenu;
     private final Intro intro;
     /** The intro has played in this process (first creation); the screen came on while we weren't showing. */
     private static boolean booted, introPending;
@@ -807,6 +808,15 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 wake();
             }
         });
+        appMenu = new AppMenuView(a, new AppMenuView.Listener() {
+            @Override public void onChoice(int action, HomeApps.Item it) {
+                appMenuChoice(action, it);
+            }
+
+            @Override public void onGone() {
+                wake();
+            }
+        });
         welcome = new WelcomeView(a, scene, welcomeListener);
         intro = new Intro(a, introListener);
         weatherOverlay = new WeatherOverlay(a, scene);
@@ -849,6 +859,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         addView(recentsOverlay);
         addView(volumeHud);
         addView(appLock);
+        addView(appMenu);
         addView(lock);
         addView(welcome);
         addView(intro);
@@ -860,6 +871,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         lock.setTranslationZ(2);
         welcome.setTranslationZ(2);
         appLock.setTranslationZ(1.5f);   // over the volume and Recent Apps, under "Who's Watching?"
+        appMenu.setTranslationZ(1.5f);
         intro.setTranslationZ(2);
         intro.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         house.setAlpha(0);
@@ -1191,6 +1203,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         place(volumeHud, 0, Math.round(VolumeHud.CENTER_Y * kk) - volumeHud.getMeasuredHeight() / 2);   // the middle of the left edge
         lock.layout(0, 0, width, height);
         appLock.layout(0, 0, width, height);
+        appMenu.layout(0, 0, width, height);
         welcome.layout(0, 0, width, height);
         intro.layout(0, 0, width, height);
         dimmer.layout(0, 0, width, height);
@@ -5367,6 +5380,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (welcome.showing()) return welcome.onKey(e);
         if (lock.showing()) return lock.onKey(e);
         if (appLock.showing()) return appLock.onKey(e);
+        if (appMenu.showing()) return appMenu.onKey(e);
         touch();
         inputAt = SystemClock.uptimeMillis();
         if (rest.target > 0) {   // resting on the picture: the first key only brings the rows back
@@ -6138,7 +6152,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             openFromIsland();
             return;
         }
-        startMove();
+        openAppMenu();
     }
 
     /** OK held on what's playing in the dynamic dot: its app opens (as a tap on the Dynamic Island does). */
@@ -6160,7 +6174,83 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (okDown) okHeld = true;     // the remote's release must not open it
         if (board != null || !canMove()) return;
         click.holdCommit();
-        startMove();
+        openAppMenu();
+    }
+
+    // MARK: - The app menu (holding OK on an app): Open, Move, App Info, Delete
+
+    /** What canMove() would lift: the focused app or folder, in a folder, All Apps or the Dock. */
+    private HomeApps.Item focusedApp() {
+        if (folderOpen != null) return folderOpen.children.get(folderIndex);
+        if (sheetOpen) return others.get(gridIndex);
+        return shelf.get(shelfIndex);
+    }
+
+    private void openAppMenu() {
+        if (!canMove()) return;
+        wake();
+        okHeld = true;   // the press that opened it: its repeats and release do nothing here
+        HomeApps.Item it = focusedApp();
+        appMenu.show(it, it.kind == HomeApps.APP && HomeMode.mayUninstall(getContext(), it.pkg));
+    }
+
+    private void appMenuChoice(int action, HomeApps.Item it) {
+        switch (action) {
+            case AppMenuView.OPEN:
+                activate();   // the focus hasn't moved: as OK on it
+                break;
+            case AppMenuView.MOVE:
+                startMove();
+                break;
+            case AppMenuView.INFO:
+                try {
+                    activity.startActivity(new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.fromParts("package", it.pkg, null)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (RuntimeException e) {
+                    showToast(Ui.tr("This TV has no App Info page."));
+                }
+                break;
+            case AppMenuView.DELETE:
+                deleteApp(it);
+                break;
+            default:
+                break;
+        }
+    }
+
+    /** The person said yes: uninstalled through our ADB (no second question), else Android's own installer asks. */
+    private void deleteApp(HomeApps.Item it) {
+        android.content.Context c = getContext().getApplicationContext();
+        String name = it.label != null ? it.label : it.pkg;
+        new Thread(() -> {
+            int got;
+            try {
+                got = HomeMode.uninstall(c, it.pkg);
+            } catch (RuntimeException e) {   // nothing may escape: :home's watchdog counts it as a crash
+                got = -1;
+            }
+            int result = got;
+            post(() -> {
+                switch (result) {
+                    case HomeMode.UNINSTALLED:
+                        showToast(Ui.trf("{app} was deleted.", "app", name));
+                        break;
+                    case HomeMode.UNINSTALL_WIFI:
+                        showToast(Ui.trf("{app} saved a Wi-Fi network, so it stays: deleting it would forget that network.", "app", name));
+                        break;
+                    case HomeMode.UNINSTALL_NO_ADB:
+                        try {
+                            activity.startActivity(new android.content.Intent(android.content.Intent.ACTION_DELETE,
+                                    android.net.Uri.fromParts("package", it.pkg, null)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                        } catch (RuntimeException e) {
+                            showToast(Ui.trf("Couldn't delete {app}.", "app", name));
+                        }
+                        break;
+                    default:
+                        showToast(Ui.trf("Couldn't delete {app}.", "app", name));
+                }
+            });
+        }, "uninstall").start();
     }
 
     /** Something that can move has the focus: a Dock app, anything in All Apps, an app in an open folder. */

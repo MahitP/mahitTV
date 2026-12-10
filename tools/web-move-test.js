@@ -22,7 +22,16 @@ var server = http.createServer(function (req, res) {
 
 function wait(page, ms) { return page.waitForTimeout(ms); }
 async function tap(page, key, n) { for (var i = 0; i < (n || 1); i++) { await page.keyboard.press(key); await wait(page, 140); } }
-async function hold(page) { await page.keyboard.down('Enter'); await wait(page, 750); await page.keyboard.up('Enter'); await wait(page, 300); }
+// A hold opens the app's menu (Open, Move); ↓ and OK pick Move, which lifts it.
+async function hold(page) {
+  await page.keyboard.down('Enter'); await wait(page, 750); await page.keyboard.up('Enter'); await wait(page, 300);
+  var rows = await page.evaluate(function () {
+    return Array.prototype.map.call(document.querySelectorAll('#appmenu .row'), function (r) { return r.textContent; });
+  });
+  assert.deepStrictEqual(rows, ['Open', 'Move'], 'held: the app menu');
+  await page.keyboard.press('ArrowDown'); await wait(page, 100);
+  await page.keyboard.press('Enter'); await wait(page, 400);
+}
 function look(page) {
   return page.evaluate(function () {
     return {dock: document.querySelectorAll('#tiles .tile').length, moving: document.getElementById('move').className.indexOf('on') >= 0,

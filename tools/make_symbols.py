@@ -27,6 +27,7 @@ MAP = {
     "lightbulb": ("lightbulb", 1), "toggle": ("toggle_on", 1), "fan": ("mode_fan", 1), "blinds": ("blinds", 1),
     "bolt": ("bolt", 1), "smart_button": ("smart_button", 1),
     "speaker_phone": ("speaker_phone", 1),
+    "open": ("open_in_new", 0), "move": ("open_with", 0), "info": ("info", 1), "delete": ("delete", 1),
 }
 
 
