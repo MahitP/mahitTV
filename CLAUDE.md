@@ -471,8 +471,9 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   under the tab bar), the strip every minute, built on `LOADER`. Which scene shows comes from the clock alone
   (`Nature.forTime`, web `Saver.firstScene`): one that suits the part of the day, the next of them on each quarter hour,
   sent scenes in every part (owner's wish, 2026-12-10: never moved on by what you do).
-  Only on the TV tab with nothing over it (`HomeView.sceneHere`, web `sceneHere`): Home, Welly, the app grid and Control
-  Center get the clean Frosted Horizon (owner's wish, 2026-12-10). The clock is a flat colour (`ClockInk`, Settings >
+  Behind Home, Welly and the app grid the scene shows without its clock, blurred as the iPhone's Home Screen blurs its
+  wallpaper and tinted (owner's wish, 2026-12-10): `Backdrop.soft` (240×135, about 28 px on screen; `drawScene`), web
+  `#blur` (128×72 with `soften`, over `#art`). The clock is a flat colour (`ClockInk`, Settings >
   Appearance > Clock Colour, `Prefs.clockColor`, per profile, as the iPhone's Lock Screen): "Matches the Photo" (the
   default) tints it from the photo's main hue, light unless what's behind the digits is bright, the date read apart;
   or White, five soft colours, Black, or the old Frosted Glass. The web's built-in scenes carry `ink`/`dateInk`, worked

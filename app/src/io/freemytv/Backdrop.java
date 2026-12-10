@@ -25,7 +25,7 @@ import android.graphics.Shader;
 final class Backdrop {
     /** The UI's size against 1920×1080 (at most 1): nothing is built bigger than the screen can show. */
     private static final float UI_SCALE = uiScale();
-    static final int W = ui(1920), H = ui(1080), FW = 192, FH = 108, GW = 480, GH = 270;
+    static final int W = ui(1920), H = ui(1080), FW = 192, FH = 108, GW = 480, GH = 270, SOFT_W = 240, SOFT_H = 135;
     /** The cards at their focused size (1.05×): the wide one and the two tall ones. */
     static final int WIDE_W = ui(1092), WIDE_H = ui(464), TALL_W = ui(336), TALL_H = ui(464);
 
@@ -47,7 +47,7 @@ final class Backdrop {
     final Bitmap lightImage;            // by day: the background (the lightened frosted version, scaled up on screen)
     final int[] nightFrost, nightGlass; // at night: frosted (the bottom drawer's frosted glass) and glass, darkened
     final Bitmap nightImage;            // at night: the background (the darkened frosted version)
-    final Bitmap soft;                  // the Top Shelf's photo frosted (behind the app grid), or null
+    Bitmap soft;                        // the Top Shelf's photo frosted (behind the app grid), or null
     /** A clock scene (HomeView): its clock, cut-out and date on a strip `stripTop` px down, drawn over the photo as
      *  it is (no Ken Burns). Swapped once a minute on the UI thread; null for any other photo. */
     Bitmap strip;
@@ -133,7 +133,14 @@ final class Backdrop {
         int[] glass = reduce(out, GW, GH, 2, 2);
         // tvOS Top Shelf (Apple's photo, DESIGN-TVOS.md §5): the art almost untouched; only a soft radial behind the
         // title logo at the top left, a faint band under the status pill, and a light one under the Dock.
-        if (!scrims) return new Backdrop(gpu(out), frost, glass, null, null, null, null, null, null);
+        if (!scrims) {
+            // A clock scene's copy behind Home, Welly and the grid: blurred as the iPhone's Home Screen blurs its
+            // wallpaper (about 28 px on screen), so the scene still reads while no edge competes with the text.
+            int[] home = reduce(out, SOFT_W, SOFT_H, 3, 3);
+            Backdrop b = new Backdrop(gpu(out), frost, glass, null, null, null, null, null, null);
+            b.soft = Bitmap.createBitmap(home, SOFT_W, SOFT_H, Bitmap.Config.ARGB_8888);
+            return b;
+        }
         float s = W / 1920f;
         Paint scrim = new Paint(Paint.DITHER_FLAG);
         scrim.setShader(new android.graphics.RadialGradient(220 * s, 140 * s, 520 * s,
