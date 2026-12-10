@@ -197,6 +197,16 @@ final class HomeData {
     private volatile String newsFor = "";
     private volatile boolean fetchingNews;
 
+    /** Commute: {minutes now, minutes lost to traffic} and the direction, from TomTom (only while the card is on, 5 am–11 pm). */
+    volatile int[] commute;
+    volatile boolean commuteHome;
+    private volatile long commuteAt, commuteFailedAt;
+    private volatile boolean fetchingCommute;
+    /** The two addresses' positions, found once per process (kept only in memory) and again if an address changes. */
+    private volatile String placesFor = "";
+    private volatile double[][] places;
+    private static final long COMMUTE_EVERY = 10 * 60_000L;
+
     /** Calendar: the next events from the iCal link sent with tools/send_key.py (only while the card is on). */
     volatile List<Glance.Event> events = new ArrayList<>();
     private volatile long eventsAt, eventsFailedAt;
@@ -335,6 +345,40 @@ final class HomeData {
                     AppLog.w("headlines: " + e.getMessage());
                 } finally {
                     fetchingNews = false;
+                }
+            });
+        }
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        if (Prefs.glanceCommute() && hour >= 5 && hour < 23 && !fetchingCommute && (now - commuteAt > COMMUTE_EVERY || now < commuteAt
+                || commuteHome != Glance.commuteHome(hour)) && !failedRecently(commuteFailedAt, now)) {
+            fetchingCommute = true;
+            io.execute(() -> {
+                try {
+                    // File reads: never on the UI thread. Nothing here is logged but the error's kind.
+                    String key = Secrets.get(app, Secrets.TOMTOM_KEY), from = Secrets.get(app, Secrets.COMMUTE_FROM),
+                            to = Secrets.get(app, Secrets.COMMUTE_TO);
+                    if (key.isEmpty() || from.isEmpty() || to.isEmpty()) { commute = null; commuteAt = System.currentTimeMillis(); return; }
+                    String k = java.net.URLEncoder.encode(key, "UTF-8");
+                    String both = from + "\n" + to;
+                    if (!both.equals(placesFor) || places == null) {
+                        double[] a = geocode(from, k), b = geocode(to, k);
+                        if (a == null || b == null) throw new java.io.IOException("address not found");
+                        places = new double[][] {a, b};
+                        placesFor = both;
+                    }
+                    boolean back = Glance.commuteHome(Calendar.getInstance().get(Calendar.HOUR_OF_DAY));
+                    double[] start = places[back ? 1 : 0], end = places[back ? 0 : 1];
+                    commute = Glance.routeMinutes(get(String.format(Locale.ROOT,
+                            "https://api.tomtom.com/routing/1/calculateRoute/%.6f,%.6f:%.6f,%.6f/json?traffic=true&travelMode=car&key=%s",
+                            start[0], start[1], end[0], end[1], k), false));
+                    commuteHome = back;
+                    commuteAt = System.currentTimeMillis();
+                    notifyListeners();
+                } catch (Exception e) {
+                    commuteFailedAt = System.currentTimeMillis();
+                    AppLog.w("commute: " + e.getClass().getSimpleName());   // never the addresses or the key
+                } finally {
+                    fetchingCommute = false;
                 }
             });
         }
@@ -607,7 +651,19 @@ final class HomeData {
     }
 
     private static String get(String url) throws IOException {
+        return get(url, true);
+    }
+
+    /** TomTom's position of an address (the Commute card), or null when it finds none. */
+    private static double[] geocode(String address, String key) throws Exception {
+        return Glance.tomtomPosition(get("https://api.tomtom.com/search/2/geocode/"
+                + URLEncoder.encode(address, "UTF-8").replace("+", "%20") + ".json?limit=1&key=" + key, false));
+    }
+
+    /** `follow`: false where the address carries a key (a redirect would take it along to another host). */
+    private static String get(String url, boolean follow) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setInstanceFollowRedirects(follow);
         c.setConnectTimeout(6000);
         c.setReadTimeout(6000);
         c.setRequestProperty("User-Agent", "FreeMyTV");

@@ -87,6 +87,18 @@ public final class GlanceTest {
         check(java.util.Arrays.equals(Glance.lowestFirst(new int[] {80, -1, 15, 100, 40}, 3), new int[] {15, 40, 80})
                 && Glance.lowestFirst(new int[] {-1}, 3).length == 0, "batteries, lowest first");
         check(Glance.raining(61) && Glance.raining(81) && Glance.raining(95) && !Glance.raining(3) && !Glance.raining(71), "raining codes");
+        // Commute: TomTom's answers.
+        try {
+            double[] pos = Glance.tomtomPosition("{\"results\":[{\"position\":{\"lat\":51.5,\"lon\":-0.12}}]}");
+            check(pos != null && pos[0] == 51.5 && pos[1] == -0.12, "geocode position");
+            check(Glance.tomtomPosition("{\"results\":[]}") == null, "no place found");
+            int[] m = Glance.routeMinutes("{\"routes\":[{\"summary\":{\"travelTimeInSeconds\":1530,\"trafficDelayInSeconds\":389}}]}");
+            check(m[0] == 26 && m[1] == 6, "route minutes and delay");
+            check(Glance.routeMinutes("{\"routes\":[]}") == null, "no route");
+        } catch (org.json.JSONException e) {
+            throw new AssertionError(e);
+        }
+        check(!Glance.commuteHome(8) && Glance.commuteHome(15), "there in the morning, home after noon");
         System.out.println("GlanceTest: " + checks + " checks passed");
     }
 }

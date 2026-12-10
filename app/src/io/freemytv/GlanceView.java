@@ -390,6 +390,13 @@ final class GlanceView extends View {
             Card c = card(l, feed[1]);
             for (int i = 0; i < news.size(); i++) row(c, news.get(i), 26, medium(), 0xFFFFFFFF, i == 0 ? 6 : 12, 3);
         }
+        int[] commute = data.commute;
+        if (Prefs.glanceCommute() && commute != null) {
+            Card c = card(l, data.commuteHome ? Ui.tr("Way Home") : Ui.tr("Commute"));
+            row(c, Ui.trf("{n} min", "n", commute[0]), 40, semibold(), 0xFFFFFFFF, 6);
+            row(c, commute[1] >= 1 ? Ui.trf("+{n} min of traffic", "n", commute[1]) : Ui.tr("No traffic"), 24, regular(),
+                    commute[1] >= 5 ? 0xFFFF9F0A : 0xB3FFFFFF, 2);
+        }
         List<Glance.Event> events = data.events;
         if (Prefs.glanceCalendar() && !events.isEmpty()) {
             Card c = card(l, Ui.tr("Calendar"));

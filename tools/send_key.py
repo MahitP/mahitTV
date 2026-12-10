@@ -18,6 +18,10 @@ arrived (never for the key itself). Android 9 and newer: adb's `content write` i
   ical_url         Your calendar's secret iCal address (Google Calendar > Settings > your calendar > Secret address in
                    iCal format; iCloud and Outlook share one too), for the Glance card's Calendar. https or webcal.
                    Checked first: it must answer with a calendar.
+  tomtom_key       The Commute card's traffic (developer.tomtom.com > sign up free > Dashboard > your API key; the free
+                   tier is far more than the card's few hundred requests a day). Checked with TomTom first.
+  commute_from     Where the Commute card starts in the morning (your home's street address, one line).
+  commute_to       Where it goes (work or school). After noon the card shows the way back.
 """
 import getpass
 import json
@@ -31,7 +35,7 @@ import urllib.error
 import urllib.request
 
 URI = 'content://io.freemytv.secrets/'
-NAMES = ('immich_api_key', 'home_assistant_token', 'ical_url')
+NAMES = ('immich_api_key', 'home_assistant_token', 'ical_url', 'tomtom_key', 'commute_from', 'commute_to')
 SERIAL = []   # -s <ip>:5555 once connected, so a phone or another TV on adb doesn't get in the way
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -200,7 +204,38 @@ def check_ical(link):
     return None
 
 
-CHECKS = {'immich_api_key': check_immich, 'home_assistant_token': check_home_assistant, 'ical_url': check_ical}
+def check_tomtom(key):
+    """None when TomTom takes the key (one small geocode), else why not. Never prints the key."""
+    if not re.fullmatch(r'[A-Za-z0-9]{16,64}', key):
+        return 'That doesn\'t look like a TomTom API key (letters and digits). Nothing was sent.'
+    url = 'https://api.tomtom.com/search/2/geocode/Times%20Square.json?limit=1&key=' + key
+    if shutil.which('curl'):   # the URL goes in on stdin, not argv, since it carries the key
+        r = subprocess.run(['curl', '-fsS', '--max-time', '20', '-K', '-'], input=('url = "' + url + '"\n').encode(),
+                           capture_output=True)
+        if r.returncode != 0:
+            return f'TomTom didn\'t take that key (curl exit {r.returncode}). Nothing was sent.'
+        body = r.stdout.decode('utf-8', 'replace')
+    else:
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'FreeMyTV'}), timeout=20) as r:
+                body = r.read(1 << 20).decode('utf-8', 'replace')
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            return f'TomTom didn\'t take that key: {getattr(e, "reason", e)}. Nothing was sent.'
+    if '"results"' not in body:
+        return 'TomTom answered, but not with places. Nothing was sent.'
+    print('TomTom took the key.')
+    return None
+
+
+def check_address(address):
+    """None for one line the TV keeps (printable ASCII, as Secrets takes), else why not."""
+    if len(address) < 8 or not all(32 <= ord(ch) < 127 for ch in address):
+        return 'Give the address on one line, at least 8 characters, without accents (TomTom finds it either way).'
+    return None
+
+
+CHECKS = {'immich_api_key': check_immich, 'home_assistant_token': check_home_assistant, 'ical_url': check_ical,
+          'tomtom_key': check_tomtom, 'commute_from': check_address, 'commute_to': check_address}
 
 
 def main():
