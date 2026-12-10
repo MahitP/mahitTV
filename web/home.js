@@ -1085,10 +1085,6 @@
     setClass(body, 'tab-welly', st.tab === TAB.WELLY);
     if (window.House) { House.show(st.tab === TAB.HOME); House.focus(st.zone === Z.HOUSE); }
     if (window.Welly) { Welly.show(st.tab === TAB.WELLY); Welly.focus(st.zone === Z.WELLY); }
-    if (sceneHere() !== sceneWasHere) {   // onto another tab or the grid, or back: the scene's photo goes or comes
-      sceneWasHere = !sceneWasHere;
-      if (backgroundMode === 'profile' && Prefs.wallpaper() === 'live:clock') showWallpaper();
-    }
     refreshBackground();
     syncAerialVideo();
     Motion.kick();
@@ -1728,7 +1724,7 @@
   // Clock Scenes (Prefs.wallpaper 'live:clock', couch-tv's Night look, as Android's): a scene drawn whole on a canvas over
   // the photo (which the glass reads), the scene for the time of day (Saver.firstScene: a new one on the quarter hour)
   // cross-fading, the clock again each minute.
-  var sceneIndex = -1, sceneMinute = '', sceneFront = 'sceneA', sceneTimer = 0, sceneFont = false, sceneWasHere = true, sceneInk = '';
+  var sceneIndex = -1, sceneMinute = '', sceneFront = 'sceneA', sceneTimer = 0, sceneFont = false, sceneInk = '';
 
   function sceneTick() {
     clearTimeout(sceneTimer);
@@ -1763,16 +1759,13 @@
 
   /** A bundled compatibility asset for the profile's stable wallpaper ID, or the base gradient. */
   function wallpaperUrl() {
-    // Clock Scenes only on the TV tab with nothing over it; elsewhere the clean base gradient (Android's Frosted Horizon).
-    if (Prefs.wallpaper() === 'live:clock') return sceneIndex < 0 || !sceneHere() ? '' : 'scenes/scene-' + Saver.SCENES[sceneIndex].id + '.jpg';
+    // Clock Scenes: behind Home, Welly and the grid, #blur's copy of the photo shows and the clock's canvas hides (home.css).
+    if (Prefs.wallpaper() === 'live:clock') return sceneIndex < 0 ? '' : 'scenes/scene-' + Saver.SCENES[sceneIndex].id + '.jpg';
     var official = Wallpaper.aerial(Prefs.wallpaper());
     if (official) return Wallpaper.allowed(official.preview) ? official.preview : '';
     var asset = Wallpaper.legacyAsset(Prefs.wallpaper());
     return asset ? 'aerials/' + asset : '';
   }
-
-  /** The scene shows only on the TV tab, without the app grid over it (as Android's HomeView.sceneHere). */
-  function sceneHere() { return st.tab === TAB.TV && !hasClass(body, 'grid-open'); }
 
   /** The wallpaper, with nothing over it. */
   function showWallpaper() {
@@ -1959,7 +1952,8 @@
 
   var bgUrl = null, bgFront = 'bgA', bgGeneration = 0;
 
-  /** The pick's photo drawn tiny and stretched (as soft as a heavy blur): behind the grid, and in the Dock's glass. */
+  /** The photo drawn small, blurred and stretched (about 30 px on screen, as the iPhone's Home Screen blurs its
+   *  wallpaper): behind the grid, Home and Welly, and in the Dock's glass. */
   function backdrop(url) {
     if (url === bgUrl) return;
     bgUrl = url;
@@ -1978,6 +1972,7 @@
       if (generation !== bgGeneration || bgUrl !== url) return;
       var canvas = $(next), ctx = canvas.getContext('2d');
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      soften(ctx, canvas.width, canvas.height);
       setClass(canvas, 'on', true);
       setClass($(bgFront), 'on', false);
       bgFront = next;
@@ -1999,6 +1994,30 @@
   }
 
   /** Saturation ×1.35 (DESIGN-TVOS.md §2) on a tiny canvas: old Chromium has no CSS filter for it on every TV. */
+  /** A box blur (radius 2, twice each way) on a small canvas, so the stretched copy has no blocky edges. */
+  function soften(ctx, w, h) {
+    try {
+      var data = ctx.getImageData(0, 0, w, h), px = data.data, tmp = new Array(px.length), pass, x, y, c, i;
+      for (pass = 0; pass < 4; pass++) {
+        var horizontal = pass % 2 === 0, from = pass % 2 === 0 ? px : tmp, to = pass % 2 === 0 ? tmp : px;
+        for (y = 0; y < h; y++) {
+          for (x = 0; x < w; x++) {
+            for (c = 0; c < 3; c++) {
+              var sum = 0;
+              for (i = -2; i <= 2; i++) {
+                var xx = horizontal ? Math.max(0, Math.min(w - 1, x + i)) : x, yy = horizontal ? y : Math.max(0, Math.min(h - 1, y + i));
+                sum += from[(yy * w + xx) * 4 + c];
+              }
+              to[(y * w + x) * 4 + c] = sum / 5;
+            }
+            to[(y * w + x) * 4 + 3] = 255;
+          }
+        }
+      }
+      ctx.putImageData(data, 0, 0);
+    } catch (e) {}   // a photo from another origin can't be read back: the stretch alone softens it
+  }
+
   function vivid(ctx, w, h) {
     try {
       var data = ctx.getImageData(0, 0, w, h), px = data.data;
