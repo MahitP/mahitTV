@@ -272,6 +272,16 @@ This is for Google TV and Android TV, and it needs the TMDB key and at least one
 
 The TV talks to your server directly on your network. If the server can't be reached, the other picks load as usual.
 
+### Run the TV from Claude (optional)
+
+Claude (Claude Code or Claude Desktop) can use Welly's own tools: open apps, pause or skip, change the volume or brightness, set reminders and the sleep timer, search YouTube, turn on the lights, and more. Google TV and Android TV only.
+
+1. On the TV, turn on *Settings* → *System* → *Phone Remote*. Its address (`http://192.168.1.x:7070/...`) is the key: whoever has it can run the TV, so keep it out of chats and repositories. *Forget Phones* makes a new one and cuts the old one off.
+2. On a computer on the same network, check it: `MAHITTV_URL=<that address> python3 tools/tv_mcp.py --check`.
+3. Add it to Claude Code: `claude mcp add mahittv --env MAHITTV_URL=<that address> -- python3 /full/path/to/tools/tv_mcp.py` (Claude Desktop: the same command and `env` in its MCP settings).
+
+The TV answers only computers on your home network, only with that address, and only while Phone Remote is on. Nothing leaves your network.
+
 ## Going back
 
 On the TV: *Free My TV* → *Home Screen* → *Original*. The factory home screen, screensaver and every app come back exactly as they were. If the new home screen ever crashes three times in five minutes, it switches back by itself.

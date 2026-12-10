@@ -116,6 +116,7 @@ if [ "$what" = all ] || [ "$what" = web ]; then
   for p in $packages; do if [ -f "$p" ]; then cp "$p" "$kept/"; fi; done
   restore_packages=true
   python3 tools/test_merge_i18n.py
+  python3 tools/test_tv_mcp.py
   python3 tools/translate.py --check
   node tools/test_welly_bot.js
   node tools/wallpaper-web-test.js
