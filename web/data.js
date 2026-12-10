@@ -86,7 +86,7 @@ var Prefs = (function () {
     holiday: function () { var s = pick('holiday', 'off'); return s === 'auto' || s === 'on' ? s : 'off'; },
     /** An on/off setting that's off until turned on (the Holiday Look's extras, the sun tint). */
     // The widgets (glance.js) on by default, as on Android.
-    flag: function (key) { return pick(key, /^glance(Greeting|Forecast|Quote|Month)$/.test(key)) === true; },
+    flag: function (key) { return pick(key, /^glance(Forecast|Hourly|Date|Analog|Month)$/.test(key)) === true; },
     /** Any other setting, as stored (the Glance card's choices). */
     value: function (key, fallback) { return pick(key, fallback); },
     /** Weather Effects: 'off', 'live' (follows the forecast), 'rain' or 'snow'. */

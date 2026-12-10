@@ -1363,8 +1363,34 @@ body.holiday #holiday { opacity: 1; }
 #glance .gcol { position: absolute; top: 196px; width: 440px; -webkit-transition: opacity 0.25s ease; transition: opacity 0.25s ease; }
 #glance .gcol.l { left: 64px; }
 #glance .gcol.r { right: 64px; }
-#glance .gtile { box-sizing: border-box; padding: 26px 28px 28px; margin-bottom: 20px; border-radius: 36px;
-  background: rgba(22, 18, 26, 0.38); border: 1.5px solid rgba(255, 255, 255, 0.14); }
+#glance .grow { margin-bottom: 20px; height: auto; overflow: hidden; }
+#glance .gtile { position: relative; box-sizing: border-box; padding: 26px 28px 28px; border-radius: 36px; overflow: hidden;
+  background: rgba(22, 18, 26, 0.38); border: 1.5px solid rgba(255, 255, 255, 0.14);
+  background-image: -webkit-linear-gradient(top, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 55%);
+  background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 55%); }
+#glance .gtile.half { float: left; width: 210px; min-height: 222px; margin-right: 20px; }
+#glance .gtile.half + .gtile.half { margin-right: 0; }
+#glance .g-sym { display: inline-block; -webkit-mask-size: contain; mask-size: contain; }
+#glance .g-wxicon { position: absolute; right: 22px; top: 18px; }
+#glance .g-city { font-size: 24px; font-weight: 600; padding-right: 96px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#glance .g-temp { font-size: 80px; font-weight: 400; line-height: 1; margin: 4px 0 2px; }
+#glance .g-cond { font-size: 26px; font-weight: 600; }
+#glance .g-hours { margin-top: 8px; overflow: hidden; }
+#glance .g-hour { float: left; text-align: center; }
+#glance .g-hl { font-size: 19px; font-weight: 600; color: rgba(255, 255, 255, 0.7); white-space: nowrap; }
+#glance .g-hour .g-sym { margin: 8px 0 4px; }
+#glance .g-ht { font-size: 28px; font-weight: 600; }
+#glance .g-day { position: relative; height: 42px; margin-top: 2px; font-size: 25px; }
+#glance .g-dn { position: absolute; left: 0; top: 6px; font-weight: 600; }
+#glance .g-di { position: absolute; left: 105px; top: 4px; }
+#glance .g-lo { position: absolute; right: 184px; top: 6px; color: rgba(255, 255, 255, 0.55); }
+#glance .g-bar { position: absolute; left: 214px; width: 104px; top: 18px; height: 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.18); }
+#glance .g-bar i { position: absolute; top: 0; height: 7px; border-radius: 4px;
+  background: -webkit-linear-gradient(left, #64d2ff, #30d158, #ffd60a, #ff9f0a); background: linear-gradient(to right, #64d2ff, #30d158, #ffd60a, #ff9f0a); }
+#glance .g-hi { position: absolute; right: 0; top: 6px; font-weight: 600; }
+#glance .g-wd { font-size: 23px; font-weight: 600; color: #ff453a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#glance .g-dnum { font-size: 104px; line-height: 1.05; }
+#glance .g-analog { position: absolute; left: 28px; top: 34px; }
 #glance .g-title { font-size: 22px; font-weight: 600; color: rgba(255, 255, 255, 0.55); margin-bottom: 4px; }
 #glance .g-big { font-size: 42px; font-weight: 700; line-height: 1.15; }
 #glance .g-greet { font-size: 38px; }

@@ -3858,7 +3858,7 @@
       {header: tr('Holidays & Weather'), rows: ambienceRows(),
         footer: tr('On the TV tab. Fairy Lights, the greeting and the snow show while the Holiday Look does.')},
       {header: tr('Widgets'), rows: glanceRows(),
-        footer: tr('A small card on the TV tab, under the clock. With more than one on, it changes every 12 seconds.')},
+        footer: tr('Glass tiles on either side of the clock on the TV tab. When more are on than fit, they take turns every 12 seconds.')},
       {header: tr('Screensaver'), rows: saver, footer: tr('It starts after 5 minutes without a button press.')}
     ];
   }
@@ -3900,13 +3900,14 @@
       set: function (v) { Prefs.set(key, v); checkNight(); }}};
   }
 
-  /** The widgets (glance.js): the greeting, the forecast, the quote and the month on until turned off. */
+  /** The widgets (glance.js): Weather, Hourly, Date, Analog Clock and the month on until turned off. */
   function glanceRows() {
     var off = ['off', tr('state|Off')], cities = [off], bins = [off], countdowns = [off], days = I18N.dateNames('weekdays'), i;
     for (i = 0; i < Glance.ZONES.length; i++) cities.push([Glance.ZONES[i], Glance.cityName(i)]);
     for (i = 0; i < 7; i++) bins.push([String(i + 1), days[i]]);
     for (i = 0; i < Glance.COUNTDOWNS.length; i++) countdowns.push([Glance.COUNTDOWNS[i], Glance.countdownName(Glance.COUNTDOWNS[i])]);
-    var rows = [flagRow(tr('Greeting'), 'glanceGreeting'), flagRow(tr('Today & Tomorrow'), 'glanceForecast'),
+    var rows = [flagRow(tr('Weather'), 'glanceForecast'), flagRow(tr('Hourly Forecast'), 'glanceHourly'), flagRow(tr('7-Day Forecast'), 'glanceWeek'),
+      flagRow(tr('Date'), 'glanceDate'), flagRow(tr('Analog Clock'), 'glanceAnalog'), flagRow(tr('Greeting'), 'glanceGreeting'),
       flagRow(tr('Rain Soon'), 'glanceRain'), flagRow(tr('UV Index'), 'glanceUv'), flagRow(tr('Air Quality'), 'glanceAir'),
       flagRow(tr('Sunrise & Sunset'), 'glanceSun')];
     for (i = 1; i <= 3; i++) rows.push(pickRow(trf('World Clock {n}', {n: i}), 'glanceClock' + i, cities));

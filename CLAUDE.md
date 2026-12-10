@@ -472,7 +472,9 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   only after the focus rests 5 s on a Dock app (`DWELL_MS`; the web's `?nodwell` skips it for tests). Web: `#scenes`.
   On the home screen every scene's clock is centred, framed by the widgets (`GlanceView`, web `glance.js`): couch-tv's
   glass tiles in two columns, cards alternating left and right, two per column where they fit above the Dock, taking
-  turns every 12 s; greeting, forecast, quote and month on by default (Settings > Widgets). They fade out behind picks.
+  turns every 12 s. Small square tiles (Date, Analog Clock) share a row. Weather (city, temperature, `WeatherIcons`),
+  Hourly, Date, Analog Clock and the month are on by default; 7-Day, Reminders (Google TV) and the rest in Settings >
+  Widgets. They fade out behind picks.
 - Music Glow (`GlowRing`, `GlowRingView`, DESIGN-MUSIC-GLOW.md, after the Mac app Lumn): while a music app plays (never a
   video app, IPTV or YouTube), a ring of light around the picture in the album art's two colours, pulsing with the beat,
   in the key service's own overlay window (so `:keys` runs it, and only while it glows). The beat comes from Android's
