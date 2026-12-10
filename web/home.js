@@ -1584,7 +1584,8 @@
     var visible = live && !videoFailed && backgroundMode === 'profile' && st.tab === TAB.TV && !sheetOpen() &&
       !saverOn && !Lock.showing() && !Intro.showing();
     if (!visible) { aerialVideo.hide(); return; }
-    var aerial = Wallpaper.liveAerial(Math.floor(Date.now() / 86400000));
+    var part = Wallpaper.partOfDay(new Date()), aerial = Wallpaper.liveAerial(Math.floor(Date.now() / 86400000), part);
+    $('wallpaperVideo').className = 'grade' + part;   // the time-of-day grade (home.css)
     if (!aerial || !aerialVideo.show(aerial.video)) { videoFailed = true; applyProfileBackground(); }
   }
 
@@ -4042,7 +4043,7 @@
     var panes = el('div', 'panes', box), left = el('div', 'categories', panes), right = el('div', 'options', panes);
     for (var i = 0; i < categories.length; i++) el('div', 'row', left, wallpaperCategoryName(categories[i]));
     for (i = 0; i < options.length; i++) el('div', 'row', right, wallpaperName(options[i]));
-    var preview = el('div', 'preview', panes), chosen = options[st.wallpaperOption], aerial = chosen === 'live:aerial' ? Wallpaper.liveAerial(Math.floor(Date.now() / 86400000)) : Wallpaper['find'](chosen), solid, generation = ++wallpaperPreviewGeneration;
+    var preview = el('div', 'preview', panes), chosen = options[st.wallpaperOption], aerial = chosen === 'live:aerial' ? Wallpaper.liveAerial(Math.floor(Date.now() / 86400000), Wallpaper.partOfDay(new Date())) : Wallpaper['find'](chosen), solid, generation = ++wallpaperPreviewGeneration;
     if (aerial) {
       var live = chosen === 'live:aerial', status;
       preview.style.backgroundImage = 'url(' + aerial.preview + ')'; status = el('div', 'status', preview, tr('Downloading…'));
@@ -5737,6 +5738,7 @@
   }, 8000);
   setInterval(function () {
     checkNight();
+    if (Prefs.wallpaper() === 'live:aerial') syncAerialVideo();   // a new part of the day: its video and grade (same video: nothing)
     Data.refresh();
     if (!saverOn && !sheetOpen() && !Forecast.showing() && !Lock.showing() && !Intro.showing() && !Setup.showing() && Date.now() - idleAt > SAVER_AFTER) showSaver();
   }, 30000);

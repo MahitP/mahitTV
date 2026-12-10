@@ -68,6 +68,7 @@ public class HomeActivity extends Activity {
         home = new HomeView(this, aerialCache, new HomeView.AerialPlayback() {
             @Override public void show(long generation, String url) {
                 final long token = aerialRequest.show(url);
+                wallpaperVideo.grade(Wallpaper.grade(Wallpaper.partOfDay(System.currentTimeMillis())));
                 aerialCache.fetch(url, file -> runOnUiThread(() -> {
                     if (!aerialRequest.matches(token, url)) return;
                     if (file == null) { wallpaperVideo.hide(); home.aerialFailed(generation, url); }

@@ -122,6 +122,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   transition: none;
 }
 #sky .photo.on { opacity: 1; }
+/* The Loop look's time-of-day grade (Android: Wallpaper.grade); none at midday or on lite TVs. */
+#wallpaperVideo.grade1 { -webkit-filter: sepia(0.12) saturate(1.06) brightness(1.03); filter: sepia(0.12) saturate(1.06) brightness(1.03); }
+#wallpaperVideo.grade3 { -webkit-filter: sepia(0.28) saturate(1.18); filter: sepia(0.28) saturate(1.18); }
+#wallpaperVideo.grade0 { -webkit-filter: brightness(0.8) saturate(0.85); filter: brightness(0.8) saturate(0.85); }
+.lite #wallpaperVideo { -webkit-filter: none; filter: none; }
 #wallpaperVideo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: none; pointer-events: none; z-index: 1; }
 /* A profile wallpaper is visual-only.  Media art remains above Horizon, but
  * profile states never retain a previous Top Shelf title or controls. */

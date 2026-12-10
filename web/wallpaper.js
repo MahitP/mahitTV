@@ -107,9 +107,23 @@ var Wallpaper = (function () {
     return aerial ? copyAerial(aerial) : null;
   }
 
-  function liveAerial(day) {
+  /** The part of the day the Live Aerial follows, as Android's Wallpaper.partOfDay: 0 night, 1 morning, 2 day, 3 evening. */
+  function partOfDay(date) {
+    var h = date.getHours();
+    return h >= 20 || h < 6 ? 0 : h < 10 ? 1 : h < 16 ? 2 : 3;
+  }
+
+  /** Which parts each video suits (as Android's Wallpaper.parts): the aurora is the night's, the reef and the city noon's. */
+  function suits(id, part) {
+    if (id === 'aerial:north-america-aurora') return part === 0;
+    if (id === 'aerial:palau-coral' || id === 'aerial:new-york') return part === 2;
+    return part !== 0;
+  }
+
+  /** The Live Aerial (the Loop look): a video that suits this part of the day, another of them each day. */
+  function liveAerial(day, part) {
     var playable = [], at;
-    for (at = 0; at < aerials.length; at++) if (aerials[at].video) playable.push(aerials[at]);
+    for (at = 0; at < aerials.length; at++) if (aerials[at].video && suits(aerials[at].id, part)) playable.push(aerials[at]);
     if (!playable.length) return null;
     day = Number(day) || 0;
     return copyAerial(playable[((day % playable.length) + playable.length) % playable.length]);
@@ -300,6 +314,7 @@ var Wallpaper = (function () {
     find: find,
     aerial: find,
     liveAerial: liveAerial,
+    partOfDay: partOfDay,
     videoController: videoController,
     allowed: allowed,
     palette: palette,
