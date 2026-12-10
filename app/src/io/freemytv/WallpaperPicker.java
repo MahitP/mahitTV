@@ -43,7 +43,10 @@ final class WallpaperPicker {
             return Wallpaper.palette(Wallpaper.dark(id, false))[0];
         }
         public Wallpaper.Aerial aerial(String id) { return Wallpaper.find(id); }
-        public Wallpaper.Aerial live() { return Wallpaper.liveAerial(System.currentTimeMillis() / 86_400_000L); }
+        public Wallpaper.Aerial live() {
+            long now = System.currentTimeMillis();
+            return Wallpaper.liveAerial(now / 86_400_000L, Wallpaper.partOfDay(now));
+        }
     };
 
     private final Catalogue catalogue;

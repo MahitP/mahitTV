@@ -184,13 +184,45 @@ final class Wallpaper {
     }
 
     /** A stable daily choice among playable AVC aerials; Sonoma intentionally remains a still. */
-    static Aerial liveAerial(long day) {
+    /** The part of the day the Live Aerial follows (as the Clock Scenes): NIGHT 20–6, MORNING 6–10, DAY 10–16, EVENING 16–20. */
+    static final int NIGHT = 0, MORNING = 1, DAY = 2, EVENING = 3;
+
+    static int partOfDay(long now) {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.setTimeInMillis(now);
+        int h = c.get(java.util.Calendar.HOUR_OF_DAY);
+        return h >= 20 || h < 6 ? NIGHT : h < 10 ? MORNING : h < 16 ? DAY : EVENING;
+    }
+
+    /** Which parts of the day each video suits (bits by part): the aurora is the night's, the reef and the city noon's. */
+    private static int parts(String id) {
+        switch (id) {
+            case "aerial:north-america-aurora": return 1 << NIGHT;
+            case "aerial:palau-coral": case "aerial:new-york": return 1 << DAY;
+            default: return 1 << MORNING | 1 << DAY | 1 << EVENING;
+        }
+    }
+
+    /** The Live Aerial (the Loop look): a video that suits this part of the day, another of them each day. */
+    static Aerial liveAerial(long day, int part) {
         int playable = 0;
-        for (Aerial aerial : AERIALS) if (!aerial.video.isEmpty()) playable++;
+        for (Aerial aerial : AERIALS) if (!aerial.video.isEmpty() && (parts(aerial.id) & 1 << part) != 0) playable++;
         if (playable == 0) return null;
         int target = (int) Math.floorMod(day, playable);
-        for (Aerial aerial : AERIALS) if (!aerial.video.isEmpty() && target-- == 0) return copy(aerial);
+        for (Aerial aerial : AERIALS) {
+            if (!aerial.video.isEmpty() && (parts(aerial.id) & 1 << part) != 0 && target-- == 0) return copy(aerial);
+        }
         return null;
+    }
+
+    /** The video's grade for the part of the day, a 4×5 colour matrix (null at midday): rosy morning, amber evening, blue night. */
+    static float[] grade(int part) {
+        switch (part) {
+            case MORNING: return new float[] {1.05f, 0, 0, 0, 6, 0, 1f, 0, 0, 2, 0, 0, 0.93f, 0, 0, 0, 0, 0, 1, 0};
+            case EVENING: return new float[] {1.08f, 0, 0, 0, 8, 0, 0.95f, 0, 0, 0, 0, 0, 0.8f, 0, 0, 0, 0, 0, 1, 0};
+            case NIGHT: return new float[] {0.78f, 0, 0, 0, 0, 0, 0.84f, 0, 0, 0, 0, 0, 0.98f, 0, 4, 0, 0, 0, 1, 0};
+            default: return null;
+        }
     }
 
     private static Aerial findCanonical(String id) {

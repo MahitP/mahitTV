@@ -54,7 +54,7 @@ var browser = null;
   };
   var pickerUrls = await page.evaluate(function () { return {
     aerial: Wallpaper.find('aerial:yosemite').preview,
-    live: Wallpaper.liveAerial(Math.floor(Date.now() / 86400000)).preview
+    live: Wallpaper.liveAerial(Math.floor(Date.now() / 86400000), Wallpaper.partOfDay(new Date())).preview
   }; });
   await page.route(pickerUrls.aerial, function (route) { route.fulfill({path: path.join(root, 'preview', 'art', 'long-dunes.jpg'), contentType: 'image/jpeg', headers: {'Cache-Control': 'no-store'}}); });
   await page.route(pickerUrls.live, function (route) { route.fulfill({path: path.join(root, 'preview', 'art', 'long-dunes.jpg'), contentType: 'image/jpeg', headers: {'Cache-Control': 'no-store'}}); });

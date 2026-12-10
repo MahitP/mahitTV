@@ -34,6 +34,14 @@ final class WallpaperVideoView extends TextureView implements TextureView.Surfac
         if (isAvailable()) start(generation, next);
     }
 
+    /** The time-of-day grade (Wallpaper.grade) as the layer's colour filter: no extra pass, the GPU applies it. */
+    void grade(float[] matrix) {
+        if (matrix == null) { setLayerPaint(null); return; }
+        android.graphics.Paint paint = new android.graphics.Paint();
+        paint.setColorFilter(new android.graphics.ColorMatrixColorFilter(matrix));
+        setLayerPaint(paint);
+    }
+
     void hide() {
         generation++; source = null; failed = null; rendering = null;
         if (player != null) { try { player.reset(); } catch (IllegalStateException ignored) { } }

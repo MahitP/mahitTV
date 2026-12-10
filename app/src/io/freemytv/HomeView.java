@@ -2080,10 +2080,23 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private void updateAerialVideo(long generation) {
         if (!"live:aerial".equals(Prefs.wallpaper())) { aerialPlayback.hide(generation); return; }
-        Wallpaper.Aerial aerial = Wallpaper.liveAerial(System.currentTimeMillis() / 86_400_000L);
+        long now = System.currentTimeMillis();
+        livePart = Wallpaper.partOfDay(now);
+        Wallpaper.Aerial aerial = Wallpaper.liveAerial(now / 86_400_000L, livePart);
         liveUrl = aerial == null ? null : aerial.video;
-        if (liveUrl == null || liveUrl.isEmpty()) aerialPlayback.hide(generation); else aerialPlayback.show(generation, liveUrl);
+        handler.removeCallbacks(aerialTick);
+        if (liveUrl == null || liveUrl.isEmpty()) { aerialPlayback.hide(generation); return; }
+        aerialPlayback.show(generation, liveUrl);
+        handler.postDelayed(aerialTick, untilMinute());
     }
+
+    private int livePart = -1;
+    /** Once a minute while the Live Aerial shows: a new part of the day brings its own video and grade. */
+    private final Runnable aerialTick = () -> {
+        if (liveUrl == null || !"live:aerial".equals(Prefs.wallpaper())) return;
+        if (Wallpaper.partOfDay(System.currentTimeMillis()) != livePart) updateAerialVideo(aerialGeneration);
+        else handler.postDelayed(this.aerialTick, untilMinute());
+    };
 
     /** Apple preview frames use the same validated cache as video; an unavailable frame leaves Frosted Horizon visible. */
     private Backdrop officialStill(String url) {
