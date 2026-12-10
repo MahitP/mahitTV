@@ -30,7 +30,9 @@ public class Secrets extends ContentProvider {
     /** adb's shell (Process.SHELL_UID, which the SDK only names from Android 10). */
     private static final int SHELL_UID = 2000;
     static final String IMMICH_KEY = "immich_api_key", HOME_ASSISTANT_TOKEN = "home_assistant_token", ICAL_URL = "ical_url";
-    private static final List<String> NAMES = Arrays.asList(IMMICH_KEY, HOME_ASSISTANT_TOKEN, ICAL_URL);
+    /** The Commute card: a TomTom key and the two addresses (where you live says a lot: never in Prefs or the logs). */
+    static final String TOMTOM_KEY = "tomtom_key", COMMUTE_FROM = "commute_from", COMMUTE_TO = "commute_to";
+    private static final List<String> NAMES = Arrays.asList(IMMICH_KEY, HOME_ASSISTANT_TOKEN, ICAL_URL, TOMTOM_KEY, COMMUTE_FROM, COMMUTE_TO);
 
     private static File file(Context c, String name) {
         return new File(new File(c.getFilesDir(), "secrets"), name);
@@ -57,12 +59,12 @@ public class Secrets extends ContentProvider {
         return name;
     }
 
-    /** One line of printable ASCII, as API keys and tokens are; anything else is a send cut short or a wrong file. */
+    /** One line of printable ASCII (spaces too: the Commute card's addresses); anything else is a send cut short or a wrong file. */
     private static boolean whole(File f) {
         if (f.length() == 0 || f.length() > 4096) return false;
         try {
             String v = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).trim();
-            return v.matches("[\\x21-\\x7E]{8,4000}");
+            return v.matches("[\\x20-\\x7E]{8,4000}");
         } catch (IOException e) {
             return false;
         }

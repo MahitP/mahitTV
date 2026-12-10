@@ -1770,7 +1770,7 @@ public class SettingsActivity extends Activity {
                 R_GLANCE_FORECAST = 57, R_GLANCE_RAIN = 58, R_GLANCE_UV = 59, R_GLANCE_AIR = 99,
                 // Rows from R_MORE on are plain rows again (the ranges below it are profiles, coins and lights).
                 R_WRAP = 400, R_GLANCE_MONTH = 401, R_BEDTIME = 402, R_GLANCE_SUN = 403, R_GLANCE_SHABBAT = 404, R_HIDE_IDLE = 405, R_GLANCE_BATTERY = 406, R_UP_NEXT = 407, R_GLANCE_NEWS = 408, R_GLANCE_SCORES = 409, R_GLANCE_CALENDAR = 410,
-                R_GLANCE_HOURLY = 411, R_GLANCE_WEEK = 412, R_GLANCE_DATE = 413, R_GLANCE_ANALOG = 414, R_GLANCE_REMINDERS = 415, R_GLANCE_PHOTO = 416, R_GLANCE_UPNEXT = 417, R_WIDGETS = 418, R_CLOCK_COLOR = 419,
+                R_GLANCE_HOURLY = 411, R_GLANCE_WEEK = 412, R_GLANCE_DATE = 413, R_GLANCE_ANALOG = 414, R_GLANCE_REMINDERS = 415, R_GLANCE_PHOTO = 416, R_GLANCE_UPNEXT = 417, R_WIDGETS = 418, R_CLOCK_COLOR = 419, R_GLANCE_COMMUTE = 420,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300, R_MORE = 400;
         /** The four Kasa lights (house.json fixtures). */
         private static final String[] LIGHTS = {"parents.bulb", "mine.lamp", "mine.bulb", "living.bulb"};
@@ -1895,7 +1895,7 @@ public class SettingsActivity extends Activity {
                     group(G_GLANCE);
                     add(R_WIDGETS, R_GLANCE_FORECAST, R_GLANCE_HOURLY, R_GLANCE_WEEK, R_GLANCE_DATE, R_GLANCE_ANALOG, R_GLANCE_PHOTO, R_GLANCE_UPNEXT, R_GLANCE_REMINDERS, R_GLANCE_GREETING, R_GLANCE_RAIN, R_GLANCE_UV, R_GLANCE_AIR, R_GLANCE_SUN, R_GLANCE_CLOCK1, R_GLANCE_CLOCK2, R_GLANCE_CLOCK3, R_GLANCE_WORD, R_GLANCE_QUOTE, R_GLANCE_BINS);
                     if (!"off".equals(Prefs.glanceBins())) add(R_GLANCE_RECYCLE);
-                    add(R_GLANCE_COUNTDOWN, R_GLANCE_MONTH, R_GLANCE_MOON, R_GLANCE_SHABBAT, R_GLANCE_BATTERY, R_GLANCE_CALENDAR, R_GLANCE_NEWS, R_GLANCE_SCORES);
+                    add(R_GLANCE_COUNTDOWN, R_GLANCE_MONTH, R_GLANCE_MOON, R_GLANCE_SHABBAT, R_GLANCE_BATTERY, R_GLANCE_CALENDAR, R_GLANCE_COMMUTE, R_GLANCE_NEWS, R_GLANCE_SCORES);
                     group(G_GLOW);
                     add(R_GLOW);
                     if (Prefs.glowOn()) add(R_GLOW_STYLE);
@@ -2262,6 +2262,7 @@ public class SettingsActivity extends Activity {
                 case R_GLANCE_BATTERY: return Ui.tr("Batteries");
                 case R_GLANCE_NEWS: return Ui.tr("Headlines");
                 case R_GLANCE_CALENDAR: return Ui.tr("Calendar");
+                case R_GLANCE_COMMUTE: return Ui.tr("Commute");
                 case R_GLANCE_SCORES: return Ui.tr("Scores");
                 case R_WRAP: return Ui.tr("Wrap Around the Dock");
                 case R_HIDE_IDLE: return Ui.tr("Hide Rows When Idle");
@@ -2489,6 +2490,7 @@ public class SettingsActivity extends Activity {
                 case R_GLANCE_HOURLY: case R_GLANCE_WEEK: case R_GLANCE_DATE: case R_GLANCE_ANALOG: case R_GLANCE_REMINDERS:
                 case R_GLANCE_PHOTO: case R_GLANCE_UPNEXT: case R_WIDGETS:
                 case R_GLANCE_MONTH: case R_WRAP: case R_GLANCE_SUN: case R_GLANCE_SHABBAT: case R_HIDE_IDLE: case R_GLANCE_BATTERY: case R_UP_NEXT: case R_GLANCE_CALENDAR:
+                case R_GLANCE_COMMUTE:
                     return true;
                 default:
                     return false;
@@ -2523,6 +2525,7 @@ public class SettingsActivity extends Activity {
                 case R_GLANCE_BATTERY: return Prefs.glanceBattery();
                 case R_UP_NEXT: return Prefs.upNext();
                 case R_GLANCE_CALENDAR: return Prefs.glanceCalendar();
+                case R_GLANCE_COMMUTE: return Prefs.glanceCommute();
                 case R_WRAP: return Prefs.wrapAround();
                 case R_HIDE_IDLE: return Prefs.hideIdle();
                 case R_GLANCE_RECYCLE: return Prefs.glanceRecycle();
@@ -4085,6 +4088,18 @@ public class SettingsActivity extends Activity {
                     if (Prefs.glanceCalendar()) new Thread(() -> {
                         if (Secrets.get(c, Secrets.ICAL_URL).isEmpty()) post(() -> Toast.makeText(c, Ui.tr(
                                 "Send your calendar's iCal link from a computer: python3 tools/send_key.py ical_url"), Toast.LENGTH_LONG).show());
+                    }).start();
+                    return;
+                }
+                case R_GLANCE_COMMUTE: {
+                    Prefs.setGlanceCommute(!Prefs.glanceCommute());
+                    Context c = getContext();
+                    // The key and the addresses come from a computer (where you live is never typed into Settings or kept in Prefs).
+                    if (Prefs.glanceCommute()) new Thread(() -> {
+                        if (Secrets.get(c, Secrets.TOMTOM_KEY).isEmpty() || Secrets.get(c, Secrets.COMMUTE_FROM).isEmpty()
+                                || Secrets.get(c, Secrets.COMMUTE_TO).isEmpty()) post(() -> Toast.makeText(c, Ui.tr(
+                                "Send a TomTom key and your two addresses from a computer: python3 tools/send_key.py tomtom_key"),
+                                Toast.LENGTH_LONG).show());
                     }).start();
                     return;
                 }

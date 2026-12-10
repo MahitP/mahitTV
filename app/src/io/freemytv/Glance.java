@@ -128,6 +128,13 @@ final class Glance {
     static final String[][] LEAGUES = {
         {"nfl", "NFL", "football/nfl"}, {"nba", "NBA", "basketball/nba"}, {"mlb", "MLB", "baseball/mlb"},
         {"nhl", "NHL", "hockey/nhl"}, {"epl", "Premier League", "soccer/eng.1"}, {"mls", "MLS", "soccer/usa.1"},
+        {"laliga", "La Liga", "soccer/esp.1"},
+        {"seriea", "Serie A", "soccer/ita.1"},
+        {"bundesliga", "Bundesliga", "soccer/ger.1"},
+        {"ucl", "Champions League", "soccer/uefa.champions"},
+        {"ncaaf", "NCAA Football", "football/college-football"},
+        {"ncaab", "NCAA Basketball", "basketball/mens-college-basketball"},
+        {"wnba", "WNBA", "basketball/wnba"},
     };
 
     /** The row of NEWS or LEAGUES whose value is `v`, or null. */
@@ -150,6 +157,26 @@ final class Glance {
             if (!t.isEmpty()) out.add(t);
         }
         return out;
+    }
+
+    /** Commute: TomTom's geocode answer's first position {lat, lon}, or null. Pure, for the test. */
+    static double[] tomtomPosition(String json) throws org.json.JSONException {
+        org.json.JSONArray r = new org.json.JSONObject(json).optJSONArray("results");
+        org.json.JSONObject p = r == null || r.length() == 0 ? null : r.getJSONObject(0).optJSONObject("position");
+        return p == null ? null : new double[] {p.getDouble("lat"), p.getDouble("lon")};
+    }
+
+    /** Commute: TomTom's route answer as {minutes now, minutes of it lost to traffic}, or null. Pure, for the test. */
+    static int[] routeMinutes(String json) throws org.json.JSONException {
+        org.json.JSONArray r = new org.json.JSONObject(json).optJSONArray("routes");
+        org.json.JSONObject s = r == null || r.length() == 0 ? null : r.getJSONObject(0).optJSONObject("summary");
+        if (s == null) return null;
+        return new int[] {(int) Math.round(s.getInt("travelTimeInSeconds") / 60.0), (int) Math.round(s.optInt("trafficDelayInSeconds") / 60.0)};
+    }
+
+    /** Commute: the way back after noon (to where you live), the way there before. */
+    static boolean commuteHome(int hour) {
+        return hour >= 12;
     }
 
     /** US AQI category: 0 good (0–50), 1 moderate, 2 unhealthy for sensitive groups, 3 unhealthy, 4 very unhealthy, 5 hazardous. */

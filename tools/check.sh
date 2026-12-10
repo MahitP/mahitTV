@@ -99,12 +99,12 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.HolidayTest   # Holiday Look: when, and which line
   java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.ScreenTimeTest   # Screen Time: time per app from events
   java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.AmbientTest   # ambience: effect per weather, sun tint phase
-  java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.GlanceTest   # Glance card: dates, bins, moon
   java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.RemindersTest   # Welly's reminders: when a phrase means, the list
   # The weather parser: android.jar's org.json is only stubs on a plain JVM, so tools/testjson's stands in, ahead of it.
   javac -d "$watch_classes/json" tools/testjson/org/json/*.java
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/WeatherParseTest.java
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" io.freemytv.WeatherParseTest
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" io.freemytv.GlanceTest   # Glance cards: dates, bins, moon, commute
   bash tools/test-remote.sh
   bash tools/test-order.sh
 fi

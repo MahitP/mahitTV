@@ -327,7 +327,8 @@ var Data = (function () {
   }
 
   /** Scores (Glance card): one league's games from ESPN's public scoreboard, every 5 minutes while a league is picked. */
-  var LEAGUES = {nfl: 'football/nfl', nba: 'basketball/nba', mlb: 'baseball/mlb', nhl: 'hockey/nhl', epl: 'soccer/eng.1', mls: 'soccer/usa.1'};
+  var LEAGUES = {nfl: 'football/nfl', nba: 'basketball/nba', mlb: 'baseball/mlb', nhl: 'hockey/nhl', epl: 'soccer/eng.1', mls: 'soccer/usa.1',
+    laliga: 'soccer/esp.1', seriea: 'soccer/ita.1', bundesliga: 'soccer/ger.1', ucl: 'soccer/uefa.champions', ncaaf: 'football/college-football', ncaab: 'basketball/mens-college-basketball', wnba: 'basketball/wnba'};
   var games = null, gamesAt = 0, gamesFor = '', fetchingGames = false;
   function refreshScores() {
     var now = Date.now(), league = Prefs.value('glanceScores', 'off');
