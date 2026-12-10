@@ -162,6 +162,21 @@ public final class RecsWatchTest {
         check(WatchArtworkPolicy.tvLink(apple).equals(apple), "other services' addresses stay as they are");
         check(WatchArtworkPolicy.tvLink("https://evil.example/gp/video/detail/" + gti).startsWith("https://evil.example"), "only Amazon's");
         check(WatchArtworkPolicy.tvLink(null) == null, "no address");
+        // Up Next skips what's nearly over or stale (BetterTab's 95 % and 21 days), keeps next episodes not started.
+        long now = 100L * 86_400_000L;
+        WatchNext.Item half = new WatchNext.Item("p", null, null);
+        half.duration = 3_600_000;
+        half.position = 1_800_000;
+        half.engaged = now - 86_400_000L;
+        check(half.current(now) && half.minutesLeft() == 30, "a show half watched yesterday is suggested, 30 min left");
+        half.position = 3_500_000;
+        check(!half.current(now), "the credits (97 %) aren't suggested");
+        half.position = 1_800_000;
+        half.engaged = now - 22 * 86_400_000L;
+        check(!half.current(now), "three weeks untouched isn't suggested");
+        WatchNext.Item next = new WatchNext.Item("p", null, null);
+        next.engaged = now;
+        check(next.current(now) && next.minutesLeft() == -1, "a next episode not started is suggested, with no time left");
         System.out.println("RecsWatchTest: " + checks + " checks passed");
     }
 }
