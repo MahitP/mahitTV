@@ -474,7 +474,8 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   glass tiles in two columns, cards alternating left and right, two per column where they fit above the Dock, taking
   turns every 12 s. Small square tiles (Date, Analog Clock) share a row. Weather (city, temperature, `WeatherIcons`),
   Hourly, Date, Analog Clock and the month are on by default; 7-Day, Reminders (Google TV) and the rest in Settings >
-  Widgets. They fade out behind picks. Google TV only, on by default: Photo Frame (one of My Photos, a new one every 10
+  Widgets. Show Widgets (`Prefs.widgets`, web `widgets`), off by default, hides them all and keeps each one's switch.
+  They fade out behind picks. Google TV only, on by default: Photo Frame (one of My Photos, a new one every 10
   minutes; nothing until photos are sent with `tools/photos.py`) and Up Next (the first of Android TV's Watch Next list;
   `READ_TV_LISTINGS` is granted through the TV's own ADB while it's on, Original revokes it; the picture is the TV's own,
   else TMDB's backdrop found by the title, same name and kind first).

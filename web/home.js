@@ -3858,7 +3858,7 @@
       {header: tr('Holidays & Weather'), rows: ambienceRows(),
         footer: tr('On the TV tab. Fairy Lights, the greeting and the snow show while the Holiday Look does.')},
       {header: tr('Widgets'), rows: glanceRows(),
-        footer: tr('Glass tiles on either side of the clock on the TV tab. When more are on than fit, they take turns every 12 seconds.')},
+        footer: tr('Glass tiles on either side of the clock on the TV tab, while Show Widgets is on. When more are on than fit, they take turns every 12 seconds.')},
       {header: tr('Screensaver'), rows: saver, footer: tr('It starts after 5 minutes without a button press.')}
     ];
   }
@@ -3906,7 +3906,7 @@
     for (i = 0; i < Glance.ZONES.length; i++) cities.push([Glance.ZONES[i], Glance.cityName(i)]);
     for (i = 0; i < 7; i++) bins.push([String(i + 1), days[i]]);
     for (i = 0; i < Glance.COUNTDOWNS.length; i++) countdowns.push([Glance.COUNTDOWNS[i], Glance.countdownName(Glance.COUNTDOWNS[i])]);
-    var rows = [flagRow(tr('Weather'), 'glanceForecast'), flagRow(tr('Hourly Forecast'), 'glanceHourly'), flagRow(tr('7-Day Forecast'), 'glanceWeek'),
+    var rows = [flagRow(tr('Show Widgets'), 'widgets'), flagRow(tr('Weather'), 'glanceForecast'), flagRow(tr('Hourly Forecast'), 'glanceHourly'), flagRow(tr('7-Day Forecast'), 'glanceWeek'),
       flagRow(tr('Date'), 'glanceDate'), flagRow(tr('Analog Clock'), 'glanceAnalog'), flagRow(tr('Greeting'), 'glanceGreeting'),
       flagRow(tr('Rain Soon'), 'glanceRain'), flagRow(tr('UV Index'), 'glanceUv'), flagRow(tr('Air Quality'), 'glanceAir'),
       flagRow(tr('Sunrise & Sunset'), 'glanceSun')];

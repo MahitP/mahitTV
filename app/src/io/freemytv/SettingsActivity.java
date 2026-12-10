@@ -1736,7 +1736,7 @@ public class SettingsActivity extends Activity {
                 R_GLANCE_FORECAST = 57, R_GLANCE_RAIN = 58, R_GLANCE_UV = 59, R_GLANCE_AIR = 99,
                 // Rows from R_MORE on are plain rows again (the ranges below it are profiles, coins and lights).
                 R_WRAP = 400, R_GLANCE_MONTH = 401, R_BEDTIME = 402, R_GLANCE_SUN = 403, R_GLANCE_SHABBAT = 404, R_HIDE_IDLE = 405, R_GLANCE_BATTERY = 406, R_UP_NEXT = 407, R_GLANCE_NEWS = 408, R_GLANCE_SCORES = 409, R_GLANCE_CALENDAR = 410,
-                R_GLANCE_HOURLY = 411, R_GLANCE_WEEK = 412, R_GLANCE_DATE = 413, R_GLANCE_ANALOG = 414, R_GLANCE_REMINDERS = 415, R_GLANCE_PHOTO = 416, R_GLANCE_UPNEXT = 417,
+                R_GLANCE_HOURLY = 411, R_GLANCE_WEEK = 412, R_GLANCE_DATE = 413, R_GLANCE_ANALOG = 414, R_GLANCE_REMINDERS = 415, R_GLANCE_PHOTO = 416, R_GLANCE_UPNEXT = 417, R_WIDGETS = 418,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300, R_MORE = 400;
         /** The four Kasa lights (house.json fixtures). */
         private static final String[] LIGHTS = {"parents.bulb", "mine.lamp", "mine.bulb", "living.bulb"};
@@ -1857,7 +1857,7 @@ public class SettingsActivity extends Activity {
                     group(G_AMBIENCE);
                     add(R_HOLIDAY, R_HOLIDAY_LIGHTS, R_HOLIDAY_GREETING, R_HOLIDAY_SNOW, R_WEATHER_FX, R_SUN_TINT);
                     group(G_GLANCE);
-                    add(R_GLANCE_FORECAST, R_GLANCE_HOURLY, R_GLANCE_WEEK, R_GLANCE_DATE, R_GLANCE_ANALOG, R_GLANCE_PHOTO, R_GLANCE_UPNEXT, R_GLANCE_REMINDERS, R_GLANCE_GREETING, R_GLANCE_RAIN, R_GLANCE_UV, R_GLANCE_AIR, R_GLANCE_SUN, R_GLANCE_CLOCK1, R_GLANCE_CLOCK2, R_GLANCE_CLOCK3, R_GLANCE_WORD, R_GLANCE_QUOTE, R_GLANCE_BINS);
+                    add(R_WIDGETS, R_GLANCE_FORECAST, R_GLANCE_HOURLY, R_GLANCE_WEEK, R_GLANCE_DATE, R_GLANCE_ANALOG, R_GLANCE_PHOTO, R_GLANCE_UPNEXT, R_GLANCE_REMINDERS, R_GLANCE_GREETING, R_GLANCE_RAIN, R_GLANCE_UV, R_GLANCE_AIR, R_GLANCE_SUN, R_GLANCE_CLOCK1, R_GLANCE_CLOCK2, R_GLANCE_CLOCK3, R_GLANCE_WORD, R_GLANCE_QUOTE, R_GLANCE_BINS);
                     if (!"off".equals(Prefs.glanceBins())) add(R_GLANCE_RECYCLE);
                     add(R_GLANCE_COUNTDOWN, R_GLANCE_MONTH, R_GLANCE_MOON, R_GLANCE_SHABBAT, R_GLANCE_BATTERY, R_GLANCE_CALENDAR, R_GLANCE_NEWS, R_GLANCE_SCORES);
                     group(G_GLOW);
@@ -1962,7 +1962,7 @@ public class SettingsActivity extends Activity {
                 case G_PINS: return Ui.tr("Changing a PIN asks for the manager's PIN.");
                 case G_GLOW: return Ui.tr("A light around the picture in the album art's colours, pulsing with the beat while a music app plays.");
                 case G_AMBIENCE: return Ui.tr("On the TV tab. Fairy Lights, the greeting and the snow show while the Holiday Look does.");
-                case G_GLANCE: return Ui.tr("Glass tiles on either side of the clock on the TV tab. When more are on than fit, they take turns every 12 seconds.");
+                case G_GLANCE: return Ui.tr("Glass tiles on either side of the clock on the TV tab, while Show Widgets is on. When more are on than fit, they take turns every 12 seconds.");
                 case G_SCREEN_TIME: return Ui.tr("Today's time in each app, from the TV's own records. Nothing leaves the TV.");
                 case G_APP_LOCK: return Ui.tr("Locked apps ask for a passcode when opened from mahitTV. Forgot the App Passcode? Your profile's passcode resets it.");
                 case G_LOOK: return Photos.files(c).isEmpty() ? Ui.tr("Send them from a computer: see “Your own photos” in the README.") : null;
@@ -2207,6 +2207,7 @@ public class SettingsActivity extends Activity {
                 case R_GLANCE_ANALOG: return Ui.tr("Analog Clock");
                 case R_GLANCE_REMINDERS: return Ui.tr("Reminders");
                 case R_GLANCE_PHOTO: return Ui.tr("Photo Frame");
+                case R_WIDGETS: return Ui.tr("Show Widgets");
                 case R_GLANCE_UPNEXT: return Ui.tr("Up Next");
                 case R_GLANCE_RAIN: return Ui.tr("Rain Soon");
                 case R_GLANCE_UV: return Ui.tr("UV Index");
@@ -2448,7 +2449,7 @@ public class SettingsActivity extends Activity {
                 case R_SUN_TINT: case R_GLANCE_GREETING: case R_GLANCE_WORD: case R_GLANCE_QUOTE: case R_GLANCE_MOON:
                 case R_GLANCE_RECYCLE: case R_GLANCE_FORECAST: case R_GLANCE_RAIN: case R_GLANCE_UV: case R_GLANCE_AIR:
                 case R_GLANCE_HOURLY: case R_GLANCE_WEEK: case R_GLANCE_DATE: case R_GLANCE_ANALOG: case R_GLANCE_REMINDERS:
-                case R_GLANCE_PHOTO: case R_GLANCE_UPNEXT:
+                case R_GLANCE_PHOTO: case R_GLANCE_UPNEXT: case R_WIDGETS:
                 case R_GLANCE_MONTH: case R_WRAP: case R_GLANCE_SUN: case R_GLANCE_SHABBAT: case R_HIDE_IDLE: case R_GLANCE_BATTERY: case R_UP_NEXT: case R_GLANCE_CALENDAR:
                     return true;
                 default:
@@ -2494,6 +2495,7 @@ public class SettingsActivity extends Activity {
                 case R_GLANCE_ANALOG: return Prefs.glanceAnalog();
                 case R_GLANCE_REMINDERS: return Prefs.glanceReminders();
                 case R_GLANCE_PHOTO: return Prefs.glancePhoto();
+                case R_WIDGETS: return Prefs.widgets();
                 case R_GLANCE_UPNEXT: return Prefs.glanceUpNext();
                 case R_GLANCE_RAIN: return Prefs.glanceRain();
                 case R_GLANCE_UV: return Prefs.glanceUv();
@@ -4040,6 +4042,7 @@ public class SettingsActivity extends Activity {
                 case R_GLANCE_ANALOG: Prefs.setGlanceAnalog(!Prefs.glanceAnalog()); return;
                 case R_GLANCE_REMINDERS: Prefs.setGlanceReminders(!Prefs.glanceReminders()); return;
                 case R_GLANCE_PHOTO: Prefs.setGlancePhoto(!Prefs.glancePhoto()); return;
+                case R_WIDGETS: Prefs.setWidgets(!Prefs.widgets()); return;
                 case R_GLANCE_UPNEXT:
                     Prefs.setGlanceUpNext(!Prefs.glanceUpNext());
                     if (Prefs.glanceUpNext()) HomeMode.requestWatchGrant(getContext());

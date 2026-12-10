@@ -472,7 +472,7 @@ var Glance = (function () {
   /** Builds the cards again from the settings; on start, every 30 s and when a setting changes. */
   function update() {
     if (!el) return;
-    cards = build();
+    cards = Prefs.flag('widgets') ? build() : [];   // Show Widgets, off by default: each widget's switch stays
     render();
   }
 
