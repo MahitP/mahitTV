@@ -1442,5 +1442,8 @@ body.bedtime #bedtime { opacity: 0.2; }
 /* Clock Scenes (home.js sceneTick): the scene's canvas over the photo, cross-fading; gone behind the picks. */
 #scenes { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 2; opacity: 0; -webkit-transition: opacity 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); transition: opacity 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .clock-scenes.profile-background #scenes { opacity: 1; }
+/* Home, Welly and the app grid: the clean base gradient instead (home.js sceneHere). */
+.clock-scenes.profile-background.tab-home #scenes, .clock-scenes.profile-background.tab-welly #scenes,
+.clock-scenes.profile-background.grid-open #scenes { opacity: 0; }
 #scenes canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; opacity: 0; -webkit-transition: opacity 1.6s ease-in-out; transition: opacity 1.6s ease-in-out; }
 #scenes canvas.on { opacity: 1; }

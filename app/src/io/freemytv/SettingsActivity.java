@@ -936,6 +936,11 @@ public class SettingsActivity extends Activity {
         // The rows' text and look, made when something changes (invalidate), never per frame.
         private String[] cellText = new String[0], cellValue = new String[0];
         private int[] cellKind = new int[0];
+        /** Clock Colour's list: each choice's colour as a dot before its name (SWATCH_AUTO, SWATCH_GLASS; 0 none). */
+        private int[] cellSwatch = new int[0];
+        private static final int SWATCH_AUTO = 1, SWATCH_GLASS = 2;
+        private final Paint swatch = new Paint(Paint.ANTI_ALIAS_FLAG), swatchRing = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF swatchArc = new RectF();
         private boolean[] cellOn = new boolean[0], cellDim = new boolean[0], cellWarn = new boolean[0], cellSpin = new boolean[0];
         private boolean cellsDirty = true;
         private String pushedTitle = "", pushedNote = "", footerA, footerB;
@@ -1070,6 +1075,10 @@ public class SettingsActivity extends Activity {
                 c.drawBitmap(avatar, x, cy - avatar.getHeight() / 2f, null);
                 x += avatar.getWidth() + 18 * k;
             }
+            if (cellSwatch[i] != 0) {
+                drawSwatch(c, cellSwatch[i], x + 17 * k, cy, 17 * k);
+                x += 52 * k;
+            }
             c.drawText(cellText[i], x, base, rowLabel);
             switch (cellKind[i]) {
                 case KIND_SWITCH:
@@ -1100,6 +1109,25 @@ public class SettingsActivity extends Activity {
                 }
             }
             c.restoreToCount(save);
+        }
+
+        /** A colour dot, as the iPhone's clock colours: "Matches the Photo" is four soft colours, the glass a frosted ring. */
+        private void drawSwatch(Canvas c, int color, float cx, float cy, float r) {
+            swatchArc.set(cx - r, cy - r, cx + r, cy + r);
+            swatch.setStyle(Paint.Style.FILL);
+            if (color == SWATCH_AUTO) {
+                for (int q = 0; q < 4; q++) {
+                    swatch.setColor(ClockInk.COLORS[3 + q]);
+                    c.drawArc(swatchArc, -90 + q * 90, 90, true, swatch);
+                }
+            } else {
+                swatch.setColor(color == SWATCH_GLASS ? 0x3390A8C0 : color);
+                c.drawCircle(cx, cy, r, swatch);
+            }
+            swatchRing.setStyle(Paint.Style.STROKE);
+            swatchRing.setStrokeWidth(2 * k);
+            swatchRing.setColor(0x40000000);
+            c.drawCircle(cx, cy, r, swatchRing);
         }
 
         /** A tvOS switch (64 × 38, green when on) ending at `right`; returns its left edge. */
@@ -1301,6 +1329,7 @@ public class SettingsActivity extends Activity {
                 cellText = new String[n];
                 cellValue = new String[n];
                 cellKind = new int[n];
+                cellSwatch = new int[n];
                 cellOn = new boolean[n];
                 cellDim = new boolean[n];
                 cellWarn = new boolean[n];
@@ -1310,6 +1339,7 @@ public class SettingsActivity extends Activity {
                 cellText[i] = cellValue[i] = "";
                 cellKind[i] = KIND_VALUE;
                 cellOn[i] = cellDim[i] = cellWarn[i] = cellSpin[i] = false;
+                cellSwatch[i] = 0;
             }
             footerA = footerB = null;
             Context c = getContext();
@@ -1424,6 +1454,10 @@ public class SettingsActivity extends Activity {
                     for (int i = 0; i < n; i++) {
                         int at = pickScroll + i;
                         cellText[i] = pickLabels.get(at);
+                        if (pickFor == PICK_ENUM && enumRow == R_CLOCK_COLOR && at < choices.size()) {
+                            String v = choices.get(at)[0];
+                            cellSwatch[i] = ClockInk.AUTO.equals(v) ? SWATCH_AUTO : ClockInk.GLASS.equals(v) ? SWATCH_GLASS : ClockInk.preset(v);
+                        }
                         if (unavailable(i) != null) {
                             cellDim[i] = true;
                             cellValue[i] = Ui.tr("Unavailable");
@@ -1736,7 +1770,7 @@ public class SettingsActivity extends Activity {
                 R_GLANCE_FORECAST = 57, R_GLANCE_RAIN = 58, R_GLANCE_UV = 59, R_GLANCE_AIR = 99,
                 // Rows from R_MORE on are plain rows again (the ranges below it are profiles, coins and lights).
                 R_WRAP = 400, R_GLANCE_MONTH = 401, R_BEDTIME = 402, R_GLANCE_SUN = 403, R_GLANCE_SHABBAT = 404, R_HIDE_IDLE = 405, R_GLANCE_BATTERY = 406, R_UP_NEXT = 407, R_GLANCE_NEWS = 408, R_GLANCE_SCORES = 409, R_GLANCE_CALENDAR = 410,
-                R_GLANCE_HOURLY = 411, R_GLANCE_WEEK = 412, R_GLANCE_DATE = 413, R_GLANCE_ANALOG = 414, R_GLANCE_REMINDERS = 415, R_GLANCE_PHOTO = 416, R_GLANCE_UPNEXT = 417, R_WIDGETS = 418,
+                R_GLANCE_HOURLY = 411, R_GLANCE_WEEK = 412, R_GLANCE_DATE = 413, R_GLANCE_ANALOG = 414, R_GLANCE_REMINDERS = 415, R_GLANCE_PHOTO = 416, R_GLANCE_UPNEXT = 417, R_WIDGETS = 418, R_CLOCK_COLOR = 419,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300, R_MORE = 400;
         /** The four Kasa lights (house.json fixtures). */
         private static final String[] LIGHTS = {"parents.bulb", "mine.lamp", "mine.bulb", "living.bulb"};
@@ -1852,7 +1886,9 @@ public class SettingsActivity extends Activity {
                     group(G_LOOK);
                     add(R_THEME, R_TEXT_SIZE);
                     if (may("clock")) add(R_CLOCK);
-                    add(R_WALLPAPER, R_GLASS, R_SETTINGS_STYLE, R_PHOTOS);
+                    add(R_WALLPAPER);
+                    if ("live:clock".equals(Prefs.wallpaper()) || "nature".equals(Prefs.saverStyle())) add(R_CLOCK_COLOR);
+                    add(R_GLASS, R_SETTINGS_STYLE, R_PHOTOS);
                     if (!Photos.files(c).isEmpty()) add(R_PHOTOS_REMOVE);
                     group(G_AMBIENCE);
                     add(R_HOLIDAY, R_HOLIDAY_LIGHTS, R_HOLIDAY_GREETING, R_HOLIDAY_SNOW, R_WEATHER_FX, R_SUN_TINT);
@@ -2289,6 +2325,7 @@ public class SettingsActivity extends Activity {
                 case R_SAVER_STYLE: return Ui.tr("Screensaver");
                 case R_SAVER_SCENE: return Ui.tr("Screensaver Scene");
                 case R_SAVER_CLOCK: return Ui.tr("Clock Style");
+                case R_CLOCK_COLOR: return Ui.tr("Clock Colour");
                 case R_PHOTOS_REMOVE: return Ui.tr("Remove My Photos");
                 case R_CLEAN: return Ui.tr("Clean Up This TV");
                 case R_RESET: return Ui.tr("Reset mahitTV Data");
@@ -2412,6 +2449,7 @@ public class SettingsActivity extends Activity {
                 case R_SAVER_STYLE: return saverName(Prefs.saverStyle());
                 case R_SAVER_SCENE: return sceneName(Prefs.saverScene());
                 case R_SAVER_CLOCK: return clockName(Prefs.saverClock());
+                case R_CLOCK_COLOR: return inkName(Prefs.clockColor());
                 case R_PHOTOS_REMOVE: return Ui.plural("plural|one:{n} photo|other:{n} photos", Photos.files(c).size());
                 case R_CLEAN: {
                     int off = HomeMode.stringList(state, "debloated").size();
@@ -2529,7 +2567,7 @@ public class SettingsActivity extends Activity {
         /** Rows whose value is one of a few: OK opens their list, with a check on the one in use. */
         private static boolean isEnum(int id) {
             switch (id) {
-                case R_THEME: case R_TEMPERATURE: case R_FORECAST: case R_SAVER_STYLE: case R_SAVER_SCENE: case R_SAVER_CLOCK:
+                case R_THEME: case R_TEMPERATURE: case R_FORECAST: case R_SAVER_STYLE: case R_SAVER_SCENE: case R_SAVER_CLOCK: case R_CLOCK_COLOR:
                 case R_GLASS: case R_SETTINGS_STYLE: case R_SHELF_MODE: case R_TEXT_SIZE: case R_CLOCK: case R_POWER_ON: case R_PHOTO_SOURCE:
                 case R_LOCK_WITH: case R_GLOW_STYLE: case R_HOLIDAY: case R_WEATHER_FX: case R_BEDTIME:
                 case R_GLANCE_COUNTDOWN: case R_GLANCE_NEWS: case R_GLANCE_SCORES: case R_GLANCE_BINS: case R_GLANCE_CLOCK1: case R_GLANCE_CLOCK2: case R_GLANCE_CLOCK3:
@@ -2634,6 +2672,22 @@ public class SettingsActivity extends Activity {
             return "rounded".equals(v) ? Ui.tr("Rounded") : Ui.tr("Tall Glass");
         }
 
+        /** Clock Colour's choices (ClockInk.IDS). */
+        private static String inkName(String v) {
+            switch (v) {
+                case "white": return Ui.tr("White");
+                case "cream": return Ui.tr("Warm White");
+                case "sky": return Ui.tr("Sky Blue");
+                case "mint": return Ui.tr("Mint");
+                case "lilac": return Ui.tr("Lilac");
+                case "rose": return Ui.tr("Rose");
+                case "amber": return Ui.tr("Amber");
+                case "ink": return Ui.tr("ink|Black");
+                case ClockInk.GLASS: return Ui.tr("Frosted Glass");
+                default: return Ui.tr("Matches the Photo");
+            }
+        }
+
         /** An enum row's choices as {value, name}: settings, or what to do with another profile's PIN. */
         private List<String[]> enumChoices(int id) {
             List<String[]> l = new ArrayList<>();
@@ -2679,6 +2733,9 @@ public class SettingsActivity extends Activity {
                     break;
                 case R_SAVER_CLOCK:
                     for (String v : SAVER_CLOCKS) l.add(new String[] {v, clockName(v)});
+                    break;
+                case R_CLOCK_COLOR:
+                    for (String v : ClockInk.IDS) l.add(new String[] {v, inkName(v)});
                     break;
                 case R_GLASS:
                     for (String v : GLASSES) l.add(new String[] {v, glassName(v)});
@@ -2750,6 +2807,7 @@ public class SettingsActivity extends Activity {
                 case R_SAVER_STYLE: return Prefs.saverStyle();
                 case R_SAVER_SCENE: return Prefs.saverScene();
                 case R_SAVER_CLOCK: return Prefs.saverClock();
+                case R_CLOCK_COLOR: return Prefs.clockColor();
                 case R_GLASS: return Prefs.glass();
                 case R_SETTINGS_STYLE: return Prefs.settingsStyle();
                 case R_SHELF_MODE: return Prefs.topShelf();
@@ -2814,6 +2872,7 @@ public class SettingsActivity extends Activity {
                 case R_SAVER_STYLE: Prefs.setSaverStyle(v); break;   // Scene and Clock Style come and go with it
                 case R_SAVER_SCENE: Prefs.setSaverScene(v); break;
                 case R_SAVER_CLOCK: Prefs.setSaverClock(v); break;
+                case R_CLOCK_COLOR: Prefs.setClockColor(v); break;
                 case R_GLASS:
                     Prefs.setGlass(v);
                     Scene.frosted = "frosted".equals(v);

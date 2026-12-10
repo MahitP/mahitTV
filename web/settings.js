@@ -146,6 +146,7 @@ var Settings = (function () {
       for (var r = 0; r < grp.rows.length; r++) {
         var row = grp.rows[r], line = el('div', 'srow' + (row.dim ? ' dim' : ''), box);
         line.flat = flat;
+        if (row.swatch) el('span', 'swatch ' + (row.swatch.charAt(0) === '#' ? '' : row.swatch), line).style.backgroundColor = row.swatch.charAt(0) === '#' ? row.swatch : '';
         el('span', 'label', line, row.label);
         var right2 = el('span', 'end', line);
         if (row.toggle !== undefined) {
