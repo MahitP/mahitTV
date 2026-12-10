@@ -533,6 +533,9 @@ final class Prefs {
 
     // The widgets on the TV tab (GlanceView): Weather, Date, Analog Clock, Hourly and the month are on by default.
     static boolean glanceGreeting() { return sp().getBoolean("glanceGreeting", false); }
+    /** Show Widgets: the widgets as a whole, off by default; each widget's own switch is kept for when they're back. */
+    static boolean widgets() { return sp().getBoolean("widgets", false); }
+    static void setWidgets(boolean on) { put("widgets", on); }
     static boolean glanceHourly() { return sp().getBoolean("glanceHourly", true); }
     static void setGlanceHourly(boolean on) { put("glanceHourly", on); }
     static boolean glanceWeek() { return sp().getBoolean("glanceWeek", false); }

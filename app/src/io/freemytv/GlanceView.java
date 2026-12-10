@@ -161,6 +161,13 @@ final class GlanceView extends View {
         float s = getWidth() / 1920f;
         if (s <= 0) return;   // laid out once the view has a size
         scale = s;
+        if (!Prefs.widgets()) {   // hidden as a whole (Show Widgets): nothing built, loaded or granted
+            columns[0].set(new ArrayList<>(), 0, 0);
+            columns[1].set(new ArrayList<>(), 0, 0);
+            schedule();
+            invalidate();
+            return;
+        }
         List<Card> l = new ArrayList<>();
         Calendar cal = Calendar.getInstance();
         cal.setTimeInMillis(now);
