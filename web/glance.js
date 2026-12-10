@@ -70,6 +70,13 @@ var Glance = (function () {
     }
   }
 
+  /** The month's name on its own ("December"), Intl's where the TV has it. */
+  function monthName(now) {
+    var m = '';
+    try { m = now.toLocaleDateString(I18N.lang, {month: 'long'}); } catch (e) { m = ''; }
+    return !m || /\d/.test(m) ? I18N.dateNames('months')[now.getMonth()] : m;
+  }
+
   function monthCard(now) {
     var title;
     try { title = now.toLocaleDateString(I18N.lang, {month: 'long', year: 'numeric'}); } catch (e) { title = ''; }
@@ -264,6 +271,28 @@ var Glance = (function () {
       (d ? '<path d="' + d + '" fill="#f2ebdd"' + (waning ? ' transform="translate(' + 2 * r + ' 0) scale(-1 1)"' : '') + '/>' : '') + '</svg>';
   }
 
+  // The weather's symbols (symbols/*.png, masks) in Apple Weather's colours.
+  var SYM_COLORS = {sunny: '#ffd60a', clear_night: '#f2f2f7', rainy: '#64d2ff', thunderstorm: '#ffd60a', snowflake: '#ffffff'};
+  function wxSym(code, day, size) {
+    var name = Data.symbol(code, day), url = 'url(symbols/' + name + '.png)';
+    return '<span class="sym g-sym" style="width:' + size + 'px;height:' + size + 'px;-webkit-mask-image:' + url + ';mask-image:' + url +
+      ';background-color:' + (SYM_COLORS[name] || '#ffffff') + '"></span>';
+  }
+
+  /** The analog clock: a glass face, twelve marks, the hour and minute hands and an orange pin (SVG, sized for old WebKit). */
+  function analog(now) {
+    var r = 70, c = 77, s = '<svg class="g-analog" width="154" height="154" viewBox="0 0 154 154"><circle cx="77" cy="77" r="70" fill="rgba(255,255,255,0.09)"/>';
+    for (var i = 0; i < 12; i++) {
+      var major = i % 3 === 0;
+      s += '<line x1="77" y1="' + (c - r * 0.92) + '" x2="77" y2="' + (c - r * (major ? 0.74 : 0.8)) + '" stroke="' + (major ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.55)') +
+        '" stroke-width="' + (major ? 4 : 2.5) + '" stroke-linecap="round" transform="rotate(' + i * 30 + ' 77 77)"/>';
+    }
+    var m = now.getMinutes(), h = now.getHours() % 12 + m / 60;
+    s += '<line x1="77" y1="' + (c + r * 0.08) + '" x2="77" y2="' + (c - r * 0.5) + '" stroke="#fff" stroke-width="8" stroke-linecap="round" transform="rotate(' + h * 30 + ' 77 77)"/>';
+    s += '<line x1="77" y1="' + (c + r * 0.1) + '" x2="77" y2="' + (c - r * 0.8) + '" stroke="#fff" stroke-width="5.5" stroke-linecap="round" transform="rotate(' + m * 6 + ' 77 77)"/>';
+    return s + '<circle cx="77" cy="77" r="7" fill="#ff9f0a"/></svg>';
+  }
+
   function build() {
     var l = [], now = new Date(), y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate(), day = epochDay(y, m, d), i;
     if (Prefs.flag('glanceGreeting')) {
@@ -275,10 +304,41 @@ var Glance = (function () {
       l.push(card(null, '<div class="g-big g-greet">' + esc(text) + '</div>'));
     }
     var wx = Data.weather;
+    // Weather (Apple's widget): the city, the temperature large, its symbol, the sky and today's high and low.
     if (wx && Prefs.flag('glanceForecast')) {
-      var evening = h24() >= 18 && wx.days.length > 0, fd = evening ? wx.days[0] : wx;
-      l.push(card(evening ? tr('Tomorrow') : tr('Today'), '<div class="g-big g-mid">' + esc(trf('H:{max}', {max: Data.degrees(fd.max)}) + '   ' +
-        trf('L:{min}', {min: Data.degrees(fd.min)})) + '</div><div class="g-line">' + esc(Data.condition(fd.code, evening || wx.isDay)) + '</div>'));
+      l.push('<div class="g-wxicon">' + wxSym(wx.code, wx.isDay, 84) + '</div><div class="g-city">' + esc(Prefs.city() || tr('Weather')) + '</div>' +
+        '<div class="g-temp">' + esc(Data.degrees(wx.temp)) + '</div><div class="g-cond">' + esc(Data.condition(wx.code, wx.isDay)) + '</div>' +
+        '<div class="g-line">' + esc(trf('H:{max}', {max: Data.degrees(wx.max)}) + '  ' + trf('L:{min}', {min: Data.degrees(wx.min)})) + '</div>');
+    }
+    // Date and Analog Clock: small square tiles, side by side.
+    if (Prefs.flag('glanceDate')) {
+      l.push({half: true, html: '<div class="g-wd">' + esc(I18N.dateNames('weekdays')[now.getDay()]) + '</div><div class="g-dnum">' + d +
+        '</div><div class="g-line">' + esc(monthName(now)) + '</div>'});
+    }
+    if (Prefs.flag('glanceAnalog')) l.push({half: true, html: analog(now)});
+    // Hourly: now and the next five hours.
+    if (wx && wx.hours.length && Prefs.flag('glanceHourly')) {
+      var hs = '<div class="g-hours">', n = Math.min(6, wx.hours.length + 1);
+      for (i = 0; i < n; i++) {
+        var hh = i ? wx.hours[i - 1] : null;
+        hs += '<div class="g-hour" style="width:' + (100 / n).toFixed(3) + '%"><div class="g-hl">' + esc(i ? formatDate('format|h a', hh.at) : tr('Now')) +
+          '</div>' + wxSym(i ? hh.code : wx.code, i ? hh.day : wx.isDay, 46) + '<div class="g-ht">' + esc(Data.degrees(i ? hh.temp : wx.temp)) + '</div></div>';
+      }
+      l.push(card(tr('Hourly Forecast'), hs + '</div>'));
+    }
+    // 7-Day: each day's low and high on one scale, as Apple's Weather.
+    if (wx && wx.days7 && wx.days7.length && Prefs.flag('glanceWeek')) {
+      var dd = wx.days7.slice(0, 7), lowest = 1e9, highest = -1e9, ws = '';
+      for (i = 0; i < dd.length; i++) { lowest = Math.min(lowest, dd[i].min); highest = Math.max(highest, dd[i].max); }
+      var span = Math.max(1, highest - lowest);
+      for (i = 0; i < dd.length; i++) {
+        var a = (dd[i].min - lowest) / span * 100, b = Math.max((dd[i].max - lowest) / span * 100, a + 4);
+        ws += '<div class="g-day"><span class="g-dn">' + esc(i ? formatDate('format|EEE', dd[i].at) : tr('Today')) + '</span>' +
+          '<span class="g-di">' + wxSym(dd[i].code, true, 34) + '</span><span class="g-lo">' + esc(Data.degrees(dd[i].min)) + '</span>' +
+          '<span class="g-bar"><i style="left:' + a.toFixed(1) + '%;width:' + (b - a).toFixed(1) + '%"></i></span>' +
+          '<span class="g-hi">' + esc(Data.degrees(dd[i].max)) + '</span></div>';
+      }
+      l.push(card(tr('7-Day Forecast'), ws));
     }
     if (wx && Prefs.flag('glanceRain')) {
       var soon = -1, hrs = wx.hours24;
@@ -372,16 +432,22 @@ var Glance = (function () {
     return l;
   }
 
-  /** Column c's page from its card `start`: one tile, and the next one too if both fit. */
+  /** A row's markup: one tile, or two small ones side by side. */
+  function rowHtml(row) {
+    var s = '<div class="grow">';
+    for (var i = 0; i < row.length; i++) s += '<div class="gtile' + (row[i].half ? ' half' : '') + '">' + row[i].html + '</div>';
+    return s + '</div>';
+  }
+
+  /** Column c's page from its row `start`: one row, and the next one too if both fit. */
   function fill(c) {
-    var col = cols[c], list = col.cards, html = '';
+    var col = cols[c], list = col.cards;
     col.shown = 0;
     if (!list.length) { col.node.innerHTML = ''; return; }
-    col.node.innerHTML = '<div class="gtile">' + list[col.start] + '</div>';
+    col.node.innerHTML = rowHtml(list[col.start]);
     col.shown = 1;
     if (list.length > 1 && col.start + 1 < list.length) {
-      html = '<div class="gtile">' + list[col.start + 1] + '</div>';
-      col.node.insertAdjacentHTML('beforeend', html);
+      col.node.insertAdjacentHTML('beforeend', rowHtml(list[col.start + 1]));
       if (col.node.offsetHeight > MAX_H) col.node.removeChild(col.node.lastChild);
       else col.shown = 2;
     }
@@ -389,9 +455,15 @@ var Glance = (function () {
 
   function render() {
     el.style.display = cards.length ? 'block' : 'none';
+    // Rows: a tile, or two small ones side by side; rows alternate left and right.
+    var rows = [], i;
+    for (i = 0; i < cards.length; i++) {
+      var a = typeof cards[i] === 'string' ? {html: cards[i]} : cards[i], b = cards[i + 1];
+      if (a.half && b && b.half) { rows.push([a, b]); i++; } else rows.push([a]);
+    }
     for (var c = 0; c < 2; c++) {
       cols[c].cards = [];
-      for (var i = c; i < cards.length; i += 2) cols[c].cards.push(cards[i]);
+      for (i = c; i < rows.length; i += 2) cols[c].cards.push(rows[i]);
       if (cols[c].start >= cols[c].cards.length) cols[c].start = 0;
       fill(c);
     }

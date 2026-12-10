@@ -531,12 +531,23 @@ final class Prefs {
     static boolean sunTint() { return sp().getBoolean("sunTint", false); }
     static void setSunTint(boolean on) { put("sunTint", on); }
 
-    // The widgets on the TV tab (GlanceView): the greeting, the forecast, the quote and the month are on by default.
-    static boolean glanceGreeting() { return sp().getBoolean("glanceGreeting", true); }
+    // The widgets on the TV tab (GlanceView): Weather, Date, Analog Clock, Hourly and the month are on by default.
+    static boolean glanceGreeting() { return sp().getBoolean("glanceGreeting", false); }
+    static boolean glanceHourly() { return sp().getBoolean("glanceHourly", true); }
+    static void setGlanceHourly(boolean on) { put("glanceHourly", on); }
+    static boolean glanceWeek() { return sp().getBoolean("glanceWeek", false); }
+    static void setGlanceWeek(boolean on) { put("glanceWeek", on); }
+    static boolean glanceDate() { return sp().getBoolean("glanceDate", true); }
+    static void setGlanceDate(boolean on) { put("glanceDate", on); }
+    static boolean glanceAnalog() { return sp().getBoolean("glanceAnalog", true); }
+    static void setGlanceAnalog(boolean on) { put("glanceAnalog", on); }
+    /** Reminders (Google TV only): the next three Welly was asked for. */
+    static boolean glanceReminders() { return sp().getBoolean("glanceReminders", false); }
+    static void setGlanceReminders(boolean on) { put("glanceReminders", on); }
     static void setGlanceGreeting(boolean on) { put("glanceGreeting", on); }
     static boolean glanceWord() { return sp().getBoolean("glanceWord", false); }
     static void setGlanceWord(boolean on) { put("glanceWord", on); }
-    static boolean glanceQuote() { return sp().getBoolean("glanceQuote", true); }
+    static boolean glanceQuote() { return sp().getBoolean("glanceQuote", false); }
     static void setGlanceQuote(boolean on) { put("glanceQuote", on); }
     static boolean glanceMoon() { return sp().getBoolean("glanceMoon", false); }
     static boolean glanceSun() { return sp().getBoolean("glanceSun", false); }

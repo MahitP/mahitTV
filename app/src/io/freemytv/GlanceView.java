@@ -1,11 +1,14 @@
 package io.freemytv;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.text.Layout;
@@ -43,25 +46,36 @@ final class GlanceView extends View {
         float top;   // from the card's top, in px
     }
 
+    private static final int K_TEXT = 0, K_HOURLY = 1, K_WEEK = 2, K_ANALOG = 3;
+
     private static final class Card {
         final List<Row> rows = new ArrayList<>();
-        float height;
+        float height, w, reserve;   // reserve: room kept on the right of the text for `icon`
+        boolean half;               // a small square tile: two share a row
         Path moon;   // the lit part, around (0, 0)
+        Bitmap icon;                // top right (the weather's symbol)
+        int kind = K_TEXT;
+        float extraTop, extra;      // the drawn part under the text (hours, days, the clock face)
+        String[] labels, temps, lows;
+        Bitmap[] icons;
+        float[] lo, hi;             // the 7-day bars: where each day's low and high sit, 0–1
+        Shader sheen, bar;
+        int hour, minute;
     }
 
-    /** A column's tiles, in pages of one or two that fit between the top and the Dock. */
+    /** A column's rows of tiles, in pages of one or two rows that fit between the top and the Dock. */
     private static final class Column {
-        List<Card> cards = new ArrayList<>();
-        final List<int[]> pages = new ArrayList<>();   // {first card, count}
+        List<Card[]> cards = new ArrayList<>();
+        final List<int[]> pages = new ArrayList<>();   // {first row, count}
         int page, from = -1;
         long fadeAt;
 
-        void set(List<Card> c, float max, float gap) {
+        void set(List<Card[]> c, float max, float gap) {
             int before = pages.size();
             cards = c;
             pages.clear();
             for (int i = 0; i < c.size(); ) {
-                int n = i + 1 < c.size() && c.get(i).height + gap + c.get(i + 1).height <= max ? 2 : 1;
+                int n = i + 1 < c.size() && c.get(i)[0].height + gap + c.get(i + 1)[0].height <= max ? 2 : 1;
                 pages.add(new int[] {i, n});
                 i += n;
             }
@@ -77,6 +91,12 @@ final class GlanceView extends View {
     private final RectF rect = new RectF();
     private final Runnable rotate = this::next;
     private final Column[] columns = {new Column(), new Column()};
+    private final Paint sheen = new Paint(Paint.ANTI_ALIAS_FLAG), bitmaps = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG),
+            track = new Paint(Paint.ANTI_ALIAS_FLAG), bar = new Paint(Paint.ANTI_ALIAS_FLAG), face = new Paint(Paint.ANTI_ALIAS_FLAG),
+            tick = new Paint(Paint.ANTI_ALIAS_FLAG), hand = new Paint(Paint.ANTI_ALIAS_FLAG), pin = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private TextPaint hourLabel, hourTemp, dayName, dayLow, dayHigh;
+    private List<Reminders.Item> reminders = new ArrayList<>();
+    private long remindersAt = -1;
     private int turn;
     private long builtAt;
     private boolean running;
@@ -93,6 +113,15 @@ final class GlanceView extends View {
         moonLit.setColor(0xFFF2EBDD);
         fill.setColor(0x6116121A);     // couch-tv's glass: rgba(22, 18, 26, 0.38)
         stroke.setColor(0x24FFFFFF);   // its rim: 1.5 px at 0.14
+        track.setColor(0x2EFFFFFF);
+        bar.setStrokeCap(Paint.Cap.ROUND);
+        track.setStrokeCap(Paint.Cap.ROUND);
+        face.setColor(0x17FFFFFF);
+        tick.setStrokeCap(Paint.Cap.ROUND);
+        hand.setColor(0xFFFFFFFF);
+        hand.setStrokeCap(Paint.Cap.ROUND);
+        hand.setShadowLayer(4, 0, 1, 0x59000000);
+        pin.setColor(0xFFFF9F0A);   // the second hand's orange, as Apple's clock face
     }
 
     boolean showing() {
@@ -136,12 +165,87 @@ final class GlanceView extends View {
 
         HomeData data = HomeData.get(getContext());
         HomeData.Weather wx = data.weather;
+        hourLabel = paint(19, semibold(), 0xB3FFFFFF);
+        hourLabel.setTextAlign(Paint.Align.CENTER);
+        hourTemp = paint(28, semibold(), 0xFFFFFFFF);
+        hourTemp.setTextAlign(Paint.Align.CENTER);
+        dayName = paint(25, semibold(), 0xFFFFFFFF);
+        dayLow = paint(25, medium(), 0x8CFFFFFF);
+        dayLow.setTextAlign(Paint.Align.RIGHT);
+        dayHigh = paint(25, semibold(), 0xFFFFFFFF);
+        dayHigh.setTextAlign(Paint.Align.RIGHT);
+        // Weather (Apple's widget): the city, the temperature large, its symbol, the sky and today's high and low.
         if (Prefs.glanceForecast() && wx.code >= 0) {
-            boolean evening = cal.get(Calendar.HOUR_OF_DAY) >= 18 && !wx.days.isEmpty();   // after 6 PM, tomorrow's
-            double max = evening ? wx.dayMax.get(0) : wx.max, min = evening ? wx.dayMin.get(0) : wx.min;
-            Card c = card(l, evening ? Ui.tr("Tomorrow") : Ui.tr("Today"));
-            row(c, Ui.trf("H:{max}", "max", HomeData.degrees(max)) + "   " + Ui.trf("L:{min}", "min", HomeData.degrees(min)), 40, bold(), 0xFFFFFFFF, 2);
-            row(c, HomeData.condition(evening ? wx.dayCode.get(0) : wx.code, evening || wx.isDay), 26, regular(), 0xB3FFFFFF, 6);
+            String city = Prefs.city();
+            Card c = new Card();
+            c.w = CARD_W * s;
+            c.reserve = 100 * s;
+            c.icon = WeatherIcons.get(wx.code, wx.isDay, Math.round(92 * s));
+            l.add(c);
+            row(c, city.isEmpty() ? Ui.tr("Weather") : city, 24, semibold(), 0xFFFFFFFF, 0, 1);
+            row(c, HomeData.degrees(wx.temp), 80, regular(), 0xFFFFFFFF, -4);
+            row(c, HomeData.condition(wx.code, wx.isDay), 26, semibold(), 0xFFFFFFFF, -2);
+            row(c, Ui.trf("H:{max}", "max", HomeData.degrees(wx.max)) + "  " + Ui.trf("L:{min}", "min", HomeData.degrees(wx.min)),
+                    24, medium(), 0xB3FFFFFF, 2);
+        }
+        // Date and Analog Clock: small square tiles, side by side.
+        if (Prefs.glanceDate()) {
+            Card c = half(l);
+            row(c, new SimpleDateFormat("EEEE", Ui.locale()).format(cal.getTime()), 23, semibold(), 0xFFFF453A, 0, 1);
+            row(c, String.format(Ui.locale(), "%d", d), 104, regular(), 0xFFFFFFFF, -6, 1);
+            row(c, new SimpleDateFormat("LLLL", Ui.locale()).format(cal.getTime()), 23, medium(), 0xB3FFFFFF, -6, 1);
+        }
+        if (Prefs.glanceAnalog()) {
+            Card c = half(l);
+            c.kind = K_ANALOG;
+            c.hour = cal.get(Calendar.HOUR);
+            c.minute = cal.get(Calendar.MINUTE);
+            c.extra = c.w - PAD * 2 * s;
+        }
+        // Hourly: now and the next five hours.
+        if (Prefs.glanceHourly() && wx.code >= 0 && !wx.hours.isEmpty()) {
+            Card c = card(l, Ui.tr("Hourly Forecast"));
+            int n = Math.min(6, wx.hours.size() + 1), icon = Math.round(46 * s);
+            c.kind = K_HOURLY;
+            c.labels = new String[n];
+            c.temps = new String[n];
+            c.icons = new Bitmap[n];
+            for (int i = 0; i < n; i++) {
+                c.labels[i] = i == 0 ? Ui.tr("Now") : Ui.hour(wx.hours.get(i - 1));
+                c.temps[i] = HomeData.degrees(i == 0 ? wx.temp : wx.hourTemp.get(i - 1));
+                c.icons[i] = i == 0 ? WeatherIcons.get(wx.code, wx.isDay, icon) : WeatherIcons.get(wx.hourCode.get(i - 1), wx.hourDay.get(i - 1), icon);
+            }
+            c.extra = 126 * s;
+        }
+        // 7-Day: each day's low and high on one scale, as Apple's Weather.
+        if (Prefs.glanceWeek() && !wx.week.isEmpty()) {
+            Card c = card(l, Ui.tr("7-Day Forecast"));
+            int n = Math.min(7, wx.week.size()), icon = Math.round(34 * s);
+            double lowest = Double.MAX_VALUE, highest = -Double.MAX_VALUE;
+            for (int i = 0; i < n; i++) {
+                lowest = Math.min(lowest, wx.weekMin.get(i));
+                highest = Math.max(highest, wx.weekMax.get(i));
+            }
+            double span = Math.max(1, highest - lowest);
+            SimpleDateFormat day = new SimpleDateFormat(Ui.tr("format|EEE"), Ui.locale());
+            c.kind = K_WEEK;
+            c.labels = new String[n];
+            c.lows = new String[n];
+            c.temps = new String[n];
+            c.icons = new Bitmap[n];
+            c.lo = new float[n];
+            c.hi = new float[n];
+            for (int i = 0; i < n; i++) {
+                c.labels[i] = i == 0 ? Ui.tr("Today") : day.format(wx.week.get(i));
+                c.lows[i] = HomeData.degrees(wx.weekMin.get(i));
+                c.temps[i] = HomeData.degrees(wx.weekMax.get(i));
+                c.icons[i] = WeatherIcons.get(wx.weekCode.get(i), true, icon);
+                c.lo[i] = (float) ((wx.weekMin.get(i) - lowest) / span);
+                c.hi[i] = (float) ((wx.weekMax.get(i) - lowest) / span);
+            }
+            c.bar = new LinearGradient(PAD * s + WEEK_BAR_A * s, 0, PAD * s + WEEK_BAR_B * s, 0,
+                    new int[] {0xFF64D2FF, 0xFF30D158, 0xFFFFD60A, 0xFFFF9F0A}, null, Shader.TileMode.CLAMP);
+            c.extra = n * 42 * s;
         }
         if (Prefs.glanceRain() && wx.code >= 0) {
             int soon = Glance.rainSoon(wx.hour24Rain, 12, 50);
@@ -277,6 +381,25 @@ final class GlanceView extends View {
                 row(c, when, 22, regular(), 0xB3FFFFFF, 2);
             }
         }
+        if (Prefs.glanceReminders()) {
+            long changed = Reminders.changed(getContext());   // a small file, read again only when it changed
+            if (changed != remindersAt) {
+                remindersAt = changed;
+                reminders = Reminders.read(getContext());
+                reminders.sort((a, b) -> Long.compare(a.due, b.due));
+            }
+            int shown = 0;
+            Card c = null;
+            for (Reminders.Item it : reminders) {
+                if (it.due < now || shown == 3) continue;
+                if (c == null) c = card(l, Ui.tr("Reminders"));
+                cal.setTimeInMillis(it.due);
+                boolean today2 = cal.get(Calendar.DAY_OF_MONTH) == d;
+                row(c, it.text, 26, semibold(), 0xFFFFFFFF, shown++ == 0 ? 6 : 12, 2);
+                row(c, today2 ? Ui.time(it.due) : Ui.trf("Tomorrow {time}", "time", Ui.time(it.due)), 22, regular(), 0xFFFF9F0A, 2);
+            }
+            cal.setTimeInMillis(now);
+        }
         String[] league = Glance.choice(Glance.LEAGUES, Prefs.glanceScores());
         List<HomeData.Game> games = data.games;
         if (league != null && !games.isEmpty()) {
@@ -334,10 +457,29 @@ final class GlanceView extends View {
                 r.top = h;
                 h += r.text.getHeight();
             }
+            c.extraTop = h + (c.rows.isEmpty() ? 0 : 6 * s);
+            if (c.extra > 0) h = c.extraTop + c.extra;
             c.height = Math.max(h + PAD * s, c.moon != null ? (PAD * 2 + MOON * 2 + 30) * s : 0);
+            if (c.half) c.height = Math.max(c.height, c.w);   // square at least
         }
-        List<Card> left = new ArrayList<>(), right = new ArrayList<>();
-        for (int i = 0; i < l.size(); i++) (i % 2 == 0 ? left : right).add(l.get(i));
+        // Rows: one tile, or two small ones side by side (as tall as each other); rows alternate left and right.
+        List<Card[]> rows = new ArrayList<>();
+        for (int i = 0; i < l.size(); i++) {
+            Card c = l.get(i);
+            if (c.half && i + 1 < l.size() && l.get(i + 1).half) {
+                Card e = l.get(++i);
+                c.height = e.height = Math.max(c.height, e.height);
+                rows.add(new Card[] {c, e});
+            } else {
+                rows.add(new Card[] {c});
+            }
+        }
+        for (Card c : l) {
+            c.sheen = new LinearGradient(0, 0, 0, c.height, new int[] {0x1FFFFFFF, 0x00FFFFFF}, new float[] {0, 0.55f},
+                    Shader.TileMode.CLAMP);
+        }
+        List<Card[]> left = new ArrayList<>(), right = new ArrayList<>();
+        for (int i = 0; i < rows.size(); i++) (i % 2 == 0 ? left : right).add(rows.get(i));
         columns[0].set(left, (BOTTOM - TOP) * s, GAP * s);
         columns[1].set(right, (BOTTOM - TOP) * s, GAP * s);
         schedule();
@@ -355,6 +497,7 @@ final class GlanceView extends View {
 
     private Card card(List<Card> l, String title) {
         Card c = new Card();
+        c.w = CARD_W * scale;
         l.add(c);
         if (title != null) row(c, title, 22, semibold(), 0x8CFFFFFF, 0);
         return c;
@@ -364,9 +507,18 @@ final class GlanceView extends View {
         return row(c, text, size, face, color, gap, 6);
     }
 
+    /** A small square tile, half a column wide. */
+    private Card half(List<Card> l) {
+        Card c = new Card();
+        c.w = (CARD_W - GAP) / 2 * scale;
+        c.half = true;
+        l.add(c);
+        return c;
+    }
+
     private Row row(Card c, CharSequence text, float size, Typeface face, int color, float gap, int lines) {
         Row r = new Row();
-        float w = (CARD_W - PAD * 2) * scale;
+        float w = Math.max(1, c.w - PAD * 2 * scale - c.reserve);
         r.text = StaticLayout.Builder.obtain(text, 0, text.length(), paint(size, face, color), (int) w)
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL).setMaxLines(lines).setEllipsize(android.text.TextUtils.TruncateAt.END)
                 .setIncludePad(false).build();
@@ -540,6 +692,62 @@ final class GlanceView extends View {
         return p;
     }
 
+    private void drawHours(Canvas canvas, Card c) {
+        float s = scale, col = (c.w - PAD * 2 * s) / c.labels.length, top = c.extraTop;
+        for (int i = 0; i < c.labels.length; i++) {
+            float cx = PAD * s + col * (i + 0.5f);
+            canvas.drawText(c.labels[i], cx, top + 24 * s, hourLabel);
+            Bitmap b = c.icons[i];
+            canvas.drawBitmap(b, cx - b.getWidth() / 2f, top + 38 * s, bitmaps);
+            canvas.drawText(c.temps[i], cx, top + 118 * s, hourTemp);
+        }
+    }
+
+    private static final float WEEK_BAR_A = 214, WEEK_BAR_B = 318;
+
+    private void drawWeek(Canvas canvas, Card c) {
+        float s = scale, left = PAD * s, right = c.w - PAD * s, a = left + WEEK_BAR_A * s, b = left + WEEK_BAR_B * s;
+        track.setStrokeWidth(7 * s);
+        bar.setStrokeWidth(7 * s);
+        bar.setShader(c.bar);
+        for (int i = 0; i < c.labels.length; i++) {
+            float y = c.extraTop + i * 42 * s, mid = y + 21 * s, base = mid + 9 * s;
+            canvas.drawText(c.labels[i], left, base, dayName);
+            Bitmap ic = c.icons[i];
+            canvas.drawBitmap(ic, left + 122 * s - ic.getWidth() / 2f, mid - ic.getHeight() / 2f, bitmaps);
+            canvas.drawText(c.lows[i], a - 14 * s, base, dayLow);
+            canvas.drawLine(a, mid, b, mid, track);
+            canvas.drawLine(a + (b - a) * c.lo[i], mid, a + (b - a) * Math.max(c.hi[i], c.lo[i] + 0.04f), mid, bar);
+            canvas.drawText(c.temps[i], right, base, dayHigh);
+        }
+    }
+
+    /** The analog clock: a glass face, twelve marks, the hour and minute hands and an orange pin. */
+    private void drawClock(Canvas canvas, Card c) {
+        float s = scale, cx = c.w / 2, cy = c.height / 2, r = Math.min(c.w, c.height) / 2 - 20 * s;
+        canvas.drawCircle(cx, cy, r, face);
+        for (int i = 0; i < 12; i++) {
+            boolean major = i % 3 == 0;
+            tick.setStrokeWidth((major ? 4 : 2.5f) * s);
+            tick.setColor(major ? 0xF2FFFFFF : 0x8CFFFFFF);
+            canvas.save();
+            canvas.rotate(i * 30, cx, cy);
+            canvas.drawLine(cx, cy - r * 0.92f, cx, cy - r * (major ? 0.74f : 0.8f), tick);
+            canvas.restore();
+        }
+        canvas.save();
+        canvas.rotate((c.hour + c.minute / 60f) * 30, cx, cy);
+        hand.setStrokeWidth(8 * s);
+        canvas.drawLine(cx, cy + r * 0.08f, cx, cy - r * 0.5f, hand);
+        canvas.restore();
+        canvas.save();
+        canvas.rotate(c.minute * 6, cx, cy);
+        hand.setStrokeWidth(5.5f * s);
+        canvas.drawLine(cx, cy + r * 0.1f, cx, cy - r * 0.8f, hand);
+        canvas.restore();
+        canvas.drawCircle(cx, cy, 7 * s, pin);
+    }
+
     private void schedule() {
         removeCallbacks(rotate);
         if (running && (columns[0].pages.size() > 1 || columns[1].pages.size() > 1)) postDelayed(rotate, ROTATE_MS);
@@ -584,30 +792,38 @@ final class GlanceView extends View {
         int[] pg = col.pages.get(page);
         float y = TOP * scale;
         for (int k = pg[0]; k < pg[0] + pg[1]; k++) {
-            Card c = col.cards.get(k);
-            drawCard(canvas, c, x, y, alpha);
-            y += c.height + GAP * scale;
+            Card[] row = col.cards.get(k);
+            for (int j = 0; j < row.length; j++) drawCard(canvas, row[j], x + j * (row[0].w + GAP * scale), y, alpha);
+            y += row[0].height + GAP * scale;
         }
     }
 
     /** One glass tile; while fading, through a layer at `alpha` (half a second every 12 s, on a small rect). */
     private void drawCard(Canvas canvas, Card c, float x, float y, float alpha) {
         if (alpha <= 0.004f) return;
-        float s = scale, left = x + PAD * s, right = x + (CARD_W - PAD) * s;
-        rect.set(x, y, x + CARD_W * s, y + c.height);
+        float s = scale, left = PAD * s, right = c.w - PAD * s;
+        rect.set(x, y, x + c.w, y + c.height);
         int saved = alpha < 1 ? canvas.saveLayerAlpha(rect, (int) (255 * alpha)) : canvas.save();
+        canvas.translate(x, y);
+        rect.set(0, 0, c.w, c.height);
         canvas.drawRoundRect(rect, RADIUS * s, RADIUS * s, fill);
+        sheen.setShader(c.sheen);   // light from above, as couch-tv's glass
+        canvas.drawRoundRect(rect, RADIUS * s, RADIUS * s, sheen);
         canvas.drawRoundRect(rect, RADIUS * s, RADIUS * s, stroke);
         canvas.clipRect(rect);
         for (Row r : c.rows) {
             canvas.save();
-            canvas.translate(left, y + r.top);
+            canvas.translate(left, r.top);
             r.text.draw(canvas);
             canvas.restore();
-            if (r.right != null) canvas.drawText(r.right, right, y + r.top + r.text.getLineBaseline(0), r.rightPaint);
+            if (r.right != null) canvas.drawText(r.right, right, r.top + r.text.getLineBaseline(0), r.rightPaint);
         }
+        if (c.icon != null) canvas.drawBitmap(c.icon, right - c.icon.getWidth() + 8 * s, (PAD - 10) * s, bitmaps);
+        if (c.kind == K_HOURLY) drawHours(canvas, c);
+        else if (c.kind == K_WEEK) drawWeek(canvas, c);
+        else if (c.kind == K_ANALOG) drawClock(canvas, c);
         if (c.moon != null) {
-            float cx = right - MOON * s, cy = y + (PAD + MOON + 22) * s;
+            float cx = right - MOON * s, cy = (PAD + MOON + 22) * s;
             canvas.drawCircle(cx, cy, MOON * s, moonDark);
             canvas.translate(cx, cy);
             canvas.drawPath(c.moon, moonLit);
