@@ -209,8 +209,8 @@ var Saver = (function () {
   var glassCanvas = null, wetCanvas = null, wetSource = null;
 
   /** The clock's font: Tall Glass (Antonio Light) or Rounded (Varela Round, 0.78 of the size, 1.24 taller). */
-  function face(px) {
-    return Prefs.saverClock() === 'rounded' ? {font: '400 ' + Math.round(px * 0.78) + 'px "Varela Round", Inter, sans-serif', tall: 1.24, family: 'Varela Round'}
+  function face(px, home) {
+    return !home && Prefs.saverClock() === 'rounded' ? {font: '400 ' + Math.round(px * 0.78) + 'px "Varela Round", Inter, sans-serif', tall: 1.24, family: 'Varela Round'}
       : {font: '300 ' + px + 'px Antonio, Inter, sans-serif', tall: 1, family: 'Antonio'};
   }
 
@@ -289,18 +289,23 @@ var Saver = (function () {
     return c;
   }
 
-  /** One scene, drawn whole into `canvas` (once a minute: the clock changes; nothing moves in between). */
-  function drawScene(canvas, sc, im) {
+  /**
+   * One scene, drawn whole into `canvas` (once a minute: the clock changes; nothing moves in between). `minDate`: the
+   * home screen's Clock Scenes put the date's baseline no higher than this, under the tab bar, and the clock moves down
+   * with it (couch-tv's fitDate); they always use Tall Glass.
+   */
+  function drawScene(canvas, sc, im, minDate) {
     var g = canvas.getContext('2d'), u = 2, now = Date.now(), w = Data.weather;
     g.clearRect(0, 0, 1920, 1080);
     if (loaded(im.bg)) g.drawImage(im.bg, 0, 0, 1920, 1080);
-    var text = formatDate('format|h:mm', now).replace(/\s?[AaPp]\.?\s?[Mm]\.?$/, ''), f = face(sc.size * u);
+    var text = formatDate('format|h:mm', now).replace(/\s?[AaPp]\.?\s?[Mm]\.?$/, ''), f = face(sc.size * u, !!minDate);
     g.font = f.font;
     // Antonio's digits are tall: its own measure where the browser has one, else 0.86 of the size.
     var metrics = g.measureText(text), tw = metrics.width, px = parseInt(f.font.split(' ')[1], 10);
     var cap = (metrics.actualBoundingBoxAscent || px * (f.tall === 1 ? 0.86 : 0.72)) * f.tall;
-    var dateBase = Math.max((46 + 19) * u, (sc.dateTop + 19) * u);
-    var top = Math.max((sc.clockTop + 19) * u, dateBase + 14 * u), base = top + cap;
+    var dateBase = Math.max((46 + 19) * u, (sc.dateTop + 19) * u), drop = Math.max(0, (minDate || 0) - dateBase);
+    dateBase += drop;
+    var top = Math.max((sc.clockTop + 19) * u + drop, dateBase + 14 * u), base = top + cap;
     var x = sc.left ? sc.left * u : (1920 - tw) / 2;
     var waterY = sc.water ? 1080 * 0.55 : 1080;
     // The clock: its shadow, the glass, the rim (above the waterline); under it, the wet copy.
@@ -489,5 +494,19 @@ var Saver = (function () {
     }, 1400);
   }
 
-  return {show: show, hide: hide, key: key, showing: function () { return on; }, SCENES: SCENES};
+  /** The home screen's Clock Scenes (home.js): scene `i` drawn whole into `canvas`, the date under the tab bar. */
+  function homeScene(canvas, i, then) {
+    var sc = SCENES[i];
+    sceneImages(sc, function (im) { drawScene(canvas, sc, im, 156); if (then) then(); });
+  }
+
+  /** The scene that suits the hour to start with, as Android's Nature.first: night, dawn, the day ones, golden hour. */
+  function firstScene(now) {
+    var hour = new Date(now).getHours();
+    var id = hour < 6 || hour >= 20 ? 'night' : hour < 10 ? 'dawn' : hour < 16 ? (hour % 2 ? 'water' : 'fog') : 'golden';
+    for (var i = 0; i < SCENES.length; i++) if (SCENES[i].id === id) return i;
+    return 0;
+  }
+
+  return {show: show, hide: hide, key: key, showing: function () { return on; }, SCENES: SCENES, homeScene: homeScene, firstScene: firstScene};
 })();

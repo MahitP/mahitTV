@@ -117,7 +117,8 @@ final class WallpaperPicker {
         if (aerial == null) {
             preview = "live:aerial".equals(selected) ? Preview.LIVE_FALLBACK : Preview.HORIZON;
             status = "live:aerial".equals(selected) ? "Unavailable — showing Frosted Horizon"
-                    : "live:bing".equals(selected) ? "A new photo from Bing every day" : "";
+                    : "live:bing".equals(selected) ? "A new photo from Bing every day"
+                    : "live:clock".equals(selected) ? "A glass clock over a new scene every 20 seconds" : "";
         } else {
             preview = "live:aerial".equals(selected) ? Preview.LIVE_LOADING : Preview.LOADING;
             status = "Downloading…";

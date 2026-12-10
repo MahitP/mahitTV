@@ -70,7 +70,7 @@ var Prefs = (function () {
     return v[name] === undefined ? fallback : v[name];
   }
   // Kept per profile (MAHITTV-PROFILES-SPEC.md §1.3); the rest is for the whole TV.
-  var OWN = ['theme', 'shelf', 'shelfConfig', 'wallpaper', 'sounds', 'layout'];
+  var OWN = ['theme', 'shelf', 'shelfConfig', 'wallpaper', 'clockScenes', 'sounds', 'layout'];
   return {
     version: 0,
     language: function () { return pick('language', CONFIG.language || 'auto'); },
@@ -113,9 +113,16 @@ var Prefs = (function () {
     /** All Apps as this profile arranged it (layout.js): {grid, folders}, or null. */
     layout: function () { return pick('layout', null); },
     shelf: function () { return pick('shelf', null) || ((CONFIG.defaultDock && CONFIG.defaultDock.length) ? CONFIG.defaultDock.slice() : null); },
-    /** The profile's normalized wallpaper catalogue ID; Horizon Auto is the default. */
+    /**
+     * The profile's normalized wallpaper catalogue ID; Clock Scenes is the default, and every profile moved to it once
+     * when it came (as on Android); after that their choice stays.
+     */
     wallpaper: function () {
-      var raw = pick('wallpaper', 'horizon:auto');
+      if (window.Profiles && !pick('clockScenes', false)) {
+        Profiles.store().set('clockScenes', true);
+        Profiles.store().set('wallpaper', 'live:clock');
+      }
+      var raw = pick('wallpaper', 'live:clock');
       var clean = Wallpaper.normalize(raw);
       if (window.Profiles && clean !== raw) Profiles.store().set('wallpaper', clean);
       return clean;
@@ -149,6 +156,8 @@ var Prefs = (function () {
     shelfConfig: function () { return pick('shelfConfig', ''); },
     set: function (name, value) {
       if (name === 'wallpaper') value = Wallpaper.normalize(value);
+      // A wallpaper picked before the one-time move to Clock Scenes ran stays picked.
+      if (name === 'wallpaper' && window.Profiles) Profiles.store().set('clockScenes', true);
       if (OWN.indexOf(name) >= 0 && window.Profiles) Profiles.store().set(name, value);
       else { v[name] = value; save(); }
       this.version++;

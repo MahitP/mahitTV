@@ -1452,26 +1452,66 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             Canvas c = new Canvas(out);
             Paint image = new Paint(Paint.FILTER_BITMAP_FLAG);
             cover(c, ls.bg, w, h, image);
-            float u = Math.min(w / 960f, h / 540f);
             if (!sp.darkDate) {   // the faintest fade under the date, nothing more
                 Paint fade = new Paint();
                 fade.setShader(new LinearGradient(0, 0, 0, h * 0.22f, 0x24000000, 0, Shader.TileMode.CLAMP));
                 c.drawRect(0, 0, w, h * 0.22f, fade);
             }
+            Paint fill = clockPaint(sp, Math.min(w / 960f, h / 540f), rounded);
+            paint(c, ls, w, h, time, header, fill, place(sp, w, h, time, fill, 0));
+            return out;
+        }
 
-            // The giant clock, filled with the frosted scene, a frost over it and a bright rim. Varela Round is about
-            // 40% wider than Antonio: 0.8× its size keeps it inside the scene's frame.
+        /**
+         * The home screen's clock scene (HomeView): the clock, the cut-out over it and the date line without the photo
+         * (the background draws that), on a strip of the screen's rows that starts `top[0]` px down. `minDate`: the
+         * date's highest baseline, under the tab bar; the clock moves down with the date (couch-tv's fitDate). The
+         * cut-out over the strip matches the photo pixel for pixel, as long as the photo is drawn as it is.
+         */
+        static Bitmap strip(Loaded ls, int w, int h, String time, String header, float minDate, int[] top) {
+            Spec sp = SCENES[ls.index];
+            float u = Math.min(w / 960f, h / 540f);
+            Paint fill = clockPaint(sp, u, false);
+            float[] at = place(sp, w, h, time, fill, minDate);
+            int from = Math.max(0, Math.round(at[2] - 24 * u)), to = Math.min(h, Math.round(at[1] + 12 * u));
+            Bitmap out = Bitmap.createBitmap(w, Math.max(1, to - from), Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(out);
+            c.translate(0, -from);
+            paint(c, ls, w, h, time, header, fill, at);
+            top[0] = from;
+            return out;
+        }
+
+        private static Paint clockPaint(Spec sp, float u, boolean rounded) {
             Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
             fill.setTypeface(rounded ? Ui.clockRounded() : Ui.clockTall());
             fill.setTextSize(sp.clockSize * u * (rounded ? 0.8f : 1));
             fill.setLetterSpacing(rounded ? 0 : -0.02f);
+            return fill;
+        }
+
+        /** {the clock's x, its baseline, the date's baseline, the digits' height}. */
+        private static float[] place(Spec sp, int w, int h, String time, Paint fill, float minDate) {
+            float u = Math.min(w / 960f, h / 540f);
             android.graphics.Rect bounds = new android.graphics.Rect();
             fill.getTextBounds("0847", 0, 4, bounds);
             float cap = Math.max(fill.getTextSize() * 0.68f, -bounds.top);
             float dateBase = Math.max(65 * u, (sp.dateTop + 19) * u);
-            float top = Math.max((sp.clockTop + 19) * u, dateBase + 14 * u), base = top + cap;
+            float drop = Math.max(0, minDate - dateBase);
+            dateBase += drop;
+            float top = Math.max((sp.clockTop + 19) * u + drop, dateBase + 14 * u), base = top + cap;
             float tw = fill.measureText(time);
-            float x = sp.left ? sp.clockLeft * u : (w - tw) / 2;
+            return new float[] {sp.left ? sp.clockLeft * u : (w - tw) / 2, base, dateBase, cap};
+        }
+
+        private static void paint(Canvas c, Loaded ls, int w, int h, String time, String header, Paint fill, float[] at) {
+            Spec sp = SCENES[ls.index];
+            float u = Math.min(w / 960f, h / 540f);
+            float x = at[0], base = at[1], dateBase = at[2], cap = at[3];
+            Paint image = new Paint(Paint.FILTER_BITMAP_FLAG);
+
+            // The giant clock, filled with the frosted scene, a frost over it and a bright rim. Varela Round is about
+            // 40% wider than Antonio: 0.8× its size keeps it inside the scene's frame.
             Paint shadow = new Paint(fill);
             shadow.setColor(0x2A000000);
             Paint frost = new Paint(fill);
@@ -1516,7 +1556,6 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             if (!sp.darkDate) date.setShadowLayer(8 * u, 0, 1.5f * u, 0x91000000);
             float dw = date.measureText(header);
             c.drawText(header, sp.left ? sp.dateLeft * u : (w - dw) / 2, dateBase, date);
-            return out;
         }
 
         private static void clock(Canvas c, String time, float x, float base, float u, Paint shadow, Paint fill, Paint frost,

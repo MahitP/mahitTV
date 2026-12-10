@@ -144,7 +144,7 @@ var Wallpaper = (function () {
 
   function valid(id) {
     var at;
-    if (id === 'live:aerial' || horizons.indexOf(id) >= 0 || canonical(id)) return true;
+    if (id === 'live:clock' || id === 'live:aerial' || horizons.indexOf(id) >= 0 || canonical(id)) return true;
     for (at = 0; at < solids.length; at++) if (solids[at].id === id) return true;
     return false;
   }
@@ -158,7 +158,7 @@ var Wallpaper = (function () {
     for (at = 0; at < horizons.length; at++) if (horizons[at] === id) return 'horizon';
     if (canonical(id)) return 'aerial';
     for (at = 0; at < solids.length; at++) if (solids[at].id === id) return 'studio';
-    return id === 'live:aerial' ? 'live' : null;
+    return id === 'live:clock' || id === 'live:aerial' ? 'live' : null;
   }
 
   function options(category) {
@@ -166,7 +166,7 @@ var Wallpaper = (function () {
     if (category === 'horizon') return horizons.slice(0);
     if (category === 'aerial') { for (at = 0; at < aerials.length; at++) result.push(aerials[at].id); }
     else if (category === 'studio') { for (at = 0; at < solids.length; at++) result.push(solids[at].id); }
-    else if (category === 'live') result.push('live:aerial');
+    else if (category === 'live') { result.push('live:clock'); result.push('live:aerial'); }
     return result;
   }
 
