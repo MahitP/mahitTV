@@ -3824,7 +3824,8 @@
     if (style === 'nature') {
       saver.push({label: tr('Scene'), choice: {title: tr('Scene'), current: Prefs.saverScene(), set: function (v) { Prefs.set('saverScene', v); },
         options: [['shuffle', tr('Change every minute')], ['night', tr('saver|Night')], ['golden', tr('Golden Hour')], ['water', tr('Waterline')],
-          ['fog', tr('Fog')], ['dawn', tr('Rainforest Dawn')]]}});
+          ['fog', tr('Fog')], ['dawn', tr('Rainforest Dawn')], ['mountains', tr('Mountain Night')], ['dusk', tr('Prairie Dusk')],
+          ['glen', tr('Green Valley')], ['mist', tr('Misty Lake')]]}});
       saver.push({label: tr('Clock Style'), choice: {title: tr('Clock Style'), current: Prefs.saverClock(), set: function (v) { Prefs.set('saverClock', v); },
         options: [['tall', tr('Tall Glass')], ['rounded', tr('Rounded')]]}});
     }

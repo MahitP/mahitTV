@@ -334,7 +334,8 @@ final class Prefs {
      */
     static String saverStyle() { return sp().getString("saverStyle", "photos"); }
     static void setSaverStyle(String style) { put("saverStyle", style); }
-    /** The Nature Clock's scene: "rotate" (a new one every minute, the default), "night", "golden", "water", "fog" or "dawn". */
+    /** The Nature Clock's scene: "rotate" (a new one every minute, the default), "night", "golden", "water", "fog", "dawn",
+     *  "mountains", "dusk", "glen" or "mist". */
     static String saverScene() { return sp().getString("saverScene", "rotate"); }
     static void setSaverScene(String scene) { put("saverScene", scene); }
     /** The Nature Clock's face: "tall" (Antonio, the default) or "rounded" (Varela Round). */
