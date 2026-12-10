@@ -468,7 +468,9 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
 - Clock Scenes (`Prefs.wallpaper` `live:clock`, the default; every profile moved to it once, `clockScenes`): couch-tv's
   five scenes and BetterTab's four (Mountain Night, Prairie Dusk, Green Valley, Misty Lake; MIT) behind the TV tab, each a `Backdrop.plain` photo (no scrims, so the cut-out lines up) with its glass
   clock, cut-out and date on a strip over it (`DreamView.Nature.strip`, the Nature Clock's drawing, the date dropped
-  under the tab bar), a new scene every 20 s and the strip every minute, built on `LOADER`.
+  under the tab bar), the strip every minute, built on `LOADER`. Which scene shows comes from the clock alone
+  (`Nature.forTime`, web `Saver.firstScene`): one that suits the part of the day, the next of them on each quarter hour,
+  sent scenes in every part (owner's wish, 2026-12-10: never moved on by what you do).
   Only on the TV tab with nothing over it (`HomeView.sceneHere`, web `sceneHere`): Home, Welly, the app grid and Control
   Center get the clean Frosted Horizon (owner's wish, 2026-12-10). The clock is a flat colour (`ClockInk`, Settings >
   Appearance > Clock Colour, `Prefs.clockColor`, per profile, as the iPhone's Lock Screen): "Matches the Photo" (the

@@ -549,10 +549,13 @@ var Saver = (function () {
   }
 
   /** The scene that suits the hour to start with, as Android's Nature.first: the night ones, morning, day, evening. */
+  /** The scene for this moment, from the clock alone (as Android's Nature.forTime): one that suits the part of the day,
+   *  the next of them every quarter hour, on the quarter. */
   function firstScene(now) {
-    var hour = new Date(now).getHours(), odd = hour % 2;
-    var id = hour < 6 || hour >= 20 ? (odd ? 'mountains' : 'night') : hour < 10 ? (odd ? 'mist' : 'dawn')
-      : hour < 16 ? ['fog', 'water', 'glen'][hour % 3] : odd ? 'dusk' : 'golden';
+    var d = new Date(now), hour = d.getHours(), quarter = hour * 4 + Math.floor(d.getMinutes() / 15);
+    var part = hour < 6 || hour >= 20 ? ['night', 'mountains'] : hour < 10 ? ['dawn', 'mist']
+      : hour < 16 ? ['fog', 'water', 'glen'] : ['golden', 'dusk'];
+    var id = part[quarter % part.length];
     for (var i = 0; i < SCENES.length; i++) if (SCENES[i].id === id) return i;
     return 0;
   }

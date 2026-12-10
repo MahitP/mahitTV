@@ -1292,7 +1292,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         int scene = natureScene;
         if (next) {
             if (natureFixed >= 0) scene = natureFixed;
-            else scene = natureScene < 0 ? Nature.first(System.currentTimeMillis()) : (natureScene + 1) % Nature.SCENES.length;
+            else scene = natureScene < 0 ? Nature.forTime(System.currentTimeMillis()) : (natureScene + 1) % Nature.SCENES.length;
             natureScene = scene;
             natureSceneAt = up;
         }
@@ -1427,15 +1427,22 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             return -1;
         }
 
-        /** The scene that suits the hour to start with: the night ones, morning, day, evening (as web/saver.js). */
-        static int first(long now) {
+        /**
+         * The scene for this moment, from the clock alone: one that suits the part of the day (night, morning, day,
+         * evening, as web/saver.js), the next of them every quarter hour, on the quarter. Leaving the TV tab and
+         * coming back never changes it. Scenes sent with tools/scene.py belong to every part of the day.
+         */
+        static int forTime(long now) {
             java.util.Calendar cal = java.util.Calendar.getInstance();
             cal.setTimeInMillis(now);
-            int hour = cal.get(java.util.Calendar.HOUR_OF_DAY);
-            boolean odd = hour % 2 == 1;
-            String id = hour < 6 || hour >= 20 ? (odd ? "mountains" : "night") : hour < 10 ? (odd ? "mist" : "dawn")
-                    : hour < 16 ? new String[] {"fog", "water", "glen"}[hour % 3] : odd ? "dusk" : "golden";
-            return Math.max(0, index(id));
+            int hour = cal.get(java.util.Calendar.HOUR_OF_DAY), quarter = hour * 4 + cal.get(java.util.Calendar.MINUTE) / 15;
+            String part = hour < 6 || hour >= 20 ? " night mountains " : hour < 10 ? " dawn mist "
+                    : hour < 16 ? " fog water glen " : " golden dusk ";
+            Spec[] all = SCENES;
+            int[] fit = new int[all.length];
+            int n = 0;
+            for (int i = 0; i < all.length; i++) if (all[i].dir != null || part.contains(" " + all[i].id + " ")) fit[n++] = i;
+            return n == 0 ? 0 : fit[quarter % n];
         }
 
         /** One scene's pictures: the photo, its foreground cut-out (none on the water) and the baked glass textures. */
