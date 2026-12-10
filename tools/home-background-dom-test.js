@@ -42,7 +42,7 @@ var browser = null;
   browser = await chromium.launch({headless: true});
   var page = await browser.newPage({viewport: {width: 1920, height: 1080}});
   await page.addInitScript(function () { localStorage.clear(); });
-  await page.goto('http://127.0.0.1:' + server.address().port + '/index.html?nolock');
+  await page.goto('http://127.0.0.1:' + server.address().port + '/index.html?nolock&nodwell');   // the picks at once: this tests them, not the wait before them
   await page.waitForTimeout(900);
   var pickerStatus = async function (category, option) {
     return page.evaluate(function (selection) {
@@ -268,6 +268,16 @@ var browser = null;
   // Upstream's night dim uses the same id as Control Center's dimmer: one #dim, and the city and key pickers are there.
   assert.strictEqual(await page.evaluate(function () { return document.querySelectorAll('#dim').length; }), 1, 'one #dim');
   assert.ok(await page.evaluate(function () { return !!document.querySelector('#citypick') && !!document.querySelector('#keypick'); }), 'city and key pickers');
+
+  // Without ?nodwell: the clock scene until the focus has rested on the app for 5 s, then its picks.
+  await page.goto('http://127.0.0.1:' + server.address().port + '/index.html?nolock');
+  await page.waitForTimeout(900);
+  await page.evaluate(function () { Data.resolveWatch = function (app, generation, done) { done(generation, {title: 'Rested', backdrop: 'preview/long-dunes.jpg', app: 'netflix'}); }; });
+  result = await profile(page, 'shelf', netflix);
+  assert.ok(result.profile && !result.media, 'a Dock app just focused keeps the clock scene: ' + JSON.stringify(result));
+  assert.ok(await page.evaluate(function () { return document.body.className.indexOf('clock-scenes') >= 0 && Prefs.wallpaper() === 'live:clock'; }), 'Clock Scenes is the wallpaper');
+  await page.waitForFunction(function () { return document.body.className.indexOf('media-background') >= 0; }, undefined, {timeout: 6500});
+  assert.ok(await page.evaluate(function () { return document.querySelector('#hero h1').textContent === 'Rested'; }), 'after the wait: its picks');
 
   await browser.close(); server.close();
   console.log('home-background-dom-test: passed');

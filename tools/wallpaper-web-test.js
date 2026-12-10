@@ -18,7 +18,7 @@ var valid = [
   'aerial:yosemite', 'aerial:iceland', 'aerial:north-america-aurora',
   'aerial:palau-coral', 'aerial:new-york', 'aerial:sonoma-coast',
   'studio:black', 'studio:space-gray', 'studio:midnight-blue', 'studio:deep-forest',
-  'studio:teal', 'studio:warm-stone', 'studio:silver-mist', 'live:aerial'
+  'studio:teal', 'studio:warm-stone', 'studio:silver-mist', 'live:clock', 'live:aerial'
 ];
 valid.forEach(function (id) { assert.strictEqual(Wallpaper.normalize(id), id); });
 assert.strictEqual(Wallpaper.normalize(null), 'horizon:auto');
@@ -35,7 +35,7 @@ var pickerOptions = [
   ['horizon:auto', 'horizon:light', 'horizon:dark'],
   ['aerial:yosemite', 'aerial:iceland', 'aerial:north-america-aurora', 'aerial:palau-coral', 'aerial:new-york', 'aerial:sonoma-coast'],
   ['studio:black', 'studio:space-gray', 'studio:midnight-blue', 'studio:deep-forest', 'studio:teal', 'studio:warm-stone', 'studio:silver-mist'],
-  ['live:aerial']
+  ['live:clock', 'live:aerial']
 ];
 pickerCategories.forEach(function (category, index) {
   assert.deepStrictEqual(Array.prototype.slice.call(Wallpaper.options(category)), pickerOptions[index]);

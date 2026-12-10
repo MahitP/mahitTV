@@ -87,14 +87,14 @@ final class Wallpaper {
         if (contains(HORIZON_IDS, id)) return "horizon";
         if (findCanonical(id) != null) return "aerial";
         if (contains(SOLID_IDS, id)) return "studio";
-        return "live:aerial".equals(id) || "live:bing".equals(id) ? "live" : null;
+        return "live:clock".equals(id) || "live:aerial".equals(id) || "live:bing".equals(id) ? "live" : null;
     }
 
     /** Ordered picker IDs. Always return a fresh array so a view cannot mutate the catalogue. */
     static String[] options(String category) {
         if ("horizon".equals(category)) return HORIZON_IDS.clone();
         if ("studio".equals(category)) return SOLID_IDS.clone();
-        if ("live".equals(category)) return new String[]{"live:aerial", "live:bing"};
+        if ("live".equals(category)) return new String[]{"live:clock", "live:aerial", "live:bing"};
         if ("aerial".equals(category)) {
             String[] ids = new String[AERIALS.length];
             for (int i = 0; i < AERIALS.length; i++) ids[i] = AERIALS[i].id;
@@ -172,7 +172,7 @@ final class Wallpaper {
     }
 
     private static boolean valid(String id) {
-        if ("live:aerial".equals(id) || "live:bing".equals(id)) return true;
+        if ("live:clock".equals(id) || "live:aerial".equals(id) || "live:bing".equals(id)) return true;
         for (String horizon : HORIZON_IDS) if (horizon.equals(id)) return true;
         for (String solid : SOLID_IDS) if (solid.equals(id)) return true;
         return findCanonical(id) != null;

@@ -38,8 +38,16 @@ function load(initial, profiles) {
   return {Prefs: context.Prefs, Wallpaper: context.Wallpaper, values: values, writes: writes, saved: saved};
 }
 
+// Once: every profile moves to Clock Scenes (the owner's wish), whatever it had; after that its choice stays.
+var moved = load({wallpaper: 'aerial:yosemite'}, true);
+assert.strictEqual(moved.Prefs.wallpaper(), 'live:clock');
+assert.deepStrictEqual(moved.writes, [['clockScenes', true], ['wallpaper', 'live:clock']]);
+assert.strictEqual(moved.Prefs.wallpaper(), 'live:clock');
+assert.strictEqual(moved.writes.length, 2, 'only once');
+assert.strictEqual(load({}, true).Prefs.wallpaper(), 'live:clock', 'the default');
+
 ['', 'valley.jpg'].forEach(function (legacy) {
-  var env = load({wallpaper: legacy}, true);
+  var env = load({wallpaper: legacy, clockScenes: true}, true);
   assert.strictEqual(env.Prefs.wallpaper(), 'horizon:auto');
   assert.deepStrictEqual(env.writes, [['wallpaper', 'horizon:auto']]);
   assert.strictEqual(env.Prefs.version, 0);
@@ -56,8 +64,8 @@ assert.deepStrictEqual(early.saved, []);
 var valid = load({}, true);
 valid.Prefs.set('wallpaper', 'aerial:yosemite');
 assert.strictEqual(valid.values.wallpaper, 'aerial:yosemite');
-assert.strictEqual(valid.Prefs.wallpaper(), 'aerial:yosemite');
-assert.strictEqual(valid.writes.length, 1);
+assert.strictEqual(valid.Prefs.wallpaper(), 'aerial:yosemite', 'picked before the move ran: it stays');
+assert.strictEqual(valid.writes.length, 2);
 assert.strictEqual(valid.Prefs.version, 1);
 valid.Prefs.set('wallpaper', 'old-file.jpg');
 assert.strictEqual(valid.values.wallpaper, 'horizon:auto');

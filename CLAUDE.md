@@ -465,6 +465,11 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   and icons beside words) or Lens. All Apps → Lyrics (`HomeApps.LYRICS`), and the screensaver while a song plays
   (`Prefs.saverLyrics`, `Screensaver`). Lyrics come from NetEase's word-timed `yrc`, else LRC, else LRCLIB, with the
   owner's OK: only the title, artist and length are sent; cached in `cache/lyrics`.
+- Clock Scenes (`Prefs.wallpaper` `live:clock`, the default; every profile moved to it once, `clockScenes`): couch-tv's
+  five scenes behind the TV tab, each a `Backdrop.plain` photo (no scrims, so the cut-out lines up) with its glass
+  clock, cut-out and date on a strip over it (`DreamView.Nature.strip`, the Nature Clock's drawing, the date dropped
+  under the tab bar), a new scene every 20 s and the strip every minute, built on `LOADER`. The Top Shelf's picks come
+  only after the focus rests 5 s on a Dock app (`DWELL_MS`; the web's `?nodwell` skips it for tests). Web: `#scenes`.
 - Music Glow (`GlowRing`, `GlowRingView`, DESIGN-MUSIC-GLOW.md, after the Mac app Lumn): while a music app plays (never a
   video app, IPTV or YouTube), a ring of light around the picture in the album art's two colours, pulsing with the beat,
   in the key service's own overlay window (so `:keys` runs it, and only while it glows). The beat comes from Android's

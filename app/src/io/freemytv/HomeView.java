@@ -1601,7 +1601,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** Ken Burns on the Top Shelf's photo: true while it moves (only there, and not on Android 8 to 11). */
     private boolean kenBurns(long up) {
         return tab == TAB_TV && !sheetOpen && !Spring.instant && !Ui.LEGACY && bgTo != null && bgTo.image != null
-                && kenAt != 0 && up - kenAt < KEN_MS;
+                && bgTo.sceneIndex < 0 && kenAt != 0 && up - kenAt < KEN_MS;
     }
 
     /** The ⌃ breathes (±2.5 px over 3.2 s) while the Dock has the focus and a pick shows. */
@@ -1676,6 +1676,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         clockMinute = minute;
         clockText = Ui.clock(now);
         dateText = Ui.date(now);
+        int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        sceneDim = hour >= 21 || hour < 6;
+        if (sceneShown != null && !sceneLoading) buildScene(false);   // the clock's new minute
         updateAmbient(now);
         if (cardDim != null) {   // Control Center's platter: the date cut to its first column
             platterDate = TextUtils.ellipsize(dateText, new TextPaint(cardDim), (CC_CARD_W - 34) * k, TextUtils.TruncateAt.END).toString();
@@ -1714,6 +1717,122 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     }
 
     private long picksHour = -1;
+
+    // Clock Scenes (Prefs.wallpaper "live:clock", couch-tv's Night look): a scene's photo as the background with its glass
+    // clock, cut-out and date on a strip over it. A new scene every sceneMs(), the strip again every minute, both built
+    // on LOADER; what's on screen stays until the next is ready.
+    private Backdrop sceneShown;
+    private long sceneAt, sceneMinute = -1;
+    private boolean sceneLoading, sceneDim;
+    private DreamView.Nature.Loaded sceneLoaded;   // only touched on LOADER
+    private final RectF stripRect = new RectF();
+    private final Runnable sceneTick = () -> buildScene(true);
+
+    /** The Top Shelf's picks come only once the focus has rested on a Dock app this long (the owner's wish: the clock
+     *  scene shows the rest of the time). */
+    private static final long DWELL_MS = 5000;
+    private int dwellIndex = -1;
+    private long dwellSince;
+    private final Runnable dwellDone = () -> syncBackgroundFocus(true);
+
+    private static long sceneMs() {
+        return Ui.LEGACY ? 60_000 : 20_000;   // older GPUs: fewer full-screen cross-fades
+    }
+
+    private static boolean clockScenes() {
+        return "live:clock".equals(Prefs.wallpaper());
+    }
+
+    /** The clock scene on screen (null until the first is built: the Frosted Horizon meanwhile); starts its loop. */
+    private Backdrop clockScene() {
+        if (sceneShown == null || SystemClock.uptimeMillis() - sceneAt >= sceneMs()) buildScene(sceneShown != null);
+        else if (sceneMinute != System.currentTimeMillis() / 60_000) buildScene(false);   // back from the picks: this minute
+        return sceneShown;
+    }
+
+    /**
+     * Builds the next scene (`next`) or the current one's strip again (a new minute, new weather) in the background,
+     * then shows it. Not while another is building, nor while another wallpaper or the picks show.
+     */
+    private void buildScene(boolean next) {
+        handler.removeCallbacks(sceneTick);
+        if (sceneLoading || w == 0 || !clockScenes()) return;
+        if (!running || backgroundMode != BACKGROUND_PROFILE) {   // back on the home screen's wallpaper, it goes on
+            handler.postDelayed(sceneTick, sceneShown == null ? 1000 : sceneMs());
+            return;
+        }
+        sceneLoading = true;
+        long now = System.currentTimeMillis();
+        sceneMinute = now / 60_000;
+        final int count = DreamView.Nature.SCENES.length;
+        final int index = sceneShown == null ? DreamView.Nature.first(now)
+                : next ? (sceneShown.sceneIndex + 1) % count : sceneShown.sceneIndex;
+        final Backdrop keep = sceneShown != null && sceneShown.sceneIndex == index ? sceneShown : null;
+        final String time = Ui.clock(now), header = sceneHeader();
+        final int bw = Backdrop.W, bh = Backdrop.H;
+        final float minDate = 156f * bh / 1080;   // the date's baseline under the tab bar (48 + 57 px)
+        final Context c = getContext().getApplicationContext();
+        LOADER.execute(() -> {
+            Backdrop built = keep;
+            Bitmap strip = null;
+            int[] top = {0};
+            try {
+                if (built == null || sceneLoaded == null || sceneLoaded.index != index) {
+                    if (sceneLoaded != null) sceneLoaded.recycle();
+                    sceneLoaded = null;
+                    DreamView.Nature.Loaded ls = DreamView.Nature.load(c, index, bw);
+                    Bitmap photo = ls.bg;
+                    ls.bg = null;   // the Backdrop takes it (and may recycle it)
+                    built = Backdrop.plain(photo);
+                    built.sceneIndex = index;
+                    sceneLoaded = ls;
+                }
+                strip = DreamView.Nature.strip(sceneLoaded, bw, bh, time, header, minDate, top);
+            } catch (Exception | OutOfMemoryError e) {
+                AppLog.w("clock scene: " + e.getClass().getSimpleName() + " " + e.getMessage());
+            }
+            final Backdrop ready = built;
+            final Bitmap madeStrip = strip;
+            final int stripTop = top[0];
+            handler.post(() -> {
+                sceneLoading = false;
+                if (ready == null || madeStrip == null) {   // try again later, the current one stays
+                    handler.postDelayed(sceneTick, sceneMs());
+                    return;
+                }
+                Bitmap old = ready.strip;
+                ready.strip = madeStrip;
+                ready.stripTop = stripTop;
+                if (old != null) handler.postDelayed(old::recycle, 1000);   // after the last frame that drew it
+                if (ready != sceneShown) {
+                    sceneShown = ready;
+                    sceneAt = SystemClock.uptimeMillis();
+                }
+                handler.postDelayed(sceneTick, Math.max(1000, sceneMs() - (SystemClock.uptimeMillis() - sceneAt)));
+                sky.invalidate();
+                if (running && backgroundMode == BACKGROUND_PROFILE && clockScenes()) updateBackground();
+            });
+        });
+    }
+
+    /** Another wallpaper now: the scenes' pictures go. */
+    private void dropScenes() {
+        handler.removeCallbacks(sceneTick);
+        sceneShown = null;
+        LOADER.execute(() -> {
+            if (sceneLoaded != null) sceneLoaded.recycle();
+            sceneLoaded = null;
+        });
+    }
+
+    /** "Wednesday, December 9  ·  61° Partly Cloudy" (only the date without the weather), as the Nature Clock. */
+    private String sceneHeader() {
+        String date = Ui.date(System.currentTimeMillis());
+        HomeData.Weather wx = data.weather;
+        if (Double.isNaN(wx.temp) || !Prefs.weather()) return date;
+        return Ui.trf("{date}  ·  {temp} {condition}", "date", date, "temp", HomeData.degrees(wx.temp),
+                "condition", HomeData.condition(wx.code, wx.isDay));
+    }
 
     /** A new hour: the aerial changes (and Recs' picks with it). */
     private boolean picksDue() {
@@ -1758,6 +1877,19 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         boolean onTv = tab == TAB_TV && !sheetOpen;
         boolean media = !mode.equals("off") && onTv
                 && Wallpaper.media(where, mode.equals("picks") ? !picks.isEmpty() : Wallpaper.videoApp(pkg));
+        // Only once the focus has rested on this Dock app for DWELL_MS: moving along the Dock keeps the clock scene.
+        if (!media) {
+            dwellIndex = -1;
+            handler.removeCallbacks(dwellDone);
+        } else if (dwellIndex != shelfIndex) {
+            dwellIndex = shelfIndex;
+            dwellSince = SystemClock.uptimeMillis();
+            handler.removeCallbacks(dwellDone);
+            handler.postDelayed(dwellDone, DWELL_MS);
+            media = false;
+        } else if (SystemClock.uptimeMillis() - dwellSince < DWELL_MS) {
+            media = false;
+        }
         if (mode.equals("picks")) pkg = PICKS_KEY;
         if (media && backgroundMode == BACKGROUND_MEDIA && pkg.equals(backgroundPackage)) return;
         if (!media && backgroundMode == BACKGROUND_PROFILE) return;
@@ -1902,6 +2034,14 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private void showProfileBackground(long generation) {
         setLiveVideoVisible(false);
         String choice = Prefs.wallpaper();
+        if ("live:clock".equals(choice)) {
+            aerialPlayback.hide(generation);
+            clearOfficialStill();
+            Backdrop sc = clockScene();
+            if (sc != null) { scene.setAurora(); showBackdrop(sc); return; }
+        } else if (sceneShown != null) {
+            dropScenes();
+        }
         if ("live:bing".equals(choice)) {
             aerialPlayback.hide(generation);
             Backdrop still = bingStill();
@@ -8139,6 +8279,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     }
 
     private void drawLightImage(Canvas c, Backdrop b, float alpha) {
+        if (b.image != null && b.sceneIndex >= 0) {
+            drawScene(c, b, alpha);
+            return;
+        }
         if (b.image != null) {   // the Top Shelf's photo, sharp; with the app grid (or Home, Welly), its frosted copy over it
             // Ken Burns (1.00 → 1.04 and 12 px over 16 s, from each new photo) over a 2% margin, and the counter-parallax
             // against the Dock's focus (±8 px).
@@ -8160,6 +8304,31 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
         if (night < 0.999f || b.nightImage == null) drawImage(c, b.lightImage, alpha);
         if (night > 0.001f) drawImage(c, b.nightImage, alpha * night);
+    }
+
+    /**
+     * A clock scene: its photo as it is (no Ken Burns, no parallax: the cut-out on the strip lines up with it), the strip,
+     * the frosted copy over both behind the app grid and the Home and Welly tabs, and after 9 pm everything a little
+     * dimmer (couch-tv: brightness 0.72).
+     */
+    private void drawScene(Canvas c, Backdrop b, float alpha) {
+        float soft = Math.max(Ui.clamp(sheet.value), Ui.clamp(tabAway.value));
+        if (soft < 0.995f || b.soft == null) {
+            drawImage(c, b.image, alpha);
+            Bitmap strip = b.strip;
+            if (strip != null && !strip.isRecycled()) {
+                float sc = (float) w / Backdrop.W;
+                stripRect.set(0, b.stripTop * sc, w, (b.stripTop + strip.getHeight()) * sc);
+                imagePaint.setAlpha(Math.round(255 * Math.min(1, alpha)));
+                c.drawBitmap(strip, null, stripRect, imagePaint);
+            }
+            if (sceneDim) {
+                fill.setColor(Ui.alpha(0xFF000000, 0.28f * Math.min(1, alpha)));
+                c.drawRect(screen, fill);
+                fill.setColor(0xFF000000);
+            }
+        }
+        drawImage(c, b.soft, alpha * soft);
     }
 
     /**

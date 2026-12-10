@@ -48,6 +48,11 @@ final class Backdrop {
     final int[] nightFrost, nightGlass; // at night: frosted (the bottom drawer's frosted glass) and glass, darkened
     final Bitmap nightImage;            // at night: the background (the darkened frosted version)
     final Bitmap soft;                  // the Top Shelf's photo frosted (behind the app grid), or null
+    /** A clock scene (HomeView): its clock, cut-out and date on a strip `stripTop` px down, drawn over the photo as
+     *  it is (no Ken Burns). Swapped once a minute on the UI thread; null for any other photo. */
+    Bitmap strip;
+    float stripTop;
+    int sceneIndex = -1;
 
     private Backdrop(Bitmap image, int[] frost, int[] glass, Bitmap wide, Bitmap tall, int[] light, int[] lightGlass,
                      int[] night, int[] nightGlass) {
@@ -83,6 +88,15 @@ final class Backdrop {
      * right, so it still reads as your photo. The glass and the drawer stay as they are.
      */
     static Backdrop make(Bitmap src, boolean forLight, boolean own) {
+        return make(src, forLight, own, true);
+    }
+
+    /** A clock scene's photo: kept exactly as it is (no scrims), so its cut-out lines up over it. */
+    static Backdrop plain(Bitmap src) {
+        return make(src, false, false, false);
+    }
+
+    private static Backdrop make(Bitmap src, boolean forLight, boolean own, boolean scrims) {
         // Cropped to 16:9 at the source's resolution first, then filtered down (no step over 2×).
         Bitmap crop = center(src, (float) W / H);
         if (crop != src) src.recycle();
@@ -119,6 +133,7 @@ final class Backdrop {
         int[] glass = reduce(out, GW, GH, 2, 2);
         // tvOS Top Shelf (Apple's photo, DESIGN-TVOS.md §5): the art almost untouched; only a soft radial behind the
         // title logo at the top left, a faint band under the status pill, and a light one under the Dock.
+        if (!scrims) return new Backdrop(gpu(out), frost, glass, null, null, null, null, null, null);
         float s = W / 1920f;
         Paint scrim = new Paint(Paint.DITHER_FLAG);
         scrim.setShader(new android.graphics.RadialGradient(220 * s, 140 * s, 520 * s,

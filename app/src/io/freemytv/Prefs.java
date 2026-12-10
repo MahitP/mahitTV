@@ -619,14 +619,24 @@ final class Prefs {
     static boolean photos() { return pp().getBoolean("photos", true); }
     static void setPhotos(boolean on) { putOwn("photos", on); }
 
-    /** The profile's normalized wallpaper catalogue ID; Horizon Auto is the default. */
+    /**
+     * The profile's normalized wallpaper catalogue ID; Clock Scenes (couch-tv's glass clock) is the default, and every
+     * profile moved to it once when it came (the owner's wish, 2026-12-09); after that their choice stays.
+     */
     static String wallpaper() {
-        String raw = pp().getString("wallpaper", "horizon:auto");
+        if (!pp().getBoolean("clockScenes", false)) {
+            pp().edit().putBoolean("clockScenes", true).putString("wallpaper", "live:clock").apply();
+            version++;
+        }
+        String raw = pp().getString("wallpaper", "live:clock");
         String clean = Wallpaper.normalize(raw);
         if (!clean.equals(raw)) putOwn("wallpaper", clean);
         return clean;
     }
-    static void setWallpaper(String id) { putOwn("wallpaper", Wallpaper.normalize(id)); }
+    static void setWallpaper(String id) {
+        putOwn("clockScenes", true);   // picked before the one-time move to Clock Scenes ran: it stays picked
+        putOwn("wallpaper", Wallpaper.normalize(id));
+    }
 
     /** The golden mahitTV intro at power-on (MAHITTV-PROFILES-SPEC.md §2); for the whole TV. */
     static boolean intro() { return sp().getBoolean("intro", true); }

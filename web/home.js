@@ -1661,10 +1661,25 @@
    * 'app' the focused streaming app's Continue Watching (the Frosted Horizon elsewhere), 'all' a Continue Watching title
    * whatever app is focused, 'picks' the recommendations whatever app is focused, 'off' only the wallpaper.
    */
+  var DWELL_MS = 5000, NO_DWELL = /[?&]nodwell\b/.test(location.search), dwellIndex = -1, dwellAt = 0, dwellTimer = 0;
+
   function refreshBackground() {
     var mode = Prefs.topShelf(), app = mediaDescriptor(shelf[st.shelf]);
     if (mode === 'all' && !app.media) app = firstMedia() || app;
     var wantsMedia = mode !== 'off' && st.tab === TAB.TV && Wallpaper.media(st.zone, mode === 'picks' ? cards.length > 0 : app.media);
+    // Only once the focus has rested on this Dock app for DWELL_MS (as Android): moving along the Dock keeps the clock.
+    if (!wantsMedia || NO_DWELL) {
+      dwellIndex = -1;
+      clearTimeout(dwellTimer);
+    } else if (dwellIndex !== st.shelf) {
+      dwellIndex = st.shelf;
+      dwellAt = Date.now();
+      clearTimeout(dwellTimer);
+      dwellTimer = setTimeout(function () { backgroundKey = ''; refreshBackground(); }, DWELL_MS);
+      wantsMedia = false;
+    } else if (Date.now() - dwellAt < DWELL_MS) {
+      wantsMedia = false;
+    }
     var key = wantsMedia ? (mode + ':' + st.zone + ':' + app.id + ':' + cards.length + ':' + Prefs.version) : 'profile:' + Prefs.wallpaper() + ':' + Prefs.version;
     // A media resolver can change Continue Watching/Now Playing without
     // changing the app, zone, recommendation count, or preference revision.
@@ -1705,8 +1720,44 @@
     refreshBackground(dir);
   }
 
+  // Clock Scenes (Prefs.wallpaper 'live:clock', couch-tv's Night look, as Android's): a scene drawn whole on a canvas over
+  // the photo (which the glass reads), a new one every 20 s (60 s on lite TVs) cross-fading, the clock again each minute.
+  var sceneIndex = -1, sceneAt = 0, sceneMinute = '', sceneFront = 'sceneA', sceneTimer = 0, sceneFont = false;
+
+  function sceneTick() {
+    clearTimeout(sceneTimer);
+    var on = Prefs.wallpaper() === 'live:clock';
+    setClass(body, 'clock-scenes', on);
+    if (!on) { sceneIndex = -1; return; }
+    var now = Date.now(), minute = formatDate('format|h:mm', now), every = hasClass(document.documentElement, 'lite') ? 60000 : 20000;
+    if (sceneIndex < 0 || now - sceneAt >= every) {
+      var next = sceneIndex < 0 ? Saver.firstScene(now) : (sceneIndex + 1) % Saver.SCENES.length;
+      var canvas = $(sceneFront === 'sceneA' ? 'sceneB' : 'sceneA');
+      sceneIndex = next;
+      sceneAt = now;
+      sceneMinute = minute;
+      Saver.homeScene(canvas, next, function () {
+        if (sceneIndex !== next) return;
+        setClass(canvas, 'on', true);
+        if (canvas.id !== sceneFront) setClass($(sceneFront), 'on', false);
+        sceneFront = canvas.id;
+        if (backgroundMode === 'profile') showWallpaper();
+      });
+      // Antonio may arrive after the first scene: drawn again once it's in.
+      if (!sceneFont && document.fonts && document.fonts.load) {
+        sceneFont = true;
+        document.fonts.load('300 100px Antonio').then(function () { if (sceneIndex >= 0) Saver.homeScene($(sceneFront), sceneIndex); }, function () {});
+      }
+    } else if (minute !== sceneMinute) {
+      sceneMinute = minute;
+      Saver.homeScene($(sceneFront), sceneIndex);
+    }
+    sceneTimer = setTimeout(sceneTick, 1000);
+  }
+
   /** A bundled compatibility asset for the profile's stable wallpaper ID, or the base gradient. */
   function wallpaperUrl() {
+    if (Prefs.wallpaper() === 'live:clock') return sceneIndex < 0 ? '' : 'scenes/scene-' + Saver.SCENES[sceneIndex].id + '.jpg';
     var official = Wallpaper.aerial(Prefs.wallpaper());
     if (official) return Wallpaper.allowed(official.preview) ? official.preview : '';
     var asset = Wallpaper.legacyAsset(Prefs.wallpaper());
@@ -1715,6 +1766,7 @@
 
   /** The wallpaper, with nothing over it. */
   function showWallpaper() {
+    if (Prefs.wallpaper() === 'live:clock' && sceneIndex < 0) sceneTick();
     setClass(body, 'wallpaper', true);
     var url = wallpaperUrl();
     photo(url);
@@ -3913,6 +3965,7 @@
     if (id === 'studio:warm-stone') return tr('Warm Stone');
     if (id === 'studio:silver-mist') return tr('Silver Mist');
     if (id === 'live:aerial') return tr('Live Aerial Screensaver');
+    if (id === 'live:clock') return tr('Clock Scenes');
     var aerial = Wallpaper['find'](id);
     if (aerial) return aerial.title;
     if (id.indexOf('studio:') === 0) return id.substring(7).replace(/-/g, ' ');
