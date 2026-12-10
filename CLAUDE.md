@@ -317,7 +317,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   wins over `CONFIG.tmdbKey`, and `Data.keyChanged()` fetches the picks again.
 - Continue Watching gets `READ_TV_LISTINGS` with `pm grant` through the TV's own ADB only when picked in Home Settings;
   *Original* revokes it with `pm revoke`. Watch Next pictures load only from the TV (`content://`, `android.resource://`),
-  never from the network. The app talks only to TMDB, Open-Meteo, YouTube's public channel feeds and thumbnails (`YouTubeFeed`: no account, no key), Binance, Watchmode (with a `watchmode_key`), your Plex
+  never from the network (Up Next asks TMDB for the title's backdrop instead). The app talks only to TMDB, Open-Meteo, YouTube's public channel feeds and thumbnails (`YouTubeFeed`: no account, no key), Binance, Watchmode (with a `watchmode_key`), your Plex
   server (with a `plex_url`), your Immich server (with `immich_server` and its key), Trakt (with a `trakt_client_id`,
   once the person signs in on the TV) and GitHub's releases (Updates), for Lyrics NetEase Cloud Music and LRCLIB (the title, artist and length only), and, only while their Glance cards are picked (owner's OK, 2026-12-08), the Headlines feed (BBC, NPR or The Guardian's RSS) and ESPN's public scoreboard, bing.com while the wallpaper is Bing Photo of the Day (`BingDaily`), and the person's own iCal link for the Calendar card (sent with `python3 tools/send_key.py <IP> ical_url` into `Secrets`, since it opens their calendar; never logged, never in Prefs or the APK): new sources (such as Stremio) must not add
   network calls without the owner's OK.
@@ -474,7 +474,10 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   glass tiles in two columns, cards alternating left and right, two per column where they fit above the Dock, taking
   turns every 12 s. Small square tiles (Date, Analog Clock) share a row. Weather (city, temperature, `WeatherIcons`),
   Hourly, Date, Analog Clock and the month are on by default; 7-Day, Reminders (Google TV) and the rest in Settings >
-  Widgets. They fade out behind picks.
+  Widgets. They fade out behind picks. Google TV only, on by default: Photo Frame (one of My Photos, a new one every 10
+  minutes; nothing until photos are sent with `tools/photos.py`) and Up Next (the first of Android TV's Watch Next list;
+  `READ_TV_LISTINGS` is granted through the TV's own ADB while it's on, Original revokes it; the picture is the TV's own,
+  else TMDB's backdrop found by the title, same name and kind first).
 - Music Glow (`GlowRing`, `GlowRingView`, DESIGN-MUSIC-GLOW.md, after the Mac app Lumn): while a music app plays (never a
   video app, IPTV or YouTube), a ring of light around the picture in the album art's two colours, pulsing with the beat,
   in the key service's own overlay window (so `:keys` runs it, and only while it glows). The beat comes from Android's

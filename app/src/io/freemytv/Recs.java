@@ -1561,6 +1561,48 @@ final class Recs {
 
     private static final String REJECTED = "TMDB rejected the key";
 
+    /**
+     * The Up Next widget's picture when the app's own is on the web: TMDB's backdrop for the title (search by name), sampled
+     * to cover w × h, or null. Off the main thread; only TMDB is asked, with the same key as the picks.
+     */
+    static android.graphics.Bitmap titleBackdrop(String title, boolean show, int w, int h) {
+        String key = key();
+        if (key == null || key.isEmpty() || title == null || title.trim().isEmpty()) return null;
+        try {
+            JSONArray found = request("/search/multi?include_adult=false&query=" + URLEncoder.encode(title.trim(), "UTF-8"), key)
+                    .optJSONArray("results");
+            // The same name first ("Hustle", not "Kung Fu Hustle"), and an episode means a show, else a film (Netflix's
+            // "Hustle" is the film, not the BBC series); then looser, down to anything.
+            String path = null, want = show ? "tv" : "movie";
+            for (int pass = 0; pass < 4 && path == null; pass++) {
+                for (int i = 0; found != null && i < found.length() && path == null; i++) {
+                    JSONObject o = found.getJSONObject(i);
+                    String type = o.optString("media_type"), name = o.optString("movie".equals(type) ? "title" : "name");
+                    if ("person".equals(type)) continue;
+                    if (pass < 2 && !name.equalsIgnoreCase(title.trim())) continue;
+                    if (pass % 2 == 0 && !want.equals(type)) continue;
+                    path = o.isNull("backdrop_path") ? null : o.optString("backdrop_path", null);
+                    if (path != null && path.isEmpty()) path = null;
+                }
+            }
+            if (path == null) return null;
+            HttpURLConnection c = (HttpURLConnection) new URL("https://image.tmdb.org/t/p/w780" + path).openConnection();
+            c.setConnectTimeout(8000);
+            c.setReadTimeout(8000);
+            c.setInstanceFollowRedirects(false);
+            try (InputStream in = c.getInputStream()) {
+                android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                o.inSampleSize = 780 / 2 >= w ? 2 : 1;   // w780 is 780 × 439
+                return android.graphics.BitmapFactory.decodeStream(in, null, o);
+            } finally {
+                c.disconnect();
+            }
+        } catch (Exception | OutOfMemoryError e) {
+            AppLog.w("up next picture: " + e.getMessage());
+            return null;
+        }
+    }
+
     private static JSONObject request(String path, String key) throws IOException, org.json.JSONException {
         boolean bearer = key.startsWith("eyJ");   // read access token (v4) or API key (v3)
         String url = API + path + (bearer ? "" : (path.contains("?") ? "&" : "?") + "api_key=" + URLEncoder.encode(key, "UTF-8"));

@@ -156,6 +156,22 @@ final class Photos {
         return backdrop;
     }
 
+    /** A small copy of an imported photo (already upright), sampled to cover w × h, for the Photo Frame widget. */
+    static Bitmap thumb(File f, int w, int h) {
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(f.getPath(), o);
+        if (o.outWidth <= 0 || o.outHeight <= 0) return null;
+        o.inJustDecodeBounds = false;
+        o.inSampleSize = 1;
+        while (o.outWidth / (o.inSampleSize * 2) >= w && o.outHeight / (o.inSampleSize * 2) >= h) o.inSampleSize *= 2;
+        try {
+            return BitmapFactory.decodeFile(f.getPath(), o);
+        } catch (OutOfMemoryError e) {
+            return null;
+        }
+    }
+
     // MARK: - Importing what the computer sent
 
     private static boolean importing;
