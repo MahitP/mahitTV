@@ -344,10 +344,12 @@ final class GlanceView extends View {
         invalidate();
     }
 
-    /** The month card's seven columns: a tab stop every seventh of the card. */
+    /** The month card's seven columns: a tab stop every seventh of the card (one span is one stop, not a repeat). */
     private SpannableStringBuilder columns(SpannableStringBuilder b) {
-        b.setSpan(new android.text.style.TabStopSpan.Standard((int) ((CARD_W - PAD * 2) * scale / 7)), 0, b.length(),
-                Spanned.SPAN_INCLUSIVE_INCLUSIVE);
+        float w = (CARD_W - PAD * 2) * scale / 7;
+        for (int i = 1; i < 7; i++) {
+            b.setSpan(new android.text.style.TabStopSpan.Standard(Math.round(w * i)), 0, b.length(), Spanned.SPAN_INCLUSIVE_INCLUSIVE);
+        }
         return b;
     }
 
