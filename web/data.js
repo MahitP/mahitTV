@@ -94,6 +94,8 @@ var Prefs = (function () {
     saverStyle: function () { var s = pick('saverStyle', 'photos'); return /^(shuffle|nature|aurora|aerials|black)$/.test(s) ? s : 'photos'; },
     /** Nature Clock's scene: 'shuffle' (a new one every minute) or one of saver.js's SCENES ids. */
     saverScene: function () { var s = pick('saverScene', 'shuffle'); return /^(night|golden|water|fog|dawn|mountains|dusk|glen|mist)$/.test(s) ? s : 'shuffle'; },
+    /** The scenes' clock colour (saver.js INKS): 'auto' (from the photo), a fixed colour or 'glass'. */
+    clockColor: function () { var s = pick('clockColor', 'auto'); return /^(white|cream|sky|mint|lilac|rose|amber|ink|glass)$/.test(s) ? s : 'auto'; },
     /** Nature Clock's digits: 'tall' (Antonio, Tall Glass) or 'rounded' (Varela Round). */
     saverClock: function () { return pick('saverClock', 'tall') === 'rounded' ? 'rounded' : 'tall'; },
     /** The weather card's forecast: 'hours' (the next 6 hours) or 'days' (the next 5 days). */

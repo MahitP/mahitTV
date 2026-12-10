@@ -198,17 +198,33 @@ var Saver = (function () {
    * date left, then [water line, dark clock, dark date].
    */
   var SCENES = [
-    {id: 'night', clockTop: 62, size: 178, left: 0, dateTop: 42, dateLeft: 0},
-    {id: 'golden', clockTop: 76, size: 195, left: 0, dateTop: 53, dateLeft: 0},
-    {id: 'water', clockTop: 134, size: 210, left: 0, dateTop: 108, dateLeft: 0, water: true},
-    {id: 'fog', clockTop: 86, size: 235, left: 48, dateTop: 58, dateLeft: 52, darkClock: true, darkDate: true},
-    {id: 'dawn', clockTop: 115, size: 200, left: 0, dateTop: 88, dateLeft: 0},
+    {id: 'night', clockTop: 62, size: 178, left: 0, dateTop: 42, dateLeft: 0, ink: '#DEECFF', dateInk: '#DEECFF'},
+    {id: 'golden', clockTop: 76, size: 195, left: 0, dateTop: 53, dateLeft: 0, ink: '#383127', dateInk: '#FFF0DC'},
+    {id: 'water', clockTop: 134, size: 210, left: 0, dateTop: 108, dateLeft: 0, water: true, ink: '#D8F0FF', dateInk: '#263138'},
+    {id: 'fog', clockTop: 86, size: 235, left: 48, dateTop: 58, dateLeft: 52, darkClock: true, darkDate: true, ink: '#273438', dateInk: '#273438'},
+    {id: 'dawn', clockTop: 115, size: 200, left: 0, dateTop: 88, dateLeft: 0, ink: '#382E27', dateInk: '#382E27'},
     // better-tab's four (MIT): the clock where better-tab places it, as a share of the picture's height.
-    {id: 'mountains', clockTop: 90, size: 230, left: 0, dateTop: 64, dateLeft: 0},
-    {id: 'dusk', clockTop: 136, size: 212, left: 0, dateTop: 110, dateLeft: 0},
-    {id: 'glen', clockTop: 101, size: 212, left: 0, dateTop: 75, dateLeft: 0, darkDate: true},
-    {id: 'mist', clockTop: 82, size: 212, left: 0, dateTop: 56, dateLeft: 0, darkClock: true, darkDate: true}
+    {id: 'mountains', clockTop: 90, size: 230, left: 0, dateTop: 64, dateLeft: 0, ink: '#D1F5FF', dateInk: '#D1F5FF'},
+    {id: 'dusk', clockTop: 136, size: 212, left: 0, dateTop: 110, dateLeft: 0, ink: '#FFE4D2', dateInk: '#FFE4D2'},
+    {id: 'glen', clockTop: 101, size: 212, left: 0, dateTop: 75, dateLeft: 0, darkDate: true, ink: '#EAF7FF', dateInk: '#273238'},
+    {id: 'mist', clockTop: 82, size: 212, left: 0, dateTop: 56, dateLeft: 0, darkClock: true, darkDate: true, ink: '#273738', dateInk: '#273738'}
   ];
+  // ink, dateInk: Android's ClockInk.auto for each photo, worked out once from it (again if a photo changes).
+  // Clock Colour's choices, as ClockInk.IDS and COLORS ('auto' and 'glass' have none).
+  var INKS = [['auto'], ['white', '#FFFFFF'], ['cream', '#F7EAD2'], ['sky', '#BFDDFF'], ['mint', '#BEEFD9'], ['lilac', '#D9CCFF'],
+    ['rose', '#FFC8D6'], ['amber', '#FFD48A'], ['ink', '#1C1F24'], ['glass']];
+  /** [clock, date] for the scene as Prefs.clockColor says; null for the frosted glass. */
+  function inkOf(sc) {
+    var choice = Prefs.clockColor();
+    if (choice === 'auto') return [sc.ink, sc.dateInk];
+    for (var i = 0; i < INKS.length; i++) if (INKS[i][0] === choice && INKS[i][1]) return [INKS[i][1], INKS[i][1]];
+    return null;
+  }
+  /** True for a light colour (#RRGGBB): its shadow is dark; a dark one gets a faint light glow. */
+  function lightInk(hex) {
+    var n = parseInt(hex.slice(1), 16);
+    return 0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255) > 150;
+  }
   var images = {};
   // The clock's glass, made once and reused every minute (the water scene's wet copy has its own): no canvas per draw.
   var glassCanvas = null, wetCanvas = null, wetSource = null;
@@ -313,7 +329,30 @@ var Saver = (function () {
     var top = Math.max((sc.clockTop + 19) * u + drop, dateBase + 14 * u), base = top + cap;
     var left = sc.left && !minDate;   // on the home screen every clock is centred: the widgets frame it
     var x = left ? sc.left * u : (1920 - tw) / 2;
-    var waterY = sc.water ? 1080 * 0.55 : 1080;
+    var waterY = sc.water ? 1080 * 0.55 : 1080, ink = inkOf(sc);
+    if (ink) {   // a flat colour, as the iPhone's Lock Screen, with a soft shadow; fainter under the waterline
+      g.fillStyle = ink[0];
+      g.shadowColor = lightInk(ink[0]) ? 'rgba(0, 0, 0, 0.25)' : 'rgba(255, 255, 255, 0.19)';
+      g.shadowBlur = 44;
+      g.shadowOffsetY = 4;
+      g.save();
+      g.beginPath();
+      g.rect(0, 0, 1920, waterY);
+      g.clip();
+      tallText(g, text, x, base, f.tall, false);
+      g.restore();
+      if (sc.water) {
+        g.save();
+        g.beginPath();
+        g.rect(0, waterY, 1920, 1080 - waterY);
+        g.clip();
+        g.globalAlpha = 0.47;
+        tallText(g, text, x, base, f.tall, false);
+        g.globalAlpha = 1;
+        g.restore();
+      }
+      g.shadowColor = 'rgba(0, 0, 0, 0)';
+    } else {
     // The clock: its shadow, the glass, the rim (above the waterline); under it, the wet copy.
     g.save();
     g.beginPath();
@@ -342,14 +381,16 @@ var Saver = (function () {
       g.globalAlpha = 1;
       g.restore();
     }
+    }
     if (im.fg && loaded(im.fg)) g.drawImage(im.fg, 0, 0, 1920, 1080);
     // The date and the weather, above the clock.
     var line = Holiday.date(formatDate('format|EEEE, MMMM d', now), now);
     if (w) line = trf('{date} · {temp} {sky}', {date: line, temp: Data.degrees(w.temp), sky: Data.condition(w.code, w.isDay)});
     g.font = '600 ' + Math.round(13.5 * u) + 'px Inter, sans-serif';
     g.textAlign = left ? 'left' : 'center';
-    g.fillStyle = sc.darkDate ? 'rgba(22, 32, 29, 0.78)' : 'rgba(240, 242, 248, 0.92)';
-    if (!sc.darkDate) { g.shadowColor = 'rgba(0, 0, 0, 0.45)'; g.shadowBlur = 14; g.shadowOffsetY = 3; }
+    var dark = ink ? !lightInk(ink[1]) : sc.darkDate;
+    g.fillStyle = ink ? ink[1] : dark ? 'rgba(22, 32, 29, 0.78)' : 'rgba(240, 242, 248, 0.92)';
+    if (!dark) { g.shadowColor = 'rgba(0, 0, 0, 0.45)'; g.shadowBlur = 14; g.shadowOffsetY = 3; }
     g.fillText(line, left ? sc.dateLeft * u : 960, dateBase);
     g.shadowColor = 'rgba(0, 0, 0, 0)';
     g.textAlign = 'left';
@@ -516,5 +557,5 @@ var Saver = (function () {
     return 0;
   }
 
-  return {show: show, hide: hide, key: key, showing: function () { return on; }, SCENES: SCENES, homeScene: homeScene, firstScene: firstScene};
+  return {show: show, hide: hide, key: key, showing: function () { return on; }, SCENES: SCENES, INKS: INKS, homeScene: homeScene, firstScene: firstScene};
 })();

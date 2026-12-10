@@ -659,6 +659,10 @@ final class Prefs {
         putOwn("wallpaper", Wallpaper.normalize(id));
     }
 
+    /** Clock Scenes' clock colour (ClockInk.IDS): "auto" (from each photo, the default), a fixed colour or "glass". */
+    static String clockColor() { return ClockInk.normalize(pp().getString("clockColor", ClockInk.AUTO)); }
+    static void setClockColor(String id) { putOwn("clockColor", ClockInk.normalize(id)); }
+
     /** The golden mahitTV intro at power-on (MAHITTV-PROFILES-SPEC.md §2); for the whole TV. */
     static boolean intro() { return sp().getBoolean("intro", true); }
     static void setIntro(boolean on) { put("intro", on); }

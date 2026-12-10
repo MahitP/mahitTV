@@ -1487,6 +1487,11 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** Control Center, the app grid and full screen: the layers' positions and opacity (without redrawing them). */
     private void updateMotion() {
+        boolean here = sceneHere();
+        if (here != sceneWasHere) {   // onto another tab, the grid or Control Center, or back: the scene goes or comes
+            sceneWasHere = here;
+            handler.post(sceneSwap);
+        }
         float d = drawer.value, dc = Ui.clamp(d), s = Ui.clamp(sheet.value), fs = Ui.clamp(full.value);
         // The app grid (tvOS): the whole page glides up, the Top Shelf's logo and the pill fade, and the grid comes up
         // under the Dock (its first row peeks below it at rest); scrolling the grid takes the Dock along.
@@ -1746,10 +1751,24 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         return "live:clock".equals(Prefs.wallpaper());
     }
 
+    /** The scene shows only on the TV tab with nothing open over it: Home, Welly, the grid and Control Center get the
+     *  clean Frosted Horizon (the scene's clock and ridges stood out behind them). */
+    private boolean sceneHere() {
+        return tab == TAB_TV && !sheetOpen && !drawerOpen;
+    }
+
+    private boolean sceneWasHere = true;
+    private String sceneInk = "";
+    private final Runnable sceneSwap = () -> {
+        if (running && backgroundMode == BACKGROUND_PROFILE && clockScenes()) updateBackground();
+    };
+
     /** The clock scene on screen (null until the first is built: the Frosted Horizon meanwhile); starts its loop. */
     private Backdrop clockScene() {
         if (sceneShown == null || SystemClock.uptimeMillis() - sceneAt >= sceneMs()) buildScene(sceneShown != null);
-        else if (sceneMinute != System.currentTimeMillis() / 60_000) buildScene(false);   // back from the picks: this minute
+        else if (sceneMinute != System.currentTimeMillis() / 60_000 || !sceneInk.equals(Prefs.clockColor())) {
+            buildScene(false);   // back from the picks or Settings: this minute, the clock's colour
+        }
         return sceneShown;
     }
 
@@ -1760,13 +1779,14 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private void buildScene(boolean next) {
         handler.removeCallbacks(sceneTick);
         if (sceneLoading || w == 0 || !clockScenes()) return;
-        if (!running || backgroundMode != BACKGROUND_PROFILE) {   // back on the home screen's wallpaper, it goes on
+        if (!running || backgroundMode != BACKGROUND_PROFILE || !sceneHere()) {   // back on the scene, it goes on
             handler.postDelayed(sceneTick, sceneShown == null ? 1000 : sceneMs());
             return;
         }
         sceneLoading = true;
         long now = System.currentTimeMillis();
         sceneMinute = now / 60_000;
+        sceneInk = Prefs.clockColor();
         final int count = DreamView.Nature.SCENES.length;
         final int index = sceneShown == null ? DreamView.Nature.first(now)
                 : next ? (sceneShown.sceneIndex + 1) % count : sceneShown.sceneIndex;
@@ -2038,10 +2058,12 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         setLiveVideoVisible(false);
         String choice = Prefs.wallpaper();
         if ("live:clock".equals(choice)) {
-            aerialPlayback.hide(generation);
-            clearOfficialStill();
-            Backdrop sc = clockScene();
-            if (sc != null) { scene.setAurora(); showBackdrop(sc); return; }
+            if (sceneHere()) {   // elsewhere the Frosted Horizon below; the scene stays ready for the way back
+                aerialPlayback.hide(generation);
+                clearOfficialStill();
+                Backdrop sc = clockScene();
+                if (sc != null) { scene.setAurora(); showBackdrop(sc); return; }
+            }
         } else if (sceneShown != null) {
             dropScenes();
         }

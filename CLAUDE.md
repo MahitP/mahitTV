@@ -469,6 +469,12 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   five scenes and BetterTab's four (Mountain Night, Prairie Dusk, Green Valley, Misty Lake; MIT) behind the TV tab, each a `Backdrop.plain` photo (no scrims, so the cut-out lines up) with its glass
   clock, cut-out and date on a strip over it (`DreamView.Nature.strip`, the Nature Clock's drawing, the date dropped
   under the tab bar), a new scene every 20 s and the strip every minute, built on `LOADER`.
+  Only on the TV tab with nothing over it (`HomeView.sceneHere`, web `sceneHere`): Home, Welly, the app grid and Control
+  Center get the clean Frosted Horizon (owner's wish, 2026-12-10). The clock is a flat colour (`ClockInk`, Settings >
+  Appearance > Clock Colour, `Prefs.clockColor`, per profile, as the iPhone's Lock Screen): "Matches the Photo" (the
+  default) tints it from the photo's main hue, light unless what's behind the digits is bright, the date read apart;
+  or White, five soft colours, Black, or the old Frosted Glass. The web's built-in scenes carry `ink`/`dateInk`, worked
+  out once with `ClockInk.auto` (again if a scene's photo changes).
   `tools/scene.py` makes more from the owner's photos (a depth model on the Mac, Depth Anything V2 Small, pinned and
   checked by SHA-256; owner's OK, 2026-12-10) and sends `scene~<id>~<part>` through the photo inbox; `Photos.scene`
   moves them to `files/scenes/<id>/` (bg.jpg, fg.webp, spec.txt last), and `Nature.refresh` adds those after the built-in

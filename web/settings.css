@@ -119,6 +119,10 @@
 }
 .night #settings .srow + .srow:before { background: rgba(255, 255, 255, 0.12); }
 #settings .srow.focus:before, #settings .srow.focus + .srow:before { opacity: 0; }
+/* Clock Colour's dots (ClockInk's colours): "auto" four soft colours, "glass" a frosted one. */
+#settings .srow .swatch { display: inline-block; width: 34px; height: 34px; margin: 0 18px 0 0; border-radius: 17px; vertical-align: middle; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.25); }
+#settings .srow .swatch.auto { background: #BFDDFF; background-image: linear-gradient(135deg, #BFDDFF 25%, #BEEFD9 25%, #BEEFD9 50%, #D9CCFF 50%, #D9CCFF 75%, #FFC8D6 75%); }
+#settings .srow .swatch.glass { background: rgba(144, 168, 192, 0.2); }
 #settings .srow .label { display: inline-block; max-width: 640px; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
 #settings .srow .end { position: absolute; right: 24px; top: 0; height: 64px; white-space: nowrap; }
 #settings .srow .value { font-size: 26px; font-weight: 400; color: rgba(60, 60, 67, 0.6); }

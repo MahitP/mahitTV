@@ -1443,6 +1443,8 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             final int index;
             final Spec sp;
             Bitmap bg, fg, glass, wet;
+            /** ClockInk.auto's {clock, date} for this photo. */
+            int[] inks = {0xFFFFFFFF, 0xFFFFFFFF};
 
             Loaded(int index, Spec sp) {
                 this.index = index;
@@ -1466,6 +1468,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
                 Bitmap raw = file(new File(sp.dir, "bg.jpg"), 480);
                 ls.glass = bake(raw, sp.darkClock, false);
                 raw.recycle();
+                ls.inks = inks(ls.bg, sp);
                 return ls;
             }
             ls.bg = asset(c, "scenes/scene-" + sp.id + ".jpg", width);
@@ -1474,7 +1477,27 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             ls.glass = bake(raw, sp.darkClock, false);
             if (sp.water) ls.wet = bake(raw, false, true);
             raw.recycle();
+            ls.inks = inks(ls.bg, sp);
             return ls;
+        }
+
+        /** The photo's own clock and date colours (ClockInk.auto), read from a 96 × 54 copy of it. */
+        private static int[] inks(Bitmap bg, Spec sp) {
+            Bitmap small = Bitmap.createScaledBitmap(bg, 96, 54, true);
+            int[] px = new int[96 * 54];
+            small.getPixels(px, 0, 96, 0, 0, 96, 54);
+            if (small != bg) small.recycle();
+            float top = (sp.clockTop + 19) / 540f, dateBase = (sp.dateTop + 19) / 540f;
+            // The digits' upper part (the cut-out covers the rest) and the date's line.
+            return ClockInk.auto(px, 96, 54, top, top + sp.clockSize * 0.72f * 0.7f / 540f, dateBase - 14 / 540f, dateBase + 3 / 540f);
+        }
+
+        /** {clock, date} as Prefs.clockColor says; {0, 0} for the frosted glass. */
+        static int[] ink(Loaded ls) {
+            String choice = Prefs.clockColor();
+            if (ClockInk.AUTO.equals(choice)) return ls.inks;
+            int color = ClockInk.preset(choice);
+            return new int[] {color, color};
         }
 
         /** Decodes an asset no wider than `maxWidth` (scaled while decoding, so the full size is never in memory). */
@@ -1599,6 +1622,29 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             float u = Math.min(w / 960f, h / 540f);
             float x = at[0], base = at[1], dateBase = at[2], cap = at[3];
             Paint image = new Paint(Paint.FILTER_BITMAP_FLAG);
+            int[] ink = ink(ls);
+            if (ink[0] != 0) {   // a flat colour, as the iPhone's Lock Screen: a soft shadow keeps it apart from busy rows
+                Paint solid = new Paint(fill);
+                solid.setColor(ink[0]);
+                solid.setShadowLayer(22 * u, 0, 2 * u, ClockInk.light(ink[0]) ? 0x40000000 : 0x30FFFFFF);
+                if (sp.water) {   // under the waterline, a fainter copy, as the water would show it
+                    float waterline = h * 0.55f;
+                    c.save();
+                    c.clipRect(0, 0, w, waterline);
+                    c.drawText(time, x, base, solid);
+                    c.restore();
+                    c.save();
+                    c.clipRect(0, waterline, w, h);
+                    solid.setAlpha(120);
+                    c.drawText(time, x, base, solid);
+                    c.restore();
+                } else {
+                    c.drawText(time, x, base, solid);
+                }
+                if (ls.fg != null) cover(c, ls.fg, w, h, image);
+                date(c, sp, u, w, header, at, ink[1]);
+                return;
+            }
 
             // The giant clock, filled with the frosted scene, a frost over it and a bright rim. Varela Round is about
             // 40% wider than Antonio: 0.8× its size keeps it inside the scene's frame.
@@ -1639,13 +1685,16 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
                 clock(c, time, x, base, u, shadow, fill, frost, rim, false);
             }
             if (ls.fg != null) cover(c, ls.fg, w, h, image);   // the ridge, the canopy: in front of the clock
+            date(c, sp, u, w, header, at, sp.darkDate ? 0xE1161F1D : 0xF6F8F8FC);
+        }
 
-            // The date and weather above the clock, in Inter.
-            Paint date = Ui.text(Ui.medium, 13.5f * u, sp.darkDate ? 0xE1161F1D : 0xF6F8F8FC);
+        /** The date and weather above the clock, in Inter, in `color` (a light one with a soft shadow). */
+        private static void date(Canvas c, Spec sp, float u, int w, String header, float[] at, int color) {
+            Paint date = Ui.text(Ui.medium, 13.5f * u, color);
             date.setLetterSpacing(0.01f);
-            if (!sp.darkDate) date.setShadowLayer(8 * u, 0, 1.5f * u, 0x91000000);
+            if (ClockInk.light(color)) date.setShadowLayer(8 * u, 0, 1.5f * u, 0x91000000);
             float dw = date.measureText(header);
-            c.drawText(header, at[4] > 0 ? sp.dateLeft * u : (w - dw) / 2, dateBase, date);
+            c.drawText(header, at[4] > 0 ? sp.dateLeft * u : (w - dw) / 2, at[2], date);
         }
 
         private static void clock(Canvas c, String time, float x, float base, float u, Paint shadow, Paint fill, Paint frost,

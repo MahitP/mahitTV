@@ -1085,6 +1085,10 @@
     setClass(body, 'tab-welly', st.tab === TAB.WELLY);
     if (window.House) { House.show(st.tab === TAB.HOME); House.focus(st.zone === Z.HOUSE); }
     if (window.Welly) { Welly.show(st.tab === TAB.WELLY); Welly.focus(st.zone === Z.WELLY); }
+    if (sceneHere() !== sceneWasHere) {   // onto another tab or the grid, or back: the scene's photo goes or comes
+      sceneWasHere = !sceneWasHere;
+      if (backgroundMode === 'profile' && Prefs.wallpaper() === 'live:clock') showWallpaper();
+    }
     refreshBackground();
     syncAerialVideo();
     Motion.kick();
@@ -1723,7 +1727,7 @@
 
   // Clock Scenes (Prefs.wallpaper 'live:clock', couch-tv's Night look, as Android's): a scene drawn whole on a canvas over
   // the photo (which the glass reads), a new one every 20 s (60 s on lite TVs) cross-fading, the clock again each minute.
-  var sceneIndex = -1, sceneAt = 0, sceneMinute = '', sceneFront = 'sceneA', sceneTimer = 0, sceneFont = false;
+  var sceneIndex = -1, sceneAt = 0, sceneMinute = '', sceneFront = 'sceneA', sceneTimer = 0, sceneFont = false, sceneWasHere = true, sceneInk = '';
 
   function sceneTick() {
     clearTimeout(sceneTimer);
@@ -1737,6 +1741,7 @@
       sceneIndex = next;
       sceneAt = now;
       sceneMinute = minute;
+      sceneInk = Prefs.clockColor();
       Saver.homeScene(canvas, next, function () {
         if (sceneIndex !== next) return;
         setClass(canvas, 'on', true);
@@ -1749,8 +1754,9 @@
         sceneFont = true;
         document.fonts.load('300 100px Antonio').then(function () { if (sceneIndex >= 0) Saver.homeScene($(sceneFront), sceneIndex); }, function () {});
       }
-    } else if (minute !== sceneMinute) {
+    } else if (minute !== sceneMinute || sceneInk !== Prefs.clockColor()) {   // a new minute, or another clock colour
       sceneMinute = minute;
+      sceneInk = Prefs.clockColor();
       Saver.homeScene($(sceneFront), sceneIndex);
     }
     sceneTimer = setTimeout(sceneTick, 1000);
@@ -1758,12 +1764,16 @@
 
   /** A bundled compatibility asset for the profile's stable wallpaper ID, or the base gradient. */
   function wallpaperUrl() {
-    if (Prefs.wallpaper() === 'live:clock') return sceneIndex < 0 ? '' : 'scenes/scene-' + Saver.SCENES[sceneIndex].id + '.jpg';
+    // Clock Scenes only on the TV tab with nothing over it; elsewhere the clean base gradient (Android's Frosted Horizon).
+    if (Prefs.wallpaper() === 'live:clock') return sceneIndex < 0 || !sceneHere() ? '' : 'scenes/scene-' + Saver.SCENES[sceneIndex].id + '.jpg';
     var official = Wallpaper.aerial(Prefs.wallpaper());
     if (official) return Wallpaper.allowed(official.preview) ? official.preview : '';
     var asset = Wallpaper.legacyAsset(Prefs.wallpaper());
     return asset ? 'aerials/' + asset : '';
   }
+
+  /** The scene shows only on the TV tab, without the app grid over it (as Android's HomeView.sceneHere). */
+  function sceneHere() { return st.tab === TAB.TV && !hasClass(body, 'grid-open'); }
 
   /** The wallpaper, with nothing over it. */
   function showWallpaper() {
@@ -3829,6 +3839,18 @@
       saver.push({label: tr('Clock Style'), choice: {title: tr('Clock Style'), current: Prefs.saverClock(), set: function (v) { Prefs.set('saverClock', v); },
         options: [['tall', tr('Tall Glass')], ['rounded', tr('Rounded')]]}});
     }
+    // Clock Scenes' and the Nature Clock's clock colour (Android's ClockInk): from the photo, a fixed one or the glass.
+    var inks = [];
+    if (wall === 'live:clock' || style === 'nature') {
+      var names2 = {auto: tr('Matches the Photo'), white: tr('White'), cream: tr('Warm White'), sky: tr('Sky Blue'), mint: tr('Mint'),
+        lilac: tr('Lilac'), rose: tr('Rose'), amber: tr('Amber'), ink: tr('ink|Black'), glass: tr('Frosted Glass')};
+      var opts = [];
+      for (var ci = 0; ci < Saver.INKS.length; ci++) {
+        var id = Saver.INKS[ci][0];
+        opts.push([id, names2[id], Saver.INKS[ci][1] || id]);
+      }
+      inks.push({label: tr('Clock Colour'), choice: {title: tr('Clock Colour'), current: Prefs.clockColor(), set: function (v) { Prefs.set('clockColor', v); }, options: opts}});
+    }
     if (style === 'photos') {
       saver.push({label: tr('Watch from the screensaver'), toggle: Prefs.saverWatch(),
         step: function () { Prefs.set('saverWatch', !Prefs.saverWatch()); }});
@@ -3841,7 +3863,8 @@
         {label: tr('Text Size'), choice: {title: tr('Text Size'), current: size, options: sizes,
           set: function (v) { Prefs.set('textSize', v); checkNight(); }}},
         {label: tr('Wallpaper'), value: names[wall] || wallpaperName(wall), valueId: 'wallpaper', opens: true,
-          step: function () { openWallpaperPicker(); }},
+          step: function () { openWallpaperPicker(); }}
+      ].concat(inks, [
         {label: tr('Glass'), choice: {title: tr('Glass'), current: Prefs.glass(), options: [['liquid', tr('Liquid Glass')], ['frosted', tr('Frosted Glass')]],
           set: function (v) { Prefs.set('glass', v); checkNight(); }}},
         {label: tr('Settings Style'), choice: {title: tr('Settings Style'), current: Prefs.settingsStyle(),
@@ -3856,7 +3879,7 @@
         flagRow(tr('Wrap Around the Dock'), 'wrapAround'),
         flagRow(tr('Hide Rows When Idle'), 'hideIdle'),
         pickRow(tr('Bedtime Warm Tint'), 'bedtime', bedtimeChoices(), '0')
-      ]},
+      ])},
       {header: tr('Holidays & Weather'), rows: ambienceRows(),
         footer: tr('On the TV tab. Fairy Lights, the greeting and the snow show while the Holiday Look does.')},
       {header: tr('Widgets'), rows: glanceRows(),
@@ -4204,7 +4227,7 @@
     var list = sections(), s = section(settingsSection) || list[0], title, groups, row;
     if (settingsChoice) {
       title = settingsChoice.title;
-      groups = [{rows: settingsChoice.options.map(function (o) { return {label: o[1], check: o[0] === settingsChoice.current}; })}];
+      groups = [{rows: settingsChoice.options.map(function (o) { return {label: o[1], check: o[0] === settingsChoice.current, swatch: o[2]}; })}];
       row = choiceRow;
     } else {
       title = s.label;
