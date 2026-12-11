@@ -105,12 +105,12 @@ final class Symbols {
             }
         }
         if (s != b && s.getWidth() == w && s.getHeight() == h) {
-            canvas.drawBitmap(s, Math.round(cx - w / 2f), Math.round(cy - h / 2f), PAINT);
+            Rtl.bitmap(canvas, s, Math.round(cx - w / 2f), Math.round(cy - h / 2f), PAINT);
             return;
         }
         float fw = b.getWidth() * pointSize / PX_PER_POINT, fh = b.getHeight() * pointSize / PX_PER_POINT;
         RECT.set(cx - fw / 2, cy - fh / 2, cx + fw / 2, cy + fh / 2);
-        canvas.drawBitmap(s, null, RECT, PAINT);
+        Rtl.bitmap(canvas, s, null, RECT, PAINT);
     }
 
     /** Every symbol weather() returns, warmed at `pointSize` (the card shows whichever the forecast brings). */

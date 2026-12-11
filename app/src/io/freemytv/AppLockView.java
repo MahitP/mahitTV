@@ -410,16 +410,16 @@ final class AppLockView extends View implements Choreographer.FrameCallback {
 
         float dx = pad.shakeX(k);
         titlePaint.setColor(Ui.alpha(ink, v));
-        c.drawText(title, w / 2 + dx, card.top + titleY, titlePaint);
+        Rtl.text(c, title, w / 2 + dx, card.top + titleY, titlePaint);
         subPaint.setColor(Ui.alpha(ink, 0.72f * v));
-        c.drawText(subtitle, w / 2 + dx, card.top + subY, subPaint);
+        Rtl.text(c, subtitle, w / 2 + dx, card.top + subY, subPaint);
         pad.draw(c, w / 2, card.top + slotsY, k, ink, GREEN, night, v);
 
         // How to type it, or why it went wrong (in red), in the same place.
         boolean showMessage = !message.isEmpty();
         hintPaint.setColor(showMessage && warn ? Ui.alpha(night ? 0xFFFF6961 : 0xFFD70015, v) : Ui.alpha(ink, 0.55f * v));
         String line = showMessage ? message : hint;
-        if (!line.isEmpty()) c.drawText(line, w / 2, card.top + hintY, hintPaint);
+        if (!line.isEmpty()) Rtl.text(c, line, w / 2, card.top + hintY, hintPaint);
 
         // "Forgot Passcode?": system blue; on a PIN's row it takes the focus (↓) as a soft capsule.
         if (!link.isEmpty()) {
@@ -432,7 +432,7 @@ final class AppLockView extends View implements Choreographer.FrameCallback {
             c.save();
             c.scale(press, press, linkRect.centerX(), linkRect.centerY());
             linkPaint.setColor(Ui.alpha(night ? 0xFF0A84FF : 0xFF007AFF, v));
-            c.drawText(link, w / 2, card.top + linkY, linkPaint);
+            Rtl.text(c, link, w / 2, card.top + linkY, linkPaint);
             c.restore();
         }
         c.restore();

@@ -19,11 +19,12 @@ public class LyricsActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF050507));
         view = new LyricsView(this, false, null);
-        setContentView(view);
+        setContentView(Rtl.mirror(view));
         view.requestFocus();
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        e = Rtl.key(e);
         if (view != null && view.key(e)) return true;
         int code = e.getKeyCode();
         boolean ours = code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN || code == KeyEvent.KEYCODE_DPAD_LEFT

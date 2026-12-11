@@ -26,10 +26,10 @@ public class Screensaver extends DreamService {
         setScreenBright(true);
         if (Prefs.saverLyrics() && musicPlaying()) {
             lyrics = new LyricsView(this, true, this::backToSaver);
-            setContentView(lyrics);
+            setContentView(Rtl.mirror(lyrics));
         } else {
             view = new DreamView(this);
-            setContentView(view);
+            setContentView(Rtl.mirror(view));
         }
         // Until DreamView's first frame, the window shows the Frosted Horizon instead of Android's black dream window.
         try {
@@ -59,7 +59,7 @@ public class Screensaver extends DreamService {
         if (view != null) return;
         view = new DreamView(this);
         view.setAlpha(0);
-        setContentView(view);
+        setContentView(Rtl.mirror(view));
         lyrics = null;
         view.start();
         view.animate().alpha(1).setDuration(900).start();
@@ -67,6 +67,7 @@ public class Screensaver extends DreamService {
 
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
         if (!isInteractive()) return super.dispatchKeyEvent(event);
+        event = Rtl.key(event);
         int code = event.getKeyCode();
         // The volume keys keep working over the screensaver, as anywhere else.
         if (code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN || code == KeyEvent.KEYCODE_VOLUME_MUTE) {

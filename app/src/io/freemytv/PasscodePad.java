@@ -292,7 +292,7 @@ final class PasscodePad {
             } else {
                 keyText.setColor(keyInk);
                 keyText.setAlpha(Math.round(255 * alpha));
-                c.drawText(DIGITS[i], x, ky + half, keyText);
+                Rtl.text(c, DIGITS[i], x, ky + half, keyText);
             }
         }
     }

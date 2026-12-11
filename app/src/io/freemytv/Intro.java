@@ -578,11 +578,11 @@ final class Intro extends View implements Choreographer.FrameCallback {
             float bloomHalf = (INTRO_BLOOM_FROM + (INTRO_BLOOM_TO - INTRO_BLOOM_FROM) * r) * k;
             rect.set(pivotX - span * 0.62f, y0 - bloomHalf, pivotX + span * 0.62f, y0 + bloomHalf);
             bloomPaint.setAlpha(Math.round(255 * INTRO_BLOOM_PEAK * glow));
-            c.drawBitmap(bloom, null, rect, bloomPaint);
+            Rtl.bitmap(c, bloom, null, rect, bloomPaint);
             float half = (INTRO_RIBBON_THIN + (INTRO_RIBBON_THICK - INTRO_RIBBON_THIN) * ignite) / 2 * k / 0.42f;
             rect.set(pivotX - span / 2, y0 - half, pivotX + span / 2, y0 + half);
             corePaint.setAlpha(Math.round(255 * glow));
-            c.drawBitmap(core, null, rect, corePaint);
+            Rtl.bitmap(c, core, null, rect, corePaint);
         }
     }
 
@@ -667,7 +667,7 @@ final class Intro extends View implements Choreographer.FrameCallback {
             float R = radius / 0.92f;
             rect.set(pivotX - R, pivotY - R, pivotX + R, pivotY + R);
             ringPaint.setAlpha(Math.round(255 * INTRO_RIPPLE_LIGHT * (1 - rp)));
-            c.drawBitmap(ring, null, rect, ringPaint);
+            Rtl.bitmap(c, ring, null, rect, ringPaint);
         }
     }
 
@@ -707,7 +707,7 @@ final class Intro extends View implements Choreographer.FrameCallback {
             c.translate(0, meanRise + INTRO_SHADOW_Y * k);
             c.scale(meanScale, meanScale, pivotX, pivotY);
             shadePaint.setAlpha(Math.round((INTRO_SHADOW >>> 24) * meanSharp));
-            c.drawBitmap(shade, glassX - shadePad, glassY - shadePad, shadePaint);
+            Rtl.bitmap(c, shade, glassX - shadePad, glassY - shadePad, shadePaint);
             c.restore();
         }
         // The optical defocus: each glyph's part of the blurred copy, on that glyph's transform.
@@ -720,7 +720,7 @@ final class Intro extends View implements Choreographer.FrameCallback {
                 c.scale(gScale[i], gScale[i], midX[i], pivotY);
                 c.clipRect(i == 0 ? -w : edgeX[i], 0, i == GLYPHS - 1 ? 2 * w : edgeX[i + 1], h);
                 softPaint.setAlpha(Math.round(255 * (night ? 0.55f : 0.70f) * gSoft[i]));
-                c.drawBitmap(soft, glassX - softPad, glassY - softPad, softPaint);
+                Rtl.bitmap(c, soft, glassX - softPad, glassY - softPad, softPaint);
                 c.restore();
             }
         }
@@ -749,11 +749,11 @@ final class Intro extends View implements Choreographer.FrameCallback {
             c.translate(0, gRise[i]);
             c.scale(gScale[i], gScale[i], midX[i], pivotY);
             skyText.setAlpha(a);
-            c.drawText(chars, i, 1, penX[i], wordY, skyText);
+            Rtl.text(c, chars, i, 1, penX[i], wordY, skyText);
             frost.setAlpha(Math.round((night ? INTRO_BODY_NIGHT_A : INTRO_BODY_DAY_A) * a));
-            c.drawText(chars, i, 1, penX[i], wordY, frost);
+            Rtl.text(c, chars, i, 1, penX[i], wordY, frost);
             rim.setAlpha(a);
-            c.drawText(chars, i, 1, penX[i], wordY, rim);
+            Rtl.text(c, chars, i, 1, penX[i], wordY, rim);
             c.restore();
         }
         if (sweeping) {
@@ -762,15 +762,15 @@ final class Intro extends View implements Choreographer.FrameCallback {
             c.scale(zoom, zoom, pivotX, pivotY);
             int save = c.saveLayer(wordBounds, addLayer);
             bright.setAlpha(Math.round(255 * INTRO_SWEEP_LIGHT * meanSharp));
-            c.drawText(INTRO_WORDMARK, wordX, wordY, bright);
+            Rtl.text(c, INTRO_WORDMARK, wordX, wordY, bright);
             float ox = sweepDir[0] * INTRO_PRISM_PX * k, oy = sweepDir[1] * INTRO_PRISM_PX * k;
             int pa = Math.round(235 * meanSharp);
             prismA.setAlpha(pa);
             prismB.setAlpha(pa);
             prismC.setAlpha(pa);
-            c.drawText(INTRO_WORDMARK, wordX + ox, wordY + oy, prismA);   // cyan leads
-            c.drawText(INTRO_WORDMARK, wordX, wordY, prismB);
-            c.drawText(INTRO_WORDMARK, wordX - ox, wordY - oy, prismC);   // amber trails
+            Rtl.text(c, INTRO_WORDMARK, wordX + ox, wordY + oy, prismA);   // cyan leads
+            Rtl.text(c, INTRO_WORDMARK, wordX, wordY, prismB);
+            Rtl.text(c, INTRO_WORDMARK, wordX - ox, wordY - oy, prismC);   // amber trails
             bandM.setScale(INTRO_SWEEP_WIDTH * k, 1);
             bandM.postRotate(INTRO_SWEEP_ANGLE);
             bandM.postTranslate(sweepX, pivotY);

@@ -58,7 +58,7 @@ public class AppleGuideActivity extends Activity {
         Ui.init(this);
         key = getIntent().getStringExtra(EXTRA_KEY);
         if (key == null) key = "music";
-        setContentView(new GuideView(this, key));
+        setContentView(Rtl.mirror(new GuideView(this, key)));
     }
 
     @Override public boolean onKeyDown(int code, KeyEvent e) {
@@ -98,7 +98,7 @@ public class AppleGuideActivity extends Activity {
                     horizon = null;
                 }
             }
-            if (horizon != null) c.drawBitmap(horizon, null, new RectF(0, 0, w, h), bmp);
+            if (horizon != null) Rtl.bitmap(c, horizon, null, new RectF(0, 0, w, h), bmp);
             else c.drawColor(0xFF1C2638);
             // The card: dark glass in the middle.
             r.set(260 * k, 170 * k, 1660 * k, 910 * k);
@@ -115,9 +115,9 @@ public class AppleGuideActivity extends Activity {
             c.drawRoundRect(px, py, px + ps, py + ps, 34 * k, 34 * k, plate);
             Symbols.draw(getContext(), c, g[1], px + ps / 2, py + ps / 2, 78 * k, 0xFFFFFFFF);
             Paint title = Ui.text(Ui.displayBold, 64 * k, 0xFFFFFFFF);
-            c.drawText(g[0], px + ps + 40 * k, py + 70 * k, title);
+            Rtl.text(c, g[0], px + ps + 40 * k, py + 70 * k, title);
             Paint sub = Ui.text(Ui.medium, 28 * k, 0xB3FFFFFF);
-            c.drawText(Ui.tr("Use your iPhone with AirPlay"), px + ps + 40 * k, py + 118 * k, sub);
+            Rtl.text(c, Ui.tr("Use your iPhone with AirPlay"), px + ps + 40 * k, py + 118 * k, sub);
             // The steps.
             TextPaint step = new TextPaint(Ui.text(Ui.regular, 30 * k, 0xF2FFFFFF));
             Paint num = Ui.text(Ui.semibold, 26 * k, 0xFF1C1C1E);
@@ -126,7 +126,7 @@ public class AppleGuideActivity extends Activity {
                 fill.setColor(0xF2FFFFFF);
                 c.drawCircle(px + 22 * k, y + 20 * k, 22 * k, fill);
                 String n = String.valueOf(i + 1);
-                c.drawText(n, px + 22 * k - num.measureText(n) / 2, y + 29 * k, num);
+                Rtl.text(c, n, px + 22 * k - num.measureText(n) / 2, y + 29 * k, num);
                 String text = g[4 + i];
                 StaticLayout l = StaticLayout.Builder.obtain(text, 0, text.length(), step, Math.round(width))
                         .setAlignment(Layout.Alignment.ALIGN_NORMAL).build();
@@ -142,14 +142,14 @@ public class AppleGuideActivity extends Activity {
             c.drawRoundRect(qx - 20 * k, qy - 20 * k, qx + qs + 20 * k, qy + qs + 20 * k, 28 * k, 28 * k, fill);
             if (qr != null) {
                 Paint sharp = new Paint();   // the code's modules stay crisp
-                c.drawBitmap(qr, null, new RectF(qx, qy, qx + qs, qy + qs), sharp);
+                Rtl.bitmap(c, qr, null, new RectF(qx, qy, qx + qs, qy + qs), sharp);
             }
             Paint cap = Ui.text(Ui.medium, 24 * k, 0xB3FFFFFF);
             String scan = Ui.tr("Scan with your iPhone");
-            c.drawText(scan, qx + qs / 2 - cap.measureText(scan) / 2, qy + qs + 64 * k, cap);
+            Rtl.text(c, scan, qx + qs / 2 - cap.measureText(scan) / 2, qy + qs + 64 * k, cap);
             String back = Ui.tr("AirPlay needs a TV that supports it (Settings › Channels & Inputs › Apple AirPlay & HomeKit).");
             Paint foot = Ui.text(Ui.regular, 22 * k, 0x99FFFFFF);
-            c.drawText(back, w / 2f - foot.measureText(back) / 2, 860 * k, foot);
+            Rtl.text(c, back, w / 2f - foot.measureText(back) / 2, 860 * k, foot);
         }
     }
 }

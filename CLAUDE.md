@@ -349,7 +349,15 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   `python3 tools/translate.py`: it rebuilds `en.json` from the code and lists what each language lacks; translate those
   in every catalogue (or `--fill` with `ANTHROPIC_API_KEY`, which sends only the strings), and keep placeholders as they
   are. Run `python3 tools/translate.py --check` to validate all catalogues without writing files.
-  No right-to-left languages yet (the layout isn't mirrored); CJK and Devanagari use the system font.
+  Right-to-left (`Rtl`, couch-tv #14, owner's wish 2026-12-10): Arabic (`ar.json`) and Hebrew (`he.json`), Google TV
+  and Android TV only (`webapp.py` leaves them out of the web app, whose layout isn't mirrored). On Android 10+ every
+  window's root is mirrored whole (`Rtl.mirror`, setScaleX(-1), which also maps the pointer), and text, pictures and
+  StaticLayouts are turned back where they land: draw text with `Rtl.text(c, …)`, pictures with `Rtl.bitmap(c, …)` and
+  layouts with `Rtl.layout(c, l)`, never `c.drawText`/`drawBitmap` directly (only hardware canvases are turned back, so
+  offscreen bitmaps draw upright). A new window's root goes through `Rtl.mirror`, a new activity's keys through
+  `Rtl.key` (← and → swap). Android 8 and 9 (Pictures, not RenderNodes) get the catalogue without the mirroring.
+  Arabic's plurals use all six CLDR forms, Hebrew's one, two and other. CJK, Devanagari, Arabic and Hebrew use the
+  system font.
   Comments in English, short, only where the why isn't obvious.
 - Settings come from `config.properties` through the generated `out/gen/io/freemytv/Config.java` (never edit that).
   Built with `--generic`, the place values are empty and `Place` fills them from the TV's time zone

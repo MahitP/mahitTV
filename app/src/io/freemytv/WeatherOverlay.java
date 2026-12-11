@@ -310,48 +310,48 @@ final class WeatherOverlay extends View implements Choreographer.FrameCallback {
         c.scale(z, z, panel.centerX(), panel.centerY());
         scene.glass(c, panel, RADIUS * k, night ? 0xFF1E2330 : 0xFFF6F7FA, night ? 0.9f : 0.88f, WHITE, 0.06f, 0.04f, 1);
         float x = (L + PAD) * k, right = (R - PAD) * k;
-        c.drawText(credit, panel.centerX(), (B + 40) * k, creditP);
-        c.drawText(city, x, (T + 70) * k, cityP);
+        Rtl.text(c, credit, panel.centerX(), (B + 40) * k, creditP);
+        Rtl.text(c, city, x, (T + 70) * k, cityP);
         if (!hasData) {
-            c.drawText(empty, panel.centerX(), panel.centerY(), emptyP);
+            Rtl.text(c, empty, panel.centerX(), panel.centerY(), emptyP);
             c.restore();
             return;
         }
         // Now: the symbol and the temperature, the condition, high and low; the four stats to the right.
-        if (nowIcon != null) c.drawBitmap(nowIcon, x, (T + 96) * k, image);
-        c.drawText(temp, x + 60 * k, (T + 146) * k, tempP);
-        c.drawText(condition, x, (T + 186) * k, condP);
-        c.drawText(highLow, x, (T + 218) * k, rangeP);
+        if (nowIcon != null) Rtl.bitmap(c, nowIcon, x, (T + 96) * k, image);
+        Rtl.text(c, temp, x + 60 * k, (T + 146) * k, tempP);
+        Rtl.text(c, condition, x, (T + 186) * k, condP);
+        Rtl.text(c, highLow, x, (T + 218) * k, rangeP);
         for (int i = 0; i < 4; i++) {
             float sx = (L + STATS_X + (i % 2) * 130) * k, sy = (T + 76 + (i / 2) * 70) * k;
-            c.drawText(statLabel[i], sx, sy, statLabelP);
-            c.drawText(statValue[i], sx, sy + 30 * k, statP);
+            Rtl.text(c, statLabel[i], sx, sy, statLabelP);
+            Rtl.text(c, statValue[i], sx, sy + 30 * k, statP);
         }
         // The next 6 hours.
         float ht = (T + HOURS_TOP) * k;
         c.drawLine(x, ht - 16 * k, right, ht - 16 * k, line);
-        c.drawText(hoursHead, x, ht + 16 * k, headP);
+        Rtl.text(c, hoursHead, x, ht + 16 * k, headP);
         for (int i = 0; i < hourLabel.length; i++) {
             float cx = x + (i + 0.5f) * CELL * k;
-            c.drawText(hourLabel[i], cx, ht + 58 * k, hourP);
+            Rtl.text(c, hourLabel[i], cx, ht + 58 * k, hourP);
             Bitmap b = hourIcon[i];
-            if (b != null) c.drawBitmap(b, cx - b.getWidth() / 2f, ht + 70 * k, image);
-            if (hourRain[i] != null) c.drawText(hourRain[i], cx, ht + 126 * k, rainP);
-            c.drawText(hourTemp[i], cx, ht + 156 * k, hourTempP);
+            if (b != null) Rtl.bitmap(c, b, cx - b.getWidth() / 2f, ht + 70 * k, image);
+            if (hourRain[i] != null) Rtl.text(c, hourRain[i], cx, ht + 126 * k, rainP);
+            Rtl.text(c, hourTemp[i], cx, ht + 156 * k, hourTempP);
         }
         // 7 days: name, symbol (and the chance of rain), low, the range bar (the dot: now, on Today), high.
         float wt = (T + WEEK_TOP) * k;
         c.drawLine(x, wt - 16 * k, right, wt - 16 * k, line);
-        c.drawText(weekHead, x, wt + 16 * k, headP);
+        Rtl.text(c, weekHead, x, wt + 16 * k, headP);
         float barL = (L + BAR_L) * k, barR = barL + BAR_W * k, bh = 8 * k;
         for (int i = 0; i < dayLabel.length; i++) {
             float mid = wt + (34 + ROW_H / 2 + i * ROW_H) * k;
-            c.drawText(dayLabel[i], x, mid + Ui.halfCap(dayP), dayP);
+            Rtl.text(c, dayLabel[i], x, mid + Ui.halfCap(dayP), dayP);
             Bitmap b = dayIcon[i];
             float ix = x + 104 * k;
-            if (b != null) c.drawBitmap(b, ix, mid - b.getHeight() / 2f, image);
-            if (dayRain[i] != null) c.drawText(dayRain[i], ix + 66 * k, mid + Ui.halfCap(rainP), rainP);
-            c.drawText(dayLow[i], barL - 20 * k, mid + Ui.halfCap(lowP), lowP);
+            if (b != null) Rtl.bitmap(c, b, ix, mid - b.getHeight() / 2f, image);
+            if (dayRain[i] != null) Rtl.text(c, dayRain[i], ix + 66 * k, mid + Ui.halfCap(rainP), rainP);
+            Rtl.text(c, dayLow[i], barL - 20 * k, mid + Ui.halfCap(lowP), lowP);
             tmp.set(barL, mid - bh / 2, barR, mid + bh / 2);
             c.drawRoundRect(tmp, bh / 2, bh / 2, barTrack);
             tmp.set(barL + (barR - barL) * dayFrom[i], mid - bh / 2,
@@ -362,7 +362,7 @@ final class WeatherOverlay extends View implements Choreographer.FrameCallback {
                 c.drawCircle(dx, mid, 6 * k, dot);
                 c.drawCircle(dx, mid, 7 * k, dotRim);
             }
-            c.drawText(dayHigh[i], right, mid + Ui.halfCap(highP), highP);
+            Rtl.text(c, dayHigh[i], right, mid + Ui.halfCap(highP), highP);
         }
         c.restore();
     }

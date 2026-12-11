@@ -102,7 +102,7 @@ final class Doorbell {
                 p.gravity = Gravity.TOP | Gravity.RIGHT;
                 p.x = Math.round(48 * k);
                 p.y = Math.round(48 * k);
-                wm.addView(c, p);
+                wm.addView(Rtl.mirror(c), p);
                 card = c;
                 return true;
             } catch (RuntimeException e) {
@@ -258,11 +258,11 @@ final class Doorbell {
             }
             float tx = box.left + 24 * k, ty = picBox.bottom;
             label.setAlpha(Math.round(0xB3 * v));
-            c.drawText(Ui.tr("Doorbell"), tx, ty + 40 * k, label);
+            Rtl.text(c, Ui.tr("Doorbell"), tx, ty + 40 * k, label);
             title.setAlpha(Math.round(0xFF * v));
-            c.drawText(fit, tx, ty + 84 * k, title);
+            Rtl.text(c, fit, tx, ty + 84 * k, title);
             hint.setAlpha(Math.round(0x99 * v));
-            c.drawText(Ui.tr("OK: Close"), tx, ty + 120 * k, hint);
+            Rtl.text(c, Ui.tr("OK: Close"), tx, ty + 120 * k, hint);
         }
     }
 }

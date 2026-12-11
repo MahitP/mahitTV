@@ -236,7 +236,7 @@ final class VolumeHud extends View implements Choreographer.FrameCallback {
         if (numberP != null) {
             numberP.setColor(color);
             numberP.setAlpha(a);
-            c.drawText(number, gx, ny, numberP);
+            Rtl.text(c, number, gx, ny, numberP);
         }
         if (bright || airpods) {
             Symbols.draw(getContext(), c, bright ? "sunny" : "airpods", gx, gy, 26 * k, Ui.alpha(color, v));

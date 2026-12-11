@@ -72,7 +72,7 @@ final class KeysOverlay {
             hp.gravity = Gravity.TOP | Gravity.LEFT;
             hp.x = 0;
             hp.y = Math.round(VolumeHud.CENTER_Y * k) - hh / 2;   // the middle of the left edge, as on the home screen
-            wm.addView(h, hp);
+            wm.addView(Rtl.mirror(h), hp);
             dimmer = d;
             hud = h;
             return true;

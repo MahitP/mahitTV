@@ -26,7 +26,7 @@ final class Glyphs {
         Bitmap b = bitmap(context, coin, frame(cap));
         if (b == null) return;
         PAINT.setColor(color);
-        c.drawBitmap(b, Math.round(cx - b.getWidth() / 2f), Math.round(cy - b.getHeight() / 2f), PAINT);
+        Rtl.bitmap(c, b, Math.round(cx - b.getWidth() / 2f), Math.round(cy - b.getHeight() / 2f), PAINT);
     }
 
     /** Width the symbol takes up (for laying out the line). */

@@ -405,7 +405,7 @@ final class RecentsOverlay extends View implements Choreographer.FrameCallback {
             if (logo != null) {
                 float s = Math.min(cw * logoW / logo.getWidth(), ch * logoH / logo.getHeight()) * Math.max(0.5f, it.logoScale);
                 float lw = logo.getWidth() * s, lh = logo.getHeight() * s;
-                cv.drawBitmap(logo, null, new RectF((cw - lw) / 2, (ch - lh) / 2, (cw + lw) / 2, (ch + lh) / 2), p);
+                Rtl.bitmap(cv, logo, null, new RectF((cw - lw) / 2, (ch - lh) / 2, (cw + lw) / 2, (ch + lh) / 2), p);
                 return b;
             }
             PackageManager pm = c.getPackageManager();
@@ -447,7 +447,7 @@ final class RecentsOverlay extends View implements Choreographer.FrameCallback {
     private static void fill(Canvas cv, Bitmap src, int cw, int ch, Paint p) {
         float s = Math.max(cw / (float) src.getWidth(), ch / (float) src.getHeight());
         float sw = src.getWidth() * s, sh = src.getHeight() * s;
-        cv.drawBitmap(src, null, new RectF((cw - sw) / 2, (ch - sh) / 2, (cw + sw) / 2, (ch + sh) / 2), p);
+        Rtl.bitmap(cv, src, null, new RectF((cw - sw) / 2, (ch - sh) / 2, (cw + sw) / 2, (ch + sh) / 2), p);
     }
 
     // MARK: - Frames
@@ -551,8 +551,8 @@ final class RecentsOverlay extends View implements Choreographer.FrameCallback {
         c.drawRect(screen, veil);
         int n = Math.min(items.size(), order.length);
         if (n == 0) {
-            c.drawText(title, w / 2, TITLE_Y * k, titleP);
-            if (!loading) c.drawText(empty, w / 2, ROW_Y * k, emptyP);
+            Rtl.text(c, title, w / 2, TITLE_Y * k, titleP);
+            if (!loading) Rtl.text(c, empty, w / 2, ROW_Y * k, emptyP);
             return;
         }
         // Back to front: the farthest cards first, the focused one last, on top (an insertion sort on a kept array).
@@ -634,14 +634,14 @@ final class RecentsOverlay extends View implements Choreographer.FrameCallback {
             if (has > 0) {
                 tmp.set(lx, mid - ih / 2, lx + iw, mid + ih / 2);
                 icon.setAlpha(Math.round(255 * la));
-                c.drawBitmap(icons[i], null, tmp, icon);
+                Rtl.bitmap(c, icons[i], null, tmp, icon);
             }
             nameP.setAlpha(Math.round(255 * la));
-            c.drawText(names[i], lx + has * (iw + gap), base, nameP);
+            Rtl.text(c, names[i], lx + has * (iw + gap), base, nameP);
         }
         if (up > 0.01f && i == armed) {
             closeP.setAlpha(Math.round(255 * up * a));
-            c.drawText(closeLabel, cx, bottom + 64 * k, closeP);
+            Rtl.text(c, closeLabel, cx, bottom + 64 * k, closeP);
         }
     }
 }
