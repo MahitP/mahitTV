@@ -1,0 +1,40 @@
+package io.freemytv;
+
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
+
+/** Kids mode: the remote's lock file (allowed apps after "!kids") and which watched titles become posters. */
+public final class KidsTest {
+    private static int checks;
+
+    private static void check(boolean value, String message) {
+        checks++;
+        if (!value) throw new AssertionError(message);
+    }
+
+    public static void main(String[] args) {
+        String[] plain = {"com.netflix.ninja"}, kids = {"!kids", "com.google.android.youtube.tvkids"};
+        check(AppLock.lockedIn(plain, "com.netflix.ninja", "io.freemytv"), "App Lock: a listed app is locked");
+        check(!AppLock.lockedIn(plain, "com.disney", "io.freemytv"), "App Lock: others open");
+        check(!AppLock.lockedIn(kids, "com.google.android.youtube.tvkids", "io.freemytv"), "Kids: an allowed app opens");
+        check(AppLock.lockedIn(kids, "com.netflix.ninja", "io.freemytv"), "Kids: any other app is locked");
+        check(!AppLock.lockedIn(kids, "io.freemytv", "io.freemytv"), "Kids: mahitTV itself never is");
+        check(AppLock.lockedIn(new String[] {"!kids"}, "com.android.tv.settings", "io.freemytv"), "Kids: nothing allowed, all locked");
+
+        Set<String> allowed = new HashSet<>(Arrays.asList("com.disney.disneyplus"));
+        WatchLog.Entry e = new WatchLog.Entry();
+        e.title = "Bluey";
+        e.pkg = "com.disney.disneyplus";
+        check(Kids.poster(e, allowed), "a show in an allowed app is a poster");
+        e.hidden = true;
+        check(!Kids.poster(e, allowed), "a hidden one isn't");
+        e.hidden = false;
+        e.pkg = "com.netflix.ninja";
+        check(!Kids.poster(e, allowed), "nor one from an app that isn't allowed");
+        e.pkg = "com.disney.disneyplus";
+        e.title = " ";
+        check(!Kids.poster(e, allowed), "nor one without a name");
+        System.out.println("KidsTest: " + checks + " checks passed");
+    }
+}

@@ -87,7 +87,7 @@ for entry in "${ENTRIES[@]}"; do
   else
     id="$(printf '%s' "$a" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-')"; name="$b"; role="$c"; pin="$d"; avatar="$e"
   fi
-  case "$role" in manager|standard|guest) ;; *) echo "config.properties: profiles: role must be manager, standard or guest (got \"$role\")" >&2; exit 1 ;; esac
+  case "$role" in manager|standard|guest|kids) ;; *) echo "config.properties: profiles: role must be manager, standard, guest or kids (got \"$role\")" >&2; exit 1 ;; esac
   if [ -n "$pin" ] && ! [[ "$pin" =~ ^[0-9]{4}$ ]]; then
     echo "config.properties: profiles: $name's PIN must be 4 digits" >&2; exit 1
   fi

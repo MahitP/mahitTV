@@ -269,19 +269,23 @@ final class LockView extends View implements Choreographer.FrameCallback {
     }
 
     /** OK on a card: Guest (or no PIN) goes in; the others glide to the centre over the PIN pad. */
+    /** Whose passcode the pad takes for the chosen card (ProfileManager.keeper: the manager's, leaving Kids mode). */
+    private ProfileManager.Profile keeper;
+
     private void choose() {
         if (index >= profiles.size()) return;
         ProfileManager.Profile p = profiles.get(index);
         Click c = Click.current();
         if (c != null) c.open();
         selected = index;
-        if (!ProfileManager.needsPin(getContext(), p)) {
+        keeper = ProfileManager.keeper(getContext(), p);
+        if (keeper == null) {
             zoomOut = true;
             leaveNow();
             return;
         }
         mode = PIN;
-        pad.start(ProfileManager.remotePin(getContext(), p), ProfileManager.pinLength(getContext(), p));
+        pad.start(ProfileManager.remotePin(getContext(), keeper), ProfileManager.pinLength(getContext(), keeper));
         padHint = pad.remote() ? Ui.tr("Use ↑ ↓ ← → on your remote") : "";
         gold.snap(0);
         pin.target = 1;
@@ -303,9 +307,8 @@ final class LockView extends View implements Choreographer.FrameCallback {
 
     private void check() {
         if (mode != PIN || selected < 0) return;
-        ProfileManager.Profile p = profiles.get(selected);
         busy = true;
-        if (ProfileManager.checkPin(getContext(), p, pad.code())) {
+        if (ProfileManager.checkPin(getContext(), keeper, pad.code())) {
             gold.target = 1;
             pad.success();
             postDelayed(flyIn, Spring.instant ? 0 : 280);
@@ -330,7 +333,7 @@ final class LockView extends View implements Choreographer.FrameCallback {
     private final Runnable waitTick = new Runnable() {
         @Override public void run() {
             removeCallbacks(this);
-            long left = mode == PIN && selected >= 0 ? ProfileManager.waitLeft(profiles.get(selected)) : 0;
+            long left = mode == PIN && selected >= 0 ? ProfileManager.waitLeft(keeper) : 0;
             waitText = left > 0 ? Ui.trf("Try again in {n} s", "n", (left + 999) / 1000) : null;
             if (left > 0) postDelayed(this, 1000);
             invalidate();
@@ -488,7 +491,7 @@ final class LockView extends View implements Choreographer.FrameCallback {
             avatars[i] = ProfileManager.avatar(getContext(), p, Math.round(avatarSize * (1 + FOCUS_GROW)));   // sharp when focused
             names[i] = TextUtils.ellipsize(p.name, tp, size + gap - 40 * k, TextUtils.TruncateAt.END).toString();
             nameW[i] = namePaint.measureText(names[i]);
-            pins[i] = ProfileManager.needsPin(getContext(), p);
+            pins[i] = ProfileManager.keeper(getContext(), p) != null;
         }
         Corners.continuous(squircle, size, size, size * ProfileManager.CORNER);
         fill.setShader(new LinearGradient(0, 0, 0, size, 0x4DFFFFFF, 0x1AFFFFFF, Shader.TileMode.CLAMP));

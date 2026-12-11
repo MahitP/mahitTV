@@ -252,6 +252,7 @@ final class HomeApps {
      */
     static List<Item> shelf(Context c, boolean extract) {
         List<Item> items = new ArrayList<>();
+        if (AppLock.kids(c) && AppLock.hasCode(c)) items.addAll(Kids.shows(c));   // Kids mode: the shows first, as posters
         PackageManager pm = c.getPackageManager();
         int max = maxShelf(c);
         for (String pkg : shelfPackages(c)) {
@@ -310,6 +311,19 @@ final class HomeApps {
 
     /** The shelf's packages in order: the user's list (Settings > Shelf), or the built-in one. */
     static List<String> shelfPackages(Context c) {
+        List<String> dock = dockPackages(c);
+        if (!AppLock.kids(c) || !AppLock.hasCode(c)) return dock;
+        // Kids mode: only the allowed apps, the Dock's own first, then the rest of them by package.
+        List<String> out = new ArrayList<>();
+        for (String pkg : dock) if (AppLock.shown(c, pkg)) out.add(pkg);
+        List<String> rest = new ArrayList<>(AppLock.allowedApps(c));
+        Collections.sort(rest);
+        PackageManager pm = c.getPackageManager();
+        for (String pkg : rest) if (!out.contains(pkg) && launchIntent(pm, pkg) != null) out.add(pkg);
+        return out;
+    }
+
+    private static List<String> dockPackages(Context c) {
         List<String> custom = Prefs.shelf();
         if (custom != null) return custom;
         List<String> out = new ArrayList<>();
@@ -989,7 +1003,7 @@ final class HomeApps {
         for (String[] app : launchable(c)) {
             String pkg = app[0];
             installed.add(pkg);
-            if (skip.contains(pkg) || hidden(pkg, app[1]) || !seen.add(pkg)) continue;
+            if (skip.contains(pkg) || hidden(pkg, app[1]) || !AppLock.shown(c, pkg) || !seen.add(pkg)) continue;
             Item it = new Item();
             it.kind = APP;
             it.pkg = pkg;
@@ -1009,10 +1023,15 @@ final class HomeApps {
         synchronized (HomeApps.class) {
             TILES.keySet().removeIf(k -> k.contains(".") && !seen.contains(k));
         }
-        items.add(special(c, SETTINGS, "freemytv-settings", "mahitTV", "sparkles"));
+        items.add(settingsItem(c));
         items.add(lyricsItem(c));
         warmGuides(c);
         return items;
+    }
+
+    /** mahitTV's Settings, as All Apps lists it. */
+    static Item settingsItem(Context c) {
+        return special(c, SETTINGS, "freemytv-settings", "mahitTV", "sparkles");
     }
 
     /** mahitTV's own entry: a white symbol on graphite, like tvOS's Settings icon. */

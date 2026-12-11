@@ -69,7 +69,9 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
      * The menu for `it` (an app or a folder); `deletable` says whether Delete can run (HomeMode.mayUninstall);
      * `watching`, its Continue Watching title, adds Hide from Continue Watching.
      */
-    void show(HomeApps.Item it, boolean deletable, String watching) {
+    /** `kids`: Kids mode, only Open (and Hide for a show): no moving, App Info or deleting. */
+    void show(HomeApps.Item it, boolean deletable, String watching, boolean kids) {
+        this.kids = kids;
         item = it;
         this.deletable = deletable;
         this.watching = watching;
@@ -87,14 +89,16 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
         wake();
     }
 
+    private boolean kids;
+
     private void menu() {
         asking = false;
         rows.clear();
         rows.add(OPEN);
-        rows.add(MOVE);
+        if (!kids) rows.add(MOVE);
         boolean app = item.kind == HomeApps.APP && item.pkg != null;
         if (app && watching != null) rows.add(HIDE);
-        if (app) {
+        if (app && !kids) {
             rows.add(INFO);
             rows.add(DELETE);
         }

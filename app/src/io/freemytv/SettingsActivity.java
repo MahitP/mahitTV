@@ -1442,8 +1442,9 @@ public class SettingsActivity extends Activity {
                         cellOn[i] = serviceOn(service[0]);
                     }
                     if (lockList) {   // the same switches list, for App Lock's apps
-                        pushedTitle = Ui.tr("Locked Apps");
-                        footerA = Ui.tr("Choose apps that ask for a passcode.");
+                        boolean kids = AppLock.kids(getContext());
+                        pushedTitle = kids ? Ui.tr("Allowed Apps") : Ui.tr("Locked Apps");
+                        footerA = kids ? Ui.tr("Choose the apps this profile can use.") : Ui.tr("Choose apps that ask for a passcode.");
                         break;
                     }
                     pushedTitle = Ui.tr("Picks from");
@@ -1860,8 +1861,11 @@ public class SettingsActivity extends Activity {
                     add(R_DOCK);
                     if (!me.guest()) {
                         group(G_APP_LOCK);
-                        add(R_LOCKED_APPS, R_LOCK_WITH);
-                        if (!AppLock.usesProfile(c)) add(R_APP_CODE);
+                        if (me.kids()) add(R_LOCKED_APPS);   // Kids mode: the allowed apps, unlocked with the manager's passcode
+                        else {
+                            add(R_LOCKED_APPS, R_LOCK_WITH);
+                            if (!AppLock.usesProfile(c)) add(R_APP_CODE);
+                        }
                         group(G_SCREEN_TIME);
                         if (!ScreenTime.allowed(c)) add(R_SCREEN_TIME);
                         else {
@@ -1963,7 +1967,7 @@ public class SettingsActivity extends Activity {
         }
 
         /** A group's header (shown in capitals), or null for none. */
-        private static String groupHeader(int g) {
+        private String groupHeader(int g) {
             switch (g) {
                 case G_PINS: return Ui.tr("Family PINs");
                 case G_LOOK: return Ui.tr("Look");
@@ -1980,7 +1984,7 @@ public class SettingsActivity extends Activity {
                 case G_TV: return Ui.tr("TV");
                 case G_DEBUG: return Ui.tr("Developer");
                 case G_TV_MENU: return Ui.tr("Google TV Settings");
-                case G_APP_LOCK: return Ui.tr("App Lock");
+                case G_APP_LOCK: return AppLock.kids(getContext()) ? Ui.tr("Kids Mode") : Ui.tr("App Lock");
                 case G_GLOW: return Ui.tr("Music Glow");
                 case G_SCREEN_TIME: return Ui.tr("Screen Time");
                 case G_AMBIENCE: return Ui.tr("Holidays & Weather");
@@ -2000,7 +2004,13 @@ public class SettingsActivity extends Activity {
                 case G_AMBIENCE: return Ui.tr("On the TV tab. Fairy Lights, the greeting and the snow show while the Holiday Look does.");
                 case G_GLANCE: return Ui.tr("Glass tiles on either side of the clock on the TV tab, while Show Widgets is on. When more are on than fit, they take turns every 12 seconds.");
                 case G_SCREEN_TIME: return Ui.tr("Today's time in each app, from the TV's own records. Nothing leaves the TV.");
-                case G_APP_LOCK: return Ui.tr("Locked apps ask for a passcode when opened from mahitTV. Forgot the App Passcode? Your profile's passcode resets it.");
+                case G_APP_LOCK:
+                    if (AppLock.kids(c)) {
+                        ProfileManager.Profile m = ProfileManager.manager(c);
+                        return AppLock.hasCode(c) ? Ui.trf("Only the allowed apps show and open, with the shows watched in them as big posters. Settings, other apps and leaving this profile need {name}'s passcode.", "name", m.name)
+                                : Ui.trf("Kids mode starts once {name} has a passcode.", "name", m.name);
+                    }
+                    return Ui.tr("Locked apps ask for a passcode when opened from mahitTV. Forgot the App Passcode? Your profile's passcode resets it.");
                 case G_LOOK: return Photos.files(c).isEmpty() ? Ui.tr("Send them from a computer: see “Your own photos” in the README.") : null;
                 case G_SAVER: return Ui.tr("Photos, a depth-layered Nature Clock, Aurora, Apple Aerials or a dim clock on black.");
                 case G_STARTUP: return Ui.tr("The Liquid Glass mahitTV startup when the TV turns on.");
@@ -2224,7 +2234,7 @@ public class SettingsActivity extends Activity {
                 case R_SWITCH: return Ui.tr("Switch Profile");
                 case R_CHANGE_PIN: return Ui.tr("Change PIN");
                 case R_DOCK: return Ui.tr("Dock");
-                case R_LOCKED_APPS: return Ui.tr("Locked Apps");
+                case R_LOCKED_APPS: return AppLock.kids(getContext()) ? Ui.tr("Allowed Apps") : Ui.tr("Locked Apps");
                 case R_GLOW: return Ui.tr("Music Glow");
                 case R_SAVER_LYRICS: return Ui.tr("Lyrics While Music Plays");
                 case R_KEEP_DEBUG: return Ui.tr("Keep Debugging On");
@@ -2362,7 +2372,7 @@ public class SettingsActivity extends Activity {
                 }
                 case R_CHANGE_PIN: return ProfileManager.needsPin(c, ProfileManager.current(c)) ? "" : Ui.tr("No PIN");
                 case R_LOCKED_APPS: {
-                    int n = AppLock.lockedApps(c).size();
+                    int n = AppLock.kids(c) ? AppLock.allowedApps(c).size() : AppLock.lockedApps(c).size();
                     return n == 0 ? Ui.tr("Off") : Ui.plural("plural|one:{n} app|other:{n} apps", n);
                 }
                 case R_THEME: {
@@ -4426,6 +4436,7 @@ public class SettingsActivity extends Activity {
 
         /** The switch of `key` in the PICK_FROM list: a service in the picks, or (App Lock's list) an app locked. */
         private boolean serviceOn(String key) {
+            if (lockList && AppLock.kids(getContext())) return !AppLock.locked(getContext(), key);   // Kids mode: on = allowed
             return lockList ? AppLock.locked(getContext(), key) : !Prefs.serviceOff(key);
         }
 
@@ -4440,7 +4451,8 @@ public class SettingsActivity extends Activity {
         /** Changing App Lock asks for its code first, once, while apps are locked with one. */
         private boolean lockNeedsCode() {
             Context c = getContext();
-            return !lockVerified && !AppLock.lockedApps(c).isEmpty() && AppLock.hasCode(c);
+            // Kids mode: Settings itself took the manager's passcode.
+            return !lockVerified && !AppLock.kids(c) && !AppLock.lockedApps(c).isEmpty() && AppLock.hasCode(c);
         }
 
         /** Every app on the TV (but mahitTV), A to Z, each with its lock switch. */

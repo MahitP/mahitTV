@@ -33,7 +33,7 @@ import java.util.Set;
 final class ProfileManager {
     private ProfileManager() {}
 
-    static final String MANAGER = "manager", STANDARD = "standard", GUEST = "guest";
+    static final String MANAGER = "manager", STANDARD = "standard", GUEST = "guest", KIDS = "kids";
     /** Deep sleep since the last use longer than this: the TV was off (in standby) while the home screen wasn't running. */
     static final long SLEPT_MS = 60_000L;
     /** Wrong PINs in a row before a wait, and the wait. */
@@ -53,6 +53,8 @@ final class ProfileManager {
 
         boolean manager() { return MANAGER.equals(role); }
         boolean guest() { return GUEST.equals(role); }
+        /** Kids mode: only the apps a manager allowed, the shows they watch as big posters (Kids). */
+        boolean kids() { return KIDS.equals(role); }
     }
 
     private static List<Profile> all;
@@ -163,6 +165,16 @@ final class ProfileManager {
 
     static boolean needsPin(Context c, Profile p) {
         return !p.guest() && !pinHash(c, p).isEmpty();
+    }
+
+    /**
+     * Whose passcode lets `p` in: its own; and leaving a kids profile for one without a passcode (Guest too), the
+     * manager's, so a child can't walk out of Kids mode. Null: nobody's.
+     */
+    static Profile keeper(Context c, Profile p) {
+        if (needsPin(c, p)) return p;
+        Profile m = manager(c);
+        return current(c).kids() && !p.kids() && needsPin(c, m) ? m : null;
     }
 
     /** Milliseconds left before `p` may try again after too many wrong PINs (0: now). */
