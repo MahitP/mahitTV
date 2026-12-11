@@ -229,6 +229,16 @@ rest_command:
 
 Both fields are optional (without a camera the card shows a bell). The snapshot comes from Home Assistant with the token you sent; only `camera.<id>` names are taken.
 
+### Move to another TV (optional)
+
+With two or more mahitTVs at home, Welly can carry on what's playing on another one: "move this to the bedroom" pauses here, opens the same app there and jumps to the same point (where the app keeps a resume link or lets Now Playing seek). Turn on *Phone Remote* on the other TV, then tell this one where it is, with the address that TV shows:
+
+```bash
+python3 tools/send_key.py 192.168.1.50 move_to
+```
+
+and give it as `Bedroom=http://192.168.1.51:7070/<secret>` (more TVs separated by `;`). It goes only to addresses on your home network. *Now Playing widget* needs to be on on both TVs (this one to see what's playing, the other to jump to the point).
+
 ### Your own photos (optional)
 
 On Google TV and Android TV, with the TV connected over adb (see *Install*), send photos or whole folders from your computer:
