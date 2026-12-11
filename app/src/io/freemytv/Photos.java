@@ -251,6 +251,10 @@ final class Photos {
                 scene(c, sent, original);
                 continue;
             }
+            if (original.startsWith(CARD)) {
+                card(c, sent, original);
+                continue;
+            }
             if (!image(original.toLowerCase(Locale.ROOT))) {
                 sent.delete();
                 continue;
@@ -451,6 +455,44 @@ final class Photos {
             }
         } catch (java.io.IOException | RuntimeException e) {
             AppLog.w("photos: scene " + name + ": " + e.getMessage());
+            return;   // stays in the inbox for the next import
+        }
+        sent.delete();
+    }
+
+    /**
+     * tools/card.py sends "card~cards.json" (at most 64 KB; the pictures of cards it no longer names go) and
+     * "card~<id>.img" (a card's picture, at most 4 MB), kept in files/cards (Glance.customCards reads them);
+     * "card~clear" removes them all.
+     */
+    static final String CARD = "card~";
+
+    static File cardsDir(Context c) {
+        return new File(c.getFilesDir(), "cards");
+    }
+
+    private static void card(Context c, File sent, String name) {
+        File d = cardsDir(c);
+        String part = name.substring(CARD.length());
+        try {
+            if (part.equals("clear")) {
+                clear(d);
+            } else if ((part.equals("cards.json") && sent.length() <= Glance.CUSTOM_BYTES)
+                    || (part.matches("[a-z0-9-]{1,40}\\.img") && sent.length() <= 4 << 20)) {
+                if (!d.isDirectory() && !d.mkdirs()) return;
+                File tmp = new File(d, "." + part + "." + android.os.Process.myPid());
+                java.nio.file.Files.copy(sent.toPath(), tmp.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                if (!tmp.renameTo(new File(d, part))) tmp.delete();
+                if (part.equals("cards.json")) {   // a new list: the pictures of cards it doesn't name go
+                    java.util.Set<String> keep = new HashSet<>();
+                    for (Glance.Custom cc : Glance.customCards(new String(java.nio.file.Files.readAllBytes(new File(d, part).toPath()),
+                            java.nio.charset.StandardCharsets.UTF_8))) keep.add(cc.id + ".img");
+                    File[] old = d.listFiles((dir, n) -> n.endsWith(".img") && !keep.contains(n));
+                    if (old != null) for (File f : old) f.delete();
+                }
+            }
+        } catch (java.io.IOException | RuntimeException e) {
+            AppLog.w("photos: card " + name + ": " + e.getMessage());
             return;   // stays in the inbox for the next import
         }
         sent.delete();

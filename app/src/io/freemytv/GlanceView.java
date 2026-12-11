@@ -105,6 +105,11 @@ final class GlanceView extends View {
     // Photo Frame and Up Next load off the UI thread, then lay the cards out again.
     private static final ExecutorService LOADER = Executors.newSingleThreadExecutor();
     private Bitmap photo, upArt;
+    /** Your cards (tools/card.py): read again when cards.json changes; their pictures decoded off the UI thread. */
+    private long customAt = -1;
+    private boolean customLoading;
+    private List<Glance.Custom> customs = new ArrayList<>();
+    private final java.util.Map<String, Bitmap> customArt = new java.util.HashMap<>();
     private java.io.File photoFile;
     private WatchNext.Item upNext;
     private String upArtTitle;   // whose picture upArt is: TMDB is asked once per title
@@ -442,6 +447,26 @@ final class GlanceView extends View {
                 String line = it.episode == null ? more : more == null ? it.episode : it.episode + " · " + more;
                 if (line != null) row(c, line, 22, medium(), 0xD9FFFFFF, 2, 1);
                 if (c.progress >= 0) c.extra = 10 * s;
+            }
+        }
+        if (Prefs.glanceCustom()) {
+            loadCustom();
+            for (Glance.Custom cc : customs) {
+                Bitmap art = customArt.get(cc.id);
+                if (art != null) {   // the picture behind the text, as Up Next
+                    Card c = new Card();
+                    c.w = CARD_W * s;
+                    c.kind = K_PICTURE;
+                    c.art = cover(art, c.w, PICTURE_H * s);
+                    l.add(c);
+                    row(c, cc.title, 21, semibold(), 0xD9FFFFFF, 0, 1);
+                    if (!cc.value.isEmpty()) row(c, cc.value, 32, bold(), 0xFFFFFFFF, 4, 1);
+                    if (!cc.subtitle.isEmpty()) row(c, cc.subtitle, 22, medium(), 0xD9FFFFFF, 2, 2);
+                } else {
+                    Card c = card(l, cc.title);
+                    if (!cc.value.isEmpty()) row(c, cc.value, 40, bold(), 0xFFFFFFFF, 2, 1);
+                    if (!cc.subtitle.isEmpty()) row(c, cc.subtitle, 26, regular(), 0xB3FFFFFF, 6, 2);
+                }
             }
         }
         if (Prefs.glanceReminders()) {
@@ -856,6 +881,37 @@ final class GlanceView extends View {
                 photoLoading = false;
                 photoFile = want;   // tried, even if it failed: no retry loop
                 if (got != null) photo = got;
+                update(builtAt);
+            });
+        });
+    }
+
+    private void loadCustom() {
+        java.io.File dir = Photos.cardsDir(getContext()), f = new java.io.File(dir, "cards.json");
+        long at = f.isFile() ? Math.max(f.lastModified(), dir.lastModified()) : 0;   // a picture coming after the list moves the folder's time
+        if (at == customAt || customLoading) return;
+        customLoading = true;
+        int w = Math.round(CARD_W * scale), h = Math.round(PICTURE_H * scale);
+        LOADER.execute(() -> {
+            List<Glance.Custom> list = new ArrayList<>();
+            java.util.Map<String, Bitmap> art = new java.util.HashMap<>();
+            try {
+                if (at > 0) list = Glance.customCards(new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8));
+                for (Glance.Custom cc : list) {
+                    java.io.File img = new java.io.File(dir, cc.id + ".img");
+                    Bitmap b = cc.picture && img.isFile() ? Photos.thumb(img, w, h) : null;
+                    if (b != null) art.put(cc.id, b);
+                }
+            } catch (Exception | OutOfMemoryError e) {   // :home's watchdog counts anything that escapes
+                AppLog.w("your cards: " + e.getClass().getSimpleName());
+            }
+            List<Glance.Custom> got = list;
+            post(() -> {
+                customLoading = false;
+                customAt = at;   // tried, even if it failed: no retry loop
+                customs = got;
+                customArt.clear();
+                customArt.putAll(art);
                 update(builtAt);
             });
         });

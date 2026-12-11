@@ -577,6 +577,9 @@ final class Prefs {
     static String glanceScores() { return sp().getString("glanceScores", "off"); }
     static void setGlanceScores(String v) { put("glanceScores", v); }
     /** Calendar: the next events from the iCal link sent to the TV (Secrets.ICAL_URL). */
+    /** Your own cards, sent with tools/card.py (on: they show as soon as some come). */
+    static boolean glanceCustom() { return sp().getBoolean("glanceCustom", true); }
+    static void setGlanceCustom(boolean on) { put("glanceCustom", on); }
     static boolean glanceCommute() { return sp().getBoolean("glanceCommute", false); }
     static void setGlanceCommute(boolean on) { put("glanceCommute", on); }
     static boolean glanceCalendar() { return sp().getBoolean("glanceCalendar", false); }

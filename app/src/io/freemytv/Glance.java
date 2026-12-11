@@ -179,6 +179,52 @@ final class Glance {
         return hour >= 12;
     }
 
+    /** One of your own cards (tools/card.py): a title, a value, a line under it, and whether a picture came with it. */
+    static final class Custom {
+        final String id, title, value, subtitle;
+        final boolean picture;
+
+        Custom(String id, String title, String value, String subtitle, boolean picture) {
+            this.id = id;
+            this.title = title;
+            this.value = value;
+            this.subtitle = subtitle;
+            this.picture = picture;
+        }
+    }
+
+    static final int CUSTOM_MAX = 8, CUSTOM_BYTES = 64 * 1024;
+
+    /**
+     * Your cards from cards.json ({"cards": [{"id", "title", "value", "subtitle", "image"}]}): at most CUSTOM_MAX, plain
+     * text only (control characters dropped, each field cut to its length), a card needs an id and a title or a value.
+     * Bad JSON: none. Pure, for the test; tools/card.py checks the same before it sends.
+     */
+    static java.util.List<Custom> customCards(String json) {
+        java.util.List<Custom> out = new java.util.ArrayList<>();
+        if (json == null || json.length() > CUSTOM_BYTES) return out;
+        try {
+            org.json.JSONArray a = new org.json.JSONObject(json).optJSONArray("cards");
+            java.util.Set<String> ids = new java.util.HashSet<>();
+            for (int i = 0; a != null && i < a.length() && out.size() < CUSTOM_MAX; i++) {
+                org.json.JSONObject o = a.optJSONObject(i);
+                if (o == null) continue;
+                String id = o.optString("id", ""), title = plain(o.optString("title", ""), 40), value = plain(o.optString("value", ""), 24);
+                if (!id.matches("[a-z0-9-]{1,40}") || title.isEmpty() || !ids.add(id)) continue;
+                out.add(new Custom(id, title, value, plain(o.optString("subtitle", ""), 80), !o.optString("image", "").isEmpty()));
+            }
+        } catch (org.json.JSONException e) {
+            out.clear();
+        }
+        return out;
+    }
+
+    /** One line of text: control characters (and line breaks) out, spaces squeezed, at most `max` characters. */
+    static String plain(String s, int max) {
+        String t = s.replaceAll("[\\p{Cc}\\p{Cf}]+", " ").replaceAll("\\s+", " ").trim();
+        return t.length() <= max ? t : t.substring(0, max - 1).trim() + "…";
+    }
+
     /** US AQI category: 0 good (0–50), 1 moderate, 2 unhealthy for sensitive groups, 3 unhealthy, 4 very unhealthy, 5 hazardous. */
     static int aqiLevel(int aqi) {
         return aqi <= 50 ? 0 : aqi <= 100 ? 1 : aqi <= 150 ? 2 : aqi <= 200 ? 3 : aqi <= 300 ? 4 : 5;

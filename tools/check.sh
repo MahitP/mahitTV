@@ -105,7 +105,7 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   javac -d "$watch_classes/json" tools/testjson/org/json/*.java
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/WeatherParseTest.java
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" io.freemytv.WeatherParseTest
-  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" io.freemytv.GlanceTest   # Glance cards: dates, bins, moon, commute
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" io.freemytv.GlanceTest   # Glance cards: dates, bins, moon, commute, your cards
   bash tools/test-remote.sh
   bash tools/test-order.sh
 fi
@@ -118,6 +118,7 @@ if [ "$what" = all ] || [ "$what" = web ]; then
   restore_packages=true
   python3 tools/test_merge_i18n.py
   python3 tools/test_tv_mcp.py
+  python3 tools/card.py --self-test
   python3 tools/translate.py --check
   node tools/test_welly_bot.js
   node tools/wallpaper-web-test.js

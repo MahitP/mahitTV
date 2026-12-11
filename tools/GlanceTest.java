@@ -99,6 +99,18 @@ public final class GlanceTest {
             throw new AssertionError(e);
         }
         check(!Glance.commuteHome(8) && Glance.commuteHome(15), "there in the morning, home after noon");
+        // Your cards (tools/card.py): plain text, an id and a title each, at most 8.
+        java.util.List<Glance.Custom> cards = Glance.customCards("{\"cards\":[{\"id\":\"steps\",\"title\":\"Steps\\n\",\"value\":\"8,412\"},"
+                + "{\"id\":\"steps\",\"title\":\"Twice\"},{\"id\":\"Bad\",\"title\":\"x\"},{\"id\":\"none\",\"value\":\"1\"},"
+                + "{\"id\":\"trip\",\"title\":\"Tokyo\",\"subtitle\":\"Until we fly\",\"image\":\"1\"}]}");
+        check(cards.size() == 2 && cards.get(0).id.equals("steps") && cards.get(0).title.equals("Steps") && cards.get(0).value.equals("8,412"),
+                "cards: a repeated id, a bad one and one without a title are left out");
+        check(cards.get(1).picture && !cards.get(0).picture && cards.get(1).subtitle.equals("Until we fly"), "cards: pictures");
+        check(Glance.customCards("not json").isEmpty() && Glance.customCards("[]").isEmpty(), "cards: bad JSON shows none");
+        StringBuilder many = new StringBuilder("{\"cards\":[");
+        for (int i = 0; i < 12; i++) many.append(i == 0 ? "" : ",").append("{\"id\":\"c").append(i).append("\",\"title\":\"t\"}");
+        check(Glance.customCards(many.append("]}").toString()).size() == Glance.CUSTOM_MAX, "cards: at most 8");
+        check(Glance.plain("a\u202Eb\tc", 40).equals("a b c") && Glance.plain("xxxxxxxxxx", 5).equals("xxxx…"), "cards: one plain line, cut");
         System.out.println("GlanceTest: " + checks + " checks passed");
     }
 }
