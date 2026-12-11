@@ -130,14 +130,17 @@ lan_server() {   # lan_server <key>: checks it; the host of an http:// one joins
   esac
 }
 lan_server immich_server
+lan_server home_assistant_url
 # Keys that would let another app on the TV into the user's own servers stay out of the APK: tools/send_key.py sends
 # them to the TV (Secrets).
-for key in immich_api_key; do
+for key in immich_api_key home_assistant_token; do
   if [ -n "$(prop "$key" '')" ]; then
     echo "config.properties: $key isn't built into the app (any app on the TV could read it there)." >&2
     echo "Send it to the TV instead (python3 tools/send_key.py <TV IP> $key), then remove it here." >&2
   fi
 done
+# Home Assistant: with an address and entities, Control Center gets their cards and Welly its home tool.
+HA=false; [ -n "$(prop home_assistant_url '')" ] && [ -n "$(prop home_assistant_entities '')" ] && HA=true
 
 rm -rf "$OUT" && mkdir -p "$OUT/gen/io/freemytv" "$OUT/classes"
 cat > $OUT/gen/io/freemytv/Config.java <<EOF
@@ -166,6 +169,9 @@ final class Config {
     static final String PIN_SALT = "$PIN_SALT";
     static final String DEFAULT_DOCK = "$DEFAULT_DOCK";   // packages: each new profile's Dock, in order
     static final String IMMICH_SERVER = "$(prop immich_server '')";
+    static final String HA_URL = "$(prop home_assistant_url '')";
+    static final String HA_ENTITIES = "$(prop home_assistant_entities '')";
+    static final boolean HOME_ASSISTANT = $HA;   // home_assistant_url and _entities set: Control Center's cards, Welly's home tool
     static final boolean DISABLE_ASSISTANT = $ASSIST;
     static final boolean SHOW_CRYPTO = $CRYPTO;
     static final boolean HIDE_ANIMATION = $ANIMATION;

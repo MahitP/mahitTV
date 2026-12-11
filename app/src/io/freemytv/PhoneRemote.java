@@ -222,6 +222,12 @@ final class PhoneRemote {
             if (got < 0 || System.nanoTime() > deadline) throw new IOException("cut short");
             n += got;
         }
+        if (action.equals("doorbell")) {   // Home Assistant's doorbell automation (Doorbell)
+            String[] ring = Doorbell.parse(new String(body, StandardCharsets.UTF_8));
+            if (ring != null) RemoteKeys.doorbell(ring[0], ring[1]);
+            respond(out, ring != null ? "204 No Content" : "400 Bad Request", "text/plain", new byte[0]);
+            return;
+        }
         boolean done = action.equals("text") ? text(new String(body, StandardCharsets.UTF_8)) : key(action);
         respond(out, done ? "204 No Content" : "400 Bad Request", "text/plain", new byte[0]);
     }
