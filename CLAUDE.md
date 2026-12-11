@@ -92,6 +92,10 @@ before you do it, and let them do the taps on the TV.
    refused), and until `adb tcpip 5555` runs again *Original*, the watchdog and the boot check can't reach ADB. Tell
    them before the switch (#195). Google TV's voice results for films and shows come from its home app (launcherx),
    which Free My TV mode turns off; ADB can't turn off only its home activities, so tell them before they switch.
+   Casting to a Chromecast with Google TV stops too (upstream #537): its Cast receiver (`mediashell`) takes its device
+   certificate from the setup app (`setupwraith`) when it starts, and answers senders' device check empty without it.
+   The shell can't turn off only `RecoveryActivity`, so the setup app goes off whole; tell them before they switch. Not
+   yet checked on the owner's TCL: cast from a phone once after the switch.
    On a Mac, `adb connect` can fail with `No route to host` while the TV answers (`nc -z <IP> 5555` connects): macOS's
    Local Network privacy blocks the adb server that adb starts in the background. Start it from the same terminal
    instead (`adb kill-server; adb nodaemon server &`), or allow the terminal app under System Settings → Privacy &
@@ -433,6 +437,10 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   opens TV Settings and All Apps opens our own sheet (`Prefs.ALL_APPS`, `HomeActivity.EXTRA_ALL_APPS`); the profile
   button has nothing to open without `launcherx`. Hisense keeps only error logs: `adb shell setprop log.tag.FreeMyTV I`
   before reading `adb logcat -s FreeMyTV`.
+  TCL's TV button on the BT_RC813A_B4 and BT_RC833_U1 remotes (Bluetooth 0417:0304, vendor key 4001, scan code 240;
+  `TclRemote`, upstream #512) opens TCL's TV guide as the stock home screen does, else Live TV, off the key's thread; any
+  other device's 4001 is left alone. The RC902V on TCL's Android 11 sends its Settings button as 4077 (`TCL_SET`,
+  upstream #552), the same row as below.
   TCL's Settings button sends `KEYCODE_NOTIFICATION`, which only Google TV's home app (launcherx, off in our mode)
   answers with its quick settings panel. It is a *Remote Buttons* row (`Prefs.KEY_TCL_SETTINGS`) whose default is TV
   Settings (`com.android.tv.settings`, as #289 does from the home screen); its choice `Prefs.QUICK_PANEL` makes

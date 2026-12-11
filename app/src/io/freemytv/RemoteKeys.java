@@ -50,6 +50,11 @@ final class RemoteKeys {
 
     /** Some TCL remotes (BT_RC833) send TCL's own YouTube key instead of BUTTON_3: the same button. */
     private static final int KEY_YOUTUBE_TCL = 4065;
+    /**
+     * TCL's Android 11 (Smart TV Pro, remote TCL_RC902V) sends its Settings button as TCL's own TCL_SET (Linux key 233)
+     * instead of NOTIFICATION (upstream #552): the same button, the same Remote Buttons row.
+     */
+    static final int KEY_SETTINGS_TCL = 4077;
 
     /**
      * The key codes are the brand's own: on other brands they can be other buttons, so nothing here runs there.
@@ -167,6 +172,38 @@ final class RemoteKeys {
         return maker.equalsIgnoreCase(Build.MANUFACTURER) || maker.equalsIgnoreCase(Build.BRAND);
     }
 
+    /**
+     * What TCL's TV button opens, on a thread of its own (the system waits for onKeyEvent on every key, and the live TV
+     * lookup is slow): first what the stock home screen sends, TCL's TV app's guide, else live TV. Nothing may escape:
+     * a crash would be the key service's.
+     */
+    private static void openTclTv(Context app) {
+        new Thread(() -> {
+            try {
+                Intent guide = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("app://com.tcl.tv/epg"))
+                        .setClassName("com.tcl.tv", "com.tcl.player.TVActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                try {
+                    app.startActivity(guide);
+                    AppLog.w("remote key " + TclRemote.KEY_TV + " -> TV guide");
+                    return;
+                } catch (RuntimeException ex) {   // ActivityNotFoundException and SecurityException among them
+                    AppLog.w("remote target unavailable: TV guide (" + ex.getClass().getSimpleName() + ")");
+                }
+                Intent live = HomeApps.liveTv(app);
+                AppLog.w("remote key " + TclRemote.KEY_TV + " -> live TV" + (live == null ? " (none on this TV)" : ""));
+                if (live != null) app.startActivity(live.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (RuntimeException ex) {
+                AppLog.w("remote target unavailable: live TV (" + ex.getClass().getSimpleName() + ")");
+            }
+        }, "tcl-tv").start();
+    }
+
+    /** The key comes from the TCL remote whose TV button was read (looked up only for that key code). */
+    private static boolean tclTvButton(KeyEvent e) {
+        InputDevice device = InputDevice.getDevice(e.getDeviceId());
+        return device != null && TclRemote.liveTv(e.getKeyCode(), e.getScanCode(), device.getVendorId(), device.getProductId());
+    }
+
     /** Opens the app for this key on its first press. True if the key is ours and in use (it is then consumed). */
     static boolean onKey(Context c, KeyEvent e) {
         if (!supported()) return false;
@@ -183,7 +220,14 @@ final class RemoteKeys {
         if (isMic(e.getKeyCode())) return c instanceof android.accessibilityservice.AccessibilityService && onMic(c, e);
         if (isVolume(e.getKeyCode())) return c instanceof android.accessibilityservice.AccessibilityService && onVolume(c, e);
         if (isChannel(e.getKeyCode())) return c instanceof android.accessibilityservice.AccessibilityService && onChannel(c, e);
-        int keyCode = TCL && e.getKeyCode() == KEY_YOUTUBE_TCL ? Prefs.KEY_YOUTUBE : e.getKeyCode();
+        // The TV button of TCL's BT_RC813A_B4 and BT_RC833_U1 remotes (upstream #512): nothing answers its vendor key
+        // with the stock home screen off. Only those remotes': another device's 4001 is left alone.
+        if (TCL && e.getKeyCode() == TclRemote.KEY_TV && tclTvButton(e)) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) openTclTv(c.getApplicationContext());
+            return true;   // its key-up and repeats too, even when nothing opened: a key-down alone would reach the TV
+        }
+        int keyCode = TCL && e.getKeyCode() == KEY_YOUTUBE_TCL ? Prefs.KEY_YOUTUBE
+                : TCL && e.getKeyCode() == KEY_SETTINGS_TCL ? Prefs.KEY_TCL_SETTINGS : e.getKeyCode();
         if (JVC_SKYWORTH) {
             if (SkyworthRemote.settings(keyCode)) keyCode = Prefs.KEY_JVC_SETTINGS;
             else if (SkyworthRemote.shortcut(keyCode, e.getScanCode())) keyCode = Prefs.KEY_JVC_SHORTCUT;
