@@ -28,8 +28,18 @@ before you do it, and let them do the taps on the TV.
   switch refuses on both (`HomeMode.BRICKS`, Huawei by brand or by `com.huawei.system.BuildEx.getOsBrand()`), and
   the boot check or an update takes one already in Free My TV mode back to *Original*. On a phone (`HomeMode.phone`:
   telephony, no leanback, not in TV mode) the settings say the APK goes on the TV, and the switch refuses. On Amazon Fire TV (Fire OS: `HomeMode.AMAZON`), Amazon's launcher keeps the Home button (`priority=950`
-  on `CATEGORY_HOME`), so the switch refuses Free My TV mode while *Original* and the watchdog still run, and no
-  `com.amazon.*` package is ever turned off (`mayTurnOff`).
+  on `CATEGORY_HOME`) and `set-home-activity` is ignored, so mahitTV mode there (upstream #539, owner's wish
+  2026-12-11, for a Fire TV Stick 3rd gen / Lite on Fire OS 7) is only the state file and the accessibility service:
+  when `com.amazon.tv.launcher`'s window comes up (a Home press, a wake), `RemoteKeyService` moves the home screen's
+  task back to the front (`moveToFront`, not an activity start, which Fire OS holds for seconds after Home), starting
+  `FireHomeActivity` only when there is no home task, and once within 3 minutes of boot. Nothing is turned off (no
+  `com.amazon.*` package ever is, `mayTurnOff`), so *Original* and the watchdog give Home back by the state alone. The
+  person turns the service on in the TV's *Settings* > *Accessibility* (or from the computer:
+  `adb shell settings put secure enabled_accessibility_services io.freemytv/io.freemytv.RemoteKeyService` and
+  `adb shell settings put secure accessibility_enabled 1`); a Fire OS update can turn it off again. What needs the TV's
+  own ADB stays Unavailable unless it ever answered (`adbAuthorized`, `Capabilities.adb`). TV Settings, Wi-Fi and
+  Bluetooth are the launcher's own window: opening them holds the takeover for 6 s (`HomeMode.holdHome`). The 2016
+  Fire TV Stick (Fire OS 5, Android 5.1) is below minSdk 26 and can't install the app.
 - Never turn off an app that saved a Wi-Fi network: Android deletes its networks and Original can't bring them
   back (`wifiOwners` in `HomeMode`). When the Wi-Fi service doesn't answer, the switch stops on Wi-Fi, and the boot
   check leaves the setup app and the stock home screen for later.

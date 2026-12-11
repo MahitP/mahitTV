@@ -1113,16 +1113,19 @@ final class HomeApps {
                         .putExtra(SettingsActivity.EXTRA_SLEEP, true);
                 break;
             case ANDROID_SETTINGS:
+                HomeMode.holdHome(a, 6_000);   // Fire TV: its settings are the launcher's own window
                 intent = new Intent(Settings.ACTION_SETTINGS);
                 // Where nothing answers it, Android TV's own settings by name: on the HY300 Pro+ the stock home
                 // (com.htc.magcubicos) is the one that does, and Free My TV mode turns it off (#379).
                 plain = new Intent().setComponent(new ComponentName("com.android.tv.settings", "com.android.tv.settings.MainSettings"));
                 break;
             case WIFI:
+                HomeMode.holdHome(a, 6_000);
                 intent = new Intent(Settings.ACTION_WIFI_SETTINGS);
                 plain = new Intent(Settings.ACTION_SETTINGS);   // a TV without that page: its settings
                 break;
             case BLUETOOTH:
+                HomeMode.holdHome(a, 6_000);
                 intent = bluetoothPage(a);
                 plain = new Intent(Settings.ACTION_SETTINGS);   // a TV with none of them: its settings
                 if (intent == null) intent = plain;
