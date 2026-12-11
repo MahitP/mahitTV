@@ -105,6 +105,14 @@ public class HomeActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (Performance.changedSinceStart()) {
+            // Settings > System > Performance changed: the drawing it picks (Ui.LEGACY) is set when :home starts, so it
+            // starts again; Android brings the home screen straight back (not a crash: the watchdog doesn't count it).
+            AppLog.w("performance: setting changed, starting the home screen again");
+            android.os.Process.killProcess(android.os.Process.myPid());
+            return;
+        }
+        Performance.measure(this, Ui.SMALL_MEMORY);
         resumed = true;
         // TCL's Android 11 records the home activity as translucent (occludesParent=false) whatever its theme says:
         // Android then keeps the app just left visible, and home tasks are layered under all others, so that app stays

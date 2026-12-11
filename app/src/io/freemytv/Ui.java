@@ -48,7 +48,9 @@ final class Ui {
      * from 29 to 45, on a third of the GPU memory (87 to 26 MB), so small memory means the cheaper paths on any Android.
      * AGSL's glass stays: dropping it gained nothing there.
      */
-    static final boolean LEGACY = Build.VERSION.SDK_INT < 31 || smallMemory();
+    static final boolean SMALL_MEMORY = smallMemory();
+    /** …and where the home screen measured itself slow, or Settings > System > Performance says Lite (Performance). */
+    static final boolean LEGACY = Build.VERSION.SDK_INT < 31 || Performance.liteAtStart(SMALL_MEMORY);
 
     /**
      * Motion that only redraws a little (the focus's glare, rows that trail one another, Welly's orb): what the older GPUs in LEGACY
