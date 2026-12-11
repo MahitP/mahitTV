@@ -171,6 +171,7 @@ final class WellyTools {
                 case "launch_app": return launchApp(a.optString("name"));
                 case "move_to_tv": return moveToTv(a.optString("tv"));
                 case "watch_tab": return watchTab();   // DuoRemote's Watch tab; not in schema()
+                case "wake_info": return wakeInfo();   // DuoRemote's Turn On button; not in schema()
                 case "play_here": return playHere(a.optString("app"), a.optString("title"), a.optString("link"), a.optLong("position_ms"));   // another TV's move_to_tv; not in schema()
                 case "home": {
                     Result r = new Result(HomeAssistant.command(context, a.optString("action", "list"), a.optString("name"),
@@ -1068,6 +1069,20 @@ final class WellyTools {
         Result r = new Result(new JSONObject().put("brightness", to).toString());
         r.acted = true;
         return r;
+    }
+
+    /** DuoRemote's Turn On button: the hardware address of the network the TV is on now, for Wake-on-LAN. */
+    private Result wakeInfo() throws Exception {
+        android.net.ConnectivityManager cm = context.getSystemService(android.net.ConnectivityManager.class);
+        android.net.LinkProperties lp = cm == null ? null : cm.getLinkProperties(cm.getActiveNetwork());
+        String iface = lp == null ? null : lp.getInterfaceName();
+        if (iface == null || !iface.matches("[a-z0-9_.-]{1,15}")) return error("the TV isn't on a network");
+        String mac;
+        try (Adb adb = Adb.connect(context, 5_000, null)) {   // apps can't read it since Android 11; ADB's shell can
+            mac = adb.shell("cat /sys/class/net/" + iface + "/address").trim().toLowerCase(Locale.ROOT);
+        }
+        if (!mac.matches("([0-9a-f]{2}:){5}[0-9a-f]{2}") || mac.equals("00:00:00:00:00:00")) return error("couldn't read the TV's network address");
+        return new Result(new JSONObject().put("mac", mac).put("wired", !iface.startsWith("wlan")).toString());
     }
 
     private Result screenOff() throws Exception {
