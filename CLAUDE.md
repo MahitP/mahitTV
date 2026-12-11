@@ -241,6 +241,11 @@ adb shell settings get secure screensaver_components; adb shell settings get sec
 adb shell pm list packages -s     # system apps (-3 for the ones they installed)
 ```
 
+Or, in one go, `python3 tools/check_tv.py <IP>` (couch-tv #9, read-only): it knocks on 5555, reads those properties,
+the RAM, the features and the apps, and says SAFE, WORKS WITH LIMITS or UNSAFE and why (HomeMode's BRICKS, AMAZON,
+phone and minSdk; Ui.LEGACY), with the promo apps the switch would turn off, read from `HomeMode.DEBLOAT`. A new
+refusal in HomeMode goes in its `verdict` too.
+
 Then, in the code:
 
 - `HomeMode.DEBLOAT`: add the brand's promo, demo, store-mode and telemetry apps, one comment per line. Only those.
