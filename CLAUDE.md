@@ -465,6 +465,11 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   which opens it there and seeks once that app's session plays (Now Playing on there). The other TVs are the Secret
   `move_to` (`Name=<its Phone Remote address>; …`, sent with `send_key.py`: each runs that TV), only private IPv4
   numbers, over a plain socket (network_security_config lists only the build's servers); nothing moved resumes here.
+  DuoRemote (`duoremote/`, the owner's iPhone Duo remote in SwiftUI, couch-tv #8): pairs with Phone Remote's QR code
+  (Keychain), a swipe pad with haptics, the mirror (`/screen`), and the Watch sheet (Keep Watching, apps, Move) through
+  ToolServer's `watch_tab`, `play_here` and `move_to_tv` (the first two kept out of `schema()`). Xcode 27.1+; not built by
+  check.sh (Linux CI): build it with `xcodebuild -project duoremote/DuoRemote.xcodeproj -scheme DuoRemote -destination
+  'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build` after a change, and run its `Tests/main.swift`.
   Reminders (`Reminders`): Welly's `reminder` tool sets, lists and cancels them from what was said ("in 20 minutes", "at 8
   pm"; `Reminders.Plan` parses it, `tools/RemindersTest.java`), kept in `reminders.txt`, which `:home` and `:keys` both
   read. One exact alarm for the earliest wakes `Reminders$Alarm` in `:keys`, whose pop-up shows over any app in the key
