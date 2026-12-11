@@ -500,6 +500,10 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   of the day (`Wallpaper.partOfDay`, `liveAerial(day, part)`: the aurora at night, the reef and the city only at midday),
   graded for it (`Wallpaper.grade`, a colour matrix as the TextureView's layer paint; web `#wallpaperVideo.gradeN`), and
   checked each minute so a new part brings its video. No new source: the same sylvan.apple.com videos and cache.
+  Your Cards (couch-tv #4, owner's wish, 2026-12-10; Settings > Widgets, on): up to 8 tiles of your own (title, value,
+  subtitle, a picture behind them) from `python3 tools/card.py cards.json`, through the photo inbox (`card~<id>.img`,
+  then `card~cards.json`; `Photos.card` keeps them in files/cards and drops pictures the list no longer names).
+  `Glance.customCards` and card.py check the same limits (64 KB, plain text, ids `[a-z0-9-]`). No network. Google TV only.
   Hide from Continue Watching (owner's wish, 2026-12-10): holding OK on a Dock app whose Top Shelf shows a title, or
   Welly's `continue_watching` with `hide`, marks it hidden in the profile's `WatchLog` (`hid`) and in Up Next's
   `Prefs.watchHidden` (`pkg|title|when`); opening or playing it again brings it back. Web: `Profiles.hide`.
