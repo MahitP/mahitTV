@@ -1,6 +1,7 @@
 package io.freemytv;
 
 import android.content.Context;
+import android.database.ContentObserver;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
@@ -11,6 +12,9 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.media.tv.TvContract;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.text.Layout;
 import android.text.SpannableStringBuilder;
@@ -153,6 +157,31 @@ final class GlanceView extends View {
     void setRunning(boolean on) {
         running = on;
         schedule();
+        observeWatch(on && Prefs.widgets() && Prefs.glanceUpNext() && WatchNext.allowed(getContext()));
+        if (!on) removeCallbacks(watchSoon);
+    }
+
+    // Apps write Watch Next as they go to the background, often a second after Home (upstream #579): while the home
+    // screen shows, a change there reads Up Next again, once per burst, instead of waiting out the 5 minutes.
+    private final Runnable watchSoon = this::refresh;
+    private final ContentObserver watchObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
+        @Override public void onChange(boolean selfChange) {
+            if (!running) return;
+            removeCallbacks(watchSoon);
+            postDelayed(watchSoon, 1000);
+        }
+    };
+    private boolean watchObserved;
+
+    private void observeWatch(boolean on) {
+        if (on == watchObserved) return;
+        try {
+            if (on) getContext().getContentResolver().registerContentObserver(TvContract.WatchNextPrograms.CONTENT_URI, true, watchObserver);
+            else getContext().getContentResolver().unregisterContentObserver(watchObserver);
+            watchObserved = on;
+        } catch (RuntimeException e) {   // Up Next still reads the list every 5 minutes, as before
+            AppLog.w("up next observer: " + e.getMessage());
+        }
     }
 
     @Override

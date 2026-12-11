@@ -935,6 +935,7 @@ final class HomeMode {
             }
             keepDebugging(c, adb);
             wakeWatch(adb, true);
+            regrantWatch(c, adb);
             notice(c, Ui.trf("mahitTV is on: new home screen and screensaver, {n} apps turned off.", "n", disabled.size()));
             busy(c, Ui.tr("Measuring mahitTV…"));
             measure(c, adb, FREE, false);
@@ -1647,8 +1648,26 @@ final class HomeMode {
     static void grantWatchNow(Context app) {
         if (WatchNext.allowed(app)) return;
         try (Adb adb = Adb.connect(app, 8_000, null)) {
-            adb.shell("pm grant " + PKG + " " + WatchNext.PERMISSION);
-            AppLog.w("continue watching permission " + (WatchNext.allowed(app) ? "granted" : "not granted"));
+            grantWatch(app, adb);
+        } catch (IOException e) {
+            AppLog.w("continue watching permission: " + e.getMessage());
+        }
+    }
+
+    private static void grantWatch(Context app, Adb adb) throws IOException {
+        adb.shell("pm grant " + PKG + " " + WatchNext.PERMISSION);
+        AppLog.w("continue watching permission " + (WatchNext.allowed(app) ? "granted" : "not granted"));
+    }
+
+    /**
+     * At the switch to mahitTV mode (upstream #514): Original took the permission back, so while the Up Next card is
+     * on, grant it again over the ADB the switch already holds. It never fails the switch.
+     */
+    private static void regrantWatch(Context c, Adb adb) {
+        Prefs.reload();   // Settings saves from :home
+        if (!Prefs.widgets() || !Prefs.glanceUpNext() || WatchNext.allowed(c)) return;
+        try {
+            grantWatch(c, adb);
         } catch (IOException e) {
             AppLog.w("continue watching permission: " + e.getMessage());
         }

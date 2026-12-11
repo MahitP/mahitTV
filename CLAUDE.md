@@ -524,7 +524,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   Widgets. Show Widgets (`Prefs.widgets`, web `widgets`), off by default, hides them all and keeps each one's switch.
   They fade out behind picks. Google TV only, on by default: Photo Frame (one of My Photos, a new one every 10
   minutes; nothing until photos are sent with `tools/photos.py`) and Up Next (the first of Android TV's Watch Next list that's under 95 % watched and touched in the last 21 days, with the time left;
-  `READ_TV_LISTINGS` is granted through the TV's own ADB while it's on, Original revokes it; the picture is the TV's own,
+  `READ_TV_LISTINGS` is granted through the TV's own ADB while it's on, Original revokes it and the switch back grants it again (`HomeMode.regrantWatch`, upstream #514); a ContentObserver on Watch Next reads it again a second after an app writes there (upstream #579); the picture is the TV's own,
   else TMDB's backdrop found by the title, same name and kind first).
   The Live Aerial wallpaper is the Loop look (couch-tv's idea, owner's wish, 2026-12-10): Apple's aerial video for the part
   of the day (`Wallpaper.partOfDay`, `liveAerial(day, part)`: the aurora at night, the reef and the city only at midday),
