@@ -513,6 +513,12 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   Fire TV and Xbox do; older four-digit PINs keep the 0–9 row until changed (`ProfileManager.remotePin`). App Lock
   (`AppLock`, `AppLockView`) asks for one before a profile's locked apps open from mahitTV (`HomeApps.open` checks), with
   the profile's passcode or one App Passcode that the profile's resets; the remote's buttons read `locked-apps.txt`.
+  Kids mode (a `kids` profile, `config.properties`; FEATURES-PLAN.md): App Lock turned around. Only the apps in Settings >
+  Profiles > Allowed Apps (`kidsApps`) show (`AppLock.shown`: the Dock, All Apps) and open; everything else, mahitTV's
+  Settings (`AppLock.SETTINGS_KEY`) and leaving the profile (`ProfileManager.keeper`, LockView) take the manager's
+  passcode. `locked-apps.txt` starts with `!kids` and lists the allowed ones. The Dock is `Kids.DOCK_SCALE` bigger and
+  starts with the shows watched in allowed apps (`Kids.shows`, from the profile's `WatchLog`; TMDB backdrops in
+  cache/kids), which open straight into the title; holding OK offers only Open and Hide. Google TV only.
 - Recent Apps (`RecentApps`, over a 96×54 `ScreenBlur` copy of the window) is off by default: *Home Settings* →
   *Recent Apps* (`Prefs.recents()`: `off`, `drawer`, `home`) adds the drawer shortcut and the app-switch key, and `home`
   also two Home presses within 700 ms (`HomeActivity.onNewIntent`; not offered on Xiaomi TVs, whose remote sends one

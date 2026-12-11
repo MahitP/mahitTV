@@ -237,7 +237,7 @@ final class AppLockView extends View implements Choreographer.FrameCallback {
     /** Right: the dots light up, then the app opens as the card swells and fades into it. */
     private void right() {
         pad.success();
-        AppLock.pass(item.pkg);
+        AppLock.pass(AppLock.key(getContext(), item));
         postDelayed(openNow, Spring.instant ? 0 : OPEN_DELAY_MS);
         wake();
     }

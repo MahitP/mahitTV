@@ -234,6 +234,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     // Shelf
     private List<HomeApps.Item> shelf = new ArrayList<>();
+    /** The Dock's tile scale: 1, or Kids.DOCK_SCALE on a kids profile. */
+    private float ds = 1;
     private Spring[] tileFocus = new Spring[0];
     private RectF[] tileRects = new RectF[0];
     /** Each app's logo already sized for the tile at rest and focused, with its soft drop shadow (the emblem layer). */
@@ -290,7 +292,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private int shelfIndex;
     /** The first app the shelf shows: with more apps than fit, it scrolls with the focus. */
     private int shelfFirst;
-    private final int shelfVisible;
+    private int shelfVisible;
 
     // Moving apps (hold OK on one in the Dock, All Apps or an open folder): it rises out of its place and rides a
     // cursor that goes line, outline, line…, in both themes white with a dark edge. A line between two apps puts it
@@ -2603,7 +2605,15 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private void setShelf(List<HomeApps.Item> list) {
         wake();
-        boolean same = list.size() == shelf.size();
+        boolean kids = AppLock.kids(getContext()) && AppLock.hasCode(getContext());
+        float scale = kids ? Kids.DOCK_SCALE : 1;
+        boolean same = list.size() == shelf.size() && scale == ds;
+        if (scale != ds) {   // Kids mode came or went: bigger tiles, fewer at a time
+            ds = scale;
+            shelfVisible = Math.min(kids ? Kids.DOCK_SHOWN : (int) TV_DOCK_SHOWN, HomeApps.shelfVisible(getContext()));
+            brandShaders.clear();
+            shelfFirst = 0;
+        }
         for (int i = 0; same && i < list.size(); i++) same = dockKey(list.get(i)).equals(dockKey(shelf.get(i)));
         shelf = list;
         if (!same || tileFocus.length != list.size()) {
@@ -2633,12 +2643,12 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** The Dock's glass and tiles (without dropping the logos' cache: moving an app only changes their places). */
     private void placeShelf() {
         int n = Math.min(shelf.size(), shelfVisible), slots = Math.min(Math.max(n, dockSlots), shelfVisible);
-        float padX = TV_DOCK_PAD_X * k, pad = TV_DOCK_PAD * k, gap = TV_TILE_GAP * k, tw = TV_TILE_W * k, th = TV_TILE_H * k;
+        float padX = TV_DOCK_PAD_X * k, pad = TV_DOCK_PAD * k, gap = TV_TILE_GAP * k, tw = TV_TILE_W * k * ds, th = TV_TILE_H * k * ds;
         // The Dock: up to 6 tiles in tvOS's 5:3, centred (x 85–1835 with 6); with more apps, it scrolls. While an app
         // moves it keeps its width (dockSlots), its tiles centred in it.
         float width = n * tw + Math.max(0, n - 1) * gap, left = (w - width) / 2f;
         float glass = slots * tw + Math.max(0, slots - 1) * gap, glassLeft = (w - glass) / 2f;
-        float top = TV_DOCK_TOP * k;
+        float top = (TV_DOCK_TOP + TV_TILE_H * (1 - ds)) * k;   // a bigger Dock (Kids mode) grows upwards
         platterRect.set(glassLeft - padX, top, glassLeft + glass + padX, top + th + 2 * pad);
         snap(platterRect);
         shelfFirst = Math.max(0, Math.min(shelfFirst, shelf.size() - n));
@@ -3389,7 +3399,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (e != null && e.src == src) return e;
         e = new Emblem();
         e.src = src;
-        float bw = TV_TILE_W * k * (1 + FOCUS_GROW), bh = TV_TILE_H * k * (1 + FOCUS_GROW);
+        float bw = TV_TILE_W * k * ds * (1 + FOCUS_GROW), bh = TV_TILE_H * k * ds * (1 + FOCUS_GROW);
         float lw = src.getWidth(), lh = src.getHeight();
         float scale;
         if (it.emblemHeight > 0) {   // an icon (HomeApps' composer): a share of the tile's height, never past 76% wide
@@ -6160,7 +6170,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             float s = 1 + FOCUS_GROW, cx = t.centerX(), cy = t.centerY() + tiles.getTranslationY();
             launchFrom.set(cx - t.width() * s / 2, cy - t.height() * s / 2, cx + t.width() * s / 2, cy + t.height() * s / 2);
         } else {
-            float hw = TV_TILE_W * k * (1 + FOCUS_GROW) / 2, hh = TV_TILE_H * k * (1 + FOCUS_GROW) / 2;
+            float hw = TV_TILE_W * k * ds * (1 + FOCUS_GROW) / 2, hh = TV_TILE_H * k * ds * (1 + FOCUS_GROW) / 2;
             launchFrom.set(w / 2f - hw, h / 2f - hh, w / 2f + hw, h / 2f + hh);
         }
         zoom.tune(0.38f, 0.92f);
@@ -6353,8 +6363,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         // On the TV tab's Dock, the title its Top Shelf shows (a short read of this profile's log).
         WatchLog.Entry shown = folderOpen == null && !sheetOpen && tab == TAB_TV && it.kind == HomeApps.APP
                 ? WatchLog.shown(WatchLog.list(getContext()), it.pkg) : null;
-        appMenu.show(it, it.kind == HomeApps.APP && HomeMode.mayUninstall(getContext(), it.pkg),
-                shown == null || shown.title.isEmpty() ? null : shown.title);
+        boolean kids = AppLock.kids(getContext());
+        String title = it.title != null ? it.title : shown == null || shown.title.isEmpty() ? null : shown.title;   // a Kids poster: its show
+        appMenu.show(it, !kids && it.kind == HomeApps.APP && HomeMode.mayUninstall(getContext(), it.pkg), title, kids);
     }
 
     private void appMenuChoice(int action, HomeApps.Item it) {
@@ -6387,9 +6398,11 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** Hide from Continue Watching: the app's Top Shelf title goes (and from Up Next), until it's opened or played again. */
     private void hideWatching(HomeApps.Item it) {
         WatchLog.Entry shown = WatchLog.shown(WatchLog.list(getContext()), it.pkg);
-        if (shown == null) return;
-        WatchLog.hide(getContext(), it.pkg, shown.title);
-        WatchNext.hide(it.pkg, shown.title, System.currentTimeMillis());
+        String title = it.title != null ? it.title : shown != null ? shown.title : null;   // a Kids poster hides its show
+        if (title == null) return;
+        WatchLog.hide(getContext(), it.pkg, title);
+        WatchNext.hide(it.pkg, title, System.currentTimeMillis());
+        if (it.title != null) appsChanged();   // the poster leaves the Dock
         glance.refresh();
         syncBackgroundFocus(true);
         showToast(Ui.tr("Hidden. It comes back when you watch it again."));
@@ -8203,8 +8216,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** The remote's microphone button from any app (HomeActivity.EXTRA_WELLY): Welly listens, once the screen is up. */
     /** App Lock's sheet for `it` (AppLock.Gate): over whatever is open here, which closes first. */
     boolean askUnlock(HomeApps.Item it) {
-        if (it == null || it.pkg == null) return false;
-        if (it.tile == null) {   // the Dock's own card for it, when it's there: the sheet shows it
+        if (AppLock.key(getContext(), it) == null) return false;
+        if (it.tile == null && it.pkg != null) {   // the Dock's own card for it, when it's there: the sheet shows it
             for (HomeApps.Item s : shelf) {
                 if (it.pkg.equals(s.pkg) && s.tile != null) {
                     it.setTile(s.tile);
@@ -8220,6 +8233,11 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** A locked app opened from outside the home screen (HomeActivity.EXTRA_UNLOCK): its passcode here. */
     void askUnlock(String pkg, String uri) {
         if (pkg == null) return;
+        if (pkg.equals(AppLock.SETTINGS_KEY)) {   // Kids mode: mahitTV's Settings
+            final HomeApps.Item settings = HomeApps.settingsItem(getContext());
+            post(() -> askUnlock(settings));
+            return;
+        }
         String label = pkg;
         try {
             android.content.pm.PackageManager pm = getContext().getPackageManager();

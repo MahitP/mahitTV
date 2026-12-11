@@ -19,12 +19,17 @@ import java.util.Set;
  * passcode resets when it's forgotten. AppLockView asks; HomeApps.open checks (needs) and lets one opening through after
  * the right code (pass). The remote's buttons run in `:keys`, so the current profile's list is also kept in a file there
  * (locked-apps.txt; no SharedPreferences across processes).
+ *
+ * Kids mode (a `kids` profile) turns it around: every app is locked but the ones a manager allowed (`kidsApps`), and so
+ * are mahitTV's Settings; the manager's passcode opens them. The file then starts with KIDS_LINE and lists the allowed.
  */
 final class AppLock {
     private AppLock() {}
 
     static final String WITH_PROFILE = "profile", WITH_APP = "app";
-    private static final String FILE = "locked-apps.txt";
+    private static final String FILE = "locked-apps.txt", KIDS_LINE = "!kids";
+    /** What a kids profile's lock calls mahitTV's own Settings (not an app's package). */
+    static final String SETTINGS_KEY = "io.freemytv.settings";
     /** How long a right code lets its app through (the opening that asked for it). */
     private static final long PASS_MS = 8_000;
 
@@ -42,25 +47,55 @@ final class AppLock {
         return ProfileManager.prefs(c);
     }
 
-    /** The current profile's locked apps (none for Guest). */
+    /** The current profile's locked apps (none for Guest; for a kids profile, see allowedApps). */
     static Set<String> lockedApps(Context c) {
         if (ProfileManager.current(c).guest()) return Collections.emptySet();
         return new HashSet<>(prefs(c).getStringSet("lockedApps", Collections.emptySet()));
     }
 
+    /** The current profile is in Kids mode. */
+    static boolean kids(Context c) {
+        return ProfileManager.current(c).kids();
+    }
+
+    /** A kids profile's allowed apps (Settings > Profiles > Allowed Apps). */
+    static Set<String> allowedApps(Context c) {
+        return new HashSet<>(prefs(c).getStringSet("kidsApps", Collections.emptySet()));
+    }
+
     static boolean locked(Context c, String pkg) {
-        return pkg != null && lockedApps(c).contains(pkg);
+        if (pkg == null) return false;
+        if (kids(c)) return !pkg.equals(c.getPackageName()) && !allowedApps(c).contains(pkg);
+        return lockedApps(c).contains(pkg);
+    }
+
+    /** Kids mode: `pkg` shows in the Dock and All Apps (allowed, or nothing to ask for). Else always. */
+    static boolean shown(Context c, String pkg) {
+        return !kids(c) || !hasCode(c) || !locked(c, pkg);
     }
 
     static void setLocked(Context c, String pkg, boolean on) {
+        if (kids(c)) {
+            Set<String> allowed = allowedApps(c);
+            if (on ? !allowed.remove(pkg) : !allowed.add(pkg)) return;
+            prefs(c).edit().putStringSet("kidsApps", allowed).apply();
+            writeFile(c, allowed);
+            return;
+        }
         Set<String> apps = lockedApps(c);
         if (on ? !apps.add(pkg) : !apps.remove(pkg)) return;
         prefs(c).edit().putStringSet("lockedApps", apps).apply();
         writeFile(c, apps);
     }
 
+    /** Whose passcode opens the locks: the profile's own, or in Kids mode the manager's. */
+    private static ProfileManager.Profile owner(Context c) {
+        return kids(c) ? ProfileManager.manager(c) : ProfileManager.current(c);
+    }
+
     /** "profile" (the profile's passcode) or "app" (the App Passcode). */
     static String with(Context c) {
+        if (kids(c)) return WITH_PROFILE;   // the manager's passcode
         String v = prefs(c).getString("lockWith", "");
         if (!v.isEmpty()) return v;
         return ProfileManager.needsPin(c, ProfileManager.current(c)) ? WITH_PROFILE : WITH_APP;
@@ -91,7 +126,7 @@ final class AppLock {
 
     /** A code that unlocks the locked apps: the profile's or the App Passcode, with the same wait after five wrong. */
     static boolean check(Context c, String code) {
-        ProfileManager.Profile me = ProfileManager.current(c);
+        ProfileManager.Profile me = owner(c);
         if (usesProfile(c)) return ProfileManager.checkPin(c, me, code);
         if (!hasAppCode(c)) return true;
         SharedPreferences sp = prefs(c);
@@ -101,22 +136,22 @@ final class AppLock {
 
     /** Milliseconds before another try (0: now). */
     static long waitLeft(Context c) {
-        return usesProfile(c) ? ProfileManager.waitLeft(ProfileManager.current(c)) : ProfileManager.waitLeft(waitKey(c));
+        return usesProfile(c) ? ProfileManager.waitLeft(owner(c)) : ProfileManager.waitLeft(waitKey(c));
     }
 
     /** The code that unlocks them is typed with the arrows (else it's an older four-digit PIN). */
     static boolean remoteCode(Context c) {
-        return !usesProfile(c) || ProfileManager.remotePin(c, ProfileManager.current(c));
+        return !usesProfile(c) || ProfileManager.remotePin(c, owner(c));
     }
 
     static int codeLength(Context c) {
-        if (usesProfile(c)) return ProfileManager.pinLength(c, ProfileManager.current(c));
+        if (usesProfile(c)) return ProfileManager.pinLength(c, owner(c));
         return prefs(c).getInt("appCodeLength", PasscodePad.REMOTE_LENGTH);
     }
 
     /** There's a code to ask for at all: the profile's, or a set App Passcode. */
     static boolean hasCode(Context c) {
-        return usesProfile(c) ? ProfileManager.needsPin(c, ProfileManager.current(c)) : hasAppCode(c);
+        return usesProfile(c) ? ProfileManager.needsPin(c, owner(c)) : hasAppCode(c);
     }
 
     /**
@@ -134,12 +169,22 @@ final class AppLock {
 
     /** `it` asks for its code before it opens (and no right code just let it through). */
     static boolean needs(Context c, HomeApps.Item it) {
-        if (it == null || it.kind != HomeApps.APP || it.pkg == null || !locked(c, it.pkg) || !hasCode(c)) return false;
-        if (it.pkg.equals(passPkg) && SystemClock.uptimeMillis() < passUntil) {
+        String key = key(c, it);
+        if (key == null || !locked(c, key) || !hasCode(c)) return false;
+        if (key.equals(passPkg) && SystemClock.uptimeMillis() < passUntil) {
             passPkg = null;   // one opening
             return false;
         }
         return true;
+    }
+
+    /** What the lock goes by: an app's package; in Kids mode also mahitTV's and the TV's settings. Null: never locked. */
+    static String key(Context c, HomeApps.Item it) {
+        if (it == null) return null;
+        if (it.kind == HomeApps.APP) return it.pkg;
+        if (it.kind == HomeApps.SETTINGS && kids(c)) return SETTINGS_KEY;
+        if (it.kind == HomeApps.ANDROID_SETTINGS && kids(c)) return "com.android.tv.settings";
+        return null;
     }
 
     /** The right code: `pkg`'s next opening goes through. */
@@ -153,7 +198,7 @@ final class AppLock {
         Gate g = gate;
         if (g != null && g.ask(it)) return true;
         try {
-            c.startActivity(new Intent(c, HomeActivity.class).putExtra(HomeActivity.EXTRA_UNLOCK, it.pkg)
+            c.startActivity(new Intent(c, HomeActivity.class).putExtra(HomeActivity.EXTRA_UNLOCK, key(c, it))
                     .putExtra(HomeActivity.EXTRA_UNLOCK_URI, it.uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             return true;
         } catch (RuntimeException e) {
@@ -166,14 +211,16 @@ final class AppLock {
 
     /** Another profile is in: its list for the remote's buttons. */
     static void profileChanged(Context c) {
-        writeFile(c, lockedApps(c));
+        writeFile(c, kids(c) ? allowedApps(c) : lockedApps(c));
     }
 
+    /** `apps`: the locked ones, or in Kids mode the allowed ones. */
     private static void writeFile(Context c, Set<String> apps) {
+        boolean kids = kids(c) && hasCode(c);
         if (!hasCode(c)) apps = Collections.emptySet();   // nothing to ask for: the buttons open them
         File f = new File(c.getFilesDir(), FILE), tmp = new File(c.getFilesDir(), FILE + ".tmp");
         try (FileOutputStream out = new FileOutputStream(tmp)) {
-            out.write(String.join("\n", apps).getBytes(StandardCharsets.UTF_8));
+            out.write(((kids ? KIDS_LINE + "\n" : "") + String.join("\n", apps)).getBytes(StandardCharsets.UTF_8));
         } catch (Exception e) {
             AppLog.w("app lock: " + e.getMessage());
             return;
@@ -187,11 +234,17 @@ final class AppLock {
         File f = new File(c.getFilesDir(), FILE);
         if (pkg == null || !f.isFile() || f.length() == 0 || f.length() > 64_000) return false;
         try {
-            for (String line : new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).split("\n")) {
-                if (line.trim().equals(pkg)) return true;
-            }
+            String[] lines = new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).split("\n");
+            return lockedIn(lines, pkg, c.getPackageName());
         } catch (Exception ignored) {
         }
         return false;
+    }
+
+    /** The file's lines: the locked apps, or after KIDS_LINE the allowed ones (all others locked but mahitTV). */
+    static boolean lockedIn(String[] lines, String pkg, String self) {
+        boolean kids = lines.length > 0 && lines[0].trim().equals(KIDS_LINE);
+        for (String line : lines) if (line.trim().equals(pkg)) return !kids;
+        return kids && !pkg.equals(self);
     }
 }
