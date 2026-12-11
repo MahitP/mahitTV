@@ -1771,7 +1771,7 @@ public class SettingsActivity extends Activity {
                 R_GLANCE_FORECAST = 57, R_GLANCE_RAIN = 58, R_GLANCE_UV = 59, R_GLANCE_AIR = 99,
                 // Rows from R_MORE on are plain rows again (the ranges below it are profiles, coins and lights).
                 R_WRAP = 400, R_GLANCE_MONTH = 401, R_BEDTIME = 402, R_GLANCE_SUN = 403, R_GLANCE_SHABBAT = 404, R_HIDE_IDLE = 405, R_GLANCE_BATTERY = 406, R_UP_NEXT = 407, R_GLANCE_NEWS = 408, R_GLANCE_SCORES = 409, R_GLANCE_CALENDAR = 410,
-                R_GLANCE_HOURLY = 411, R_GLANCE_WEEK = 412, R_GLANCE_DATE = 413, R_GLANCE_ANALOG = 414, R_GLANCE_REMINDERS = 415, R_GLANCE_PHOTO = 416, R_GLANCE_UPNEXT = 417, R_WIDGETS = 418, R_CLOCK_COLOR = 419, R_GLANCE_COMMUTE = 420, R_GLANCE_CUSTOM = 421,
+                R_GLANCE_HOURLY = 411, R_GLANCE_WEEK = 412, R_GLANCE_DATE = 413, R_GLANCE_ANALOG = 414, R_GLANCE_REMINDERS = 415, R_GLANCE_PHOTO = 416, R_GLANCE_UPNEXT = 417, R_WIDGETS = 418, R_CLOCK_COLOR = 419, R_GLANCE_COMMUTE = 420, R_GLANCE_CUSTOM = 421, R_PERFORMANCE = 422,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300, R_MORE = 400;
         /** The four Kasa lights (house.json fixtures). */
         private static final String[] LIGHTS = {"parents.bulb", "mine.lamp", "mine.bulb", "living.bulb"};
@@ -1947,6 +1947,7 @@ public class SettingsActivity extends Activity {
                     add(R_REMOTE, R_PHONE_REMOTE, R_SLEEP, R_CLEAN);
                     group(G_TV);
                     add(R_LANGUAGE, R_SYSTEM_APPS, R_APP_COUNT, R_TV_SETTINGS);
+                    if (android.os.Build.VERSION.SDK_INT >= 31) add(R_PERFORMANCE);   // Android 8 to 11 always draw the light way
                     if (KeepDebugging.granted(c)) {   // only where mahitTV mode could grant what it needs
                         group(G_DEBUG);
                         add(R_KEEP_DEBUG);
@@ -2338,6 +2339,7 @@ public class SettingsActivity extends Activity {
                 case R_SAVER_SCENE: return Ui.tr("Screensaver Scene");
                 case R_SAVER_CLOCK: return Ui.tr("Clock Style");
                 case R_CLOCK_COLOR: return Ui.tr("Clock Colour");
+                case R_PERFORMANCE: return Ui.tr("Performance");
                 case R_PHOTOS_REMOVE: return Ui.tr("Remove My Photos");
                 case R_CLEAN: return Ui.tr("Clean Up This TV");
                 case R_RESET: return Ui.tr("Reset mahitTV Data");
@@ -2462,6 +2464,7 @@ public class SettingsActivity extends Activity {
                 case R_SAVER_SCENE: return sceneName(Prefs.saverScene());
                 case R_SAVER_CLOCK: return clockName(Prefs.saverClock());
                 case R_CLOCK_COLOR: return inkName(Prefs.clockColor());
+                case R_PERFORMANCE: return performanceName(Performance.setting());
                 case R_PHOTOS_REMOVE: return Ui.plural("plural|one:{n} photo|other:{n} photos", Photos.files(c).size());
                 case R_CLEAN: {
                     int off = HomeMode.stringList(state, "debloated").size();
@@ -2583,6 +2586,7 @@ public class SettingsActivity extends Activity {
         private static boolean isEnum(int id) {
             switch (id) {
                 case R_THEME: case R_TEMPERATURE: case R_FORECAST: case R_SAVER_STYLE: case R_SAVER_SCENE: case R_SAVER_CLOCK: case R_CLOCK_COLOR:
+                case R_PERFORMANCE:
                 case R_GLASS: case R_SETTINGS_STYLE: case R_SHELF_MODE: case R_TEXT_SIZE: case R_CLOCK: case R_POWER_ON: case R_PHOTO_SOURCE:
                 case R_LOCK_WITH: case R_GLOW_STYLE: case R_HOLIDAY: case R_WEATHER_FX: case R_BEDTIME:
                 case R_GLANCE_COUNTDOWN: case R_GLANCE_NEWS: case R_GLANCE_SCORES: case R_GLANCE_BINS: case R_GLANCE_CLOCK1: case R_GLANCE_CLOCK2: case R_GLANCE_CLOCK3:
@@ -2688,6 +2692,15 @@ public class SettingsActivity extends Activity {
         }
 
         /** Clock Colour's choices (ClockInk.IDS). */
+        /** Automatic: the home screen measures itself (Performance); Full and Lite: always. */
+        private static String performanceName(String v) {
+            switch (v) {
+                case Performance.FULL: return Ui.tr("Full Motion");
+                case Performance.LITE: return Ui.tr("Lite");
+                default: return Ui.tr("Automatic");
+            }
+        }
+
         private static String inkName(String v) {
             switch (v) {
                 case "white": return Ui.tr("White");
@@ -2751,6 +2764,9 @@ public class SettingsActivity extends Activity {
                     break;
                 case R_CLOCK_COLOR:
                     for (String v : ClockInk.IDS) l.add(new String[] {v, inkName(v)});
+                    break;
+                case R_PERFORMANCE:
+                    for (String v : Performance.SETTINGS) l.add(new String[] {v, performanceName(v)});
                     break;
                 case R_GLASS:
                     for (String v : GLASSES) l.add(new String[] {v, glassName(v)});
@@ -2823,6 +2839,7 @@ public class SettingsActivity extends Activity {
                 case R_SAVER_SCENE: return Prefs.saverScene();
                 case R_SAVER_CLOCK: return Prefs.saverClock();
                 case R_CLOCK_COLOR: return Prefs.clockColor();
+                case R_PERFORMANCE: return Performance.setting();
                 case R_GLASS: return Prefs.glass();
                 case R_SETTINGS_STYLE: return Prefs.settingsStyle();
                 case R_SHELF_MODE: return Prefs.topShelf();
@@ -2888,6 +2905,7 @@ public class SettingsActivity extends Activity {
                 case R_SAVER_SCENE: Prefs.setSaverScene(v); break;
                 case R_SAVER_CLOCK: Prefs.setSaverClock(v); break;
                 case R_CLOCK_COLOR: Prefs.setClockColor(v); break;
+                case R_PERFORMANCE: Performance.setSetting(v); break;   // the home screen starts again with it (HomeActivity)
                 case R_GLASS:
                     Prefs.setGlass(v);
                     Scene.frosted = "frosted".equals(v);

@@ -277,7 +277,11 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   little (`Ui.SMALL_MOTION`: the focus's glare, the grid's trailing rows, Control Center's rows, Welly's orb at full rate).
   Under LEGACY the Home and Welly tabs still keep a GPU layer, ready while hidden at alpha 0, so a tab swap is only a fade;
   the Dock's glass keeps one too where it's a shader; and the house draws its faces as one `drawVertices` batch while
-  anything moves (`HouseView.batching`), anti-aliased only on the frame it comes to rest on. Measure smoothness
+  anything moves (`HouseView.batching`), anti-aliased only on the frame it comes to rest on. The home screen also measures itself (`Performance`, couch-tv #5, owner's wish 2026-12-10): on Android 12+
+  with 3 GB or more, FrameMetrics times 1,200 frames of the home screen; more than 10 % slower than two refreshes makes the
+  next start LEGACY too (said once in a toast), and a week later a start tries full again. Settings > System >
+  Performance (Automatic, Full Motion, Lite; `files/performance.txt`, read by path before Ui.init) overrides it, and a
+  change restarts `:home` when the home screen comes back (`HomeActivity.onResume`). Measure smoothness
   from `dumpsys gfxinfo ... framestats` (the gaps between `IntendedVsync`): its percentiles are latency, not frame rate.
   Android 11 to 12L (API 30–32) run the screensaver as `ScreensaverAlone`, in the main process: AOSP starts their
   DreamActivity in the app's default process (13 moved it to the dream's own), and it only works with the dream in that
