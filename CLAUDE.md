@@ -459,6 +459,12 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   `WellyTools`, from port 7080, `GET /<secret>/tools` and `POST /<secret>/tool/<name>`, behind Phone Remote's secret and
   only while it's on, only private addresses; `tools/tv_mcp.py` (stdlib, `MAHITTV_URL` = the Phone Remote address) is the
   MCP server over stdio. The address is a key: it goes only in the person's own MCP config, never in the chat.
+  Move to another TV (`MoveTv`, couch-tv #10, owner's wish 2026-12-10): Welly's `move_to_tv` ("move this to the
+  bedroom") pauses the playing session and sends its app, title, position and its Watch Next resume link (only into that
+  app: `MoveTv.resume`) to the other mahitTV's ToolServer as `play_here` (run by `WellyTools`, kept out of `schema()`),
+  which opens it there and seeks once that app's session plays (Now Playing on there). The other TVs are the Secret
+  `move_to` (`Name=<its Phone Remote address>; …`, sent with `send_key.py`: each runs that TV), only private IPv4
+  numbers, over a plain socket (network_security_config lists only the build's servers); nothing moved resumes here.
   Reminders (`Reminders`): Welly's `reminder` tool sets, lists and cancels them from what was said ("in 20 minutes", "at 8
   pm"; `Reminders.Plan` parses it, `tools/RemindersTest.java`), kept in `reminders.txt`, which `:home` and `:keys` both
   read. One exact alarm for the earliest wakes `Reminders$Alarm` in `:keys`, whose pop-up shows over any app in the key

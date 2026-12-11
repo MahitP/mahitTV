@@ -87,7 +87,7 @@ if [ "$what" = all ] || [ "$what" = android ]; then
     done
   fi
   android_jar="$(ls -d "$sdk"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -1)"
-  javac -cp "out/classes:$android_jar" -d "$watch_classes" tools/RecsWatchTest.java tools/DebloatTest.java tools/WellyBotTest.java tools/KeepDebuggingTest.java tools/PhoneRemoteTest.java tools/SoundscapeTest.java tools/HolidayTest.java tools/ScreenTimeTest.java tools/AmbientTest.java tools/GlanceTest.java tools/RemindersTest.java tools/SceneSpecTest.java tools/ClockInkTest.java tools/KidsTest.java tools/HomeAssistantTest.java
+  javac -cp "out/classes:$android_jar" -d "$watch_classes" tools/RecsWatchTest.java tools/DebloatTest.java tools/WellyBotTest.java tools/KeepDebuggingTest.java tools/PhoneRemoteTest.java tools/SoundscapeTest.java tools/HolidayTest.java tools/ScreenTimeTest.java tools/AmbientTest.java tools/GlanceTest.java tools/RemindersTest.java tools/SceneSpecTest.java tools/ClockInkTest.java tools/KidsTest.java tools/HomeAssistantTest.java tools/MoveTvTest.java
   java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.RecsWatchTest
   java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.ClockInkTest   # the clock reads over its photo
   java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.SceneSpecTest   # a sent scene needs all three files
@@ -101,6 +101,7 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.AmbientTest   # ambience: effect per weather, sun tint phase
   java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.RemindersTest   # Welly's reminders: when a phrase means, the list
   java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.KidsTest   # Kids mode: the lock file, which shows are posters
+  java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.MoveTvTest   # Move to another TV: the move_to setting, which TV
   # The weather parser: android.jar's org.json is only stubs on a plain JVM, so tools/testjson's stands in, ahead of it.
   javac -d "$watch_classes/json" tools/testjson/org/json/*.java
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/WeatherParseTest.java

@@ -104,6 +104,8 @@ final class WellyTools {
                         "value:number:For temperature, the degrees; for warmer or cooler, how many (default 1)",
                         "mode:string:For mode: cool, heat, auto, heat_cool, dry, fan_only or off"));
             }
+            tools.put(tool("move_to_tv", "Move what's playing to another TV in the house (\"move this to the bedroom\"): it pauses here and "
+                    + "carries on there, in the same app at the same point where that app allows it.", "tv:string:Which TV, as they said it (bedroom, kitchen…)"));
             tools.put(tool("launch_app", "Open an app on the TV.", "!name:string:The app's name"));
             tools.put(tool("input", "Switch to an input.", "!name:string:HDMI 1, HDMI 2…, or Live TV"));
             tools.put(tool("sleep_timer", "Turn the TV off after some minutes; 0 cancels.", "!minutes:integer:Minutes"));
@@ -167,6 +169,8 @@ final class WellyTools {
                 case "lights": return lights(a.optString("room", "all"), a.optString("fixture"), a.optBoolean("on", true));
                 case "scene": return scene(a.optString("name", "movie"));
                 case "launch_app": return launchApp(a.optString("name"));
+                case "move_to_tv": return moveToTv(a.optString("tv"));
+                case "play_here": return playHere(a.optString("app"), a.optString("title"), a.optString("link"), a.optLong("position_ms"));   // another TV's move_to_tv; not in schema()
                 case "home": {
                     Result r = new Result(HomeAssistant.command(context, a.optString("action", "list"), a.optString("name"),
                             a.optDouble("value", 0), a.optString("mode")).toString());
@@ -801,6 +805,116 @@ final class WellyTools {
         Result r = new Result(new JSONObject().put("opened", best[1]).toString());
         r.acted = true;
         return r;
+    }
+
+    // MARK: - Move to another TV (MoveTv)
+
+    private Result moveToTv(String tv) throws Exception {
+        List<MoveTv.Target> all = MoveTv.targets(Secrets.get(context, MoveTv.SECRET));
+        if (all.isEmpty()) return error("no other TV is set up: send its Phone Remote address with tools/send_key.py <IP> move_to");
+        MoveTv.Target t = MoveTv.pick(all, tv);
+        if (t == null) {
+            List<String> names = new ArrayList<>();
+            for (MoveTv.Target x : all) names.add(x.name);
+            return error("which TV? " + TextUtils.join(", ", names));
+        }
+        MediaController mc;
+        try {
+            mc = session();
+        } catch (SecurityException e) {
+            return error("Now Playing is off in Home Settings, so I can't see what's playing");
+        }
+        if (mc == null) return error("nothing is playing");
+        String pkg = mc.getPackageName(), title = "";
+        MediaMetadata md = mc.getMetadata();
+        if (md != null) {
+            CharSequence ti = md.getText(MediaMetadata.METADATA_KEY_TITLE);
+            if (TextUtils.isEmpty(ti)) ti = md.getText(MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
+            title = ti == null ? "" : ti.toString().trim();
+        }
+        long at = position(mc.getPlaybackState(), android.os.SystemClock.elapsedRealtime());
+        String link = "";
+        if (WatchNext.allowed(context)) {   // the app's own "resume this episode" link, when it keeps one
+            WatchNext.Item best = null;
+            for (WatchNext.Item w : WatchNext.load(context)) {
+                if (!pkg.equals(w.pkg)) continue;
+                if (best == null || w.title != null && w.title.equalsIgnoreCase(title)) best = w;
+            }
+            if (best != null && best.intent != null) {
+                link = best.intent;
+                if (at <= 0) at = best.position;
+            }
+        }
+        MediaController.TransportControls controls = mc.getTransportControls();
+        controls.pause();
+        JSONObject there;
+        try {
+            there = new JSONObject(MoveTv.call(t, "play_here", new JSONObject().put("app", pkg).put("title", title)
+                    .put("link", link).put("position_ms", Math.max(0, at)).toString()));
+        } catch (IOException | JSONException e) {
+            controls.play();   // nothing moved: carry on here
+            return error(t.name + ": " + e.getMessage());
+        }
+        if (there.optBoolean("failed")) {
+            controls.play();
+            JSONObject why = there.optJSONObject("result");
+            return error(t.name + ": " + (why == null ? "it couldn't" : why.optString("error", "it couldn't")));
+        }
+        Result r = new Result(new JSONObject().put("moved_to", t.name).put("title", title).put("there", there.opt("result")).toString());
+        r.acted = true;
+        return r;
+    }
+
+    /** Where a session is now: its last position plus the time since, at its speed, while it plays; -1 without one. */
+    static long position(PlaybackState s, long nowElapsed) {
+        if (s == null || s.getPosition() < 0) return -1;
+        long p = s.getPosition();
+        if (s.getState() == PlaybackState.STATE_PLAYING && s.getLastPositionUpdateTime() > 0) {
+            p += (long) ((nowElapsed - s.getLastPositionUpdateTime()) * s.getPlaybackSpeed());
+        }
+        return Math.max(0, p);
+    }
+
+    /** Another TV's move_to_tv: open the app (at its resume link where it gave one), then seek to the point once it plays. */
+    private Result playHere(String pkg, String title, String link, long at) throws Exception {
+        if (!pkg.matches("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+") || HomeApps.launchIntent(context.getPackageManager(), pkg) == null) {
+            return error("that app isn't on this TV");
+        }
+        HomeApps.Item item = HomeApps.app(pkg, title.isEmpty() ? pkg : title);
+        if (AppLock.needs(context, item)) return error("that app is locked on this TV");
+        android.content.Intent resume = MoveTv.resume(link, pkg);
+        boolean opened = resume != null && resume.resolveActivity(context.getPackageManager()) != null && onMain(() -> {
+            activity.startActivity(resume);
+            return true;
+        });
+        if (!opened && !open(item)) return error("the app didn't open");
+        if (at > 5000) {
+            Thread seek = new Thread(() -> seekWhenPlaying(pkg, at), "move-seek");
+            seek.setDaemon(true);
+            seek.start();
+        }
+        Result r = new Result(new JSONObject().put("opened", pkg).put("resume_link", opened).put("seeking_to_ms", at > 5000 ? at : 0).toString());
+        r.acted = true;
+        return r;
+    }
+
+    /** Up to 30 s for the app's session to play, then a jump to `at` (Now Playing must be on here; else it starts where the app does). */
+    private void seekWhenPlaying(String pkg, long at) {
+        try {
+            MediaSessionManager m = context.getSystemService(MediaSessionManager.class);
+            for (int i = 0; i < 30; i++) {
+                Thread.sleep(1000);
+                for (MediaController mc : m.getActiveSessions(NowPlaying.component(context))) {
+                    PlaybackState s = mc.getPlaybackState();
+                    if (!pkg.equals(mc.getPackageName()) || s == null || s.getState() != PlaybackState.STATE_PLAYING) continue;
+                    long here = position(s, android.os.SystemClock.elapsedRealtime());
+                    if (Math.abs(here - at) > 10_000) mc.getTransportControls().seekTo(at);   // a resume link may already be there
+                    return;
+                }
+            }
+        } catch (SecurityException | InterruptedException e) {
+            AppLog.w("move: no seek (" + e.getClass().getSimpleName() + ")");
+        }
     }
 
     private Result input(String name) throws Exception {
