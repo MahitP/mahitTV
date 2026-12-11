@@ -174,6 +174,7 @@ final class RemoteKeys {
         int source = e.getSource();
         if ((source & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
                 || (source & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK) return false;
+        if (doorbell != null && doorbell.key(e)) return true;   // the doorbell's pop-up: OK or Back closes it
         if (reminder != null && reminder.key(e)) return true;   // a reminder's pop-up: OK is done, Back snoozes it
         if (e.getKeyCode() == KeyEvent.KEYCODE_HOME) {
             return c instanceof android.accessibilityservice.AccessibilityService
@@ -275,6 +276,16 @@ final class RemoteKeys {
     /** Reminders said to Welly: their pop-up over any app (Reminders.Popup), while the service runs. */
     private static Reminders.Popup reminder;
 
+    /** The doorbell over any app (Doorbell.Popup), rung by Home Assistant through Phone Remote, while the service runs. */
+    private static Doorbell.Popup doorbell;
+
+    /** Phone Remote's /doorbell (its own thread): the pop-up, with the camera's snapshot when one is named. */
+    static void doorbell(String camera, String message) {
+        MAIN.post(() -> {
+            if (doorbell != null) doorbell.ring(camera, message);
+        });
+    }
+
     /** A reminder's alarm went off (Reminders.Alarm, in this process): its pop-up. */
     static void reminderDue() {
         if (reminder != null) reminder.check();
@@ -284,6 +295,7 @@ final class RemoteKeys {
     static void serviceStarted(android.accessibilityservice.AccessibilityService s) {
         if (overlay == null) overlay = new KeysOverlay(s);
         overlay.watchBedtime();
+        if (doorbell == null) doorbell = new Doorbell.Popup(s);
         if (reminder == null) {
             reminder = new Reminders.Popup(s);
             reminder.check();   // one that came due while the service was off
@@ -300,6 +312,8 @@ final class RemoteKeys {
         overlay = null;
         if (reminder != null) reminder.gone();
         reminder = null;
+        if (doorbell != null) doorbell.gone();
+        doorbell = null;
         if (glow != null) glow.stop();
         glow = null;
         PhoneRemote.stop();

@@ -904,7 +904,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         // First time: right away (a cold start opens with the apps already there); missing logos come from reload().
         setShelf(HomeApps.shelf(a, false));
         setStatusItems(statusList(a));
-        setDrawerItems(drawerList(a));
+        setDrawerItems(drawerList(a, true));
         setInputItems(HomeApps.allInputs(a));
         readDrawerState(true);   // the volume slider's row is ready before Control Center first opens
     }
@@ -3444,8 +3444,26 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     // MARK: - Control Center: a floating glass panel on the right (tvOS's, opened by holding the TV button there)
 
-    private static List<HomeApps.Item> drawerList(Context c) {
-        return HomeApps.drawerShortcuts(c);
+    /** Control Center's cards, then Home Assistant's; `ui`: on the UI thread, so the token file isn't read. */
+    private static List<HomeApps.Item> drawerList(Context c, boolean ui) {
+        List<HomeApps.Item> l = HomeApps.drawerShortcuts(c);
+        l.addAll(ui ? HomeAssistant.itemsNow(c) : HomeAssistant.items(c));
+        return l;
+    }
+
+    /** Home Assistant's states read again (Control Center opened, a card pressed): its cards with what they say now. */
+    private void refreshHomeAssistant() {
+        HomeAssistant.refresh(getContext(), this::homeAssistantChanged);
+    }
+
+    private void homeAssistantChanged() {
+        List<HomeApps.Item> all = new ArrayList<>();
+        for (HomeApps.Item it : allDrawer) if (it.kind != HomeApps.HOME_ASSISTANT) all.add(it);
+        all.addAll(HomeAssistant.itemsNow(getContext()));
+        setDrawerItems(all);
+        layoutDetails();
+        drawerDirty = true;
+        wake();
     }
 
     private void setDrawerItems(List<HomeApps.Item> list) {
@@ -3986,6 +4004,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             setDrawerItems(allDrawer);
         }
         if (drawerItems.isEmpty()) return;
+        if (!profile) refreshHomeAssistant();   // shortcut: read when it opens, not every 30 s while open
         drawerFrom = zone == Z_TOP ? Z_TOP : zone == Z_STATUS ? Z_STATUS : Z_SHELF;
         if (!drawerOpen) click.sheet(true, 0.82f);   // Control Center comes from the top right
         drawerOpen = true;
@@ -4158,6 +4177,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (it.kind == HomeApps.SLEEP) return sleepOn;
         if (it.kind == HomeApps.APPEARANCE) return nightTarget;   // Dark Mode
         if (it.kind == HomeApps.SOUNDS) return !Soundscape.OFF.equals(Soundscape.current());
+        if (it.kind == HomeApps.HOME_ASSISTANT) return it.control.on();
         return it.connected && (it.kind == HomeApps.WIFI || it.kind == HomeApps.BLUETOOTH || it.kind == HomeApps.DND
                 || it.kind == HomeApps.LISTEN_ALONE);
     }
@@ -5267,7 +5287,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         LOADER.execute(() -> {
             final List<HomeApps.Item> s = apps ? HomeApps.shelf(c, true) : null;
             final List<HomeApps.Item> st = statusList(c);
-            final List<HomeApps.Item> d = drawerList(c);
+            final List<HomeApps.Item> d = drawerList(c, false);
             final List<HomeApps.Item> in = HomeApps.allInputs(c);
             final List<HomeApps.Item> o = apps ? HomeApps.others(c) : null;
             final List<HomeApps.Item> top = apps ? HomeApps.topButtons() : null;   // they change with Prefs too
@@ -6018,6 +6038,14 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             return;
         }
         if (it.kind == HomeApps.VOLUME) return;   // ← → change it
+        if (it.kind == HomeApps.HOME_ASSISTANT) {
+            HomeAssistant.activate(getContext(), it.control, ok -> {
+                if (!ok) showToast(Ui.trf("{name} didn't answer.", "name", it.control.name));
+                homeAssistantChanged();   // at once, then again once the server has read the new state
+            });
+            homeAssistantChanged();
+            return;
+        }
         if (it.kind == HomeApps.MEDIA) {
             playing.playPause();
             return;

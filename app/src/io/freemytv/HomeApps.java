@@ -91,6 +91,8 @@ final class HomeApps {
     static final int SOUNDS = 27;
     /** Control Center's Listen Alone: AirPods (Bluetooth headphones) on the TV, through its pairing screen. */
     static final int LISTEN_ALONE = 25;
+    /** Control Center's Home Assistant cards (HomeAssistant): OK calls the entity's service (the home screen handles it). */
+    static final int HOME_ASSISTANT = 28;
     /** Image size of each card (16:9; on screen it shows up to ~330 px wide). */
     static final int TILE_W = 384, TILE_H = 216;
 
@@ -114,6 +116,7 @@ final class HomeApps {
         int[] style;        // the composed backdrop (top, bottom colour, logo mode) when the app has no brand style
         float emblemHeight; // > 0: the emblem's height as a share of the tile's (an icon); 0: sized by its ink (a logo)
         boolean connected = true;
+        HomeAssistant.Control control;   // HOME_ASSISTANT: the entity it shows and calls
         List<Item> children;   // FOLDER: the apps in it
 
         void setTile(Bitmap b) {
@@ -420,6 +423,14 @@ final class HomeApps {
         it.key = key;
         it.label = label;
         it.symbol = symbol;
+        return it;
+    }
+
+    /** A Home Assistant card in Control Center, named by the server, its state under the name. */
+    static Item homeAssistant(HomeAssistant.Control ctl, String symbol, String detail) {
+        Item it = shortcut(HOME_ASSISTANT, "ha:" + ctl.entity, ctl.name, symbol);
+        it.control = ctl;
+        it.detail = detail;
         return it;
     }
 

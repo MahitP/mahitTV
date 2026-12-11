@@ -129,7 +129,7 @@ def check_immich(key):
 
 # What the TV shows (HomeAssistant.DOMAINS, SAFE_COVERS, MAX): keep in step.
 HA_DOMAINS = ('light', 'switch', 'fan', 'input_boolean', 'cover', 'scene', 'script', 'automation', 'button',
-              'input_button')
+              'input_button', 'climate')
 HA_SAFE_COVERS = ('awning', 'blind', 'curtain', 'shade', 'shutter')
 HA_MAX = 8
 

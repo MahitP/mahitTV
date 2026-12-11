@@ -96,6 +96,14 @@ final class WellyTools {
                     "fixture:string:lamp or bulb (leave out for every light in the room)", "!on:boolean:true to turn on"));
             tools.put(tool("scene", "Set a lighting scene: movie (lamps on, ceiling bulbs off), bright (all on), off (all off), sleep (all off and a 30 minute sleep timer).",
                     "!name:string:movie, bright, off or sleep"));
+            if (HomeAssistant.offered() && HomeAssistant.hasEntities()) {
+                tools.put(tool("home", "The smart home through Home Assistant: list the devices, turn one on or off, and the AC or thermostat "
+                        + "(warmer, cooler, a temperature, a mode). Matter devices show here too. Locks, alarms and garage doors are never offered.",
+                        "!action:string:list, on, off, toggle, warmer, cooler, temperature or mode",
+                        "name:string:The device, as list names it (leave out for the AC)",
+                        "value:number:For temperature, the degrees; for warmer or cooler, how many (default 1)",
+                        "mode:string:For mode: cool, heat, auto, heat_cool, dry, fan_only or off"));
+            }
             tools.put(tool("launch_app", "Open an app on the TV.", "!name:string:The app's name"));
             tools.put(tool("input", "Switch to an input.", "!name:string:HDMI 1, HDMI 2…, or Live TV"));
             tools.put(tool("sleep_timer", "Turn the TV off after some minutes; 0 cancels.", "!minutes:integer:Minutes"));
@@ -159,6 +167,12 @@ final class WellyTools {
                 case "lights": return lights(a.optString("room", "all"), a.optString("fixture"), a.optBoolean("on", true));
                 case "scene": return scene(a.optString("name", "movie"));
                 case "launch_app": return launchApp(a.optString("name"));
+                case "home": {
+                    Result r = new Result(HomeAssistant.command(context, a.optString("action", "list"), a.optString("name"),
+                            a.optDouble("value", 0), a.optString("mode")).toString());
+                    r.acted = !"list".equals(a.optString("action", "list"));
+                    return r;
+                }
                 case "input": return input(a.optString("name"));
                 case "sleep_timer": return sleepTimer(a.optInt("minutes"));
                 case "reminder": return reminder(a.optString("action", "set"), a.optString("when"), a.optString("text"));

@@ -87,7 +87,7 @@ if [ "$what" = all ] || [ "$what" = android ]; then
     done
   fi
   android_jar="$(ls -d "$sdk"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -1)"
-  javac -cp "out/classes:$android_jar" -d "$watch_classes" tools/RecsWatchTest.java tools/DebloatTest.java tools/WellyBotTest.java tools/KeepDebuggingTest.java tools/PhoneRemoteTest.java tools/SoundscapeTest.java tools/HolidayTest.java tools/ScreenTimeTest.java tools/AmbientTest.java tools/GlanceTest.java tools/RemindersTest.java tools/SceneSpecTest.java tools/ClockInkTest.java tools/KidsTest.java
+  javac -cp "out/classes:$android_jar" -d "$watch_classes" tools/RecsWatchTest.java tools/DebloatTest.java tools/WellyBotTest.java tools/KeepDebuggingTest.java tools/PhoneRemoteTest.java tools/SoundscapeTest.java tools/HolidayTest.java tools/ScreenTimeTest.java tools/AmbientTest.java tools/GlanceTest.java tools/RemindersTest.java tools/SceneSpecTest.java tools/ClockInkTest.java tools/KidsTest.java tools/HomeAssistantTest.java
   java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.RecsWatchTest
   java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.ClockInkTest   # the clock reads over its photo
   java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.SceneSpecTest   # a sent scene needs all three files
@@ -106,6 +106,7 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/WeatherParseTest.java
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" io.freemytv.WeatherParseTest
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" io.freemytv.GlanceTest   # Glance cards: dates, bins, moon, commute, your cards
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" io.freemytv.HomeAssistantTest   # Home Assistant: what's offered, names, the AC, the doorbell
   bash tools/test-remote.sh
   bash tools/test-order.sh
 fi
