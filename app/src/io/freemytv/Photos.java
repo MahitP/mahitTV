@@ -255,6 +255,15 @@ final class Photos {
                 card(c, sent, original);
                 continue;
             }
+            if (original.startsWith(History.PREFIX)) {
+                try {
+                    if (!History.accept(c, sent, original)) AppLog.w("photos: refused " + original);
+                    sent.delete();
+                } catch (java.io.IOException | RuntimeException e) {
+                    AppLog.w("photos: history " + original + ": " + e.getMessage());   // stays for the next import
+                }
+                continue;
+            }
             if (!image(original.toLowerCase(Locale.ROOT))) {
                 sent.delete();
                 continue;
