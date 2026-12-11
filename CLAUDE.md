@@ -524,6 +524,11 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   subtitle, a picture behind them) from `python3 tools/card.py cards.json`, through the photo inbox (`card~<id>.img`,
   then `card~cards.json`; `Photos.card` keeps them in files/cards and drops pictures the list no longer names).
   `Glance.customCards` and card.py check the same limits (64 KB, plain text, ids `[a-z0-9-]`). No network. Google TV only.
+  Imported history (`History`, couch-tv #16, owner's wish 2026-12-10): `python3 tools/import_history.py [IP]
+  NetflixViewingHistory.csv` (or Takeout's YouTube `watch-history.json`; `--profile <id>`, `--clear`) sends only a
+  summary (shows by episodes, films, channels; no dates or links) through the photo inbox as
+  `history~<profile>~<netflix|youtube>.json` into files/history. Welly's prompt gets it (`History.prompt`), and Recs leaves
+  out picks whose title or franchise was watched (`History.watched`; Trakt's in-progress stay). No network. Google TV only.
   Hide from Continue Watching (owner's wish, 2026-12-10): holding OK on a Dock app whose Top Shelf shows a title, or
   Welly's `continue_watching` with `hide`, marks it hidden in the profile's `WatchLog` (`hid`) and in Up Next's
   `Prefs.watchHidden` (`pkg|title|when`); opening or playing it again brings it back. Web: `Profiles.hide`.

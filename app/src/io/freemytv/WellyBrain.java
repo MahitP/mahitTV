@@ -341,6 +341,7 @@ final class WellyBrain {
                 s.append(" (").append(new SimpleDateFormat("EEE d MMM", Locale.US).format(new Date(e.at))).append(")\n");
             }
         }
+        s.append(History.prompt(History.load(c, p.id)));
         List<String> dock = Prefs.shelf();
         if (dock != null && !dock.isEmpty()) {
             s.append("Their Dock apps: ");

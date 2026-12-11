@@ -395,7 +395,10 @@ final class Recs {
         if (Config.PREVIEW) return Preview.picks(kind);
         List<Pick> progress = new ArrayList<>(), liked = new ArrayList<>(), list = new ArrayList<>();
         Map<String, Boolean> have = new HashMap<>();   // one look per app, not per title (this runs every 15 s)
+        java.util.Set<String> watched = watched();
         for (Pick p : picks) {
+            if (p.mine != PROGRESS && p.title != null && (watched.contains(franchise(p.title))
+                    || watched.contains(p.title.toLowerCase(Locale.ROOT)))) continue;   // seen on Netflix (History)
             if ((kind == null || kind.equals(p.kind))
                     && (!p.detailed || (p.pkg != null && have.computeIfAbsent(p.pkg, this::installed)
                     && (p.servicePkg == null || have.computeIfAbsent(p.servicePkg, this::installed))))) {   // app missing or switched off: skip
@@ -482,6 +485,20 @@ final class Recs {
     private static String serviceKey(String pkg) {
         for (String[] service : SERVICES) if (service[2].equals(pkg)) return service[1];
         return null;
+    }
+
+    private String watchedKey = "";
+    private java.util.Set<String> watchedTitles = java.util.Collections.emptySet();
+
+    /** The profile's imported history (History), read again only when files/history or the profile changes. */
+    private java.util.Set<String> watched() {
+        String id = ProfileManager.current(context).id;
+        String key = id + "@" + History.dir(context).lastModified();
+        if (!key.equals(watchedKey)) {
+            watchedTitles = History.watched(History.load(context, id));
+            watchedKey = key;
+        }
+        return watchedTitles;
     }
 
     /** Up to `max` in `out`, starting `start` into `from` (wrapping around), one per franchise. */
