@@ -45,7 +45,7 @@ final class Shadows {
                 if (sx[j + 1] == sx[j]) continue;
                 src.set(sx[j], sy[i], sx[j + 1], sy[i + 1]);
                 dst.set(xs[j], ys[i], xs[j + 1], ys[i + 1]);
-                c.drawBitmap(mask, src, dst, tint);
+                Rtl.bitmap(c, mask, src, dst, tint);
             }
         }
     }

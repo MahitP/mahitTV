@@ -515,11 +515,11 @@ final class LockView extends View implements Choreographer.FrameCallback {
         if (pv < 0.999f) {
             float hi = Ui.clamp(headerIn.value);
             headerPaint.setAlpha(Math.round(255 * (1 - pv) * stay * hi));
-            c.drawText(header, w / 2, 330 * k - 40 * k * pv + HEADER_RISE * k * (1 - headerIn.value), headerPaint);
+            Rtl.text(c, header, w / 2, 330 * k - 40 * k * pv + HEADER_RISE * k * (1 - headerIn.value), headerPaint);
         }
         if (pv > 0.001f) {
             headerPaint.setAlpha(Math.round(255 * pv * stay));
-            c.drawText(pinHeader, w / 2, 150 * k + 30 * k * (1 - pv), headerPaint);
+            Rtl.text(c, pinHeader, w / 2, 150 * k + 30 * k * (1 - pv), headerPaint);
         }
         headerPaint.setAlpha(255);
 
@@ -546,7 +546,7 @@ final class LockView extends View implements Choreographer.FrameCallback {
                 drawCard(c, selected, x, y, scale, mode == PIN ? 1 : Ui.clamp(focus[selected].value), 1, mode != PIN);
                 if (mode == PIN) {
                     namePaint.setAlpha(Math.round(255 * pv));
-                    c.drawText(names[selected], x, y + size * scale / 2 + 52 * k, namePaint);
+                    Rtl.text(c, names[selected], x, y + size * scale / 2 + 52 * k, namePaint);
                     namePaint.setAlpha(255);
                 }
             }
@@ -575,7 +575,7 @@ final class LockView extends View implements Choreographer.FrameCallback {
             float r = s * scale * 0.62f;
             tmp.set(cx - r, cy - r + 26 * k, cx + r, cy + r + 26 * k);
             image.setAlpha(Math.round(255 * f * alpha * 0.8f));
-            c.drawBitmap(shadow, null, tmp, image);
+            Rtl.bitmap(c, shadow, null, tmp, image);
         }
         c.save();
         c.translate(cx - s / 2, cy - s / 2);
@@ -583,7 +583,7 @@ final class LockView extends View implements Choreographer.FrameCallback {
         if (avatars[i] != null) {
             image.setAlpha(Math.round(255 * alpha));
             tmp.set(0, 0, s, s);
-            c.drawBitmap(avatars[i], null, tmp, image);
+            Rtl.bitmap(c, avatars[i], null, tmp, image);
             // A hairline of light at rest, so a dark photo keeps its edge on the night sky.
             ring.setStrokeWidth(1.5f * k / scale);
             ring.setAlpha(Math.round(255 * alpha * 0.3f * (1 - f)));
@@ -603,7 +603,7 @@ final class LockView extends View implements Choreographer.FrameCallback {
         if (!label) return;
         float y = cy + s * scale / 2 + 52 * k;
         namePaint.setAlpha(Math.round(255 * alpha * (0.6f + 0.4f * f)));
-        c.drawText(names[i], cx, y, namePaint);
+        Rtl.text(c, names[i], cx, y, namePaint);
         namePaint.setAlpha(255);
         if (pins[i] && f > 0.01f) {
             int a = Math.round(255 * f * alpha * 0.85f);
@@ -629,7 +629,7 @@ final class LockView extends View implements Choreographer.FrameCallback {
         if (a != null) {
             tmp.set(cx - d / 2, cy - d / 2, cx + d / 2, cy + d / 2);
             image.setAlpha(255);
-            c.drawBitmap(a, null, tmp, image);
+            Rtl.bitmap(c, a, null, tmp, image);
         }
     }
 
@@ -649,11 +649,11 @@ final class LockView extends View implements Choreographer.FrameCallback {
         pad.draw(c, w / 2, dy, k, text, GOLD, night, alpha);
         if (remote && !padHint.isEmpty()) {
             waitPaint.setAlpha(Math.round(255 * alpha * 0.7f));
-            c.drawText(padHint, w / 2, hud.bottom - 54 * k, waitPaint);
+            Rtl.text(c, padHint, w / 2, hud.bottom - 54 * k, waitPaint);
         }
         if (waitText != null) {
             waitPaint.setAlpha(Math.round(255 * alpha));
-            c.drawText(waitText, w / 2, hud.bottom + 60 * k, waitPaint);
+            Rtl.text(c, waitText, w / 2, hud.bottom + 60 * k, waitPaint);
         }
     }
 

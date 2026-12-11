@@ -445,14 +445,14 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
         c.translate(48 * k * s, 0);
         if (hero) {
             float mw = markLight.measureText("mahit") + markBold.measureText("TV"), mx = cx - mw / 2;
-            c.drawText("mahit", mx, 430 * k, markLight);
-            c.drawText("TV", mx + markLight.measureText("mahit"), 430 * k, markBold);
+            Rtl.text(c, "mahit", mx, 430 * k, markLight);
+            Rtl.text(c, "TV", mx + markLight.measureText("mahit"), 430 * k, markBold);
             titleP.setTextSize(44 * k);
         } else {
             titleP.setTextSize(52 * k);
         }
-        c.drawText(title, cx, titleY, titleP);
-        c.drawText(line, cx, titleY + 46 * k, lineP);
+        Rtl.text(c, title, cx, titleY, titleP);
+        Rtl.text(c, line, cx, titleY + 46 * k, lineP);
         if (step == 3) drawPeople(c, cx);
         for (int ri = 0; ri < rows.size(); ri++) {
             Row r = rows.get(ri);
@@ -470,16 +470,16 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
         for (int i = 0; i < n; i++) {
             float x = x0 + i * pitch;
             Bitmap b = faces.get(i);
-            if (b != null) c.drawBitmap(b, x - d / 2, top, image);
-            c.drawText(names.get(i), x, top + d + 34 * k, nameP);
+            if (b != null) Rtl.bitmap(c, b, x - d / 2, top, image);
+            Rtl.text(c, names.get(i), x, top + d + 34 * k, nameP);
         }
         float cw = Symbols.width(getContext(), "sunny", 30 * k) + 10 * k + cityP.measureText(city);
         Symbols.draw(getContext(), c, "sunny", cx - cw / 2 + 15 * k, 568 * k - Ui.halfCap(cityP), 30 * k, cityP.getColor());
-        c.drawText(city, cx - cw / 2 + 40 * k, 568 * k, cityP);
+        Rtl.text(c, city, cx - cw / 2 + 40 * k, 568 * k, cityP);
     }
 
     private void drawOptions(Canvas c, Row r, boolean rowFocused) {
-        if (r.head != null) c.drawText(r.head, card.centerX(), r.headY, headP);
+        if (r.head != null) Rtl.text(c, r.head, card.centerX(), r.headY, headP);
         for (int i = 0; i < r.rects.size(); i++) {
             RectF o = r.rects.get(i);
             boolean focused = rowFocused && i == col, picked = r.values[i].equals(r.value);
@@ -505,7 +505,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
             optionP.setColor(ink);
             optionP.setTextSize((r.swatches == null ? 30 : 24) * k);
             float ty = r.swatches == null ? o.centerY() + Ui.halfCap(optionP) : o.bottom - 18 * k;
-            c.drawText(r.labels[i], o.centerX(), ty, optionP);
+            Rtl.text(c, r.labels[i], o.centerX(), ty, optionP);
             c.restore();
         }
     }
@@ -523,8 +523,8 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
             int ink = focused ? INK : (night ? WHITE : INK);
             itemP.setColor(ink);
             descP.setColor(Ui.alpha(ink, 0.62f));
-            c.drawText(r.labels[i], o.left + 28 * k, o.top + 38 * k, itemP);
-            c.drawText(r.descs[i], o.left + 28 * k, o.top + 66 * k, descP);
+            Rtl.text(c, r.labels[i], o.left + 28 * k, o.top + 38 * k, itemP);
+            Rtl.text(c, r.descs[i], o.left + 28 * k, o.top + 66 * k, descP);
             if (r.values[i].equals(r.value)) Symbols.draw(getContext(), c, "check", o.right - 40 * k, o.centerY(), 28 * k, BLUE);
             c.restore();
         }
@@ -538,7 +538,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
         fill.setColor(focused ? WHITE : Ui.alpha(WHITE, night ? 0.12f : 0.5f));
         c.drawRoundRect(button, rr, rr, fill);
         buttonP.setColor(focused ? INK : (night ? WHITE : INK));
-        c.drawText(buttonText, button.centerX(), button.centerY() + Ui.halfCap(buttonP), buttonP);
+        Rtl.text(c, buttonText, button.centerX(), button.centerY() + Ui.halfCap(buttonP), buttonP);
         c.restore();
     }
 }

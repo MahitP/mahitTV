@@ -312,6 +312,7 @@ final class Ui {
         locale = localeOf(lang);
         plurals = PluralRules.forLocale(locale);
         language = lang;
+        Rtl.apply(lang);
         DATE_PATTERNS.clear();
         TIME_PATTERNS.clear();
         generation++;

@@ -2045,7 +2045,7 @@ final class HomeApps {
                 Canvas sc = new Canvas(square);
                 sc.drawColor(0xFFFFFFFF);
                 Paint p = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
-                sc.drawBitmap(icon, null, new RectF(0, 0, TILE_H, TILE_H), p);
+                Rtl.bitmap(sc, icon, null, new RectF(0, 0, TILE_H, TILE_H), p);
                 icon.recycle();
                 tile = Bitmap.createBitmap(TILE_W, TILE_H, Bitmap.Config.ARGB_8888);
                 Canvas tc = new Canvas(tile);
@@ -2197,7 +2197,7 @@ final class HomeApps {
         float scale = Math.min(maxW / logo.getWidth(), maxH / logo.getHeight());
         // Filtered down to the exact size first, then drawn pixel for pixel.
         Bitmap small = Ui.downscale(logo, Math.round(logo.getWidth() * scale), Math.round(logo.getHeight() * scale));
-        canvas.drawBitmap(small, Math.round((TILE_W - small.getWidth()) / 2f), Math.round((TILE_H - small.getHeight()) / 2f),
+        Rtl.bitmap(canvas, small, Math.round((TILE_W - small.getWidth()) / 2f), Math.round((TILE_H - small.getHeight()) / 2f),
                 new Paint(Paint.FILTER_BITMAP_FLAG));
         if (small != logo) small.recycle();
         return b;

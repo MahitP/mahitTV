@@ -311,7 +311,7 @@ public final class Reminders {
                         PixelFormat.TRANSLUCENT);
                 p.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
                 p.y = Math.round(48 * k);
-                wm.addView(c, p);
+                wm.addView(Rtl.mirror(c), p);
                 card = c;
                 return true;
             } catch (RuntimeException e) {
@@ -423,11 +423,11 @@ public final class Reminders {
             Symbols.draw(getContext(), c, "bell", cx, cy, 40 * k, Ui.alpha(0xFFFFFFFF, v));
             float tx = box.left + 150 * k;
             label.setAlpha(Math.round(0xB3 * v));
-            c.drawText(Ui.tr("Reminder"), tx, box.top + 58 * k, label);
+            Rtl.text(c, Ui.tr("Reminder"), tx, box.top + 58 * k, label);
             title.setAlpha(Math.round(0xFF * v));
-            c.drawText(fit, tx, box.top + 108 * k, title);
+            Rtl.text(c, fit, tx, box.top + 108 * k, title);
             hint.setAlpha(Math.round(0x99 * v));
-            c.drawText(hints, tx, box.top + 152 * k, hint);
+            Rtl.text(c, hints, tx, box.top + 152 * k, hint);
         }
     }
 }

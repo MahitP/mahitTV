@@ -323,10 +323,10 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
             c.drawRoundRect(tileRect, 16 * k, 16 * k, tilePaint);
         }
         titlePaint.setColor(Ui.alpha(ink, v));
-        c.drawText(title, w / 2, card.top + titleY, titlePaint);
+        Rtl.text(c, title, w / 2, card.top + titleY, titlePaint);
         if (!subtitle.isEmpty()) {
             subPaint.setColor(Ui.alpha(ink, 0.7f * v));
-            c.drawText(subtitle, w / 2, card.top + subY, subPaint);
+            Rtl.text(c, subtitle, w / 2, card.top + subY, subPaint);
         }
 
         // The focus: a white pill that glides between the rows (tvOS), pressing in on OK.
@@ -358,15 +358,15 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
             }
             if (asking) {
                 rowPaint.setTextAlign(Paint.Align.CENTER);
-                c.drawText(name, w / 2, mid + 10 * k, rowPaint);
+                Rtl.text(c, name, w / 2, mid + 10 * k, rowPaint);
                 rowPaint.setTextAlign(Paint.Align.LEFT);
             } else {
-                c.drawText(name, textX, mid + 10 * k, rowPaint);
+                Rtl.text(c, name, textX, mid + 10 * k, rowPaint);
             }
         }
         if (!note.isEmpty()) {
             notePaint.setColor(Ui.alpha(ink, 0.55f * v));
-            c.drawText(note, w / 2, card.top + noteY, notePaint);
+            Rtl.text(c, note, w / 2, card.top + noteY, notePaint);
         }
         c.restore();
     }

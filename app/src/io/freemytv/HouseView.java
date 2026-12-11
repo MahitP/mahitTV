@@ -1431,12 +1431,12 @@ final class HouseView extends View implements Choreographer.FrameCallback {
         c.drawRoundRect(pillRect, 26 * k, 26 * k, edge);
         float base = top + lineH / 2 + nameCap;
         nameP.setAlpha(Math.round(255 * a));
-        c.drawText(name, left + padX, base, nameP);
+        Rtl.text(c, name, left + padX, base, nameP);
         stateP.setColor(Ui.alpha(lit ? AMBER : 0xB3FFFFFF, a));
-        c.drawText(state, left + padX + nameW, base, stateP);
+        Rtl.text(c, state, left + padX + nameW, base, stateP);
         if (!sub.isEmpty()) {
             subP.setAlpha(Math.round(0xB3 * a));
-            c.drawText(sub, left + padX, top + lineH + 15 * k - 6 * k + subCap, subP);
+            Rtl.text(c, sub, left + padX, top + lineH + 15 * k - 6 * k + subCap, subP);
         }
     }
 

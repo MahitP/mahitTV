@@ -2528,7 +2528,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private void drawImage(Canvas c, Bitmap image, float alpha) {
         if (image == null || alpha <= 0.004f) return;
         imagePaint.setAlpha(Math.round(255 * Math.min(1, alpha)));
-        c.drawBitmap(image, null, screen, imagePaint);
+        Rtl.bitmap(c, image, null, screen, imagePaint);
     }
 
     // MARK: - Hero
@@ -2536,7 +2536,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private static void text(Canvas c, String s, float x, float y, Paint p, int color, float alpha) {
         if (s == null || s.isEmpty()) return;
         p.setColor(Ui.alpha(color, alpha));
-        c.drawText(s, x, y, p);
+        Rtl.text(c, s, x, y, p);
     }
 
     // MARK: - Corner capsule: time and weather (when the hero shows a recommendation) and icon-only buttons
@@ -3097,7 +3097,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             float base = clock ? L_QUOTES_BASE * k : (L_TABBAR_TOP + L_TABBAR_H / 2) * k + cap / 2;
             // Only the title: no equalizer anywhere on the home screen.
             float x = clock ? MARGIN * k : right - playingTabWidth;
-            c.drawText(line, x, base, text);
+            Rtl.text(c, line, x, base, text);
             text.setColor(textColor);
             return;
         }
@@ -3121,14 +3121,14 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         for (int i = 0; i < n; i++) {
             Glyphs.coin(getContext(), c, HomeData.COINS[coins[i]], x + q.glyphs[i] / 2, base - cap / 2, cap, coinColor);
             x += q.glyphs[i] + gap;
-            c.drawText(q.values[i], x, base, text);
+            Rtl.text(c, q.values[i], x, base, text);
             x += q.widths[i] + spacing;
         }
         text.setColor(textColor);
         String stale = HomeData.staleness(data.pricesAt, 5 * 60_000L);
         if (stale.isEmpty()) return;
-        if (clock) c.drawText(stale, x - spacing + 24 * k + staleQuote.measureText(stale), base, staleQuote);
-        else c.drawText(stale, right - total - 24 * k, base, staleQuote);
+        if (clock) Rtl.text(c, stale, x - spacing + 24 * k + staleQuote.measureText(stale), base, staleQuote);
+        else Rtl.text(c, stale, right - total - 24 * k, base, staleQuote);
     }
 
     private void drawTiles(Canvas c) {
@@ -3386,7 +3386,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         float dw = logo.getWidth() * scale, dh = logo.getHeight() * scale, left = px - dw / 2, top = py - dh / 2;
         tmp2.set(left, top, left + dw, top + dh);
         bitmapPaint.setColorFilter(mode == 1 ? whiteLogo : null);
-        c.drawBitmap(logo, null, tmp2, bitmapPaint);
+        Rtl.bitmap(c, logo, null, tmp2, bitmapPaint);
         bitmapPaint.setColorFilter(null);
     }
 
@@ -4193,7 +4193,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         ccDisc(c, cx, cy, CC_CIRCLE_D / 2 * k, f, ccLit(it), it.symbol, 26 * k);
         c.restore();
         ccSmall.setColor(drawerInk(0.62f + 0.38f * f));
-        if (i < drawerLabels.length && drawerLabels[i] != null) c.drawText(drawerLabels[i], cx, r.top + 90 * k, ccSmall);
+        if (i < drawerLabels.length && drawerLabels[i] != null) Rtl.text(c, drawerLabels[i], cx, r.top + 90 * k, ccSmall);
     }
 
     /** A cell of the profile panel's last row: its symbol over its name; focused, white with ink and a lift. */
@@ -4223,7 +4223,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         int ink = blend(tone(L_INK, 0xF2FFFFFF), INK, f);
         Symbols.draw(getContext(), c, it.symbol, r.centerX(), r.top + 32 * k, 28 * k, ink);
         ccCell.setColor(ink);
-        if (i < drawerLabels.length && drawerLabels[i] != null) c.drawText(drawerLabels[i], r.centerX(), r.top + 72 * k, ccCell);
+        if (i < drawerLabels.length && drawerLabels[i] != null) Rtl.text(c, drawerLabels[i], r.centerX(), r.top + 72 * k, ccCell);
         c.restore();
     }
 
@@ -4267,7 +4267,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             c.drawRoundRect(tmp, th / 2, th / 2, fill);
         }
         ccNum.setColor(ink);
-        c.drawText(PERCENT[Math.round(lv * 100)], r.right - 46 * k, cy + Ui.halfCap(ccNum), ccNum);
+        Rtl.text(c, PERCENT[Math.round(lv * 100)], r.right - 46 * k, cy + Ui.halfCap(ccNum), ccNum);
         c.restore();
     }
 
@@ -4279,7 +4279,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         Symbols.draw(getContext(), c, "chevron_right", inputsHeader.left + 12 * k, inputsHeader.centerY(), 24 * k, drawerInk(0.6f));
         c.restore();
         ccTitle.setColor(ink);
-        c.drawText(inputsTitle, inputsHeader.left + 32 * k, inputsHeader.centerY() + Ui.halfCap(ccTitle), ccTitle);
+        Rtl.text(c, inputsTitle, inputsHeader.left + 32 * k, inputsHeader.centerY() + Ui.halfCap(ccTitle), ccTitle);
         float rr = CC_INPUT_ROW / 2 * k;
         for (int i = 0; i < inputItems.size() && i < inputRects.length; i++) {
             HomeApps.Item it = inputItems.get(i);
@@ -4310,10 +4310,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             c.drawCircle(px, cy, plate / 2, fill);
             Symbols.draw(getContext(), c, it.kind == HomeApps.LIVE_TV ? "tv" : "hdmi", px, cy, CC_SYMBOL * k, rowInk);
             ccLabel.setColor(rowInk);
-            if (inputLabels[i] != null) c.drawText(inputLabels[i], r.left + 72 * k, cy + Ui.halfCap(ccLabel), ccLabel);
+            if (inputLabels[i] != null) Rtl.text(c, inputLabels[i], r.left + 72 * k, cy + Ui.halfCap(ccLabel), ccLabel);
             if (inputStates[i] != null) {
                 ccDetail.setColor(blend(tone(L_DIM, 0xADFFFFFF), 0x991C1C1E, f));
-                c.drawText(inputStates[i], r.right - 24 * k - inputStateW[i], cy + Ui.halfCap(ccDetail), ccDetail);
+                Rtl.text(c, inputStates[i], r.right - 24 * k - inputStateW[i], cy + Ui.halfCap(ccDetail), ccDetail);
             }
             c.restore();
         }
@@ -4394,7 +4394,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 shadows.draw(c, tmp, rad, KEY_BLUR * k, shadowSoft);
             }
             if (profileAvatars[i] != null) {
-                c.drawBitmap(profileAvatars[i], r.left, r.top, bitmapPaint);
+                Rtl.bitmap(c, profileAvatars[i], r.left, r.top, bitmapPaint);
             } else {
                 fill.setShader(null);
                 fill.setColor(0xFF8E8E93);
@@ -4408,7 +4408,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 rim.setStrokeWidth(2.5f * k);
             }
             c.restore();
-            if (profileNames[i] != null) c.drawText(profileNames[i], r.centerX(), r.bottom + (30 + 8 * f) * k, ccName);
+            if (profileNames[i] != null) Rtl.text(c, profileNames[i], r.centerX(), r.bottom + (30 + 8 * f) * k, ccName);
         }
     }
 
@@ -4463,11 +4463,11 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         ccLabel.setColor(ink);
         boolean detail = i < drawerDetails.length && drawerDetails[i] != null;
         if (i < drawerLabels.length && drawerLabels[i] != null) {
-            c.drawText(drawerLabels[i], tx, detail ? cy - 3 * k : cy + Ui.halfCap(ccLabel), ccLabel);
+            Rtl.text(c, drawerLabels[i], tx, detail ? cy - 3 * k : cy + Ui.halfCap(ccLabel), ccLabel);
         }
         if (detail) {
             ccDetail.setColor(blend(tone(L_DIM, 0xADFFFFFF), 0x991C1C1E, f));
-            c.drawText(drawerDetails[i], tx, cy + 20 * k, ccDetail);
+            Rtl.text(c, drawerDetails[i], tx, cy + 20 * k, ccDetail);
         }
         c.restore();
     }
@@ -4512,10 +4512,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         int ink = blend(tone(L_INK, 0xF2FFFFFF), INK, f);
         float cy = base.centerY(), tx = base.left + 24 * k;
         ccLabel.setColor(ink);
-        if (mediaLine != null) c.drawText(mediaLine, tx, mediaSub != null ? cy - 4 * k : cy + Ui.halfCap(ccLabel), ccLabel);
+        if (mediaLine != null) Rtl.text(c, mediaLine, tx, mediaSub != null ? cy - 4 * k : cy + Ui.halfCap(ccLabel), ccLabel);
         if (mediaSub != null) {
             ccDetail.setColor(blend(tone(L_DIM, 0xADFFFFFF), 0x991C1C1E, f));
-            c.drawText(mediaSub, tx, cy + 20 * k, ccDetail);
+            Rtl.text(c, mediaSub, tx, cy + 20 * k, ccDetail);
         }
         float slot = CC_MEDIA_SLOT * k, next = base.right - 20 * k - slot / 2;
         fill.setShader(null);
@@ -4592,32 +4592,32 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         refreshDrawerText();
         float x = r.left + 22 * k;
         cardDim.setColor(tone(L_DIM, 0xADFFFFFF));
-        if (platterCity != null) c.drawText(platterCity, x, r.top + 34 * k, cardDim);
+        if (platterCity != null) Rtl.text(c, platterCity, x, r.top + 34 * k, cardDim);
         HomeData.Weather wx = textWeather;
         if (Double.isNaN(wx.temp)) {
-            if (noWeather != null) c.drawText(noWeather, x, r.top + 90 * k, cardDim);
+            if (noWeather != null) Rtl.text(c, noWeather, x, r.top + 90 * k, cardDim);
             return;
         }
         String symbol = Symbols.weather(wx.code, wx.isDay);
         float sw = Symbols.width(getContext(), symbol, 36 * k);
         Symbols.draw(getContext(), c, symbol, x + sw / 2, r.top + 72 * k, 36 * k, drawerInk(0.95f));
         ccTemp.setColor(drawerInk(1));
-        c.drawText(nowTemp, x + sw + 10 * k - Ui.leftBearing(ccTemp, nowTemp), r.top + 92 * k, ccTemp);
+        Rtl.text(c, nowTemp, x + sw + 10 * k - Ui.leftBearing(ccTemp, nowTemp), r.top + 92 * k, ccTemp);
         cardText.setColor(drawerInk(0.95f));
-        if (platterSky != null) c.drawText(platterSky, x, r.top + 120 * k, cardText);
+        if (platterSky != null) Rtl.text(c, platterSky, x, r.top + 120 * k, cardText);
         hourPaint.setColor(tone(L_DIM, 0xADFFFFFF));
-        if (platterHighLow != null) c.drawText(platterHighLow, x, r.top + 142 * k, hourPaint);
+        if (platterHighLow != null) Rtl.text(c, platterHighLow, x, r.top + 142 * k, hourPaint);
         int n = 4;
         float x0 = r.left + 240 * k, col = 252 * k / n;
         int shown = textDays ? Math.min(n, wx.days.size()) : Math.min(n, wx.hours.size());
         for (int i = 0; i < shown; i++) {
             float cx = x0 + col * (i + 0.5f);
             ccNum.setColor(tone(L_DIM, 0xADFFFFFF));
-            c.drawText(textDays ? dayText[i] : hourText[i], cx, r.top + 40 * k, ccNum);
+            Rtl.text(c, textDays ? dayText[i] : hourText[i], cx, r.top + 40 * k, ccNum);
             String sym = textDays ? Symbols.weather(wx.dayCode.get(i), true) : Symbols.weather(wx.hourCode.get(i), wx.hourDay.get(i));
             Symbols.draw(getContext(), c, sym, cx, r.top + 78 * k, 28 * k, drawerInk(0.95f));
             ccNum.setColor(drawerInk(0.95f));
-            c.drawText(textDays ? dayMaxText[i] : hourTempText[i], cx, r.top + 124 * k, ccNum);
+            Rtl.text(c, textDays ? dayMaxText[i] : hourTempText[i], cx, r.top + 124 * k, ccNum);
         }
     }
 
@@ -4691,7 +4691,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 this.key = key;
                 drawn = true;
             }
-            c.drawBitmap(bitmap, left, top, null);
+            Rtl.bitmap(c, bitmap, left, top, null);
         }
     }
 
@@ -5024,7 +5024,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             if (it.logo != null && it.style != null) {   // a composed icon (the Apple guides): its emblem at half height
                 float eh = r.height() * 0.5f, ew = eh * it.logo.getWidth() / it.logo.getHeight();
                 miniDst.set(r.centerX() - ew / 2, r.centerY() - eh / 2, r.centerX() + ew / 2, r.centerY() + eh / 2);
-                c.drawBitmap(it.logo, null, miniDst, bitmapPaint);
+                Rtl.bitmap(c, it.logo, null, miniDst, bitmapPaint);
             }
         }
     }
@@ -5137,7 +5137,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         fill.setColor(Ui.alpha(badge, e));
         c.drawRoundRect(folderBadge, folderBadge.height() / 2, folderBadge.height() / 2, fill);
         ccLabel.setColor(Ui.alpha(blend(INK, tone(WHITE, INK), bf), e));
-        c.drawText(folderOpen != null ? folderOpen.label : "", folderBadge.left + 30 * k, folderBadge.centerY() + Ui.halfCap(ccLabel), ccLabel);
+        Rtl.text(c, folderOpen != null ? folderOpen.label : "", folderBadge.left + 30 * k, folderBadge.centerY() + Ui.halfCap(ccLabel), ccLabel);
         c.restore();
         if (folderOpen != null) {
             // The apps in their window (the rows in view, with room for a focused tile's lift and name), scrolled.
@@ -5152,7 +5152,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 gridLabel.setColor(Ui.alpha(tone(L_INK, WHITE), fc * e));
                 RectF r = folderCells[top];
                 float bottom = r.bottom + r.height() * TV_FOCUS_HALF * fc - TV_FOCUS_LIFT * k * fc;
-                c.drawText(folderLabels[top], r.centerX(), bottom + 22 * k + nameCap, gridLabel);
+                Rtl.text(c, folderLabels[top], r.centerX(), bottom + 22 * k + nameCap, gridLabel);
             }
             c.restore();
         }
@@ -5191,7 +5191,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (la <= 0.01f) return;
         gridLabel.setColor(Ui.alpha(tone(L_INK, WHITE), la));
         float bottom = gridCell.bottom + gridCell.height() * TV_FOCUS_HALF * f - TV_FOCUS_LIFT * k * f + 6 * k * (1 - fc);
-        c.drawText(gridLabels[i], gridCell.centerX() + bumpX * fc, bottom + 22 * k + nameCap + bumpY * fc, gridLabel);
+        Rtl.text(c, gridLabels[i], gridCell.centerX() + bumpX * fc, bottom + 22 * k + nameCap + bumpY * fc, gridLabel);
     }
 
     // MARK: - Toasts
@@ -6292,7 +6292,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         launchPlate.set(cx - pw / 2, cy - ph / 2, cx + pw / 2, cy + ph / 2);
         if (launchLogo != null) {
             launchImage.setAlpha(alpha);
-            c.drawBitmap(launchLogo, null, launchPlate, launchImage);
+            Rtl.bitmap(c, launchLogo, null, launchPlate, launchImage);
         } else if (launchPicture != null && launchPicture.tileShader != null) {
             // The picture as a plate with the tile's corners, lifted off its colour once the card has grown around it.
             float pr = TV_TILE_RADIUS * k * grow * (1 + FOCUS_GROW) / 1.23f;
@@ -7240,19 +7240,19 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
         x += miniW + 16 * k;
         float base = cy + Ui.halfCap(hintBold);
-        c.drawText(hintName, x, base, hintBold);
+        Rtl.text(c, hintName, x, base, hintBold);
         x += nameW + 18 * k;
         fill.setShader(null);
         fill.setColor(0x40FFFFFF);
         c.drawRect(x - 1 * k, cy - 14 * k, x + 1 * k, cy + 14 * k, fill);
         x += 18 * k;
-        c.drawText(hintWhere, x, base, hintText);
+        Rtl.text(c, hintWhere, x, base, hintText);
         x += whereW + 44 * k;
         x = drawKey(c, ok, x, okW, cy);
-        c.drawText(hintVerb, x + 10 * k, base, hintBold);
+        Rtl.text(c, hintVerb, x + 10 * k, base, hintBold);
         x += 10 * k + verbW + 28 * k;
         x = drawKey(c, back, x, backW, cy);
-        c.drawText(cancel, x + 10 * k, base, hintText);
+        Rtl.text(c, cancel, x + 10 * k, base, hintText);
         c.restoreToCount(save);
     }
 
@@ -7264,7 +7264,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         cursorEdge.setStrokeWidth(1.6f * k);
         cursorEdge.setColor(0xB3FFFFFF);
         c.drawRoundRect(moveRect, 9 * k, 9 * k, cursorEdge);
-        c.drawText(text, moveRect.centerX(), cy + Ui.halfCap(hintKey), hintKey);
+        Rtl.text(c, text, moveRect.centerX(), cy + Ui.halfCap(hintKey), hintKey);
         return x + width;
     }
 
@@ -7688,15 +7688,15 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         int ink = tone(INK, WHITE), dim = tone(L_DIM, 0xB3FFFFFF);
         float y = namingTile.bottom + 36 * k + nameTitle.getTextSize();
         nameTitle.setColor(Ui.alpha(dim, e));
-        c.drawText(namingTitle, namingCard.centerX(), y, nameTitle);
+        Rtl.text(c, namingTitle, namingCard.centerX(), y, nameTitle);
         y += 70 * k;
         if (namePopup == null) {
             nameBig.setColor(Ui.alpha(ink, e));
-            c.drawText(namingBig, namingCard.centerX(), y, nameBig);
+            Rtl.text(c, namingBig, namingCard.centerX(), y, nameBig);
         }
         y += 44 * k;
         nameCaption.setColor(Ui.alpha(dim, e));
-        c.drawText(namingCaption, namingCard.centerX(), y, nameCaption);
+        Rtl.text(c, namingCaption, namingCard.centerX(), y, nameCaption);
         for (int i = 0; i < nameRects.length; i++) {
             if (i != nameIndex) drawNamePill(c, i, e, ink);
         }
@@ -7731,7 +7731,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             Symbols.draw(getContext(), c, "sparkles", tx - nameTextW[i] / 2 - icon / 2 - 4 * k, r.centerY(), 22 * k, Ui.alpha(text, e));
         }
         namePill.setColor(Ui.alpha(text, e));
-        c.drawText(nameText(i), tx, r.centerY() + Ui.halfCap(namePill), namePill);
+        Rtl.text(c, nameText(i), tx, r.centerY() + Ui.halfCap(namePill), namePill);
         c.restore();
     }
 
@@ -8198,7 +8198,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             tabText.setColor(blend(blend(0xB3FFFFFF, 0xFFFFFFFF, selected * (1 - away)), INK, f));
             float textX = r.centerX() + (i == TAB_WELLY ? 12 * k : 0);
             if (i == TAB_WELLY) drawWellyIcon(c, textX - tabText.measureText(names[i]) / 2 - 18 * k, r.centerY(), 10 * k);
-            c.drawText(names[i], textX, r.centerY() + Ui.halfCap(tabText), tabText);
+            Rtl.text(c, names[i], textX, r.centerY() + Ui.halfCap(tabText), tabText);
             c.restore();
         }
     }
@@ -8405,7 +8405,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 float sc = (float) w / Backdrop.W;
                 stripRect.set(0, b.stripTop * sc, w, (b.stripTop + strip.getHeight()) * sc);
                 imagePaint.setAlpha(Math.round(255 * Math.min(1, alpha)));
-                c.drawBitmap(strip, null, stripRect, imagePaint);
+                Rtl.bitmap(c, strip, null, stripRect, imagePaint);
             }
             if (sceneDim) {
                 fill.setColor(Ui.alpha(0xFF000000, 0.28f * Math.min(1, alpha)));
@@ -8506,13 +8506,13 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             float sc = Math.min(TV_LOGO_W * k / logo.getWidth(), TV_LOGO_H * k / logo.getHeight());
             tmp2.set(lx, ly, lx + logo.getWidth() * sc, ly + logo.getHeight() * sc);
             bitmapPaint.setAlpha(a);
-            c.drawBitmap(logo, null, tmp2, bitmapPaint);
+            Rtl.bitmap(c, logo, null, tmp2, bitmapPaint);
             bitmapPaint.setAlpha(255);
         } else {
             tvTitle.setAlpha(a);
             c.save();
             c.translate(lx - Ui.leftBearing(tvTitle, h.title), ly);
-            h.titleLayout.draw(c);
+            Rtl.layout(c, h.titleLayout);
             c.restore();
         }
         // Entering, the details come in after each other (badges, synopsis, Play: 40 ms apart, rising 16 px); leaving,
@@ -8531,7 +8531,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         float metaMid = overviewTop - r2 + r0 - (overviewH > 0 ? 22 : 0) * k - bh / 2;
         overviewTop += r1 - r2;
         tvMeta.setAlpha(Math.round(0xCC * a0));
-        c.drawText(h.meta, x, metaMid + Ui.halfCap(tvMeta), tvMeta);
+        Rtl.text(c, h.meta, x, metaMid + Ui.halfCap(tvMeta), tvMeta);
         // Outline badges after the details: rounded rectangles, the ★ score with a star.
         float bx = x + h.metaW + (h.meta.isEmpty() ? 0 : 18 * k);
         border.setStrokeWidth(1.5f * k);
@@ -8545,7 +8545,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 drawStar(c, tx + 8 * k, metaMid, 18 * k, Ui.alpha(0xFFFFFFFF, a0 * 0.85f));
                 tx += 16 * k + 5 * k;
             }
-            c.drawText(h.badges[i], tx, metaMid + Ui.halfCap(tvBadge), tvBadge);
+            Rtl.text(c, h.badges[i], tx, metaMid + Ui.halfCap(tvBadge), tvBadge);
             bx += h.badgeW[i] + 8 * k;
         }
         border.setStrokeWidth(2 * k);
@@ -8553,7 +8553,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             tvOverview.setAlpha(Math.round(0xB8 * a1));
             c.save();
             c.translate(x, overviewTop);
-            h.overviewLayout.draw(c);
+            Rtl.layout(c, h.overviewLayout);
             c.restore();
         }
         if (!h.button) return;
@@ -8581,7 +8581,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         c.scale(s, s, heroButton.centerX(), heroButton.centerY());
         Symbols.draw(getContext(), c, "play", heroButton.left + pad + icon / 2, heroButton.centerY(), icon, ink);
         tvButton.setColor(ink);
-        c.drawText(Ui.tr("Play"), heroButton.left + pad + icon + 12 * k, heroButton.centerY() + Ui.halfCap(tvButton), tvButton);
+        Rtl.text(c, Ui.tr("Play"), heroButton.left + pad + icon + 12 * k, heroButton.centerY() + Ui.halfCap(tvButton), tvButton);
         c.restore();
     }
 
@@ -8591,8 +8591,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private void drawClock(Canvas c) {
         float x = MARGIN * k;
-        c.drawText(dateText, x - Ui.leftBearing(lDate, dateText), L_DATE_BASE * k, lDate);
-        c.drawText(clockText, x - Ui.leftBearing(lClock, clockText), L_CLOCK_BASE * k, lClock);
+        Rtl.text(c, dateText, x - Ui.leftBearing(lDate, dateText), L_DATE_BASE * k, lDate);
+        Rtl.text(c, clockText, x - Ui.leftBearing(lClock, clockText), L_CLOCK_BASE * k, lClock);
         HomeData.Weather wx = data.weather;
         if (!Prefs.weather() || Double.isNaN(wx.temp)) return;
         if (data.weatherAt != weatherLineAt || Prefs.version != weatherLinePrefs || !Ui.language.equals(weatherLineLanguage)) {
@@ -8606,7 +8606,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         String symbol = Symbols.weather(wx.code, wx.isDay);
         float sw = Symbols.width(getContext(), symbol, size);
         Symbols.draw(getContext(), c, symbol, x + sw / 2, base - Ui.halfCap(lWeather), size, lWeather.getColor());
-        c.drawText(weatherLine, x + sw + 16 * k, base, lWeather);
+        Rtl.text(c, weatherLine, x + sw + 16 * k, base, lWeather);
     }
 
     /**
@@ -8645,7 +8645,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 float half = lTip.measureText(label) / 2;
                 float x = Math.min(r.centerX(), CONTENT_R * k - half);
                 lTip.setColor(Ui.alpha(0xFFFFFFFF, f));
-                c.drawText(label, x, r.bottom + (40 + 4 * f) * k, lTip);
+                Rtl.text(c, label, x, r.bottom + (40 + 4 * f) * k, lTip);
             }
         }
         c.restore();
@@ -8709,7 +8709,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         int ink = blend(0xFFFFFFFF, INK, white);
         tvPill.setColor(ink);
         float base = pillNow.centerY() + Ui.halfCap(tvPill);
-        c.drawText(pillName, pillRect.left + 24 * k, base, tvPill);
+        Rtl.text(c, pillName, pillRect.left + 24 * k, base, tvPill);
         if (pillAvatar != null) {
             float d = PILL_AVATAR * k, ax = pillNow.right - 4 * k - d, ay = pillNow.centerY() - d / 2;
             boolean pop = f > 0.01f;
@@ -8724,12 +8724,12 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             float fade = Ui.clamp(avatarFade.value);
             if (pillAvatarFrom != null && fade < 0.999f) {
                 bitmapPaint.setAlpha(Math.round(255 * (1 - fade)));
-                c.drawBitmap(pillAvatarFrom, ax, ay, bitmapPaint);
+                Rtl.bitmap(c, pillAvatarFrom, ax, ay, bitmapPaint);
                 bitmapPaint.setAlpha(Math.round(255 * fade));
             } else {
                 pillAvatarFrom = null;
             }
-            c.drawBitmap(pillAvatar, ax, ay, bitmapPaint);
+            Rtl.bitmap(c, pillAvatar, ax, ay, bitmapPaint);
             bitmapPaint.setAlpha(255);
             if (pop) c.restore();
         }
@@ -8828,10 +8828,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         float tx = islandNow.left + pad + ad + 16 * k;
         islandTitlePaint.setAlpha(Math.round(255 * ta));
         boolean two = !l.subFit.isEmpty();
-        c.drawText(l.titleFit, tx, two ? cy - 3 * k : cy + Ui.halfCap(islandTitlePaint), islandTitlePaint);
+        Rtl.text(c, l.titleFit, tx, two ? cy - 3 * k : cy + Ui.halfCap(islandTitlePaint), islandTitlePaint);
         if (two) {
             islandSubPaint.setAlpha(Math.round(0xB3 * ta));
-            c.drawText(l.subFit, tx, cy + 23 * k, islandSubPaint);
+            Rtl.text(c, l.subFit, tx, cy + 23 * k, islandSubPaint);
         }
         // Its controls at the right end: what's playing has ⏮ ⏯ ⏭, the rest one each. The one the focus is on is a white
         // circle with an ink glyph (the tvOS focus), so it's clear the focus is in the dot.

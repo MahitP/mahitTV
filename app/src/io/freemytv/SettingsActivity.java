@@ -73,7 +73,7 @@ public class SettingsActivity extends Activity {
         SleepTimer.listen(this);   // :home may start here, from the launcher icon
         SleepTimer.check(this);
         view = new SettingsView(this);
-        setContentView(view);
+        setContentView(Rtl.mirror(view));
         noteIcon(getIntent());
     }
 
@@ -147,6 +147,7 @@ public class SettingsActivity extends Activity {
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
+        event = Rtl.key(event);
         if (preview != null) {
             // Like the real screensaver: arrows, OK or Back close it (other keys go on to the system); with Watch from the
             // screensaver on, OK opens the title first.
@@ -182,7 +183,7 @@ public class SettingsActivity extends Activity {
 
     void showPreview() {
         preview = new DreamView(this);
-        setContentView(preview);
+        setContentView(Rtl.mirror(preview));
         preview.start();
     }
 
@@ -195,7 +196,7 @@ public class SettingsActivity extends Activity {
             finish();
             return;
         }
-        setContentView(view);
+        setContentView(Rtl.mirror(view));
         view.resume();
     }
 
@@ -779,7 +780,7 @@ public class SettingsActivity extends Activity {
                 c.drawPath(emblemPath, groupRim);
                 c.restore();
                 Symbols.draw(ctx, c, emblemSymbol(s), LEFT_CX * k, (EMBLEM_TOP + EMBLEM / 2) * k, 84 * k, primary);
-                c.drawText(s < 0 ? Ui.tr("mahitTV Settings") : sectionName(s), LEFT_CX * k, 346 * k, title);
+                Rtl.text(c, s < 0 ? Ui.tr("mahitTV Settings") : sectionName(s), LEFT_CX * k, 346 * k, title);
                 String text = sectionDescription(s);
                 int width = Math.round(540 * k);
                 if (descLayout == null || !text.equals(descShown) || descLayout.getWidth() != width) {
@@ -790,7 +791,7 @@ public class SettingsActivity extends Activity {
                 }
                 c.save();
                 c.translate(LEFT_CX * k - width / 2f, 394 * k - descLayout.getLineBaseline(0));
-                descLayout.draw(c);
+                Rtl.layout(c, descLayout);
                 c.restore();
             }
             // The sections: the focused one a white capsule lifted 1.04×; the open one (focus on the right) a faint one.
@@ -816,10 +817,10 @@ public class SettingsActivity extends Activity {
                 int ink = blend(primary, INK, f);
                 Symbols.draw(ctx, c, emblemSymbol(i), pillRect.left + 44 * k, pillRect.centerY(), 30 * k, ink);
                 pillLabel.setColor(ink);
-                c.drawText(sectionName(i), pillRect.left + 78 * k, pillRect.centerY() + Ui.halfCap(pillLabel), pillLabel);
+                Rtl.text(c, sectionName(i), pillRect.left + 78 * k, pillRect.centerY() + Ui.halfCap(pillLabel), pillLabel);
                 c.restoreToCount(save);
             }
-            c.drawText(versionText, LEFT_CX * k, 1036 * k, version);
+            Rtl.text(c, versionText, LEFT_CX * k, 1036 * k, version);
         }
 
         // MARK: - The root's right pane: which home screen, the comparison, the picks and the notices
@@ -872,7 +873,7 @@ public class SettingsActivity extends Activity {
 
         private void drawOverview(Canvas c, float seconds) {
             float x = (LIST_X + INSET) * k, right = (LIST_R - INSET) * k, row = ROW_H * k;
-            c.drawText(versionText, LIST_X * k, TITLE_BASE * k, paneTitle);
+            Rtl.text(c, versionText, LIST_X * k, TITLE_BASE * k, paneTitle);
             c.save();
             c.clipRect(0, (CONTENT_TOP - 24) * k, w, h);
             float y = CONTENT_TOP * k;
@@ -880,9 +881,9 @@ public class SettingsActivity extends Activity {
             drawContainer(c, y, y + row);
             rowLabel.setColor(primary);
             float base = y + row / 2 + Ui.halfCap(rowLabel);
-            c.drawText(Ui.tr("Home Screen"), x, base, rowLabel);
+            Rtl.text(c, Ui.tr("Home Screen"), x, base, rowLabel);
             rowValue.setColor(secondary);
-            c.drawText(ovHome, right, base, rowValue);
+            Rtl.text(c, ovHome, right, base, rowValue);
             if (busy()) {
                 spinner.setColor(primary);
                 Ui.spinner(c, right - rowValue.measureText(ovHome) - 26 * k, y + row / 2, 12 * k, seconds * 1.3f, spinner);
@@ -897,17 +898,17 @@ public class SettingsActivity extends Activity {
             drawContainer(c, y, y + 4 * pitch);
             metricValue.setColor(secondary);
             float b = y + pitch / 2 + Ui.halfCap(metricValue);
-            c.drawText(Ui.tr("Original"), colA, b, metricValue);
-            c.drawText("mahitTV", right, b, metricValue);
+            Rtl.text(c, Ui.tr("Original"), colA, b, metricValue);
+            Rtl.text(c, "mahitTV", right, b, metricValue);
             metricValue.setColor(primary);
             metricLabel.setColor(primary);
             for (int i = 0; i < METRICS.length; i++) {
                 float top = y + (i + 1) * pitch;
                 drawSeparator(c, LIST_X * k, LIST_R * k, top);
                 float bb = top + pitch / 2 + Ui.halfCap(metricLabel);
-                c.drawText(i == 0 ? Ui.tr("Home button") : i == 1 ? Ui.tr("Free memory") : Ui.tr("Home screen memory"), x, bb, metricLabel);
-                c.drawText(ovMetric[2 * i], colA, bb, metricValue);
-                c.drawText(ovMetric[2 * i + 1], right, bb, metricValue);
+                Rtl.text(c, i == 0 ? Ui.tr("Home button") : i == 1 ? Ui.tr("Free memory") : Ui.tr("Home screen memory"), x, bb, metricLabel);
+                Rtl.text(c, ovMetric[2 * i], colA, bb, metricValue);
+                Rtl.text(c, ovMetric[2 * i + 1], right, bb, metricValue);
             }
             y += 4 * pitch + GROUP_GAP * k;
 
@@ -915,7 +916,7 @@ public class SettingsActivity extends Activity {
             y = drawHeader(c, Ui.tr("RECOMMENDATIONS"), y);
             drawContainer(c, y, y + row);
             notice.setColor(primary);
-            c.drawText(ovRecs, x, y + row / 2 + Ui.halfCap(notice), notice);
+            Rtl.text(c, ovRecs, x, y + row / 2 + Ui.halfCap(notice), notice);
             y = drawFooter(c, SLOT_CREDIT, ovCredit, y + row, footerPaint) + GROUP_GAP * k;
 
             // How the last switches went.
@@ -924,7 +925,7 @@ public class SettingsActivity extends Activity {
             drawContainer(c, y, y + shown * row);
             for (int i = 0; i < shown; i++) {
                 if (i > 0) drawSeparator(c, LIST_X * k, LIST_R * k, y + i * row);
-                c.drawText(ovNotices == 0 ? Ui.tr("None yet.") : ovNotice[i], x, y + i * row + row / 2 + Ui.halfCap(notice), notice);
+                Rtl.text(c, ovNotices == 0 ? Ui.tr("None yet.") : ovNotice[i], x, y + i * row + row / 2 + Ui.halfCap(notice), notice);
             }
             c.restore();
         }
@@ -981,7 +982,7 @@ public class SettingsActivity extends Activity {
 
         /** A group's uppercase header with its top at `y` (px); returns where the group's container starts. */
         private float drawHeader(Canvas c, String text, float y) {
-            c.drawText(upper(text), (LIST_X + INSET) * k, y + 30 * k, header);
+            Rtl.text(c, upper(text), (LIST_X + INSET) * k, y + 30 * k, header);
             return y + HEADER_H * k;
         }
 
@@ -1072,14 +1073,14 @@ public class SettingsActivity extends Activity {
             rowLabel.setColor(dim ? blend(Ui.alpha(primary, 0.45f), 0x731C1C1E, f) : blend(primary, INK, f));
             float base = cy + Ui.halfCap(rowLabel), x = left + INSET * k, r = right - INSET * k;
             if (screen == SECTION && rows[i] == R_PROFILE && avatar != null) {   // who's here: their avatar first
-                c.drawBitmap(avatar, x, cy - avatar.getHeight() / 2f, null);
+                Rtl.bitmap(c, avatar, x, cy - avatar.getHeight() / 2f, null);
                 x += avatar.getWidth() + 18 * k;
             }
             if (cellSwatch[i] != 0) {
                 drawSwatch(c, cellSwatch[i], x + 17 * k, cy, 17 * k);
                 x += 52 * k;
             }
-            c.drawText(cellText[i], x, base, rowLabel);
+            Rtl.text(c, cellText[i], x, base, rowLabel);
             switch (cellKind[i]) {
                 case KIND_SWITCH:
                     r = drawSwitch(c, i, r, cy, f) - 20 * k;
@@ -1102,7 +1103,7 @@ public class SettingsActivity extends Activity {
             if (!cellValue[i].isEmpty()) {
                 rowValue.setColor(cellWarn[i] ? blend(warnColor, 0xFFB25000, f)
                         : dim ? blend(tertiary, 0x4D3C3C43, f) : blend(secondary, 0x993C3C43, f));
-                c.drawText(cellValue[i], r, base, rowValue);
+                Rtl.text(c, cellValue[i], r, base, rowValue);
                 if (cellSpin[i]) {
                     spinner.setColor(blend(primary, INK, f));
                     Ui.spinner(c, r - rowValue.measureText(cellValue[i]) - 26 * k, cy, 12 * k, seconds * 1.3f, spinner);
@@ -1189,7 +1190,7 @@ public class SettingsActivity extends Activity {
         }
 
         private void drawSection(Canvas c, float seconds) {
-            c.drawText(pushedTitle, LIST_X * k, TITLE_BASE * k, paneTitle);
+            Rtl.text(c, pushedTitle, LIST_X * k, TITLE_BASE * k, paneTitle);
             scrollToFocus(snapScroll);
             snapScroll = false;
             int n = Math.min(rows.length, cellText.length);
@@ -1226,12 +1227,12 @@ public class SettingsActivity extends Activity {
         // MARK: - The lists a row opens: one group, nine rows at a time
 
         private void drawPushed(Canvas c, float seconds) {
-            c.drawText(pushedTitle, LIST_X * k, TITLE_BASE * k, paneTitle);
+            Rtl.text(c, pushedTitle, LIST_X * k, TITLE_BASE * k, paneTitle);
             float top = CONTENT_TOP * k, left = LIST_X * k, right = LIST_R * k, row = ROW_H * k;
             if (screen == CLEAN && cleanPlanAt < 0) {   // the first plan isn't here yet
                 drawContainer(c, top, top + row);
                 rowLabel.setColor(primary);
-                c.drawText(pushedNote, left + INSET * k, top + row / 2 + Ui.halfCap(rowLabel), rowLabel);
+                Rtl.text(c, pushedNote, left + INSET * k, top + row / 2 + Ui.halfCap(rowLabel), rowLabel);
                 spinner.setColor(primary);
                 Ui.spinner(c, right - (INSET + 12) * k, top + row / 2, 12 * k, seconds * 1.3f, spinner);
                 return;
@@ -1270,7 +1271,7 @@ public class SettingsActivity extends Activity {
                 int n = qr.getWidth();
                 float side = Math.max(1, (int) (QR_SIDE * k / n)) * n;   // whole pixels per module
                 keyQrRect.set(x, top, x + side, top + side);
-                c.drawBitmap(qr, null, keyQrRect, qrPaint);
+                Rtl.bitmap(c, qr, null, keyQrRect, qrPaint);
             }
             if (keySteps != null) {
                 c.save();
@@ -1282,8 +1283,8 @@ public class SettingsActivity extends Activity {
             KeyPage page = keyPage;
             String url = page != null ? page.url : keyPhone && keyQr != null ? keyUrl : null;
             if (url != null) {
-                c.drawText(Ui.tr("No camera? On a phone on the same network, open:"), x, below + 44 * k, footerPaint);
-                c.drawText(url, x, below + 80 * k, footerPaint);
+                Rtl.text(c, Ui.tr("No camera? On a phone on the same network, open:"), x, below + 44 * k, footerPaint);
+                Rtl.text(c, url, x, below + 80 * k, footerPaint);
             }
         }
 
@@ -3650,16 +3651,16 @@ public class SettingsActivity extends Activity {
                 return;
             }
             float dx = shake.value * k, x0 = LIST_X * k, mid = (LIST_X + LIST_R) / 2f * k;
-            c.drawText(pinTitleText, x0 + dx, TITLE_BASE * k, paneTitle);
+            Rtl.text(c, pinTitleText, x0 + dx, TITLE_BASE * k, paneTitle);
             rowLabel.setColor(secondary);
-            c.drawText(pinReasonText, x0 + dx, (TITLE_BASE + 54) * k, rowLabel);
+            Rtl.text(c, pinReasonText, x0 + dx, (TITLE_BASE + 54) * k, rowLabel);
             white.setColor(primary);
             ring.setColor(Ui.alpha(primary, 0.55f));
             for (int i = 0; i < 4; i++) {
                 float cx = mid + (i - 1.5f) * PAD_DOT_GAP * k + dx, cy = PAD_DOTS_Y * k, r = PAD_DOT_R * k * dots[i].value;
                 c.drawCircle(cx, cy, r, i < pinDigits.length() ? white : ring);
             }
-            if (!pinMessage.isEmpty()) c.drawText(pinMessage, mid - warn.measureText(pinMessage) / 2 + dx, (PAD_DOTS_Y + 74) * k, warn);
+            if (!pinMessage.isEmpty()) Rtl.text(c, pinMessage, mid - warn.measureText(pinMessage) / 2 + dx, (PAD_DOTS_Y + 74) * k, warn);
             // The keys: grouped glass squircles; the focused one a white key lifted 1.12×.
             for (int i = 0; i < 10; i++) {
                 float f = Ui.clamp(pop[i].value), s = 1 + 0.12f * f;
@@ -3679,7 +3680,7 @@ public class SettingsActivity extends Activity {
                     c.drawRoundRect(tmp, r, r, white);
                 }
                 digit.setColor(blend(primary, INK, f));
-                c.drawText(DIGITS[i], cx, cy + Ui.halfCap(digit), digit);
+                Rtl.text(c, DIGITS[i], cx, cy + Ui.halfCap(digit), digit);
             }
         }
 
@@ -3687,16 +3688,16 @@ public class SettingsActivity extends Activity {
         private void drawRemotePad(Canvas c, float dt) {
             if (pinPad.step(dt, true)) invalidate();
             float dx = pinPad.shakeX(k), x0 = LIST_X * k, mid = (LIST_X + LIST_R) / 2f * k;
-            c.drawText(pinTitleText, x0 + dx, TITLE_BASE * k, paneTitle);
+            Rtl.text(c, pinTitleText, x0 + dx, TITLE_BASE * k, paneTitle);
             rowLabel.setColor(secondary);
-            c.drawText(pinReasonText, x0 + dx, (TITLE_BASE + 54) * k, rowLabel);
+            Rtl.text(c, pinReasonText, x0 + dx, (TITLE_BASE + 54) * k, rowLabel);
             pinPad.draw(c, mid, PAD_DOTS_Y * k, k, primary, GREEN, dark, 1);
             if (!pinMessage.isEmpty()) {
-                c.drawText(pinMessage, mid - warn.measureText(pinMessage) / 2 + dx, (PAD_DOTS_Y + 84) * k, warn);
+                Rtl.text(c, pinMessage, mid - warn.measureText(pinMessage) / 2 + dx, (PAD_DOTS_Y + 84) * k, warn);
             } else {
                 String hint = Ui.tr("Use ↑ ↓ ← → on your remote");
                 rowLabel.setColor(tertiary);
-                c.drawText(hint, mid - rowLabel.measureText(hint) / 2, (PAD_DOTS_Y + 84) * k, rowLabel);
+                Rtl.text(c, hint, mid - rowLabel.measureText(hint) / 2, (PAD_DOTS_Y + 84) * k, rowLabel);
             }
         }
 
@@ -4854,21 +4855,21 @@ public class SettingsActivity extends Activity {
             c.drawPaint(previewPaint);
             if (data.image instanceof Bitmap) {
                 tmp.offsetTo(0, 0);
-                c.drawBitmap((Bitmap) data.image, null, tmp, previewPaint);
+                Rtl.bitmap(c, (Bitmap) data.image, null, tmp, previewPaint);
             }
             c.restore();
             c.save();
             c.translate(LEFT_X * k, EMBLEM_TOP * k);
             c.drawPath(boxPath, groupRim);
             c.restore();
-            c.drawText(wallpaperStatus(data.status), LEFT_CX * k, (EMBLEM_TOP + 320 + 40) * k, version);
+            Rtl.text(c, wallpaperStatus(data.status), LEFT_CX * k, (EMBLEM_TOP + 320 + 40) * k, version);
         }
 
         /** Two columns of rows: the kinds on the left, that kind's wallpapers on the right (a check on the one in use). */
         private void drawWallpaperPicker(Canvas c) {
             WallpaperPicker.DrawData data = wallpaperPicker.draw();
             Context ctx = getContext();
-            c.drawText(Ui.tr("Wallpaper"), LIST_X * k, TITLE_BASE * k, paneTitle);
+            Rtl.text(c, Ui.tr("Wallpaper"), LIST_X * k, TITLE_BASE * k, paneTitle);
             float top = CONTENT_TOP * k, row = ROW_H * k, split = 1268 * k, gap = 16 * k;
             for (int column = 0; column < 2; column++) {
                 boolean options = column == 1;
@@ -4890,7 +4891,7 @@ public class SettingsActivity extends Activity {
                         c.drawRoundRect(tmp, RADIUS * k, RADIUS * k, white);
                     }
                     rowLabel.setColor(focused ? INK : primary);
-                    c.drawText(labels[i], left + INSET * k, cy + Ui.halfCap(rowLabel), rowLabel);
+                    Rtl.text(c, labels[i], left + INSET * k, cy + Ui.halfCap(rowLabel), rowLabel);
                     if (options && i < data.options.length && data.options[i].equals(data.selected)) {
                         float cw = Symbols.width(ctx, "check", 26 * k);
                         Symbols.draw(ctx, c, "check", right - INSET * k - cw / 2, cy, 26 * k, focused ? INK : primary);
@@ -4936,6 +4937,7 @@ public class SettingsActivity extends Activity {
                 pickPower();
             } else if (screen == PICKER && pickFor == PICK_LANGUAGE) {
                 Prefs.setLanguage(languageChoices()[pickScroll + focus]);
+                Rtl.mirror(this);   // Arabic or Hebrew: right to left from here
                 SleepOverlay.update(c);   // the pill speaks it too
                 openSection(S_SYSTEM, R_LANGUAGE);
             } else if (screen == PICKER) {

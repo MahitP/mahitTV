@@ -794,10 +794,10 @@ final class GlanceView extends View {
         float s = scale, col = (c.w - PAD * 2 * s) / c.labels.length, top = c.extraTop;
         for (int i = 0; i < c.labels.length; i++) {
             float cx = PAD * s + col * (i + 0.5f);
-            canvas.drawText(c.labels[i], cx, top + 24 * s, hourLabel);
+            Rtl.text(canvas, c.labels[i], cx, top + 24 * s, hourLabel);
             Bitmap b = c.icons[i];
-            canvas.drawBitmap(b, cx - b.getWidth() / 2f, top + 38 * s, bitmaps);
-            canvas.drawText(c.temps[i], cx, top + 118 * s, hourTemp);
+            Rtl.bitmap(canvas, b, cx - b.getWidth() / 2f, top + 38 * s, bitmaps);
+            Rtl.text(canvas, c.temps[i], cx, top + 118 * s, hourTemp);
         }
     }
 
@@ -810,13 +810,13 @@ final class GlanceView extends View {
         bar.setShader(c.bar);
         for (int i = 0; i < c.labels.length; i++) {
             float y = c.extraTop + i * 42 * s, mid = y + 21 * s, base = mid + 9 * s;
-            canvas.drawText(c.labels[i], left, base, dayName);
+            Rtl.text(canvas, c.labels[i], left, base, dayName);
             Bitmap ic = c.icons[i];
-            canvas.drawBitmap(ic, left + 122 * s - ic.getWidth() / 2f, mid - ic.getHeight() / 2f, bitmaps);
-            canvas.drawText(c.lows[i], a - 14 * s, base, dayLow);
+            Rtl.bitmap(canvas, ic, left + 122 * s - ic.getWidth() / 2f, mid - ic.getHeight() / 2f, bitmaps);
+            Rtl.text(canvas, c.lows[i], a - 14 * s, base, dayLow);
             canvas.drawLine(a, mid, b, mid, track);
             canvas.drawLine(a + (b - a) * c.lo[i], mid, a + (b - a) * Math.max(c.hi[i], c.lo[i] + 0.04f), mid, bar);
-            canvas.drawText(c.temps[i], right, base, dayHigh);
+            Rtl.text(canvas, c.temps[i], right, base, dayHigh);
         }
     }
 
@@ -1040,9 +1040,9 @@ final class GlanceView extends View {
             canvas.translate(left, r.top);
             r.text.draw(canvas);
             canvas.restore();
-            if (r.right != null) canvas.drawText(r.right, right, r.top + r.text.getLineBaseline(0), r.rightPaint);
+            if (r.right != null) Rtl.text(canvas, r.right, right, r.top + r.text.getLineBaseline(0), r.rightPaint);
         }
-        if (c.icon != null) canvas.drawBitmap(c.icon, right - c.icon.getWidth() + 8 * s, (PAD - 10) * s, bitmaps);
+        if (c.icon != null) Rtl.bitmap(canvas, c.icon, right - c.icon.getWidth() + 8 * s, (PAD - 10) * s, bitmaps);
         if (c.kind == K_HOURLY) drawHours(canvas, c);
         else if (c.kind == K_WEEK) drawWeek(canvas, c);
         else if (c.kind == K_ANALOG) drawClock(canvas, c);

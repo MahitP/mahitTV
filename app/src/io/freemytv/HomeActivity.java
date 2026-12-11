@@ -10,6 +10,7 @@ import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import java.io.File;
@@ -81,7 +82,7 @@ public class HomeActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.addView(wallpaperVideo, new FrameLayout.LayoutParams(-1, -1));
         root.addView(home, new FrameLayout.LayoutParams(-1, -1));
-        setContentView(root);
+        setContentView(Rtl.mirror(root));
         getWindow().setBackgroundDrawable(null);
         if (getIntent().getBooleanExtra(EXTRA_ALL_APPS, false)) home.showAllApps();
         if (getIntent().getBooleanExtra(EXTRA_WELLY, false)) home.listenWelly();
@@ -113,6 +114,10 @@ public class HomeActivity extends Activity {
             return;
         }
         Performance.measure(this, Ui.SMALL_MEMORY);
+        if (home != null && home.getParent() instanceof View) {   // the language may have changed in Settings
+            Rtl.mirror((View) home.getParent());
+            wallpaperVideo.setScaleX(Rtl.on ? -1 : 1);
+        }
         resumed = true;
         // TCL's Android 11 records the home activity as translucent (occludesParent=false) whatever its theme says:
         // Android then keeps the app just left visible, and home tasks are layered under all others, so that app stays
@@ -189,6 +194,7 @@ public class HomeActivity extends Activity {
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
         keyPressed = true;
         if (RemoteKeys.onKey(this, event)) return true;
+        event = Rtl.key(event);
         if (home != null && home.volumeKey(event)) return true;
         if (home != null && home.onKey(event)) return true;
         return super.dispatchKeyEvent(event);

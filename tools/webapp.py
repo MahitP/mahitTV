@@ -124,7 +124,9 @@ def coins():
 def catalogues():
     """Each language's catalogue (app/assets/i18n), with only the keys the web app uses: {lang: {key: text}}."""
     keys = translate.web_keys()
-    return {lang: {k: v for k, v in sorted(translate.load(lang).items()) if k in keys} for lang in translate.languages()}
+    # Arabic and Hebrew only on Google TV: the web app's layout isn't mirrored (Rtl.java is Android's).
+    return {lang: {k: v for k, v in sorted(translate.load(lang).items()) if k in keys}
+            for lang in translate.languages() if lang not in ('ar', 'he')}
 
 
 def files(config, made_by):

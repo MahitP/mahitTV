@@ -206,8 +206,8 @@ final class WellyCards {
         }
         switch (c.type) {
             case MEDIA:
-                cv.drawText(c.fitTitle, pad, h - pad - capMeta - 14 * k, title);
-                cv.drawText(c.fitMeta, pad, h - pad, meta);
+                Rtl.text(cv, c.fitTitle, pad, h - pad - capMeta - 14 * k, title);
+                Rtl.text(cv, c.fitMeta, pad, h - pad, meta);
                 break;
             case SCORE: drawScore(cv, c, pad, h); break;
             case WEATHER: drawWeather(cv, c, pad, h); break;
@@ -219,9 +219,9 @@ final class WellyCards {
 
     private void drawScore(Canvas cv, Card c, float pad, float h) {
         float top = pad + capCaption;
-        cv.drawText(c.league, pad, top, caption);
+        Rtl.text(cv, c.league, pad, top, caption);
         caption.setColor(c.live ? 0xFFFF453A : Ui.alpha(WHITE, 0.6f));
-        cv.drawText(c.fitStatus, c.w - pad - caption.measureText(c.fitStatus), top, caption);
+        Rtl.text(cv, c.fitStatus, c.w - pad - caption.measureText(c.fitStatus), top, caption);
         caption.setColor(Ui.alpha(WHITE, 0.6f));
         int as = parse(c.awayScore), hs = parse(c.homeScore);
         boolean decided = !c.live && as >= 0 && hs >= 0;
@@ -235,12 +235,12 @@ final class WellyCards {
         dot.setColor(color);
         cv.drawCircle(pad + r, cy, r, dot);
         float mw = mono.measureText(team);
-        cv.drawText(team, pad + r - mw / 2, cy + capMono / 2, mono);
+        Rtl.text(cv, team, pad + r - mw / 2, cy + capMono / 2, mono);
         title.setColor(Ui.alpha(WHITE, lead ? 1 : 0.55f));
-        cv.drawText(team, pad + 2 * r + 16 * k, cy + capTitle / 2, title);
+        Rtl.text(cv, team, pad + 2 * r + 16 * k, cy + capTitle / 2, title);
         title.setColor(WHITE);
         score.setColor(Ui.alpha(WHITE, lead ? 1 : 0.55f));
-        cv.drawText(points, c.w - pad - score.measureText(points), cy + capScore / 2, score);
+        Rtl.text(cv, points, c.w - pad - score.measureText(points), cy + capScore / 2, score);
     }
 
     private static int parse(String s) {
@@ -252,41 +252,41 @@ final class WellyCards {
     }
 
     private void drawWeather(Canvas cv, Card c, float pad, float h) {
-        cv.drawText(c.fitPlace, pad, pad + capCaption, caption);
+        Rtl.text(cv, c.fitPlace, pad, pad + capCaption, caption);
         float tempBase = pad + capCaption + 18 * k + capBig;
-        cv.drawText(c.temp, pad - 2 * k, tempBase, big);
+        Rtl.text(cv, c.temp, pad - 2 * k, tempBase, big);
         if (c.code >= 0) Symbols.draw(context, cv, Symbols.weather(c.code, c.day), c.w - pad - 26 * k, pad + 46 * k, 44 * k, WHITE);
-        cv.drawText(c.fitMeta, pad, tempBase + 14 * k + capMeta, meta);
+        Rtl.text(cv, c.fitMeta, pad, tempBase + 14 * k + capMeta, meta);
         int n = Math.min(4, c.hourLabel.length);
         if (n == 0) return;
         float colW = (c.w - 2 * pad) / n, base = h - pad;
         for (int i = 0; i < n; i++) {
             float cx = pad + colW * i + colW / 2;
             float lw = time.measureText(c.hourLabel[i]);
-            cv.drawText(c.hourLabel[i], cx - lw / 2, base - 52 * k, time);
+            Rtl.text(cv, c.hourLabel[i], cx - lw / 2, base - 52 * k, time);
             if (c.hourCode[i] >= 0) Symbols.draw(context, cv, Symbols.weather(c.hourCode[i], true), cx, base - 30 * k, 26 * k, WHITE);
             float tw = meta.measureText(c.hourTemp[i]);
             meta.setColor(WHITE);
-            cv.drawText(c.hourTemp[i], cx - tw / 2, base, meta);
+            Rtl.text(cv, c.hourTemp[i], cx - tw / 2, base, meta);
             meta.setColor(Ui.alpha(WHITE, 0.72f));
         }
     }
 
     private void drawSchedule(Canvas cv, Card c, float pad) {
-        cv.drawText(Ui.tr("Tonight"), pad, pad + capCaption, caption);
+        Rtl.text(cv, Ui.tr("Tonight"), pad, pad + capCaption, caption);
         float y = pad + capCaption + 22 * k, rowH = 38 * k;
         for (int i = 0; i < c.fitRows.length && i < 5; i++) {
             String[] r = c.fitRows[i];
             float base = y + rowH * i + rowH / 2 + capRow / 2;
-            cv.drawText(r[0], pad, base, time);
-            cv.drawText(r[1], pad + 118 * k, base, row);
-            cv.drawText(r[2], c.w - pad - time.measureText(r[2]), base, time);
+            Rtl.text(cv, r[0], pad, base, time);
+            Rtl.text(cv, r[1], pad + 118 * k, base, row);
+            Rtl.text(cv, r[2], c.w - pad - time.measureText(r[2]), base, time);
         }
     }
 
     private void drawHome(Canvas cv, Card c, float pad, float h) {
-        cv.drawText(c.fitPlace, pad, pad + capCaption, caption);
-        cv.drawText(c.fitTitle, pad, pad + capCaption + 20 * k + capTitle, title);
+        Rtl.text(cv, c.fitPlace, pad, pad + capCaption, caption);
+        Rtl.text(cv, c.fitTitle, pad, pad + capCaption + 20 * k + capTitle, title);
         // The light itself: a warm disc when on, a hollow one when off.
         float r = 30 * k, cx = c.w - pad - r, cy = h - pad - r - 6 * k;
         if (c.on && c.ok) {
@@ -302,14 +302,14 @@ final class WellyCards {
             dot.setStyle(Paint.Style.FILL);
         }
         meta.setColor(!c.ok ? 0xFFFF9F0A : Ui.alpha(WHITE, 0.72f));
-        cv.drawText(c.fitMeta, pad, h - pad, meta);
+        Rtl.text(cv, c.fitMeta, pad, h - pad, meta);
         meta.setColor(Ui.alpha(WHITE, 0.72f));
     }
 
     private void drawMusic(Canvas cv, Card c, float pad, float h) {
-        cv.drawText(c.fitPlace, pad, pad + capCaption, caption);
-        cv.drawText(c.fitTitle, pad, h - pad - capMeta - 14 * k, title);
-        cv.drawText(c.fitMeta, pad, h - pad, meta);
+        Rtl.text(cv, c.fitPlace, pad, pad + capCaption, caption);
+        Rtl.text(cv, c.fitTitle, pad, h - pad - capMeta - 14 * k, title);
+        Rtl.text(cv, c.fitMeta, pad, h - pad, meta);
         float cx = c.w - pad - 24 * k, cy = h - pad - 22 * k;
         dot.setColor(WHITE);
         if (c.playing) {   // pause bars

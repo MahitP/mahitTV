@@ -1293,14 +1293,14 @@ final class WellyView extends View implements Choreographer.FrameCallback {
     private void drawHeader(Canvas c, float d) {
         float total = capNameW + dotW + (preview ? 16 * k + previewW : 0);
         float x = lerp(getWidth() / 2f - total / 2, colLeft + CAP_DOCK_X * k, d), y = lerp(CAP_FRESH_Y * k, CAP_DOCK_Y * k, d);
-        c.drawText("Welly", x, y, capName);
-        c.drawText(caption, x + capNameW, y, cap);
+        Rtl.text(c, "Welly", x, y, capName);
+        Rtl.text(c, caption, x + capNameW, y, cap);
         if (preview) {
             float px = x + capNameW + dotW + 16 * k, h = 30 * k;
             rect.set(px, y - Ui.cap(small) / 2 - h / 2 - 2 * k, px + previewW, y - Ui.cap(small) / 2 + h / 2 - 2 * k);
             outline.setColor(Ui.alpha(WHITE, 0.45f));
             c.drawRoundRect(rect, h / 2, h / 2, outline);
-            c.drawText(Ui.tr("Preview"), px + 12 * k, rect.centerY() + Ui.halfCap(small), small);
+            Rtl.text(c, Ui.tr("Preview"), px + 12 * k, rect.centerY() + Ui.halfCap(small), small);
         }
     }
 
@@ -1313,9 +1313,9 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         drawCentre(c, centreOld, centreOldBig, centreOldW, mid, a * (1 - cf));
         drawCentre(c, centre, centreBig, centreW, mid, a * cf * newA);
         status.setAlpha(Math.round(0xC8 * a * (1 - bf)));
-        if (!belowOld.isEmpty()) c.drawText(belowOld, mid - belowOldW / 2, BELOW_Y * k, status);
+        if (!belowOld.isEmpty()) Rtl.text(c, belowOld, mid - belowOldW / 2, BELOW_Y * k, status);
         status.setAlpha(Math.round(0xC8 * a * bf));
-        if (!below.isEmpty()) c.drawText(below, mid - belowW / 2, BELOW_Y * k, status);
+        if (!below.isEmpty()) Rtl.text(c, below, mid - belowW / 2, BELOW_Y * k, status);
     }
 
     private void drawCentre(Canvas c, String s, boolean big, float w, float mid, float a) {
@@ -1323,7 +1323,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         TextPaint p = big ? greet : lead;
         int base = big ? 0xFF : 0xD9;
         p.setAlpha(Math.round(base * a));
-        c.drawText(s, mid - w / 2, CENTRE_Y * k, p);
+        Rtl.text(c, s, mid - w / 2, CENTRE_Y * k, p);
         p.setAlpha(base);
     }
 
@@ -1331,7 +1331,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         if (d < 0.01f) return;
         if (!userFit.isEmpty()) {
             user.setAlpha(Math.round(0x99 * d));
-            c.drawText(userFit, colLeft + COL_W * k - user.measureText(userFit), USER_Y * k, user);
+            Rtl.text(c, userFit, colLeft + COL_W * k - user.measureText(userFit), USER_Y * k, user);
             user.setAlpha(0x99);
         }
         if (reply == null || thinking) return;
@@ -1419,7 +1419,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
                 pillText.setColor(blend(WHITE, INK, f));
                 c.save();
                 c.scale(s, s, cx, cy);
-                c.drawText(pills[i], cx - w / 2 + 28 * k, cy + Ui.halfCap(pillText), pillText);
+                Rtl.text(c, pills[i], cx - w / 2 + 28 * k, cy + Ui.halfCap(pillText), pillText);
                 c.restore();
             }
             x += w + PILL_GAP * k;
@@ -1452,11 +1452,11 @@ final class WellyView extends View implements Choreographer.FrameCallback {
             int listenInk = blend(WHITE, INK, fieldF), restInk = blend(Ui.alpha(WHITE, 0.55f), Ui.alpha(INK, 0.55f), fieldF);
             if (lv < 0.99f) {
                 field.setColor(Ui.alpha(restInk, 1 - lv));
-                c.drawText(placeholder, tx, ty, field);
+                Rtl.text(c, placeholder, tx, ty, field);
             }
             if (lv > 0.01f) {
                 field.setColor(Ui.alpha(listenInk, lv));
-                c.drawText(partialFit.isEmpty() ? listeningWord : partialFit, tx, ty, field);
+                Rtl.text(c, partialFit.isEmpty() ? listeningWord : partialFit, tx, ty, field);
             }
         }
         if (listen.value > 0.01f && rimShader != null && !Spring.instant) {
@@ -1489,7 +1489,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         pillText.setColor(Ui.alpha(blend(INK, WHITE, p), 1 - Ui.clamp((p - 0.85f) / 0.15f)));
         c.save();
         c.scale(scale, scale, cx, cy);
-        c.drawText(flyText, cx - flyTextW / 2, cy + Ui.halfCap(pillText), pillText);
+        Rtl.text(c, flyText, cx - flyTextW / 2, cy + Ui.halfCap(pillText), pillText);
         c.restore();
         pillText.setColor(WHITE);
     }
@@ -1504,7 +1504,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         }
         float a = age < 0.2f ? age / 0.2f : age > 3f ? (3.4f - age) / 0.4f : 1;
         user.setColor(Ui.alpha(WHITE, 0.8f * a));
-        c.drawText(note, colLeft, (PILLS_TOP - 26) * k, user);
+        Rtl.text(c, note, colLeft, (PILLS_TOP - 26) * k, user);
         user.setColor(Ui.alpha(WHITE, 0.6f));
     }
 

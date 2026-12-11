@@ -76,7 +76,7 @@ public class QuickPanelActivity extends Activity {
         getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         overridePendingTransition(0, 0);   // the panel springs in by itself
         view = new PanelView(this, k, tiles());
-        setContentView(view);
+        setContentView(Rtl.mirror(view));
     }
 
     private Tile[] tiles() {
@@ -120,6 +120,7 @@ public class QuickPanelActivity extends Activity {
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
+        event = Rtl.key(event);
         if (view.onKey(event)) return true;
         return super.dispatchKeyEvent(event);
     }
@@ -418,8 +419,8 @@ public class QuickPanelActivity extends Activity {
         }
 
         private void drawHeader(Canvas c) {
-            c.drawText(dateText, PAD * k, (PAD + 24) * k, date);
-            c.drawText(clockText, PAD * k - clockBearing, (PAD + 116) * k, clock);
+            Rtl.text(c, dateText, PAD * k, (PAD + 24) * k, date);
+            Rtl.text(c, clockText, PAD * k - clockBearing, (PAD + 116) * k, clock);
         }
 
         /** The grid: glass tiles, the lens under the focused one, then each tile's colored chip and label. */
@@ -444,7 +445,7 @@ public class QuickPanelActivity extends Activity {
                 drawChip(c, chipX, chipY, tiles[i].color, tiles[i].symbol, on);
                 label.setColor(mix(ink, focusInk, on));
                 label.setTextSize(labelSize[i]);
-                c.drawText(tiles[i].label, tileX[i] + 22 * k, tileY[i] + TILE_H * k - 24 * k, label);
+                Rtl.text(c, tiles[i].label, tileX[i] + 22 * k, tileY[i] + TILE_H * k - 24 * k, label);
                 c.restore();
             }
             c.restoreToCount(saved);
@@ -454,9 +455,9 @@ public class QuickPanelActivity extends Activity {
         private void drawInputs(Canvas c, float a) {
             int saved = c.saveLayerAlpha(card, Math.round(255 * a));
             c.translate(0, (1 - a) * 24 * k);
-            c.drawText(inputsTitle, PAD * k, (GRID_TOP + 30) * k, title);
+            Rtl.text(c, inputsTitle, PAD * k, (GRID_TOP + 30) * k, title);
             if (inputs.isEmpty()) {
-                c.drawText(noInputs, PAD * k, (GRID_TOP + 100) * k, empty);
+                Rtl.text(c, noInputs, PAD * k, (GRID_TOP + 100) * k, empty);
                 c.restoreToCount(saved);
                 return;
             }
@@ -479,7 +480,7 @@ public class QuickPanelActivity extends Activity {
                 drawChip(c, PAD * k + 46 * k, y + ROW_H * k / 2, it.kind == HomeApps.LIVE_TV ? 0xFFFF9F0A : 0xFF30B0C7,
                         it.symbol != null ? it.symbol : "hdmi", on);
                 rowLabel.setColor(Ui.alpha(mix(ink, focusInk, on), Math.max(dim, on)));
-                c.drawText(it.label, PAD * k + 92 * k, y + ROW_H * k / 2 + Ui.halfCap(rowLabel), rowLabel);
+                Rtl.text(c, it.label, PAD * k + 92 * k, y + ROW_H * k / 2 + Ui.halfCap(rowLabel), rowLabel);
             }
             c.restoreToCount(saved);
         }

@@ -256,7 +256,7 @@ final class AmbientView extends View {
         text.setTextSize(26 * s);
         text.setShadowLayer(8 * s, 0, 2 * s, 0x66000000);
         float tw = text.measureText(greeting), x = w - 64 * s - tw, y = 150 * s;
-        c.drawText(greeting, x, y, text);
+        Rtl.text(c, greeting, x, y, text);
         // A small gold star before it.
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(0xF2FFD984);

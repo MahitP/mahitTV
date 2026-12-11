@@ -79,6 +79,6 @@ final class Horizon {
     static void draw(Canvas c, Bitmap horizon, RectF screen, Paint paint, float alpha) {
         if (horizon == null || alpha <= 0.004f) return;
         paint.setAlpha(Math.round(255 * Math.min(1, alpha)));
-        c.drawBitmap(horizon, null, screen, paint);
+        Rtl.bitmap(c, horizon, null, screen, paint);
     }
 }

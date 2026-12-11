@@ -705,7 +705,7 @@ final class LyricsView extends View implements Choreographer.FrameCallback, Medi
             ink = PasscodePad.blend(ink, 0xFFFFFFFF, on);
             word.setTextSize(size);
             word.setColor(Ui.alpha(ink, alpha * fade));
-            c.drawText(s.text[i], s.wx[i], base, word);
+            Rtl.text(c, s.text[i], s.wx[i], base, word);
             if (s.icon[i] != null && s.iconX[i] >= 0) {
                 int iconInk = PasscodePad.blend(secondaryInk, highlight, Math.max(sung, on));
                 Symbols.draw(getContext(), c, s.icon[i], s.iconX[i], base - size * 0.36f, size * 0.62f,
@@ -749,7 +749,7 @@ final class LyricsView extends View implements Choreographer.FrameCallback, Medi
                 }
                 if (i != lineIndex) ink = Ui.alpha(ink, i < lineIndex ? 0.55f : 0.85f);
                 word.setColor(Ui.alpha(ink, alpha));
-                c.drawText(ws[j].text, l.wx[j], l.wy[j], word);
+                Rtl.text(c, ws[j].text, l.wx[j], l.wy[j], word);
             }
             c.restore();
         }
@@ -795,13 +795,13 @@ final class LyricsView extends View implements Choreographer.FrameCallback, Medi
         float tx = ax + side + 72 * k;
         word.setTextSize(78 * k);
         word.setColor(Ui.alpha(0xFFFFFFFF, in));
-        c.drawText(songTitleFit, tx, h / 2 - 20 * k, word);
+        Rtl.text(c, songTitleFit, tx, h / 2 - 20 * k, word);
         small.setTextSize(40 * k);
         small.setColor(Ui.alpha(lyricInk, in));
-        c.drawText(artistFit, tx, h / 2 + 46 * k, small);
+        Rtl.text(c, artistFit, tx, h / 2 + 46 * k, small);
         small.setTextSize(28 * k);
         small.setColor(Ui.alpha(secondaryInk, in));
-        c.drawText(status, tx, h / 2 + 120 * k, small);
+        Rtl.text(c, status, tx, h / 2 + 120 * k, small);
         // Where the song is.
         if (duration > 0) {
             float bw = Math.min(700 * k, w - tx - 160 * k), p = Ui.clamp(songMs / duration), by = h / 2 + 170 * k;
@@ -836,14 +836,14 @@ final class LyricsView extends View implements Choreographer.FrameCallback, Medi
         drawArt(c, x, y, side, 14 * k, 0.92f * alpha);
         small.setTextSize(30 * k);
         small.setColor(Ui.alpha(0xFFFFFFFF, 0.9f * alpha));
-        c.drawText(titleFit, x + side + 24 * k, y + side / 2 - 4 * k, small);
+        Rtl.text(c, titleFit, x + side + 24 * k, y + side / 2 - 4 * k, small);
         small.setTextSize(25 * k);
         small.setColor(Ui.alpha(secondaryInk, alpha));
-        c.drawText(artistFit, x + side + 24 * k, y + side / 2 + 32 * k, small);
+        Rtl.text(c, artistFit, x + side + 24 * k, y + side / 2 + 32 * k, small);
         if (saver) {
             small.setTextSize(36 * k);
             small.setColor(Ui.alpha(0xFFFFFFFF, 0.78f * alpha));
-            c.drawText(timeText, w - 72 * k - small.measureText(timeText), 96 * k, small);
+            Rtl.text(c, timeText, w - 72 * k - small.measureText(timeText), 96 * k, small);
         }
     }
 
@@ -853,10 +853,10 @@ final class LyricsView extends View implements Choreographer.FrameCallback, Medi
         Symbols.draw(getContext(), c, "lyrics", w / 2, cy - 90 * k, 120 * k, Ui.alpha(secondaryInk, in));
         word.setTextSize(58 * k);
         word.setColor(Ui.alpha(0xFFFFFFFF, in));
-        c.drawText(emptyTitle, w / 2 - word.measureText(emptyTitle) / 2, cy + 40 * k, word);
+        Rtl.text(c, emptyTitle, w / 2 - word.measureText(emptyTitle) / 2, cy + 40 * k, word);
         small.setTextSize(28 * k);
         small.setColor(Ui.alpha(secondaryInk, in));
-        c.drawText(emptySub, w / 2 - small.measureText(emptySub) / 2, cy + 100 * k, small);
+        Rtl.text(c, emptySub, w / 2 - small.measureText(emptySub) / 2, cy + 100 * k, small);
     }
 
     /** ↑ ↓: the style's name in a small capsule at the top, for a moment. */
@@ -867,7 +867,7 @@ final class LyricsView extends View implements Choreographer.FrameCallback, Medi
         fill.setColor(Ui.alpha(0xFF2A2A30, 0.85f * a));
         c.drawRoundRect(r, ph / 2, ph / 2, fill);
         small.setColor(Ui.alpha(0xFFFFFFFF, a));
-        c.drawText(styleName, w / 2 - tw / 2, y + ph / 2 + Ui.cap(small) / 2, small);
+        Rtl.text(c, styleName, w / 2 - tw / 2, y + ph / 2 + Ui.cap(small) / 2, small);
     }
 
     private static int blend(int a, int b, float t) {
