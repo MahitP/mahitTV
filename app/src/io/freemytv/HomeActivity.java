@@ -40,6 +40,13 @@ public class HomeActivity extends Activity {
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Fire TV: HomeActivity's resumeWhilePausing leaves window focus on Amazon's paused launcher there, so every
+        // launch goes to FireHomeActivity, the Fire TV home.
+        if (HomeMode.AMAZON && !(this instanceof FireHomeActivity)) {
+            startActivity(new Intent(this, FireHomeActivity.class));
+            finish();
+            return;
+        }
         Watchdog.install(this);
         SleepTimer.listen(this);
         SleepTimer.check(this);

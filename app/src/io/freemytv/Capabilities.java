@@ -61,7 +61,8 @@ final class Capabilities {
         if (stamp != stateStamp) {
             stateStamp = stamp;
             org.json.JSONObject s = HomeMode.state(c);
-            adbNow = HomeMode.FREE.equals(s.optString("mode")) && !s.optBoolean("homeReverted");
+            adbNow = HomeMode.FREE.equals(s.optString("mode")) && !s.optBoolean("homeReverted")
+                    && (!HomeMode.AMAZON || s.optBoolean("adbAuthorized"));   // Fire TV's mode needs no ADB, so it proves none
         }
         return adbNow;
     }

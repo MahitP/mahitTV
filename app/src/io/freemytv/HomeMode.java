@@ -1,11 +1,13 @@
 package io.freemytv;
 
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.UiModeManager;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.os.SystemClock;
+import android.view.accessibility.AccessibilityManager;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -515,6 +517,53 @@ final class HomeMode {
     }
 
     /** Our home screen crashed 3 times in 5 minutes: give the home screen back to the TV's own (asked by :home). */
+    /** Fire TV: whether our home screen answers the Home button (RemoteKeyService). */
+    static boolean fireHome(Context c) {
+        if (!AMAZON) return false;
+        JSONObject s = state(c);
+        return FREE.equals(s.optString("mode")) && !s.optBoolean("homeReverted");
+    }
+
+    /** Fire TV: whether RemoteKeyService is on in the TV's accessibility settings. */
+    static boolean fireServiceOn(Context c) {
+        if (!AMAZON) return false;
+        AccessibilityManager am = c.getSystemService(AccessibilityManager.class);
+        if (am == null) return false;
+        for (AccessibilityServiceInfo info : am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)) {
+            String id = info.getId();
+            if (id != null && id.startsWith(PKG + "/")) return true;
+        }
+        return false;
+    }
+
+    private static final String HOME_HOLD = "home-hold";
+    private static final long HOLD_MAX = 30_000;
+
+    /**
+     * Fire TV: leave Amazon's launcher alone for a moment, so the settings it opens aren't covered by our home screen
+     * at once: TV Settings is the launcher's own window, the same one Home brings up.
+     */
+    static void holdHome(Context c, long ms) {
+        if (!AMAZON) return;
+        try (FileOutputStream out = new FileOutputStream(new File(c.getFilesDir(), HOME_HOLD))) {
+            out.write(Long.toString(System.currentTimeMillis() + ms).getBytes(StandardCharsets.US_ASCII));
+        } catch (IOException e) {
+            AppLog.w("home hold: " + e.getMessage());
+        }
+    }
+
+    static boolean homeHeld(Context c) {
+        try (FileInputStream in = new FileInputStream(new File(c.getFilesDir(), HOME_HOLD))) {
+            byte[] data = new byte[32];
+            int n = in.read(data);
+            if (n <= 0) return false;
+            long left = Long.parseLong(new String(data, 0, n, StandardCharsets.US_ASCII).trim()) - System.currentTimeMillis();
+            return left > 0 && left <= HOLD_MAX;   // a clock set back since must not hold Home for good
+        } catch (IOException | NumberFormatException e) {
+            return false;
+        }
+    }
+
     static void requestRevertHome(Context c) {
         ModeJob.schedule(c, ModeJob.REVERT, null, 0);
     }
@@ -806,7 +855,32 @@ final class HomeMode {
     private static void applyFree(Context c) {
         JSONObject s = state(c);
         if (AMAZON) {
-            done(c, Ui.tr("On Fire TV the Home button belongs to Amazon's home screen. mahitTV stays an app here: open it from your apps."));
+            // Amazon's launcher keeps the Home button (priority 950, set-home-activity ignored), so mahitTV mode there
+            // is the state file and the accessibility service, which brings our home screen back over the launcher
+            // (RemoteKeyService, from upstream #539). Nothing is turned off: Original is the state file alone.
+            busy(c, Ui.tr("Turning mahitTV on…"));
+            s = state(c);
+            try {
+                s.put("mode", FREE).put("since", System.currentTimeMillis()).put("homeReverted", false).put("error", "");
+            } catch (JSONException ignored) {}
+            save(c, s);
+            Watchdog.clear(c);
+            boolean service = fireServiceOn(c);
+            if (!service && s.optBoolean("adbAuthorized")) {   // only where the TV's ADB ever answered the app
+                try (Adb adb = connect(c, s)) {
+                    remoteService(c, adb, true);
+                    for (int i = 0; i < 10 && !service; i++) {   // the system takes a moment to bind it
+                        SystemClock.sleep(200);
+                        service = fireServiceOn(c);
+                    }
+                } catch (IOException e) {
+                    AppLog.w("Fire TV accessibility service: " + e.getMessage());
+                }
+            }
+            done(c, null);
+            notice(c, service
+                    ? Ui.tr("mahitTV is on: the Home button brings it back.")
+                    : Ui.tr("mahitTV is on. Turn on mahitTV in Settings > Accessibility, so the Home button brings it back."));
             return;
         }
         if (BRICKS) {
@@ -953,6 +1027,21 @@ final class HomeMode {
 
     private static void applyOriginal(Context c) {
         JSONObject s = state(c);
+        if (AMAZON) {
+            busy(c, Ui.tr("Turning mahitTV off…"));
+            s = state(c);
+            try {
+                s.put("mode", ORIGINAL).put("since", System.currentTimeMillis()).put("homeReverted", false).put("error", "");
+            } catch (JSONException ignored) {}
+            save(c, s);
+            // The Home button is Amazon's again with that alone; where ADB answered once, the usual steps below take
+            // back what went through it (the service, Home Settings' permissions).
+            if (!s.optBoolean("adbAuthorized")) {
+                done(c, null);
+                notice(c, Ui.tr("Original mode: the Home button opens Amazon's home screen again."));
+                return;
+            }
+        }
         try (Adb adb = connect(c, s)) {
             busy(c, Ui.tr("Turning the apps back on…"));
             String home = originalHome(s);
@@ -1269,6 +1358,15 @@ final class HomeMode {
     static void revertHomeNow(Context app) {
         synchronized (RUN) {
             JSONObject s = state(app);
+            if (AMAZON) {   // the Home button is the service's there: it follows the state, and needs no ADB
+                if (!FREE.equals(s.optString("mode")) || s.optBoolean("homeReverted")) return;
+                try {
+                    s.put("homeReverted", true);
+                } catch (JSONException ignored) {}
+                save(app, s);
+                notice(app, Ui.tr("mahitTV's home screen crashed 3 times in a row; the Home button goes back to Amazon's home screen."));
+                return;
+            }
             try (Adb adb = Adb.connect(app, 10_000, null)) {
                 boolean ours = homeHolder(adb).contains(PKG);
                 if (!ours && (!FREE.equals(s.optString("mode")) || s.optBoolean("homeReverted"))) return;
