@@ -170,6 +170,7 @@ final class WellyTools {
                 case "scene": return scene(a.optString("name", "movie"));
                 case "launch_app": return launchApp(a.optString("name"));
                 case "move_to_tv": return moveToTv(a.optString("tv"));
+                case "watch_tab": return watchTab();   // DuoRemote's Watch tab; not in schema()
                 case "play_here": return playHere(a.optString("app"), a.optString("title"), a.optString("link"), a.optLong("position_ms"));   // another TV's move_to_tv; not in schema()
                 case "home": {
                     Result r = new Result(HomeAssistant.command(context, a.optString("action", "list"), a.optString("name"),
@@ -863,6 +864,34 @@ final class WellyTools {
         Result r = new Result(new JSONObject().put("moved_to", t.name).put("title", title).put("there", there.opt("result")).toString());
         r.acted = true;
         return r;
+    }
+
+    /**
+     * DuoRemote's Watch tab in one call: Keep Watching (each with what play_here needs to resume it), the Dock's apps in
+     * order (only the ones this profile may open), and the other TVs Move can go to.
+     */
+    private Result watchTab() throws JSONException {
+        JSONArray keep = new JSONArray();
+        if (!ProfileManager.current(context).guest()) {
+            for (WatchLog.Entry e : WatchLog.list(context)) {
+                if (keep.length() >= 8) break;
+                if (e.title.isEmpty() || e.pkg == null || !AppLock.shown(context, e.pkg)) continue;
+                JSONObject o = new JSONObject().put("title", e.title).put("app", e.app).put("pkg", e.pkg)
+                        .put("link", e.uri == null ? "" : e.uri).put("position_ms", e.position);
+                if (e.duration > 0) o.put("percent", Math.round(e.progress() * 100));
+                keep.put(o);
+            }
+        }
+        Map<String, String> labels = new HashMap<>();
+        for (String[] app : HomeApps.launchable(context)) labels.put(app[0], app[1]);
+        JSONArray apps = new JSONArray();
+        for (String pkg : HomeApps.shelfPackages(context)) {
+            String label = labels.get(pkg);
+            if (label != null && AppLock.shown(context, pkg)) apps.put(new JSONObject().put("name", label).put("pkg", pkg));
+        }
+        JSONArray tvs = new JSONArray();
+        for (MoveTv.Target t : MoveTv.targets(Secrets.get(context, MoveTv.SECRET))) tvs.put(t.name);
+        return new Result(new JSONObject().put("keep_watching", keep).put("apps", apps).put("tvs", tvs).toString());
     }
 
     /** Where a session is now: its last position plus the time since, at its speed, while it plays; -1 without one. */

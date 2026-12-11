@@ -29,3 +29,6 @@ app/assets/avatars/memoji.png
 
 # Your family's avatars by profile id (personal; the build packs them, git leaves them out)
 app/assets/profiles/
+
+# DuoRemote (Xcode): per-user state
+xcuserdata/
