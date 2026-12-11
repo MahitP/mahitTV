@@ -484,7 +484,9 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   numbers, over a plain socket (network_security_config lists only the build's servers); nothing moved resumes here.
   DuoRemote (`duoremote/`, the owner's iPhone Duo remote in SwiftUI, couch-tv #8): pairs with Phone Remote's QR code
   (Keychain), a swipe pad with haptics, the mirror (`/screen`), and the Watch sheet (Keep Watching, apps, Move) through
-  ToolServer's `watch_tab`, `play_here` and `move_to_tv` (the first two kept out of `schema()`). Xcode 27.1+; not built by
+  ToolServer's `watch_tab`, `play_here` and `move_to_tv` (the first two kept out of `schema()`). Turn On (the TV menu, and the can't-reach notice): a Wake-on-LAN packet to the hardware address that
+  ToolServer's `wake_info` read through the TV's ADB while it was on, plus Phone Remote's `wakeup` key for a networked
+  standby; iOS sends broadcasts only with Apple's multicast entitlement, so without it only the TV's last address gets it. Xcode 27.1+; not built by
   check.sh (Linux CI): build it with `xcodebuild -project duoremote/DuoRemote.xcodeproj -scheme DuoRemote -destination
   'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build` after a change, and run its `Tests/main.swift`.
   Reminders (`Reminders`): Welly's `reminder` tool sets, lists and cancels them from what was said ("in 20 minutes", "at 8

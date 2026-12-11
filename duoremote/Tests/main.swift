@@ -1,5 +1,5 @@
 // Self-check for PhoneRemoteAddress (no Xcode needed):
-//   swiftc DuoRemote/PhoneRemoteAddress.swift Tests/main.swift -o /tmp/addr && /tmp/addr
+//   swiftc DuoRemote/PhoneRemoteAddress.swift DuoRemote/WakeOnLan.swift Tests/main.swift -o /tmp/addr && /tmp/addr
 let secret = "0123456789abcdef0123456789abcdef"
 let good = [
     "http://192.168.1.20:7070/\(secret)": "http://192.168.1.20:7070/\(secret)",
@@ -27,6 +27,13 @@ for (input, want) in good where PhoneRemoteAddress.url(input)?.absoluteString !=
 }
 for input in bad where PhoneRemoteAddress.url(input) != nil {
     print("FAIL bad accepted:", input); failures += 1
+}
+let magic = WakeOnLan.packet("a1:b2:c3:d4:e5:f6")
+if magic?.count != 102 || magic?.prefix(6).allSatisfy({ $0 == 0xFF }) != true || Array(magic![96...]) != [0xa1, 0xb2, 0xc3, 0xd4, 0xe5, 0xf6] {
+    print("FAIL WakeOnLan.packet"); failures += 1
+}
+for bad in ["", "a1:b2:c3:d4:e5", "a1:b2:c3:d4:e5:g6", "a1b2:c3:d4:e5:f6:00", "a1:b2:c3:d4:e5:f6:07"] where WakeOnLan.packet(bad) != nil {
+    print("FAIL WakeOnLan accepted:", bad); failures += 1
 }
 print(failures == 0 ? "PhoneRemoteAddress: all \(good.count + bad.count) cases pass" : "\(failures) failures")
 if failures > 0 { fatalError() }

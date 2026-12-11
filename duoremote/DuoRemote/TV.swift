@@ -12,7 +12,7 @@ final class TV {
     enum Mirror: Equatable { case off, waiting, live, needsUpdate, unreachable }
 
     /// mahitTV's key words (PhoneRemote.key).
-    enum Key: String { case up, down, left, right, ok, hold, enter, back, home, play, volup, voldown, mute }
+    enum Key: String { case up, down, left, right, ok, hold, enter, back, home, play, volup, voldown, mute, wakeup }
 
     private(set) var link: Link = .unpaired
     private(set) var mirror: Mirror = .off
@@ -22,6 +22,8 @@ final class TV {
     var watchShown = false
 
     private var toolPort: Int?
+    /// The TV's hardware address for Turn On, learnt from wake_info while it's on. Not a secret: it never leaves the LAN.
+    private(set) var wakeAddress = UserDefaults.standard.string(forKey: "wake-mac")
 
     private var base: URL?
     private var mirrorTask: Task<Void, Never>?
@@ -55,11 +57,28 @@ final class TV {
         stopMirror()
         base = nil
         Keychain.delete()
+        wakeAddress = nil
+        UserDefaults.standard.removeObject(forKey: "wake-mac")
         link = .unpaired
     }
 
     func press(_ key: Key) {
         post(key.rawValue, body: nil)
+    }
+
+    /// Turn On: a Wake-on-LAN packet for a TV that's off, and Phone Remote's wakeup key for one in a networked standby.
+    func turnOn() {
+        if let wakeAddress, let host = base?.host() { WakeOnLan.send(wakeAddress, to: host) }
+        press(.wakeup)
+    }
+
+    /// Asks the TV for its hardware address (quietly: an older mahitTV or one that's off just leaves the last one).
+    func learnWakeAddress() async {
+        guard let data = try? await tool("wake_info"),
+              let mac = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["mac"] as? String,
+              WakeOnLan.packet(mac) != nil else { return }
+        wakeAddress = mac
+        UserDefaults.standard.set(mac, forKey: "wake-mac")
     }
 
     func type(_ text: String) {

@@ -263,6 +263,7 @@ final class PhoneRemote {
             case "volup": RemoteKeys.phoneVolume(s, AudioManager.ADJUST_RAISE); return true;
             case "voldown": RemoteKeys.phoneVolume(s, AudioManager.ADJUST_LOWER); return true;
             case "mute": RemoteKeys.phoneVolume(s, AudioManager.ADJUST_TOGGLE_MUTE); return true;
+            case "wakeup": return input(s, "input keyevent " + KeyEvent.KEYCODE_WAKEUP);   // DuoRemote's Turn On, in a networked standby
             default: return false;
         }
     }

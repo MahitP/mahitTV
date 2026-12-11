@@ -259,6 +259,8 @@ struct TVMenu: View {
     var body: some View {
         Menu {
             if tv.isPaired {
+                Button("Turn On", systemImage: "power") { tv.turnOn() }
+                    .disabled(tv.wakeAddress == nil)
                 Button("Watch…", systemImage: "play.rectangle.on.rectangle") { tv.watchShown = true }
                 Button("Pair Again…", systemImage: "qrcode.viewfinder") { pairing = true }
                 Button("Forget This TV", systemImage: "trash", role: .destructive) { tv.forget() }
@@ -313,7 +315,11 @@ struct LinkNotice: View {
         case .unpaired:
             notice("On the TV: Settings › System › Phone Remote. Then scan its code.", action: "Pair")
         case .unreachable:
-            notice("Can't reach the TV. Is this phone on the same Wi-Fi?", action: nil)
+            if tv.wakeAddress != nil {
+                notice("Can't reach the TV. Is it off?", action: "Turn On") { tv.turnOn() }
+            } else {
+                notice("Can't reach the TV. Is this phone on the same Wi-Fi?", action: nil)
+            }
         case .forgotten:
             notice("The TV made a new code (Forget Phones). Scan it again.", action: "Scan")
         case .ready:
@@ -321,11 +327,11 @@ struct LinkNotice: View {
         }
     }
 
-    private func notice(_ text: LocalizedStringKey, action: LocalizedStringKey?) -> some View {
+    private func notice(_ text: LocalizedStringKey, action: LocalizedStringKey?, run: (() -> Void)? = nil) -> some View {
         HStack(spacing: 12) {
             Text(text).font(.subheadline).foregroundStyle(.white.opacity(0.8))
             if let action {
-                Button(action) { pairing = true }
+                Button(action) { if let run { run() } else { pairing = true } }
                     .buttonStyle(.glassProminent)
                     .tint(.blue)
             }

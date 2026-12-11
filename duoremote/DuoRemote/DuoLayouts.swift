@@ -50,6 +50,7 @@ struct DuoRoot: View {
         .preferredColorScheme(.dark)
         .onChange(of: showsMirror, initial: true) { _, on in on ? tv.startMirror() : tv.stopMirror() }
         .onChange(of: tv.link) { _, link in if link == .ready && showsMirror { tv.startMirror() } }
+        .task(id: tv.isPaired) { if tv.isPaired { await tv.learnWakeAddress() } }
     }
 
     /// The picture only where there's room for it: the inner screen, flat or folded.
