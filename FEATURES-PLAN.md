@@ -16,6 +16,11 @@ there. Nothing here adds an outside service except Home Assistant, which is the 
 | 8 | #16 Watch-history import | Netflix's viewing-history CSV and YouTube's Takeout file become a taste profile Welly's picks use, and watched titles leave the picks | `WellyMemory`, `Recs` |
 | 9 | #14 Right-to-left | Arabic and Hebrew: the home screen and Settings mirrored (arrows too), text right-to-left | every `drawText` through one helper |
 
+**Status (2026-12-10): all nine phases built and merged** — PR 80 Kids mode, 81 Your Cards, 82 Home Assistant
+(doorbell, AC, Matter), 83 Move to another TV, 84 DuoRemote, 85 self-benchmark, 86 `check_tv.py`, 87 history import,
+88 Arabic and Hebrew. None of it has been run on the TV yet (PRs 72–88 aren't installed), and the Home Assistant parts
+wait for a Home Assistant server.
+
 #12 (more widgets) is already done: Commute (PR 79), Air Quality (Settings > Widgets > Air Quality) and football in
 Scores (NFL, NCAA Football, Premier League, La Liga, Serie A, Bundesliga, Champions League, MLS).
 
