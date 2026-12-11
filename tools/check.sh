@@ -122,6 +122,7 @@ if [ "$what" = all ] || [ "$what" = web ]; then
   python3 tools/test_merge_i18n.py
   python3 tools/test_tv_mcp.py
   python3 tools/card.py --self-test
+  python3 tools/check_tv.py --self-test
   python3 tools/translate.py --check
   node tools/test_welly_bot.js
   node tools/wallpaper-web-test.js
