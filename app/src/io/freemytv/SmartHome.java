@@ -12,15 +12,19 @@ import java.util.List;
 final class SmartHome {
     private SmartHome() {}
 
-    /** One light: a fixture id from house.json ("mine.lamp"), the device's address and kind, and what we last knew. */
+    /**
+     * One light: a fixture id from house.json ("mine.lamp"), the device's address and kind, and what we last knew. host
+     * starts as the configured address and follows the device when the router moves it (KasaClient finds it by its MAC).
+     */
     static final class Device {
-        final String fixture, host, kind;   // kind: "bulb" or "plug"
+        final String fixture, configured, kind;   // kind: "bulb" or "plug"
+        volatile String host, mac = "";           // mac: "3C78959F1064" once the device has answered here
         volatile boolean on, known, reachable = true;
         volatile String problem = "";       // "" or why it can't be reached ("needs KLAP", "no answer")
 
         Device(String fixture, String host, String kind) {
             this.fixture = fixture;
-            this.host = host;
+            this.host = this.configured = host;
             this.kind = kind;
         }
     }
@@ -47,6 +51,6 @@ final class SmartHome {
 
     /** Kasa on the LAN (KasaClient, legacy port 9999), for the fixtures `kasa=` names; none without it. */
     private static Bridge make(Context c) {
-        return new KasaClient(Config.KASA);
+        return new KasaClient(Config.KASA, c.getSharedPreferences("kasa", Context.MODE_PRIVATE));
     }
 }
