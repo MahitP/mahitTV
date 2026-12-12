@@ -1067,7 +1067,7 @@ final class GlanceView extends View {
         for (Row r : c.rows) {
             canvas.save();
             canvas.translate(left, r.top);
-            r.text.draw(canvas);
+            Rtl.layout(canvas, r.text);
             canvas.restore();
             if (r.right != null) Rtl.text(canvas, r.right, right, r.top + r.text.getLineBaseline(0), r.rightPaint);
         }

@@ -896,7 +896,10 @@ final class WellyView extends View implements Choreographer.FrameCallback {
                 int end = Math.min(i + 1, visible), line = reply.getLineForOffset(Math.max(0, end - 1));
                 wordEnd[w] = end;
                 wordLine[w] = line;
-                wordRight[w] = end >= reply.getLineEnd(line) ? reply.getLineRight(line) : reply.getPrimaryHorizontal(end);
+                // Where the shown words end: their right on a left-to-right line, their left on a right-to-left one.
+                boolean rtl = reply.getParagraphDirection(line) == Layout.DIR_RIGHT_TO_LEFT;
+                wordRight[w] = end < reply.getLineEnd(line) ? reply.getPrimaryHorizontal(end)
+                        : rtl ? reply.getLineLeft(line) : reply.getLineRight(line);
                 w++;
             }
         }
@@ -1343,11 +1346,17 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         int base = replyError ? 0xD9 : 0xFF;
         replyPaint.setAlpha(Math.round(base * d));
         for (int line = 0; line <= lastLine && line < reply.getLineCount(); line++) {
-            float right = line < lastLine ? reply.getWidth() : wordRight[last] + 2 * k;
+            boolean rtl = reply.getParagraphDirection(line) == Layout.DIR_RIGHT_TO_LEFT, whole = line < lastLine;
+            float left = whole || !rtl ? 0 : wordRight[last] - 2 * k, right = whole || rtl ? reply.getWidth() : wordRight[last] + 2 * k;
+            if (Rtl.turn(c)) {   // Rtl.layout turns the words back about the middle: the clip goes with them
+                float l = left;
+                left = reply.getWidth() - right;
+                right = reply.getWidth() - l;
+            }
             c.save();
             c.translate(colLeft, top);
-            c.clipRect(0, reply.getLineTop(line), right, Math.min(reply.getLineBottom(line), height));
-            reply.draw(c);
+            c.clipRect(left, reply.getLineTop(line), right, Math.min(reply.getLineBottom(line), height));
+            Rtl.layout(c, reply);
             c.restore();
         }
         replyPaint.setAlpha(base);

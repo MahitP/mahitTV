@@ -1013,7 +1013,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             Rtl.text(c, Recs.periodLabel(), x, capTop - 30 * k, labelPaint);
             c.save();
             c.translate(x - Ui.leftBearing(titlePaint, title), originY);
-            t.draw(c);
+            Rtl.layout(c, t);
             c.restore();
             if (s.pick.meta != null && !s.pick.meta.isEmpty()) Rtl.text(c, s.pick.meta, x, metaBase, metaPaint);
             if (hint) {
