@@ -228,10 +228,11 @@ public class SettingsActivity extends Activity {
         /** The Horizon is its twilight (night): the system dialogs follow it too (light by day). */
         private boolean dark;
         private final Handler handler = new Handler(Looper.getMainLooper());
-        // Each row's focus: its white platter (or capsule) lifting in. As many as the longest section has rows.
-        private final Spring[] pop = new Spring[40];
+        // Each row's focus: its white platter (or capsule) lifting in. As many as the longest section has rows
+        // (Appearance & Startup: up to 61 in 2026-12; past the end a row gets no focus and shares the last knob).
+        private final Spring[] pop = new Spring[96];
         /** Each switch's knob (0 off, 1 on), on SNAPPY_FOCUS; snapped when another list comes in. */
-        private final Spring[] knobs = new Spring[40];
+        private final Spring[] knobs = new Spring[96];
         /** The open section's scroll (px at 1080p): the focused row, and its group's header, stay in view. */
         private final Spring scroll = new Spring(Spring.SNAPPY_FOCUS, 0).px();
         // The ink and the glass for the Horizon behind: dark ink on white glass by day, white ink on dark glass at night.
