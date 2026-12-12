@@ -1995,6 +1995,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** A profile switch is a hard ownership boundary, even when both people focus the same streaming package. */
     private void invalidateProfileBackground() {
         String profileId = ProfileManager.current(getContext()).id;
+        Backdrop.shown = null;   // never the last person's wallpaper behind the next one's Settings
         backgroundGeneration = backgroundFocus.start(profileId);
         backgroundMode = BACKGROUND_PROFILE;
         backgroundPackage = null;
@@ -2046,14 +2047,14 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             aerialPlayback.hide(generation);
             clearOfficialStill();
             Backdrop sc = clockScene();
-            if (sc != null) { scene.setAurora(); showBackdrop(sc); return; }
+            if (sc != null) { scene.setAurora(); showWallpaper(sc); return; }
         } else if (sceneShown != null) {
             dropScenes();
         }
         if ("live:bing".equals(choice)) {
             aerialPlayback.hide(generation);
             Backdrop still = bingStill();
-            if (still != null) { scene.setAurora(); showBackdrop(still); return; }
+            if (still != null) { scene.setAurora(); showWallpaper(still); return; }
         }
         // A still kept only while it's the wallpaper: cleared before the still's own branch, the next load would start over.
         Wallpaper.Aerial aerial = Wallpaper.find(choice);
@@ -2061,23 +2062,23 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (Photos.on(getContext()) && "photos".equals(choice)) {
             aerialPlayback.hide(generation);
             Backdrop photo = Photos.backdrop(getContext(), ownReady);
-            if (photo != null) { scene.setAurora(); showBackdrop(photo); return; }
+            if (photo != null) { scene.setAurora(); showWallpaper(photo); return; }
         }
         if ("live:aerial".equals(choice)) {
             scene.setAurora();
             // aerialReady and aerialFailed check aerialGeneration; the profile path's generation is the background's.
             updateAerialVideo(aerialGeneration);
-            showBackdrop(null);
+            showWallpaper(null);
             return;
         }
         if (aerial != null && Wallpaper.allowed(aerial.preview)) {
             scene.setAurora();
             aerialPlayback.hide(generation);
             Backdrop still = officialStill(aerial.preview);
-            if (still != null) { showBackdrop(still); return; }
+            if (still != null) { showWallpaper(still); return; }
         } else aerialPlayback.hide(generation);
         scene.setHorizon(Wallpaper.dark(choice, data.isNight(System.currentTimeMillis())));
-        showBackdrop(null);
+        showWallpaper(null);
         neutralGlass();
     }
 
@@ -2166,7 +2167,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (!url.equals(officialStill)) return;
         wallpaper = null;
         officialStillLoaded = null;
-        showBackdrop(null);
+        showWallpaper(null);
     }
 
     private static boolean samePicks(List<Recs.Pick> a, List<Recs.Pick> b) {
@@ -2269,6 +2270,12 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     }
 
     /** Swaps the background with a cross-fade (from one image to another, from the gradient to an image, or back). */
+    /** The profile's wallpaper (null: the Frosted Horizon or the Live Aerial), also for the screens with a window of their own. */
+    private void showWallpaper(Backdrop b) {
+        Backdrop.shown = b == null ? null : b.blurred();
+        showBackdrop(b);
+    }
+
     private void showBackdrop(Backdrop b) {
         if (b == bgTo) return;
         long up = SystemClock.uptimeMillis();
@@ -4075,14 +4082,17 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         hourPaint.setColor(tone(L_DIM, 0xADFFFFFF));
         hourTemp.setColor(drawerInk(0.95f));
         dayLow.setColor(tone(L_DIM, 0xADFFFFFF));
-        // The panel: a deep soft shadow and the Liquid Glass, a little more opaque than the Dock's (text sits on it).
+        // The panel: a deep soft shadow and the Liquid Glass, thick enough over what's behind it that its text reads
+        // (Scene.legible: a bright wallpaper behind white text makes it darker, as iOS 26's Control Center).
         float pr = CC_RADIUS * k;
         tmp.set(panelRect);
         tmp.offset(0, 24 * k);
         shadow.setColor(tone(0x2E000000, 0x66000000));
         shadows.draw(c, tmp, pr, SHADOW_BLUR * k, shadow);
-        scene.liquid(c, panelRect, pr, tone(0xFFFFFFFF, SMOKE), tone(0.46f, 0.40f), tone(0.03f, 0.03f), 34 * k, 26 * k,
-                tone(0.7f, 0.9f), 1);
+        int panelTint = tone(0xFFFFFFFF, SMOKE);
+        float lift = tone(0.03f, 0.03f);
+        scene.liquid(c, panelRect, pr, panelTint, scene.legible(panelRect, panelTint, tone(0.46f, 0.40f), lift), lift,
+                34 * k, 26 * k, tone(0.7f, 0.9f), 1);
         long since = SystemClock.uptimeMillis() - drawerOpenedAt;
         int save = rowIn(c, 0, since, panelRect.left, panelRect.top, panelRect.right, weatherCard.top);
         if (ccProfile) drawProfiles(c);
@@ -4608,8 +4618,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         Rtl.text(c, nowTemp, x + sw + 10 * k - Ui.leftBearing(ccTemp, nowTemp), r.top + 92 * k, ccTemp);
         cardText.setColor(drawerInk(0.95f));
         if (platterSky != null) Rtl.text(c, platterSky, x, r.top + 120 * k, cardText);
-        hourPaint.setColor(tone(L_DIM, 0xADFFFFFF));
-        if (platterHighLow != null) Rtl.text(c, platterHighLow, x, r.top + 142 * k, hourPaint);
+        if (platterHighLow != null) Rtl.text(c, platterHighLow, x, r.top + 142 * k, cardDim);   // left-aligned, as the city
         int n = 4;
         float x0 = r.left + 240 * k, col = 252 * k / n;
         int shown = textDays ? Math.min(n, wx.days.size()) : Math.min(n, wx.hours.size());
@@ -4641,7 +4650,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             platterSky = Double.isNaN(wx.temp) ? null : TextUtils.ellipsize(HomeData.condition(wx.code, wx.isDay),
                     new TextPaint(cardText), col, TextUtils.TruncateAt.END).toString();
             platterHighLow = Double.isNaN(wx.temp) ? null : TextUtils.ellipsize(HomeData.highLow(wx, "  "),
-                    new TextPaint(hourPaint), col, TextUtils.TruncateAt.END).toString();
+                    new TextPaint(cardDim), col, TextUtils.TruncateAt.END).toString();
             noWeather = TextUtils.ellipsize(Ui.tr("No weather data right now."), new TextPaint(cardDim), col,
                     TextUtils.TruncateAt.END).toString();
             textDays = Prefs.forecast().equals("days") && !wx.days.isEmpty();   // no days yet (an older forecast, offline): the hours
@@ -4651,7 +4660,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 dayMinText[i] = HomeData.degrees(wx.dayMin.get(i));
             }
             for (int i = 0; !textDays && i < wx.hours.size() && i < 6; i++) {
-                hourText[i] = HomeData.hour(wx.hours.get(i));
+                // "12PM", as Apple's Weather: with the space, two neighbours' labels ran into each other.
+                hourText[i] = HomeData.hour(wx.hours.get(i)).replaceAll("(\\d)[\\s\u202F\u00A0]+([AaPp]\\.?[Mm]\\.?)$", "$1$2");
                 hourTempText[i] = HomeData.degrees(wx.hourTemp.get(i));
             }
         }
@@ -8339,8 +8349,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         // Light dims only (the wallpaper stays bright): Control Center 0.18 by day, 0.22 at night; the app grid's
         // white lift by day, 0.25 black at night (as web/home.css).
         float dd = tone(0.18f, 0.22f) * Ui.clamp(drawer.value), ds = tone(0.62f, 0.25f) * Ui.clamp(sheet.value);
-        // Home and Welly: a slate tint over any wallpaper (0.34 by day, 0.22 at night), never black, as on the web.
-        float dt = tone(0.34f, 0.22f) * Ui.clamp(tabAway.value);
+        // Home and Welly: a slate tint over any wallpaper (0.34 by day, 0.22 at night), never black, as on the web; more
+        // over a bright one, so Welly's white greeting and the house's labels keep about 4.5:1 (awayTint).
+        float dt = Math.max(tone(0.34f, 0.22f), awayTint()) * Ui.clamp(tabAway.value);
         android.graphics.ColorFilter v = dt > dd && dt > ds ? veil(dt, SLATE)
                 : dd > ds ? veil(dd, 0xFF000000) : veil(ds, blend(0xFFFFFFFF, 0xFF000000, night));
         if (bgTo == null || (fading && bgFrom == null)) {
@@ -8368,6 +8379,15 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (fading && bgFrom != null) drawLightImage(c, bgFrom, bgTo == null ? 1 - e : 1);
         if (bgTo != null) drawLightImage(c, bgTo, fading ? e : 1);
         imagePaint.setColorFilter(null);
+    }
+
+    private final RectF awayRect = new RectF();
+
+    /** The slate tint white text needs over the middle of this wallpaper (where Welly's greeting sits); 0: no picture. */
+    private float awayTint() {
+        awayRect.set(w * 0.25f, h * 0.12f, w * 0.75f, h * 0.62f);
+        float back = scene.backdropLum(awayRect);
+        return back < 0 ? 0 : Math.min(0.6f, Math.max(0, (back - 0.45f) / Math.max(0.05f, back - 0.12f)));
     }
 
     private void drawLightImage(Canvas c, Backdrop b, float alpha) {

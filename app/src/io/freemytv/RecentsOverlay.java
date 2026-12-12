@@ -91,7 +91,7 @@ final class RecentsOverlay extends View implements Choreographer.FrameCallback {
     private String title = "", empty = "";
     private final RectF screen = new RectF(), tmp = new RectF();
     private final Path squircle = new Path();
-    private final Paint image = new Paint(Paint.FILTER_BITMAP_FLAG), veil = new Paint();
+    private final Paint image = new Paint(Paint.FILTER_BITMAP_FLAG), veil = new Paint(), wallVeil = new Paint();
     private final Paint card = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG), ring = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint shade = new Paint(Paint.ANTI_ALIAS_FLAG), dim = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint icon = new Paint(Paint.FILTER_BITMAP_FLAG), shadow = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -547,8 +547,10 @@ final class RecentsOverlay extends View implements Choreographer.FrameCallback {
 
     @Override protected void onDraw(Canvas c) {
         if (w == 0 || titleP == null) return;
-        Horizon.draw(c, horizon, screen, image, 1);
-        c.drawRect(screen, veil);
+        if (!Backdrop.drawShown(c, screen, image, wallVeil, night)) {   // the wallpaper, blurred, else the Horizon
+            Horizon.draw(c, horizon, screen, image, 1);
+            c.drawRect(screen, veil);
+        }
         int n = Math.min(items.size(), order.length);
         if (n == 0) {
             Rtl.text(c, title, w / 2, TITLE_Y * k, titleP);

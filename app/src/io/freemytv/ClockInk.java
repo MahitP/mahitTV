@@ -125,4 +125,23 @@ final class ClockInk {
     static boolean light(int color) {
         return relative(color) > 0.3f;
     }
+
+    /**
+     * {white veil, black veil} for these pixels: white lifts the darkest parts to 0.62 (dark ink), black brings the
+     * brightest down to 0.42 (white ink); each between a light dim and a thick one, so the wallpaper still shows.
+     */
+    static float[] veils(int[] px) {
+        float sum = 0, hi = 0, lo = 1;
+        int n = 0, step = Math.max(1, px.length / 2048);
+        for (int i = 0; i < px.length; i += step, n++) {
+            int p = px[i];
+            float l = (0.2126f * ((p >> 16) & 0xFF) + 0.7152f * ((p >> 8) & 0xFF) + 0.0722f * (p & 0xFF)) / 255f;
+            sum += l;
+            hi = Math.max(hi, l);
+            lo = Math.min(lo, l);
+        }
+        float mean = n == 0 ? 0.5f : sum / n, bright = (mean + hi) / 2, dim = (mean + lo) / 2;
+        float white = (0.62f - dim) / Math.max(0.05f, 1 - dim), black = 1 - 0.42f / Math.max(0.42f, bright);
+        return new float[] {Math.max(0.30f, Math.min(0.85f, white)), Math.max(0.25f, Math.min(0.80f, black))};
+    }
 }
