@@ -435,6 +435,7 @@
  "Not connected: add its IP to kasa= in config.properties": "ไม่ได้เชื่อมต่อ: ใส่ IP ใน kasa= ของ config.properties",
  "Not in kasa= in config.properties on the computer.": "ไม่อยู่ใน kasa= ใน config.properties บนคอมพิวเตอร์",
  "Not installed": "ไม่ได้ติดตั้ง",
+ "Not on this TV's network: add it again in the Kasa app": "ไม่ได้อยู่ในเครือข่ายของทีวีนี้: เพิ่มอีกครั้งในแอป Kasa",
  "Not set": "ยังไม่ได้ตั้ง",
  "Not set up": "ยังไม่ได้ตั้งค่า",
  "Nothing": "ไม่ทำอะไร",

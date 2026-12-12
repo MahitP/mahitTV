@@ -435,6 +435,7 @@
  "Not connected: add its IP to kasa= in config.properties": "Не під’єднано: додай його IP у kasa= в config.properties",
  "Not in kasa= in config.properties on the computer.": "Немає в рядку kasa= у config.properties на комп'ютері.",
  "Not installed": "Не встановлено",
+ "Not on this TV's network: add it again in the Kasa app": "Не в мережі цього телевізора: додайте його знову в застосунку Kasa",
  "Not set": "Не задано",
  "Not set up": "Не налаштовано",
  "Nothing": "Нічого",

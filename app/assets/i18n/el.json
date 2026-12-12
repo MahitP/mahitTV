@@ -435,6 +435,7 @@
  "Not connected: add its IP to kasa= in config.properties": "Δεν έχει συνδεθεί: πρόσθεσε την IP του στο kasa= στο config.properties",
  "Not in kasa= in config.properties on the computer.": "Δεν υπάρχει στο kasa= στο config.properties στον υπολογιστή.",
  "Not installed": "Δεν είναι εγκατεστημένη",
+ "Not on this TV's network: add it again in the Kasa app": "Δεν είναι στο δίκτυο αυτής της τηλεόρασης: προσθέστε το ξανά στην εφαρμογή Kasa",
  "Not set": "Δεν έχει οριστεί",
  "Not set up": "Μη ρυθμισμένο",
  "Nothing": "Τίποτα",
