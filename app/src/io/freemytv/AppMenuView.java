@@ -320,7 +320,9 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
 
         if (tilePaint.getShader() != null) {
             tilePaint.setAlpha(Math.round(255 * v));
+            int turned = Rtl.picture(c, tileRect.centerX());
             c.drawRoundRect(tileRect, 16 * k, 16 * k, tilePaint);
+            c.restoreToCount(turned);
         }
         titlePaint.setColor(Ui.alpha(ink, v));
         Rtl.text(c, title, w / 2, card.top + titleY, titlePaint);

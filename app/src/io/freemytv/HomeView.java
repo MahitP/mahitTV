@@ -3283,7 +3283,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             imageMatrix.postScale(sc, sc);
             it.tileShader.setLocalMatrix(imageMatrix);
             imageFill.setShader(it.tileShader);
+            int turned = Rtl.picture(c, bw / 2);
             c.drawPath(shape, imageFill);
+            c.restoreToCount(turned);
             imageFill.setShader(null);
             it.tileShader.setLocalMatrix(null);
         } else {
@@ -5015,7 +5017,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             miniMatrix.postTranslate(r.left, r.top);
             it.tileShader.setLocalMatrix(miniMatrix);
             imageFill.setShader(it.tileShader);
+            int turned = Rtl.picture(c, r.centerX());
             c.drawRoundRect(r, rr, rr, imageFill);
+            c.restoreToCount(turned);
             imageFill.setShader(null);
             it.tileShader.setLocalMatrix(null);
         } else {
@@ -6310,7 +6314,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             launchPicture.tileShader.setLocalMatrix(launchMatrix);
             launchImage.setShader(launchPicture.tileShader);
             launchImage.setAlpha(alpha);
+            int turned = Rtl.picture(c, cx);
             c.drawRoundRect(launchPlate, pr, pr, launchImage);
+            c.restoreToCount(turned);
             launchImage.setShader(null);
             launchPicture.tileShader.setLocalMatrix(null);
         }
@@ -8819,7 +8825,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             islandArtShader.setLocalMatrix(islandMatrix);
             islandArtPaint.setShader(islandArtShader);
             islandArtPaint.setAlpha(Math.round(255 * art * a));
+            int turned = Rtl.picture(c, ax);
             c.drawCircle(ax, cy, ad / 2, islandArtPaint);
+            c.restoreToCount(turned);
             islandArtPaint.setShader(null);
         }
         float ta = Ui.clamp((e - 0.55f) / 0.4f) * a;

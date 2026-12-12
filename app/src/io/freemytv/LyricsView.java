@@ -653,7 +653,9 @@ final class LyricsView extends View implements Choreographer.FrameCallback, Medi
         bgMatrix.postTranslate(-w * 0.06f + w * 0.03f * (float) Math.sin(clock * 0.07),
                 -h * 0.06f + h * 0.03f * (float) Math.cos(clock * 0.05));
         bgPaint.getShader().setLocalMatrix(bgMatrix);
+        int turned = Rtl.picture(c, w / 2f);
         c.drawRect(0, 0, w, h, bgPaint);
+        c.restoreToCount(turned);
     }
 
     private void drawWords(Canvas c) {
@@ -827,7 +829,9 @@ final class LyricsView extends View implements Choreographer.FrameCallback, Medi
         artPaint.setShader(artShader);
         artPaint.setAlpha(Math.round(255 * alpha));
         r.set(x, y, x + side, y + side);
+        int turned = Rtl.picture(c, r.centerX());
         c.drawRoundRect(r, radius, radius, artPaint);
+        c.restoreToCount(turned);
     }
 
     /** Bottom left, small: the art, the title and the artist (and the time on the screensaver, top right). */

@@ -608,7 +608,9 @@ final class RecentsOverlay extends View implements Choreographer.FrameCallback {
         if (i < shaders.length && shaders[i] != null) {
             card.setShader(shaders[i]);
             card.setAlpha(Math.round(255 * a));
+            int turned = Rtl.picture(c, CARD_W * k / 2);
             c.drawPath(squircle, card);
+            c.restoreToCount(turned);
             card.setShader(null);
             card.setAlpha(255);
         } else {

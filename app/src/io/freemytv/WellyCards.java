@@ -199,7 +199,9 @@ final class WellyCards {
         fill.setColor(blend(FILL, FILL_FOCUS, focus));
         if (c.type == MEDIA && c.shader != null) {
             image.setShader(c.shader);
+            int turned = Rtl.picture(cv, c.w / 2f);
             cv.drawPath(c.path, image);
+            cv.restoreToCount(turned);
             cv.drawPath(c.path, scrim);
         } else {
             cv.drawPath(c.path, fill);
