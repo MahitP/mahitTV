@@ -51,7 +51,7 @@ final class Rtl {
                 e.getDeviceId(), e.getScanCode(), e.getFlags(), e.getSource());
     }
 
-    private static boolean turn(Canvas c) {
+    static boolean turn(Canvas c) {
         return on && c.isHardwareAccelerated();
     }
 

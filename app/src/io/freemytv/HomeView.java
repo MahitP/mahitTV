@@ -5235,7 +5235,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         scene.glass(c, tmp, Math.min(tmp.height() / 2, 32 * k), SMOKE, 0.55f, 0, 0, 0.02f, 1);
         Symbols.draw(getContext(), c, "bell", tmp.left + padX + iconW / 2, tmp.centerY(), icon, 0xEBFFFFFF);
         c.translate(tmp.left + padX + iconW + 16 * k, tmp.top + padY);
-        toast.draw(c);
+        Rtl.layout(c, toast);
         c.restoreToCount(save);
     }
 

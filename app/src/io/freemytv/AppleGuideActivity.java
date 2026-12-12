@@ -132,7 +132,7 @@ public class AppleGuideActivity extends Activity {
                         .setAlignment(Layout.Alignment.ALIGN_NORMAL).build();
                 c.save();
                 c.translate(tx, y);
-                l.draw(c);
+                Rtl.layout(c, l);
                 c.restore();
                 y += Math.max(l.getHeight(), 44 * k) + 40 * k;
             }

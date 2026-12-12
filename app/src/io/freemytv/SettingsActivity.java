@@ -1025,7 +1025,7 @@ public class SettingsActivity extends Activity {
             float top = y + FOOTER_GAP * k;
             c.save();
             c.translate((LIST_X + INSET) * k, top);
-            l.draw(c);
+            Rtl.layout(c, l);
             c.restore();
             return top + l.getHeight();
         }
@@ -1209,7 +1209,7 @@ public class SettingsActivity extends Activity {
                 if (gFooter[g] != null) {
                     c.save();
                     c.translate((LIST_X + INSET) * k, origin + gFooterTop[g] * k);
-                    gFooter[g].draw(c);
+                    Rtl.layout(c, gFooter[g]);
                     c.restore();
                 }
             }
@@ -1277,7 +1277,7 @@ public class SettingsActivity extends Activity {
             if (keySteps != null) {
                 c.save();
                 c.translate(x + (QR_SIDE + 40) * k, top);
-                keySteps.draw(c);
+                Rtl.layout(c, keySteps);
                 c.restore();
                 below = Math.max(below, top + keySteps.getHeight());
             }
