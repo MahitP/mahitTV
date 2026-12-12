@@ -402,7 +402,7 @@ On Google TV, LG and Samsung, each language is one file, [`app/assets/i18n/<lang
 English text in the code. *Automatic* follows the TV's language and uses any language that has a file (English otherwise); *Home
 Settings* → *Language* lists them all. Today: English, Portuguese, Spanish, German, French, Italian, Dutch, Polish,
 Swedish, Danish, Norwegian, Finnish, Czech, Romanian, Turkish, Russian, Ukrainian, Greek, Japanese, Korean, Simplified
-and Traditional Chinese, Hindi, Telugu, Indonesian, Vietnamese and Thai. Portuguese, Spanish, German, Russian, Thai and Turkish were translated by hand and are the
+and Traditional Chinese, Hindi, Telugu, Indonesian, Vietnamese and Thai, plus Arabic and Hebrew on Google TV. Portuguese, Spanish, German, Russian, Thai and Turkish were translated by hand and are the
 reference (fix them by hand); the others were machine-made, and corrections from native speakers are welcome.
 
 - **Add a language:** `python3 tools/translate.py --new ca`, then fill `app/assets/i18n/ca.json` by hand, or with
@@ -416,8 +416,11 @@ reference (fix them by hand); the others were machine-made, and corrections from
 - Counts have plural forms: `"plural|one:{n} season|other:{n} seasons"` is translated with one form per plural
   category the language uses (Russian `"one:{n} сезон|few:{n} сезона|many:{n} сезонов|other:{n} сезона"`, Japanese
   just `"other:{n}シーズン"`), and Android's plural rules pick the one for each number.
-- **Limits:** right-to-left languages (Arabic, Hebrew, Persian) would need the layout mirrored, so they aren't there
-  yet. Chinese, Japanese, Korean, Hindi and Telugu are drawn with the TV's system font (Inter has no such letters).
+- **Right to left:** Arabic and Hebrew are on Google TV and Android TV only. On Android 10 and later the screens are
+  mirrored so they read right to left; Android 8 and 9 get the translated text without the mirroring. The LG and
+  Samsung web app leaves them out, because its layout isn't mirrored.
+- **Limits:** Chinese, Japanese, Korean, Hindi, Telugu, Arabic and Hebrew are drawn with the TV's system font (Inter
+  has no such letters).
 
 ## Privacy
 
