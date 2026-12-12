@@ -53,6 +53,51 @@ final class Backdrop {
     Bitmap strip;
     float stripTop;
     int sceneIndex = -1;
+    private Bitmap shared;
+
+    /**
+     * The wallpaper Home shows now, blurred as behind its Home and Welly tabs (HomeView sets it in `:home`); null for
+     * the Frosted Horizon and the Live Aerial video. Screens with a window of their own (Settings, Recent Apps, the
+     * Apple TV guide) draw it behind them, as tvOS puts the wallpaper behind every screen of the system.
+     */
+    static volatile Bitmap shown;
+    private static Bitmap veiled;
+    private static float veilLight, veilDark;
+
+    /** This backdrop as that wallpaper: its frosted copy (made once from `frost` where there's no `soft`). */
+    Bitmap blurred() {
+        if (soft != null) return soft;
+        if (shared == null && frost != null) shared = Bitmap.createBitmap(frost, FW, FH, Bitmap.Config.ARGB_8888);
+        return shared;
+    }
+
+    /**
+     * Draws `shown` over `screen`, then a veil that keeps white ink (`dark`) or dark ink at about 5:1 over its
+     * brightest (darkest) parts, never less than a light dim (the thicker material Apple gives large surfaces with
+     * text). False, drawing nothing, when there's no wallpaper to show.
+     */
+    static boolean drawShown(Canvas c, android.graphics.RectF screen, Paint image, Paint veil, boolean dark) {
+        Bitmap b = shown;
+        if (b == null || b.isRecycled()) return false;
+        image.setAlpha(255);
+        Rtl.bitmap(c, b, null, screen, image);
+        veil.setColor(Ui.alpha(dark ? 0xFF000000 : 0xFFFFFFFF, veilFor(b, dark)));
+        c.drawRect(screen, veil);
+        return true;
+    }
+
+    /** The veil's opacity for `b`, worked out once per picture (never per frame). */
+    static synchronized float veilFor(Bitmap b, boolean dark) {
+        if (b != veiled) {
+            int[] px = new int[b.getWidth() * b.getHeight()];
+            b.getPixels(px, 0, b.getWidth(), 0, 0, b.getWidth(), b.getHeight());
+            float[] v = ClockInk.veils(px);
+            veilLight = v[0];
+            veilDark = v[1];
+            veiled = b;
+        }
+        return dark ? veilDark : veilLight;
+    }
 
     private Backdrop(Bitmap image, int[] frost, int[] glass, Bitmap wide, Bitmap tall, int[] light, int[] lightGlass,
                      int[] night, int[] nightGlass) {

@@ -75,7 +75,8 @@ public class AppleGuideActivity extends Activity {
         private Bitmap qr, horizon;
         private final Paint bmp = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), plate = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF r = new RectF();
+        private final RectF r = new RectF(), screen = new RectF();
+        private final Paint veil = new Paint();
 
         GuideView(Activity a, String key) {
             super(a);
@@ -98,8 +99,11 @@ public class AppleGuideActivity extends Activity {
                     horizon = null;
                 }
             }
-            if (horizon != null) Rtl.bitmap(c, horizon, null, new RectF(0, 0, w, h), bmp);
-            else c.drawColor(0xFF1C2638);
+            screen.set(0, 0, w, h);
+            if (!Backdrop.drawShown(c, screen, bmp, veil, true)) {   // the wallpaper, blurred and dimmed, else the Horizon
+                if (horizon != null) Rtl.bitmap(c, horizon, null, screen, bmp);
+                else c.drawColor(0xFF1C2638);
+            }
             // The card: dark glass in the middle.
             r.set(260 * k, 170 * k, 1660 * k, 910 * k);
             fill.setColor(0xB81C1C1E);

@@ -225,6 +225,9 @@ public class SettingsActivity extends Activity {
         private final Scene scene = new Scene();
         /** A slate tint over the Frosted Horizon, so the white text stays clear on the bright day sky (web: .sheet). */
         private final Paint tint = new Paint();
+        // The wallpaper Home shows, blurred and veiled (Backdrop.drawShown); the Frosted Horizon when there's none.
+        private final Paint wallImage = new Paint(Paint.FILTER_BITMAP_FLAG), wallVeil = new Paint();
+        private final RectF wallRect = new RectF();
         /** The Horizon is its twilight (night): the system dialogs follow it too (light by day). */
         private boolean dark;
         private final Handler handler = new Handler(Looper.getMainLooper());
@@ -718,8 +721,11 @@ public class SettingsActivity extends Activity {
                 sideRim.setColor(dark ? 0x24FFFFFF : 0x8CFFFFFF);
                 c.drawRoundRect(sidePanel, SIDE_RADIUS * k, SIDE_RADIUS * k, sideRim);
             } else {
-                scene.drawBackground(c);
-                c.drawRect(0, 0, w, h, tint);
+                wallRect.set(0, 0, w, h);
+                if (!Backdrop.drawShown(c, wallRect, wallImage, wallVeil, dark)) {
+                    scene.drawBackground(c);
+                    c.drawRect(0, 0, w, h, tint);
+                }
             }
             if (screen == CLEAN) syncClean();
             if (cellsDirty) refreshCells();

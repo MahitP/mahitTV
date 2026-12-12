@@ -872,13 +872,17 @@ final class HouseView extends View implements Choreographer.FrameCallback {
     @Override protected void onDraw(Canvas c) {
         if (m == null || w == 0) return;
         aimNow();
-        // Android 12 and newer fade the model under the tab bar in a layer; older GPUs get a plain cut.
-        int save = Ui.LEGACY ? c.save() : c.saveLayer(0, 0, w, h, null);
-        if (Ui.LEGACY) c.clipRect(0, FADE_H * 0.6f * k, w, h);
+        // The model fades out under the tab bar (as iOS 26's soft scroll edge), never a cut line. In its own hardware
+        // layer (HomeView gives it one everywhere) the fade erases only the house's pixels, with no extra offscreen pass;
+        // only a canvas without one needs a layer for it, or, on the old GPUs, the plain cut.
+        boolean ownLayer = getLayerType() == LAYER_TYPE_HARDWARE && c.isHardwareAccelerated();
+        boolean soft = ownLayer || !Ui.LEGACY;
+        int save = ownLayer || Ui.LEGACY ? c.save() : c.saveLayer(0, 0, w, h, null);
+        if (!soft) c.clipRect(0, FADE_H * 0.6f * k, w, h);
         drawGround(c);
         drawItems(c);
         flushBatch(c);
-        if (!Ui.LEGACY) c.drawRect(0, 0, w, FADE_H * k, fade);
+        if (soft) c.drawRect(0, 0, w, FADE_H * k, fade);
         c.restoreToCount(save);
         drawOverlay(c);
         drawPill(c);

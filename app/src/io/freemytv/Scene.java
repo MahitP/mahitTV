@@ -76,6 +76,7 @@ final class Scene {
      * more the backdrop differs from it, so the text on the glass keeps its contrast without any scrim.
      */
     private float paletteLum = 0.5f, imageLum = 0.5f;
+    private int[] glassPx, frostPx;   // the pictures the glass reads now, for legible()
     private float squircleW = -1, squircleH = -1, squircleR = -1;
     /** The corners' superellipse exponent: 4, as in Shaders.LIQUID (DESIGN-TVOS.md §2). */
     private final Matrix softMatrix = new Matrix();
@@ -269,6 +270,7 @@ final class Scene {
     void setGlassImages(int[] from, int[] to) {
         imageGlass = true;
         imageLum = meanLum(from);
+        glassPx = from;
         glassMix = 0;
         if (liquid == null) {           // no AGSL (Android 8 to 12): the bitmaps path reads small soft copies instead
             if (softPxA == null) softPxA = new int[SW * SH];
@@ -403,6 +405,7 @@ final class Scene {
     void setFrostPair(int[] a, int[] b) {
         imageFrost = true;
         imageLum = meanLum(a);
+        frostPx = a;
         frostMix = 0;
         if (glass == null) {            // as above: small soft copies for the bitmaps path
             if (softPxFrost == null) softPxFrost = new int[SFW * SFH];
@@ -643,6 +646,48 @@ final class Scene {
         float sum = 0;
         for (int i = 0; i < px.length; i += step, n++) sum += lum(px[i]);
         return sum / Math.max(1, n);
+    }
+
+    /**
+     * The tint's opacity for a large panel with text on it (Control Center, the profile menu), from what is really behind
+     * `r` rather than the whole picture's mean: thick enough that light ink keeps about 8:1 (the glass at most 0.30 there,
+     * so the dimmer labels and the tiles' lighter fill still read) or dark ink (at least 0.70), as Apple made iOS 26's Control Center more opaque over bright wallpapers. At most 0.88:
+     * it stays glass. Nothing to read (the aurora, the Horizon): `tintAlpha` as it is.
+     */
+    float legible(RectF r, int tint, float tintAlpha, float lift) {
+        boolean lightInk = lum(tint) < 0.5f;
+        float back = backLum(r, lightInk);
+        if (back < 0) return tintAlpha;
+        float t = lum(tint);
+        float need = lightInk ? (back + lift - 0.30f) / Math.max(0.05f, back - t)
+                : (0.70f - back - lift) / Math.max(0.05f, t - back);
+        return Math.max(tintAlpha, Math.min(0.88f, need));
+    }
+
+    /** What's behind `r`, leaning to its brightest part; -1 when the glass reads no picture. */
+    float backdropLum(RectF r) {
+        return backLum(r, true);
+    }
+
+    /** The backdrop's luminance behind `r`, halfway from its mean to its brightest (`bright`) or darkest part; -1 unknown. */
+    private float backLum(RectF r, boolean bright) {
+        int[] px;
+        int pw, ph;
+        if (imageGlass && glassPx != null) { px = glassPx; pw = Backdrop.GW; ph = Backdrop.GH; }
+        else if (imageFrost && frostPx != null) { px = frostPx; pw = Backdrop.FW; ph = Backdrop.FH; }
+        else return -1;
+        if (w <= 0 || h <= 0 || px.length < pw * ph || r.isEmpty()) return -1;
+        float sum = 0, edge = bright ? 0 : 1;
+        for (int j = 0; j < 8; j++) {
+            int y = Math.max(0, Math.min(ph - 1, (int) ((r.top + offY + (j + 0.5f) * r.height() / 8) / h * ph)));
+            for (int i = 0; i < 10; i++) {
+                int x = Math.max(0, Math.min(pw - 1, (int) ((r.left + offX + (i + 0.5f) * r.width() / 10) / w * pw)));
+                float l = lum(px[y * pw + x]);
+                sum += l;
+                edge = bright ? Math.max(edge, l) : Math.min(edge, l);
+            }
+        }
+        return (sum / 80 + edge) / 2;
     }
 
     /** The tint's opacity for this backdrop: up to +0.22 as the backdrop's luminance moves away from the tint's. */
