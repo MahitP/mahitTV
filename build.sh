@@ -207,6 +207,14 @@ mkdir -p $OUT/res-gen/xml
   if [ -n "$OLLAMA_HOST" ]; then echo "        <domain includeSubdomains=\"false\">$OLLAMA_HOST</domain>"; fi
   for host in $LAN_HTTP_HOSTS; do echo "        <domain includeSubdomains=\"false\">$host</domain>"; done
   echo '    </domain-config>'
+  # Apple's aerials (sylvan.apple.com) chain to Apple Root CA, which Android doesn't carry: trusted there only.
+  echo '    <domain-config>'
+  echo '        <domain includeSubdomains="false">sylvan.apple.com</domain>'
+  echo '        <trust-anchors>'
+  echo '            <certificates src="system" />'
+  echo '            <certificates src="@raw/apple_root_ca" />'
+  echo '        </trust-anchors>'
+  echo '    </domain-config>'
   echo '</network-security-config>'
 } > $OUT/res-gen/xml/network_security_config.xml
 

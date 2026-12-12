@@ -66,7 +66,7 @@ final class WallpaperVideoView extends TextureView implements TextureView.Surfac
                 if (token != generation || requested != source || getVisibility() != VISIBLE) return;
                 crop(p.getVideoWidth(), p.getVideoHeight()); p.start();
             });
-            player.setOnErrorListener((p, what, extra) -> { fail(token); return true; });
+            player.setOnErrorListener((p, what, extra) -> { AppLog.w("aerial video: error " + what + "/" + extra); fail(token); return true; });
             player.setOnInfoListener((p, what, extra) -> {
                 if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START && token == generation && rendering != null) {
                     Runnable r = rendering;
@@ -76,7 +76,7 @@ final class WallpaperVideoView extends TextureView implements TextureView.Surfac
                 return false;
             });
             player.setDataSource(source.getAbsolutePath()); player.prepareAsync();
-        } catch (Exception e) { fail(token); }
+        } catch (Exception e) { AppLog.w("aerial video: " + e); fail(token); }
     }
 
     private void crop(int videoWidth, int videoHeight) {

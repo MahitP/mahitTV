@@ -2065,7 +2065,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
         if ("live:aerial".equals(choice)) {
             scene.setAurora();
-            updateAerialVideo(generation);
+            // aerialReady and aerialFailed check aerialGeneration; the profile path's generation is the background's.
+            updateAerialVideo(aerialGeneration);
             showBackdrop(null);
             return;
         }
