@@ -370,7 +370,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   layouts with `Rtl.layout(c, l)`, never `c.drawText`/`drawBitmap` directly (only hardware canvases are turned back, so
   offscreen bitmaps draw upright). A new window's root goes through `Rtl.mirror`, a new activity's keys through
   `Rtl.key` (← and → swap). Android 8 and 9 (Pictures, not RenderNodes) get the catalogue without the mirroring.
-  Arabic's plurals use all six CLDR forms, Hebrew's one, two and other. CJK, Devanagari, Arabic and Hebrew use the
+  Arabic's plurals use all six CLDR forms, Hebrew's one, two and other. CJK, Devanagari, Telugu, Arabic and Hebrew use the
   system font.
   Comments in English, short, only where the why isn't obvious.
 - Settings come from `config.properties` through the generated `out/gen/io/freemytv/Config.java` (never edit that).
