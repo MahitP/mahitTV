@@ -435,6 +435,7 @@
  "Not connected: add its IP to kasa= in config.properties": "Chưa kết nối: thêm IP của nó vào kasa= trong config.properties",
  "Not in kasa= in config.properties on the computer.": "Không có trong kasa= ở config.properties trên máy tính.",
  "Not installed": "Chưa cài đặt",
+ "Not on this TV's network: add it again in the Kasa app": "Không ở trong mạng của TV này: hãy thêm lại trong ứng dụng Kasa",
  "Not set": "Chưa đặt",
  "Not set up": "Chưa cài đặt",
  "Nothing": "Không có",

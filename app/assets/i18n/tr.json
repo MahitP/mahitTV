@@ -435,6 +435,7 @@
  "Not connected: add its IP to kasa= in config.properties": "Bağlı değil: IP’sini config.properties içindeki kasa= satırına ekle",
  "Not in kasa= in config.properties on the computer.": "Bilgisayardaki config.properties dosyasında kasa= içinde değil.",
  "Not installed": "Yüklü değil",
+ "Not on this TV's network: add it again in the Kasa app": "Bu TV'nin ağında değil: Kasa uygulamasında yeniden ekleyin",
  "Not set": "Ayarlanmadı",
  "Not set up": "Ayarlanmamış",
  "Nothing": "Hiçbiri",

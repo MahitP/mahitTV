@@ -435,6 +435,7 @@
  "Not connected: add its IP to kasa= in config.properties": "Ei yhdistetty: lisää sen IP kohtaan kasa= tiedostossa config.properties",
  "Not in kasa= in config.properties on the computer.": "Ei määritetty kasa=-rivillä tietokoneen config.properties-tiedostossa.",
  "Not installed": "Ei asennettu",
+ "Not on this TV's network: add it again in the Kasa app": "Ei tämän television verkossa: lisää se uudelleen Kasa-sovelluksessa",
  "Not set": "Ei asetettu",
  "Not set up": "Ei määritetty",
  "Nothing": "Ei mitään",

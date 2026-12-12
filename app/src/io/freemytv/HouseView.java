@@ -399,7 +399,7 @@ final class HouseView extends View implements Choreographer.FrameCallback {
         pillName = name(m.roomName[m.fixtureRoom[f]]) + "  ·  " + name(m.fixtureName[f]);
         pillState = "  ·  " + (on[f] ? Ui.tr("On") : Ui.tr("Off"));
         if (d == null && !Config.PREVIEW) pillSub = Ui.tr("Not connected: add its IP to kasa= in config.properties");
-        else if (d != null && !d.reachable && !d.problem.isEmpty()) pillSub = problem(d.problem);
+        else if (d != null && !d.reachable && !d.problem.isEmpty()) pillSub = KasaClient.says(d.problem);
         else pillSub = "";
         if (nameP != null) {
             pillNameW = nameP.measureText(pillName);
@@ -419,15 +419,6 @@ final class HouseView extends View implements Choreographer.FrameCallback {
             case "Lightbulb": return Ui.tr("Lightbulb");
             case "Lamp": return Ui.tr("Lamp");
             case "Tube Light": return Ui.tr("Tube Light");
-            default: return Ui.tr(english);
-        }
-    }
-
-    /** Why a device can't be reached (KasaClient's reasons), translated. */
-    private static String problem(String english) {
-        switch (english) {
-            case KasaClient.NEEDS_KLAP: return Ui.tr("Needs KLAP (newer Kasa firmware)");
-            case KasaClient.NO_ANSWER: return Ui.tr("No answer");
             default: return Ui.tr(english);
         }
     }

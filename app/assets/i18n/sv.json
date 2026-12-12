@@ -435,6 +435,7 @@
  "Not connected: add its IP to kasa= in config.properties": "Inte ansluten: lägg till dess IP i kasa= i config.properties",
  "Not in kasa= in config.properties on the computer.": "Finns inte i kasa= i config.properties på datorn.",
  "Not installed": "Inte installerad",
+ "Not on this TV's network: add it again in the Kasa app": "Inte på den här tv:ns nätverk: lägg till den igen i Kasa-appen",
  "Not set": "Inte angiven",
  "Not set up": "Inte konfigurerad",
  "Nothing": "Ingenting",

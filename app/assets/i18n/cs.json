@@ -435,6 +435,7 @@
  "Not connected: add its IP to kasa= in config.properties": "Nepřipojeno: přidej jeho IP do kasa= v config.properties",
  "Not in kasa= in config.properties on the computer.": "Není uvedeno v kasa= v config.properties v počítači.",
  "Not installed": "Nenainstalováno",
+ "Not on this TV's network: add it again in the Kasa app": "Není v síti této televize: přidejte ho znovu v aplikaci Kasa",
  "Not set": "Nenastaveno",
  "Not set up": "Není nastaveno",
  "Nothing": "Nic",

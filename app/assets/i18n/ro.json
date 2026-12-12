@@ -435,6 +435,7 @@
  "Not connected: add its IP to kasa= in config.properties": "Neconectat: adaugă IP-ul în kasa= din config.properties",
  "Not in kasa= in config.properties on the computer.": "Nu este în kasa= din config.properties pe computer.",
  "Not installed": "Neinstalată",
+ "Not on this TV's network: add it again in the Kasa app": "Nu este în rețeaua acestui televizor: adaugă-l din nou în aplicația Kasa",
  "Not set": "Nesetată",
  "Not set up": "Neconfigurat",
  "Nothing": "Nimic",

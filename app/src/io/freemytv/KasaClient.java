@@ -9,6 +9,9 @@ import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.ConnectException;
+import java.net.Inet4Address;
+import java.net.InterfaceAddress;
+import java.net.NetworkInterface;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
@@ -27,7 +30,8 @@ import java.util.concurrent.Executors;
 final class KasaClient implements SmartHome.Bridge {
     private static final int PORT = 9999, TIMEOUT_MS = 1500, MAX_REPLY = 64 * 1024;
     // The reasons a device can't be reached, in English (Ui.tr keys).
-    static final String NEEDS_KLAP = "Needs KLAP (newer Kasa firmware)", NO_ANSWER = "No answer";
+    static final String NEEDS_KLAP = "Needs KLAP (newer Kasa firmware)", NO_ANSWER = "No answer",
+            NOT_HERE = "Not on this TV's network: add it again in the Kasa app";
     private static final String SYSINFO = "{\"system\":{\"get_sysinfo\":{}}}";
 
     private final List<SmartHome.Device> devices;
@@ -127,9 +131,63 @@ final class KasaClient implements SmartHome.Bridge {
     }
 
     private static void failed(SmartHome.Device d, Exception e) {
-        // Refused on 9999 while the device is there: its firmware moved to KLAP (port 80).
-        reached(d, e instanceof ConnectException ? NEEDS_KLAP : NO_ANSWER);
+        // An address outside the TV's network: one from an older Wi-Fi. Refused on 9999 while the device is there: its
+        // firmware moved to KLAP (port 80).
+        reached(d, !onThisNetwork(d.host) ? NOT_HERE : e instanceof ConnectException ? NEEDS_KLAP : NO_ANSWER);
         if (!(e instanceof SocketTimeoutException)) AppLog.w("Kasa " + d.fixture + ": " + e);
+    }
+
+    /** A reason above, translated for the screen (spelled out so tools/translate.py finds them). */
+    static String says(String problem) {
+        switch (problem) {
+            case NEEDS_KLAP: return Ui.tr("Needs KLAP (newer Kasa firmware)");
+            case NO_ANSWER: return Ui.tr("No answer");
+            case NOT_HERE: return Ui.tr("Not on this TV's network: add it again in the Kasa app");
+            default: return Ui.tr(problem);
+        }
+    }
+
+    /** False when host is an IPv4 address outside every network this TV is on; true when that can't be told. */
+    static boolean onThisNetwork(String host) {
+        byte[] h = ipv4(host);
+        if (h == null) return true;
+        boolean any = false;
+        try {
+            for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (!n.isUp() || n.isLoopback()) continue;
+                for (InterfaceAddress a : n.getInterfaceAddresses()) {
+                    if (!(a.getAddress() instanceof Inet4Address)) continue;
+                    any = true;
+                    if (sameNetwork(h, a.getAddress().getAddress(), a.getNetworkPrefixLength())) return true;
+                }
+            }
+        } catch (Exception e) {
+            return true;
+        }
+        return !any;   // offline: not this address's fault
+    }
+
+    /** "192.168.1.20" as its 4 bytes; null for anything else (a name). */
+    static byte[] ipv4(String host) {
+        String[] parts = host.split("\\.", -1);
+        if (parts.length != 4) return null;
+        byte[] out = new byte[4];
+        for (int i = 0; i < 4; i++) {
+            if (parts[i].isEmpty() || parts[i].length() > 3 || !parts[i].chars().allMatch(Character::isDigit)) return null;
+            int v = Integer.parseInt(parts[i]);
+            if (v > 255) return null;
+            out[i] = (byte) v;
+        }
+        return out;
+    }
+
+    /** a and b share their first `prefix` bits. */
+    static boolean sameNetwork(byte[] a, byte[] b, int prefix) {
+        for (int bit = 0; bit < Math.min(prefix, 32); bit++) {
+            int mask = 0x80 >>> (bit % 8);
+            if ((a[bit / 8] & mask) != (b[bit / 8] & mask)) return false;
+        }
+        return true;
     }
 
     /** One request, one reply (both JSON), 1.5 s at most for each step. */

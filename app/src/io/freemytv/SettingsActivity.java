@@ -2355,7 +2355,7 @@ public class SettingsActivity extends Activity {
             if (id >= R_LIGHT && id < R_MORE) {
                 SmartHome.Device d = light(id);
                 if (d == null) return Ui.tr("Not set up");
-                if (!d.problem.isEmpty()) return Ui.trf("Problem: {problem}", "problem", d.problem);
+                if (!d.problem.isEmpty()) return Ui.trf("Problem: {problem}", "problem", KasaClient.says(d.problem));
                 String now = !d.reachable ? Ui.tr("Unreachable") : d.known ? onOff(d.on) : Ui.tr("Checking…");
                 return d.host + "  ·  " + now;
             }

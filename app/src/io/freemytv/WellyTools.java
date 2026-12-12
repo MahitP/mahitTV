@@ -728,7 +728,7 @@ final class WellyTools {
             out.put(new JSONObject().put("light", d.fixture).put("on", want[i]).put("ok", ok[i]).put("problem", d.problem));
             WellyCards.Card c = homeCard(context, d.fixture, want[i]);
             c.ok = ok[i];
-            c.problem = ok[i] ? "" : d.problem.isEmpty() ? Ui.tr("No answer") : d.problem;
+            c.problem = ok[i] ? "" : KasaClient.says(d.problem.isEmpty() ? KasaClient.NO_ANSWER : d.problem);
             r.cards.add(c);
         }
         r.json = new JSONObject().put("lights", out).toString();
