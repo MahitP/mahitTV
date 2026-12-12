@@ -1054,7 +1054,9 @@ final class GlanceView extends View {
         canvas.drawRoundRect(rect, RADIUS * s, RADIUS * s, fill);
         if (c.art != null) {
             artPaint.setShader(c.art);
+            int turned = Rtl.picture(canvas, c.w / 2f);
             canvas.drawRoundRect(rect, RADIUS * s, RADIUS * s, artPaint);
+            canvas.restoreToCount(turned);
         }
         if (c.scrim != null) {
             sheen.setShader(c.scrim);

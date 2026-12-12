@@ -247,7 +247,9 @@ final class Doorbell {
                 c.save();
                 c.translate(px, py);
                 pic.setAlpha(Math.round(255 * v));
+                int turned = Rtl.picture(c, PIC_W * k / 2);
                 c.drawRoundRect(0, 0, PIC_W * k, PIC_H * k, 28 * k, 28 * k, pic);
+                c.restoreToCount(turned);
                 c.restore();
             } else {
                 plate.setColor(Ui.alpha(0xFF3A3A42, v));

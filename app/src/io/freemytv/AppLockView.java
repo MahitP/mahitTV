@@ -397,7 +397,9 @@ final class AppLockView extends View implements Choreographer.FrameCallback {
         // The app's card with a lock on its corner (else a lock in a glass circle).
         if (tilePaint.getShader() != null) {
             tilePaint.setAlpha(Math.round(255 * v));
+            int turned = Rtl.picture(c, tileRect.centerX());
             c.drawRoundRect(tileRect, 16 * k, 16 * k, tilePaint);
+            c.restoreToCount(turned);
             float bx = tileRect.right - 6 * k, by = tileRect.bottom - 6 * k, br = 22 * k;
             badge.setColor(Ui.alpha(night ? 0xFF2C2C2E : 0xFFF2F2F7, v));
             c.drawCircle(bx, by, br, badge);

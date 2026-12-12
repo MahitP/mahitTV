@@ -139,6 +139,17 @@ final class Rtl {
         c.restoreToCount(save);
     }
 
+    /**
+     * Before a picture drawn through a shader (a BitmapShader placed by its local matrix) into a shape that's the same
+     * both ways round (a rounded rect, a squircle, a circle) centred on cx: the canvas turned back about cx, so the
+     * picture reads as it is and the shape stays where it was. Pair with c.restoreToCount(the returned count).
+     */
+    static int picture(Canvas c, float cx) {
+        int save = c.save();
+        if (turn(c)) c.scale(-1, 1, cx, 0);
+        return save;
+    }
+
     private static final RectF BOUNDS = new RectF();
 
     static void bitmap(Canvas c, Bitmap b, Matrix m, Paint p) {
