@@ -891,7 +891,7 @@ public class SettingsActivity extends Activity {
             boolean working = busy();
             String busyText = busyText();
             ovHome = fitValue(homeValue(), 620 * k);
-            String error = phone ? HomeMode.phoneText() : stalled ? stalledText() : state.optString("error");
+            String error = phone ? HomeMode.phoneText() : stalled ? stalledText() : HomeMode.recentError(state);
             if (working && busyText.equals(Ui.tr("Accept “Allow USB debugging?” on the TV (tick “Always allow”)."))) {
                 ovFooter = Ui.tr("On the TV: tick “Always allow” and press OK.");
             } else {
