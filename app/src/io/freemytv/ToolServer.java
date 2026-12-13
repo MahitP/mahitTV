@@ -23,6 +23,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  * computer off too). Runs in :home with Welly's own WellyTools, from port 7080:
  *   GET  /<secret>/tools          Welly's tool list (WellyTools.schema)
  *   POST /<secret>/tool/<name>    one call, its arguments as a JSON object; answers {"failed":…,"result":…}
+ *   POST /<secret>/ask            Phone Remote's Ask Welly: {"q":…} to Welly's brain, nothing shown on the TV;
+ *                                 answers {"reply":…,"mood":…,"error":…}
+ * Answers can be read by this TV's own Phone Remote page (another port, same address: CORS for that origin only).
  * Plain HTTP, like Phone Remote: only private addresses are answered.
  */
 final class ToolServer {
@@ -36,6 +39,12 @@ final class ToolServer {
     private ServerSocket server;
     private volatile String secret;
     private BroadcastReceiver receiver;
+    /** Welly's brain (WellyView.askAside), for the phone's Ask Welly. */
+    volatile Asker asker;
+
+    interface Asker {
+        void ask(String words, WellyBrain.Listener listener);
+    }
 
     ToolServer(Context c, WellyTools tools) {
         context = c.getApplicationContext();
@@ -138,8 +147,10 @@ final class ToolServer {
             PhoneRemote.respond(out, "404 Not Found", "text/plain", new byte[0]);
             return;
         }
+        String origin = sameTv(head);
+        String cors = origin == null ? "" : "Access-Control-Allow-Origin: " + origin + "\r\nVary: Origin\r\n";
         if (route.equals("tools")) {
-            if (method.equals("GET")) json(out, "200 OK", WellyTools.schema().toString());
+            if (method.equals("GET")) json(out, "200 OK", WellyTools.schema().toString(), cors);
             else PhoneRemote.respond(out, "405 Method Not Allowed", "text/plain", new byte[0]);
             return;
         }
@@ -166,14 +177,60 @@ final class ToolServer {
             PhoneRemote.respond(out, "400 Bad Request", "text/plain", new byte[0]);
             return;
         }
+        if (route.equals("ask")) {
+            json(out, "200 OK", ask(args.optString("q")).toString(), cors);
+            return;
+        }
         String name = route.substring("tool/".length());
         AppLog.w("tool server: " + name);   // the name only: arguments can be personal (a reminder's text)
         WellyTools.Result r = tools.run(name, args);
-        json(out, "200 OK", "{\"failed\":" + r.failed + ",\"result\":" + r.json + "}");
+        json(out, "200 OK", "{\"failed\":" + r.failed + ",\"result\":" + r.json + "}", cors);
     }
 
-    private static void json(OutputStream out, String status, String text) throws IOException {
-        PhoneRemote.respond(out, status, "application/json; charset=utf-8", text.getBytes(StandardCharsets.UTF_8));
+    /** One question to Welly's brain, waited for here (the answer comes on the main thread). */
+    private JSONObject ask(String q) {
+        JSONObject o = new JSONObject();
+        try {
+            q = q.trim();
+            Asker a = asker;
+            if (q.isEmpty() || q.length() > 300 || a == null) return o.put("error", true);
+            AppLog.w("tool server: ask");   // never the words
+            java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+            WellyBrain.Reply[] got = new WellyBrain.Reply[1];
+            String words = q;
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> a.ask(words, r -> {
+                got[0] = r;
+                done.countDown();
+            }));
+            if (!done.await(45, java.util.concurrent.TimeUnit.SECONDS) || got[0] == null) return o.put("error", true);
+            return o.put("reply", got[0].text).put("mood", got[0].mood).put("error", got[0].error);
+        } catch (JSONException | InterruptedException e) {
+            return o;
+        }
+    }
+
+    private static void json(OutputStream out, String status, String text, String extra) throws IOException {
+        PhoneRemote.respond(out, status, "application/json; charset=utf-8", text.getBytes(StandardCharsets.UTF_8), extra);
+    }
+
+    /**
+     * The request's Origin when it's a page on this same address (Phone Remote's, on its own port), so its script may
+     * read the answer; else null. Pure, for tests.
+     */
+    static String sameTv(String head) {
+        String origin = header(head, "origin"), host = header(head, "host");
+        if (origin == null || host == null) return null;
+        int colon = host.lastIndexOf(':');
+        String name = colon > 0 ? host.substring(0, colon) : host;
+        return origin.matches("http://" + java.util.regex.Pattern.quote(name) + ":\\d{1,5}") ? origin : null;
+    }
+
+    private static String header(String head, String name) {
+        for (String line : head.split("\r\n")) {
+            int colon = line.indexOf(':');
+            if (colon > 0 && line.substring(0, colon).trim().equalsIgnoreCase(name)) return line.substring(colon + 1).trim();
+        }
+        return null;
     }
 
     /** "tools", "tool/<name>", or null when the path isn't this TV's (wrong or old secret, or another shape). */
@@ -183,7 +240,7 @@ final class ToolServer {
         String base = "/" + secret + "/";
         if (!target.startsWith(base)) return null;
         String rest = target.substring(base.length());
-        if (rest.equals("tools")) return rest;
+        if (rest.equals("tools") || rest.equals("ask")) return rest;
         return rest.matches("tool/[a-z_]{1,24}") ? rest : null;
     }
 }

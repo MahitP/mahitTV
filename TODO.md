@@ -46,8 +46,8 @@
 - [x] **"Family Pick" Multi-Profile Matcher** (done 2026-12-13: Welly's `family_pick` tool, Google TV only; it says only the shared genres, never what another profile watched): Compare `WatchLog` and genre tastes across two or more selected family profiles (e.g., `Mahit + Dhruvin` or `All Family`) to recommend 3 movies nobody has watched yet.
 
 ### 6. Phase 5 — Built-In QR-Code Web Companion Remote (`RemoteServer.java`)
-- [ ] **Zero-Dependency Local HTTP/WebSocket Server on the TV**: Host a mobile-optimized Liquid Glass web remote directly from the Android TV APK on the local LAN (`http://<TV-IP>:8080`), paired via a QR code in Settings / Control Center.
-- [ ] **Phone Remote Capabilities**: 60fps glass haptic touchpad, instant phone keyboard input for Welly/search, live 3D house Kasa light toggles, and silent mobile Welly chat.
+- [x] **Zero-Dependency Local HTTP/WebSocket Server on the TV** (already there as Phone Remote, couch-tv import: plain HTTP from the APK on port 7070, paired by QR code in Settings > System > Phone Remote; no WebSocket needed, no Control Center tile, 2026-12-13): Host a mobile-optimized Liquid Glass web remote directly from the Android TV APK on the local LAN (`http://<TV-IP>:8080`), paired via a QR code in Settings / Control Center.
+- [x] **Phone Remote Capabilities** (done 2026-12-13: the touchpad with haptics and phone typing were there; added a Lights card and silent Ask Welly through ToolServer): 60fps glass haptic touchpad, instant phone keyboard input for Welly/search, live 3D house Kasa light toggles, and silent mobile Welly chat.
 
 ### 7. Phase 6 — Pro OS Audio & Media Polish
 - [ ] **Top Shelf Muted Trailer Preview**: Smoothly crossfade from static hero backdrop to trailer preview after holding `OK` or dwelling on the focused Top Shelf.

@@ -414,7 +414,7 @@ final class HouseView extends View implements Choreographer.FrameCallback {
     }
 
     /** house.json's names, translated (spelled out so tools/translate.py finds them). */
-    private static String name(String english) {
+    static String name(String english) {
         switch (english) {
             case "Parents' Room": return Ui.tr("Parents' Room");
             case "My Room": return Ui.tr("My Room");

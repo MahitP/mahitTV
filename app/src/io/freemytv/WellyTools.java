@@ -185,6 +185,7 @@ final class WellyTools {
                 case "launch_app": return launchApp(a.optString("name"));
                 case "move_to_tv": return moveToTv(a.optString("tv"));
                 case "watch_tab": return watchTab();   // DuoRemote's Watch tab; not in schema()
+                case "lights_state": return lightsState();   // Phone Remote's Lights card; not in schema()
                 case "wake_info": return wakeInfo();   // DuoRemote's Turn On button; not in schema()
                 case "play_here": return playHere(a.optString("app"), a.optString("title"), a.optString("link"), a.optLong("position_ms"));   // another TV's move_to_tv; not in schema()
                 case "home": {
@@ -990,6 +991,46 @@ final class WellyTools {
         boolean[] want = new boolean[pick.size()];
         java.util.Arrays.fill(want, on);
         return switchLights(pick, want);
+    }
+
+    /** Every light with its state, read fresh (2 s at most), named as the house names it: Phone Remote's Lights card. */
+    private Result lightsState() throws Exception {
+        SmartHome.Bridge bridge = SmartHome.get(context);
+        List<SmartHome.Device> all = bridge.devices();
+        java.util.concurrent.CountDownLatch read = new java.util.concurrent.CountDownLatch(all.size());
+        if (!all.isEmpty()) bridge.refresh((d, ok) -> read.countDown());
+        read.await(2, java.util.concurrent.TimeUnit.SECONDS);
+        Map<String, String> names = lightNames();
+        JSONArray out = new JSONArray();
+        for (SmartHome.Device d : all) {
+            String[] id = d.fixture.split("\\.", 2);
+            out.put(new JSONObject().put("fixture", d.fixture).put("room", id[0]).put("kind", id.length > 1 ? id[1] : "")
+                    .put("name", names.containsKey(d.fixture) ? names.get(d.fixture) : d.fixture)
+                    .put("on", d.on).put("known", d.known).put("reachable", d.reachable));
+        }
+        return new Result(new JSONObject().put("lights", out).toString());
+    }
+
+    /** "Room · Fixture" for each fixture in house.json, translated (HouseView.name). */
+    private Map<String, String> lightNames() {
+        Map<String, String> out = new java.util.HashMap<>();
+        try (java.io.InputStream in = context.getAssets().open("house.json")) {
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            byte[] buffer = new byte[16384];
+            for (int n; (n = in.read(buffer)) > 0; ) b.write(buffer, 0, n);
+            JSONObject house = new JSONObject(b.toString("UTF-8"));
+            Map<String, String> rooms = new java.util.HashMap<>();
+            JSONArray rs = house.optJSONArray("rooms"), fs = house.optJSONArray("fixtures");
+            for (int i = 0; rs != null && i < rs.length(); i++) rooms.put(rs.getJSONObject(i).optString("id"), rs.getJSONObject(i).optString("name"));
+            for (int i = 0; fs != null && i < fs.length(); i++) {
+                JSONObject f = fs.getJSONObject(i);
+                String room = rooms.get(f.optString("room"));
+                out.put(f.optString("id"), (room == null ? "" : HouseView.name(room) + " · ") + HouseView.name(f.optString("name", "Lightbulb")));
+            }
+        } catch (Exception e) {
+            AppLog.w("light names: " + e.getMessage());
+        }
+        return out;
     }
 
     private Result scene(String name) throws Exception {
