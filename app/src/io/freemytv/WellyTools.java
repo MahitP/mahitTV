@@ -90,6 +90,9 @@ final class WellyTools {
             tools.put(tool("weather", "Current weather and the next hours. Defaults to the TV's city.", "place:string:A city, if not the TV's"));
             tools.put(tool("cast_crossref", "The cast of a title and what else they were in, matched against what this person has watched.",
                     "!title_id:integer:TMDB id", "!kind:string:movie or tv"));
+            tools.put(tool("insight", "Who's in it and its music: the cast with their characters, and the composer and music supervisor, for "
+                    + "what's playing now (else the last thing this person watched), or a title they name. Use it for \"who is that\", "
+                    + "\"who plays…\", \"what's this music\".", "title:string:A title, if not what's on now"));
             tools.put(tool("recap", "Spoiler-free material for one season of a show (episode summaries of that season only).",
                     "!title_id:integer:TMDB id of the show", "!season:integer:Season number"));
             tools.put(tool("lights", "Turn lights on or off.", "!room:string:parents, mine, living or all",
@@ -165,6 +168,7 @@ final class WellyTools {
                 case "scores": return scores(a.optString("league", "nfl"));
                 case "weather": return weather(a.optString("place"));
                 case "cast_crossref": return castCrossref(a.optInt("title_id"), a.optString("kind", "movie"));
+                case "insight": return insight(a.optString("title"));
                 case "recap": return recap(a.optInt("title_id"), a.optInt("season", 1));
                 case "lights": return lights(a.optString("room", "all"), a.optString("fixture"), a.optBoolean("on", true));
                 case "scene": return scene(a.optString("name", "movie"));
@@ -495,6 +499,89 @@ final class WellyTools {
         }
         return new Result(new JSONObject().put("cast", out).toString());
     }
+
+    /** InSight (TODO.md Phase 4): the cast and music credits of what's on now, the last thing watched, or a named title. */
+    private Result insight(String asked) throws Exception {
+        if (Recs.key().isEmpty()) return error("no TMDB key on this TV");
+        String title = asked.trim(), from = "named", kind = null;
+        long id = 0;
+        if (title.isEmpty()) {
+            try {
+                MediaController mc = session();
+                if (mc != null && mc.getMetadata() != null) {
+                    CharSequence t = mc.getMetadata().getText(MediaMetadata.METADATA_KEY_TITLE);
+                    if (!TextUtils.isEmpty(t)) {
+                        title = t.toString();
+                        from = "playing now";
+                    }
+                }
+            } catch (SecurityException e) {
+                // Now Playing is off: the watch log still says what was on last.
+            }
+        }
+        if (title.isEmpty()) {
+            for (WatchLog.Entry e : WatchLog.list(context)) {
+                if (e.hidden) continue;
+                title = e.title;
+                id = e.tmdbId;
+                kind = e.kind;
+                from = "watched last";
+                break;
+            }
+        }
+        if (title.isEmpty()) return error("nothing is playing and nothing was watched lately; ask which title");
+        if (id <= 0 || !("movie".equals(kind) || "tv".equals(kind))) {
+            JSONArray found = tmdb("/search/multi?query=" + enc(title) + "&include_adult=false&language=" + tmdbLanguage()).optJSONArray("results");
+            id = 0;
+            for (int i = 0; found != null && i < found.length() && id == 0; i++) {
+                JSONObject o = found.getJSONObject(i);
+                kind = o.optString("media_type");
+                if ("movie".equals(kind) || "tv".equals(kind)) id = o.optInt("id");
+            }
+            if (id == 0) return error("TMDB doesn't know \"" + title + "\"");
+        }
+        boolean tv = "tv".equals(kind);
+        JSONObject t = tmdb("/" + kind + "/" + id + "?append_to_response=" + (tv ? "aggregate_credits" : "credits") + "&language=" + tmdbLanguage());
+        JSONObject credits = t.optJSONObject(tv ? "aggregate_credits" : "credits");
+        JSONArray cast = credits == null ? null : credits.optJSONArray("cast"), people = new JSONArray();
+        for (int i = 0; cast != null && i < cast.length() && people.length() < 8; i++) {
+            JSONObject p = cast.getJSONObject(i);
+            String character = p.optString("character");
+            JSONArray roles = p.optJSONArray("roles");
+            if (character.isEmpty() && roles != null && roles.length() > 0) character = roles.getJSONObject(0).optString("character");
+            people.put(new JSONObject().put("name", p.optString("name")).put("character", character));
+        }
+        JSONArray music = musicCredits(credits == null ? null : credits.optJSONArray("crew"));
+        Recs.Pick pick = pick(t, kind);
+        findApp(pick);
+        seen.put(pick.id, pick);
+        Result r = new Result(new JSONObject().put("title", pick.title).put("year", pick.year).put("kind", kind).put("title_id", pick.id)
+                .put("found_from", from).put("cast", people).put("music", music)
+                .put("songs", "TMDB has no song list: name songs only if you're sure of them, and say so").toString());
+        r.cards.add(mediaCard(pick, true));
+        return r;
+    }
+
+    /** Who made the music, from TMDB's crew (a film's has `job`, a show's aggregate one `jobs`). Pure, for tests. */
+    static JSONArray musicCredits(JSONArray crew) throws JSONException {
+        JSONArray out = new JSONArray();
+        java.util.Set<String> named = new java.util.HashSet<>();
+        for (int i = 0; crew != null && i < crew.length() && out.length() < 4; i++) {
+            JSONObject p = crew.getJSONObject(i);
+            List<String> jobs = new ArrayList<>();
+            if (p.has("job")) jobs.add(p.optString("job"));
+            JSONArray js = p.optJSONArray("jobs");
+            for (int j = 0; js != null && j < js.length(); j++) jobs.add(js.getJSONObject(j).optString("job"));
+            for (String job : jobs) {
+                if (!MUSIC_JOBS.contains(job) || !named.add(p.optString("name") + "|" + job)) continue;
+                out.put(new JSONObject().put("name", p.optString("name")).put("job", job));
+            }
+        }
+        return out;
+    }
+
+    private static final List<String> MUSIC_JOBS = java.util.Arrays.asList("Original Music Composer", "Music", "Composer",
+            "Music Supervisor", "Songs", "Theme Song Performance");
 
     private Result recap(int id, int season) throws Exception {
         if (Recs.key().isEmpty()) return error("no TMDB key on this TV");
