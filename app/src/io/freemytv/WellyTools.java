@@ -93,6 +93,11 @@ final class WellyTools {
             tools.put(tool("insight", "Who's in it and its music: the cast with their characters, and the composer and music supervisor, for "
                     + "what's playing now (else the last thing this person watched), or a title they name. Use it for \"who is that\", "
                     + "\"who plays…\", \"what's this music\".", "title:string:A title, if not what's on now"));
+            tools.put(tool("catch_up", "Catch Me Up: a spoiler-free recap of a show up to where this person is, from Continue Watching "
+                    + "(the episode they're on and its season), or the season and episode they say. Use it for \"catch me up\", "
+                    + "\"what happened last time\", \"remind me before I start\".",
+                    "title:string:A show, if not the last one watched", "season:integer:The season they're on, if they say",
+                    "episode:integer:The episode they're about to watch, if they say"));
             tools.put(tool("recap", "Spoiler-free material for one season of a show (episode summaries of that season only).",
                     "!title_id:integer:TMDB id of the show", "!season:integer:Season number"));
             tools.put(tool("lights", "Turn lights on or off.", "!room:string:parents, mine, living or all",
@@ -169,6 +174,7 @@ final class WellyTools {
                 case "weather": return weather(a.optString("place"));
                 case "cast_crossref": return castCrossref(a.optInt("title_id"), a.optString("kind", "movie"));
                 case "insight": return insight(a.optString("title"));
+                case "catch_up": return catchUp(a.optString("title"), a.optInt("season"), a.optInt("episode"));
                 case "recap": return recap(a.optInt("title_id"), a.optInt("season", 1));
                 case "lights": return lights(a.optString("room", "all"), a.optString("fixture"), a.optBoolean("on", true));
                 case "scene": return scene(a.optString("name", "movie"));
@@ -582,6 +588,87 @@ final class WellyTools {
 
     private static final List<String> MUSIC_JOBS = java.util.Arrays.asList("Original Music Composer", "Music", "Composer",
             "Music Supervisor", "Songs", "Theme Song Performance");
+
+    /** Catch Me Up (TODO.md Phase 4): the episodes before the one they're on, never it or anything after. */
+    private Result catchUp(String asked, int season, int episode) throws Exception {
+        if (Recs.key().isEmpty()) return error("no TMDB key on this TV");
+        String want = asked.trim().toLowerCase(Locale.ROOT);
+        // Where they are: Watch Next's newest show with a season (apps write the episode they're on or up to next).
+        WatchNext.Item at = null;
+        if (WatchNext.allowed(context)) {
+            for (WatchNext.Item w : WatchNext.load(context)) {
+                String t = w.title.toLowerCase(Locale.ROOT);
+                if (w.seasonNo > 0 && (want.isEmpty() || t.contains(want) || want.contains(t))) {
+                    at = w;
+                    break;
+                }
+            }
+        }
+        String show = at != null ? at.title : asked.trim();
+        WatchLog.Entry logged = null;
+        for (WatchLog.Entry e : WatchLog.list(context)) {
+            if (e.hidden || !"tv".equals(e.kind)) continue;
+            if (show.isEmpty() ? logged == null : e.title.equalsIgnoreCase(show)) logged = e;
+            if (!show.isEmpty() && logged != null) break;
+        }
+        if (show.isEmpty() && logged != null) show = logged.title;
+        if (show.isEmpty()) return error("there's no show in Continue Watching; ask which show");
+        if (season <= 0 && at != null) {
+            season = at.seasonNo;
+            episode = at.episodeNo;
+        }
+        long id = logged != null && logged.title.equalsIgnoreCase(show) ? logged.tmdbId : 0;
+        if (id <= 0) {
+            JSONArray found = tmdb("/search/tv?query=" + enc(show) + "&language=" + tmdbLanguage()).optJSONArray("results");
+            if (found == null || found.length() == 0) return error("TMDB doesn't know the show \"" + show + "\"");
+            id = found.getJSONObject(0).optInt("id");
+        }
+        Recs.Pick pick = pick(tmdb("/tv/" + id + "?language=" + tmdbLanguage()), "tv");
+        findApp(pick);
+        seen.put(pick.id, pick);
+        Result r = new Result("");
+        r.cards.add(logged != null ? watchCard(logged, System.currentTimeMillis()) : mediaCard(pick, true));
+        JSONObject out = new JSONObject().put("show", pick.title).put("title_id", pick.id);
+        int[] range = catchUpRange(season, episode);
+        if (season <= 0) {
+            r.json = out.put("note", "I don't know which season they're on: ask, then call catch_up again with season and episode").toString();
+            return r;
+        }
+        out.put("on", "S" + season + (episode > 0 ? " E" + episode : ""));
+        if (range[0] == 0) {
+            r.json = out.put("note", "they're at the very start: nothing to recap").toString();
+            return r;
+        }
+        JSONObject s = tmdb("/tv/" + id + "/season/" + range[0] + "?language=" + tmdbLanguage());
+        JSONArray eps = s.optJSONArray("episodes"), list = new JSONArray();
+        int last = 0;
+        for (int i = 0; eps != null && i < eps.length(); i++) {
+            int n = eps.getJSONObject(i).optInt("episode_number");
+            if (n <= range[1]) last = Math.max(last, n);
+        }
+        for (int i = 0; eps != null && i < eps.length(); i++) {
+            JSONObject e = eps.getJSONObject(i);
+            int n = e.optInt("episode_number");
+            if (n > range[1] || n <= last - 8) continue;   // the last 8 at most
+            list.put(new JSONObject().put("episode", n).put("name", e.optString("name"))
+                    .put("summary", cut(e.optString("overview"), n == last ? 420 : 180)));
+        }
+        out.put("recap_season", range[0]).put("episodes", list);
+        if (range[1] == Integer.MAX_VALUE) out.put("season_overview", cut(s.optString("overview"), 300));
+        r.json = out.put("rule", "Spoiler-free: tell only what these episodes say, most about the last one, in a few sentences; nothing from "
+                + out.optString("on") + " on, nor later seasons. Then offer to resume (the card opens it).").toString();
+        return r;
+    }
+
+    /**
+     * What to recap for someone about to watch season S, episode E: {season, last episode to include}, the whole season
+     * as Integer.MAX_VALUE; {0, 0} when there's nothing before (S1 E1) or the season isn't known. Pure, for tests.
+     */
+    static int[] catchUpRange(int season, int episode) {
+        if (season <= 0) return new int[] {0, 0};
+        if (episode > 1) return new int[] {season, episode - 1};
+        return season > 1 ? new int[] {season - 1, Integer.MAX_VALUE} : new int[] {0, 0};
+    }
 
     private Result recap(int id, int season) throws Exception {
         if (Recs.key().isEmpty()) return error("no TMDB key on this TV");

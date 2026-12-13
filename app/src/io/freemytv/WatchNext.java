@@ -37,6 +37,7 @@ final class WatchNext {
         String pkg, title, episode;     // episode: "S2 E5" (in the TV's language) or the episode's title, or null
         String app;                     // the app's name, for the card's details line
         long duration, position, engaged;
+        int seasonNo, episodeNo;        // the numbers as given, 0 when the app didn't say (Welly's catch_up)
         String intent;
         final Uri pictureUri;
         final String pictureKey, bannerKey;
@@ -286,6 +287,8 @@ final class WatchNext {
                         ? Ui.trf("S{season} E{episode}", "season", season, "episode", episode)
                         : text(cur, TvContract.WatchNextPrograms.COLUMN_EPISODE_TITLE);
                 if (it.episode != null && (it.episode.isEmpty() || it.title.contains(it.episode))) it.episode = null;
+                it.seasonNo = leading(season);
+                it.episodeNo = leading(episode);
                 it.duration = number(cur, TvContract.WatchNextPrograms.COLUMN_DURATION_MILLIS);
                 it.position = number(cur, TvContract.WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS);
                 it.engaged = number(cur, TvContract.WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS);
@@ -296,6 +299,13 @@ final class WatchNext {
             AppLog.w("continue watching " + uri + ": " + e.getMessage());
         }
         return out;
+    }
+
+    /** The number a display number starts with ("2", "2A" → 2), else 0. Pure, for tests. */
+    static int leading(String s) {
+        int n = 0;
+        for (int i = 0; s != null && i < s.length() && i < 6 && Character.isDigit(s.charAt(i)); i++) n = n * 10 + (s.charAt(i) - '0');
+        return n;
     }
 
     private static String text(Cursor c, String column) {

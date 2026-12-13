@@ -3,7 +3,7 @@ package io.freemytv;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** InSight (WellyTools.insight): who made the music, read from TMDB's crew lists. */
+/** InSight (WellyTools.insight): the music credits; Catch Me Up (catch_up): what to recap, never what's next. */
 public class InsightTest {
     private static void ok(boolean v, String m) { if (!v) throw new AssertionError(m); }
 
@@ -26,6 +26,13 @@ public class InsightTest {
         m = WellyTools.musicCredits(show);
         ok(m.length() == 1 && m.getJSONObject(0).getString("name").equals("Ramin"), "show: the composer only: " + m);
         ok(WellyTools.musicCredits(null).length() == 0, "no crew");
+        // Catch Me Up: before S2 E5 → S2 up to E4; before S3 E1 → all of S2; S1 E1 or no season → nothing.
+        ok(java.util.Arrays.equals(WellyTools.catchUpRange(2, 5), new int[] {2, 4}), "mid-season");
+        ok(java.util.Arrays.equals(WellyTools.catchUpRange(3, 1), new int[] {2, Integer.MAX_VALUE}), "a new season: the last one whole");
+        ok(java.util.Arrays.equals(WellyTools.catchUpRange(3, 0), new int[] {2, Integer.MAX_VALUE}), "episode unknown: the season before");
+        ok(WellyTools.catchUpRange(1, 1)[0] == 0 && WellyTools.catchUpRange(0, 4)[0] == 0, "nothing before, or no season");
+        ok(WatchNext.leading("2") == 2 && WatchNext.leading("12A") == 12 && WatchNext.leading("") == 0 && WatchNext.leading(null) == 0
+                && WatchNext.leading("Special") == 0, "display numbers");
         System.out.println("InsightTest: passed");
     }
 }
