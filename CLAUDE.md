@@ -518,6 +518,11 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   cast with their characters and the music credits (`musicCredits`: composer, music supervisor; a film's crew has `job`,
   a show's aggregate one `jobs`), with a card. TMDB has no song lists, so the tool tells the brain to name songs only when
   sure. Google TV only (the web's Welly has no TMDB tools). `InsightTest` checks the credits.
+  Catch Me Up (`WellyTools.catchUp`, TODO.md Phase 4): "catch me up" before resuming a show: where they are comes from
+  Watch Next's newest show with a season (`WatchNext.Item.seasonNo`/`episodeNo`, the apps' display numbers), else the
+  season and episode they say; `catchUpRange` recaps only the episodes before that one (the season before, whole, at an
+  E1), the last 8 at most, never it or later. The card is the show's Continue Watching entry, so OK resumes it.
+  `InsightTest` checks the range. Google TV only.
   Reminders (`Reminders`): Welly's `reminder` tool sets, lists and cancels them from what was said ("in 20 minutes", "at 8
   pm"; `Reminders.Plan` parses it, `tools/RemindersTest.java`), kept in `reminders.txt`, which `:home` and `:keys` both
   read. One exact alarm for the earliest wakes `Reminders$Alarm` in `:keys`, whose pop-up shows over any app in the key
