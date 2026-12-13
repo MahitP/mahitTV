@@ -143,6 +143,7 @@
         wall: f.wall ? walls[f.wall] : null, cx: o[0] + o[3] / 2, cy: o[1] + o[4] / 2,
         screen: f.color === 'screen' && Math.max(o[3], o[4]) > 0.3, phase: (o[0] * 0.37 + o[1] * 0.11) % 1};
       if (o[5] <= 0.02 && o[2] <= 0.03) { flats.push(it); continue; }
+      if (f.kind === 'screen' && f.room === 'living') livingTv = it;
       items.push(it);
       if (f.shadow !== false && o[2] < 0.3) shadows.push(it);
     }
@@ -535,6 +536,17 @@
     poly([at(u0, 0), at(u1, 0), at(u2, h), at(u3, h)], 'rgba(255,255,255,' + a + ')');
   }
 
+  // The living room's TV, lit in the colour of the Top Shelf's pick (home.js; as HouseView.setScreen), or dark.
+  var livingTv = null, tvColor = null;
+
+  /** The living room's TV on: its face, inside a thin bezel, in the colour of what's on, dimmer out of focus. */
+  function lit(t, e) {
+    var o = t.box, alongY = o[3] >= o[4], x = o[0], y = o[1], z = o[2], w = alongY ? o[3] : o[4], h = o[5], k = 0.03;
+    var front = alongY ? (P.cos > 0 ? y + o[4] + 0.001 : y - 0.001) : (P.sin > 0 ? x + o[3] + 0.001 : x - 0.001);
+    function at(u, v) { return alongY ? pt(x + u, front, z + v) : pt(front, y + u, z + v); }
+    poly([at(k, k), at(w - k, k), at(w - k, h - k), at(k, h - k)], 'rgba(' + tvColor.join(',') + ',' + 0.8 * (0.45 + 0.55 * e) + ')');
+  }
+
   function followsWall(k) { return k === 'door-glass' || k === 'door-frame' || k === 'door'; }
 
   /** A thing's box this frame: doors on an outside wall follow that wall down when it lowers. */
@@ -614,6 +626,7 @@
       if (t.disc) drawDisc(box, t.disc, t.color, g, e, a);
       else if (t.round) drawRound(box, t.color, g, e, a);
       else drawBox(box, t.color, g, e, undefined, a);
+      if (t === livingTv && tvColor) lit(t, e);
       if (t.screen && !still()) glint(t, e);
     }
     // The model fades out under the tab bar and the status pill, as content does under a tvOS bar.
@@ -821,6 +834,12 @@
       sunFor = key;
       SUN = sunTint(phase, east);
       sunX = phase === 1 ? 0 : east;
+      M.kick();
+    },
+    /** The living room's TV in this colour ([r, g, b]), or dark (null). */
+    screen: function (rgb) {
+      if (String(rgb) === String(tvColor)) return;
+      tvColor = rgb;
       M.kick();
     },
     sunEast: sunEast,
