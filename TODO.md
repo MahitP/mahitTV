@@ -50,6 +50,6 @@
 - [x] **Phone Remote Capabilities** (done 2026-12-13: the touchpad with haptics and phone typing were there; added a Lights card and silent Ask Welly through ToolServer): 60fps glass haptic touchpad, instant phone keyboard input for Welly/search, live 3D house Kasa light toggles, and silent mobile Welly chat.
 
 ### 7. Phase 6 — Pro OS Audio & Media Polish
-- [ ] **Top Shelf Muted Trailer Preview**: Smoothly crossfade from static hero backdrop to trailer preview after holding `OK` or dwelling on the focused Top Shelf.
+- [x] **Top Shelf Muted Trailer Preview** (done 2026-12-13: after 6 s on a title with no key pressed, its TMDB trailer plays muted through YouTube's embedded player under the photo, which fades out; any key brings the photo back; not yet seen on the TV): Smoothly crossfade from static hero backdrop to trailer preview after holding `OK` or dwelling on the focused Top Shelf.
 - [ ] **SmartTube Ad-Free Routing**: Automatically route YouTube trailers and video deep links to SmartTube (`com.liskovsoft.smarttubetv.beta` / `.tv`) if installed on the TCL TV, falling back to stock YouTube.
 - [ ] **Pitched Harmonic UI Micro-Ticks**: Subtle ascending harmonic pitch variation (`SoundPool` / Web Audio) across the 6 Dock columns and Bluetooth controller connection toast.

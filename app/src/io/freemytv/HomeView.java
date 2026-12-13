@@ -731,7 +731,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private final Runnable rotate = new Runnable() {
         @Override public void run() {
             if (!running) return;
-            if (zone == Z_SHELF && !sheetOpen && !drawerOpen && appPicks.size() > 1) browse(1);
+            if (zone == Z_SHELF && !sheetOpen && !drawerOpen && appPicks.size() > 1 && trailerPick == null) browse(1);
             if (picksDue()) updatePicks();   // a new hour: another aerial
             handler.postDelayed(this, ROTATE_MS);
         }
@@ -1058,6 +1058,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         aerialPlayback.hide(++aerialGeneration);
         liveUrl = null;
         setLiveVideoVisible(false);
+        endTrailer();
+        trailerAt = 0;
         running = false;
         if (ambient != null) ambient.setRunning(false);
         if (glance != null) glance.setRunning(false);
@@ -1767,6 +1769,91 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** The Top Shelf's picks come only once the focus has rested on a Dock app this long (the owner's wish: the clock
      *  scene shows the rest of the time). */
     private static final long DWELL_MS = 5000;
+
+    // The Top Shelf's muted trailer (TODO.md Phase 6): once a title has shown TRAILER_MS with no key pressed, its TMDB
+    // trailer plays in HomeActivity's TrailerView under this View, and the photo fades out over it; any key, another
+    // title or another tab fades the photo back and stops it. A title whose trailer ended (or has none) doesn't play again
+    // until another one has shown.
+    private static final long TRAILER_MS = 6000, TRAILER_FADE_MS = 700;
+    TrailerView trailers;
+    private Recs.Pick trailerPick;    // asked for, loading or playing
+    private boolean trailerOn;        // its frames show: the photo fades out
+    private long trailerAt;           // when it came on or went off (the photo's fade)
+    private String trailerDone;
+    private final java.util.Map<String, String> trailerIds = new java.util.HashMap<>();   // Recs.key → YouTube id, "" none
+    private final Runnable trailerDue = this::startTrailer;
+    private final Runnable stopTrailerPlayer = () -> { if (trailers != null && trailerPick == null && !trailerOn) trailers.stop(); };
+
+    private void scheduleTrailer() {
+        handler.removeCallbacks(trailerDue);
+        handler.postDelayed(trailerDue, TRAILER_MS);
+    }
+
+    private void startTrailer() {
+        Recs.Pick p = currentPick();
+        if (trailers == null || !running || p == null || p.id <= 0 || p.photo != null || tab != TAB_TV || sheetOpen
+                || drawerOpen || trailerPick != null) return;
+        final String k = Recs.key(p);
+        if (k.equals(trailerDone)) return;
+        trailerPick = p;
+        String known = trailerIds.get(k);
+        if (known != null) {
+            playTrailer(p, known);
+            return;
+        }
+        final String kind = p.kind;
+        final int id = p.id;
+        LOADER.execute(() -> {
+            String found = Recs.trailer(kind, id);
+            handler.post(() -> {
+                if (found != null) trailerIds.put(k, found);
+                if (trailerPick == p) playTrailer(p, found == null ? "" : found);
+            });
+        });
+    }
+
+    private void playTrailer(Recs.Pick p, String id) {
+        if (id.isEmpty()) trailerDone = Recs.key(p);
+        if (id.isEmpty() || p != currentPick() || !running) {
+            trailerPick = null;
+            return;
+        }
+        trailers.play(id, () -> {
+            if (trailerPick != p) return;
+            trailerOn = true;
+            trailerAt = SystemClock.uptimeMillis();
+            sky.invalidate();
+        }, () -> {
+            if (trailerPick != p) return;
+            trailerDone = Recs.key(p);
+            endTrailer();
+        });
+    }
+
+    /** Stops the trailer: the photo fades back over it first, then the player stops. */
+    private void endTrailer() {
+        handler.removeCallbacks(trailerDue);
+        if (trailerPick == null && !trailerOn) return;
+        trailerPick = null;
+        handler.removeCallbacks(stopTrailerPlayer);
+        if (trailerOn) {
+            trailerOn = false;
+            trailerAt = SystemClock.uptimeMillis();
+            sky.invalidate();
+            handler.postDelayed(stopTrailerPlayer, TRAILER_FADE_MS + 50);
+        } else {
+            stopTrailerPlayer.run();
+        }
+    }
+
+    /** How far the photo has faded out for the trailer: 0 the photo, 1 only the trailer. Keeps the sky redrawing while it moves. */
+    private float trailerMix(long up) {
+        if (trailerAt == 0) return 0;
+        float f = Ui.clamp((up - trailerAt) / (float) TRAILER_FADE_MS);
+        if (f < 1) sky.postInvalidateOnAnimation();
+        f = 0.5f - 0.5f * (float) Math.cos(Math.PI * f);
+        return trailerOn ? f : 1 - f;
+    }
     private int dwellIndex = -1;
     private long dwellSince;
     private final Runnable dwellDone = () -> syncBackgroundFocus(true);
@@ -2060,7 +2147,12 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             clearOfficialStill();
             aerialPlayback.hide(generation);
             b = recs.backdrop(p);
+            if (trailerPick != p) {   // another title: its own trailer, after it has shown a while
+                endTrailer();
+                scheduleTrailer();
+            }
         } else {
+            endTrailer();
             showProfileBackground(generation);
             return;
         }
@@ -5611,6 +5703,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     boolean onKey(KeyEvent e) {
         wake();
+        if (e.getAction() == KeyEvent.ACTION_DOWN) {   // any key: the photo comes back, and the trailer waits again
+            endTrailer();
+            scheduleTrailer();
+        }
         if (intro.showing()) return intro.onKey(e);
         if (welcome.showing()) return welcome.onKey(e);
         if (lock.showing()) return lock.onKey(e);
@@ -8471,6 +8567,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** Shows a tab (TV, Home, Welly): the contents cross-fade and the background frosts and dims behind Home and Welly. */
     private void selectTab(int index) {
         if (index == tab) return;
+        endTrailer();
         tabDir = index > tab ? 1 : -1;
         tab = index;
         lensX.target = topRects[index].centerX();
@@ -8530,8 +8627,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             }
         }
         imagePaint.setColorFilter(v);
-        if (fading && bgFrom != null) drawLightImage(c, bgFrom, bgTo == null ? 1 - e : 1);
-        if (bgTo != null) drawLightImage(c, bgTo, fading ? e : 1);
+        float photo = 1 - trailerMix(up);   // the Top Shelf's trailer under this View
+        if (fading && bgFrom != null) drawLightImage(c, bgFrom, (bgTo == null ? 1 - e : 1) * photo);
+        if (bgTo != null) drawLightImage(c, bgTo, (fading ? e : 1) * photo);
         imagePaint.setColorFilter(null);
     }
 

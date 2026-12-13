@@ -34,6 +34,7 @@ public class HomeActivity extends Activity {
     private long lastHome;
     private HomeView home;
     private WallpaperVideoView wallpaperVideo;
+    private TrailerView trailer;
     private AerialCache aerialCache;
     private final AerialRequest aerialRequest = new AerialRequest();
     private int prefsVersion = Prefs.version;   // settings changed while we were away: start over
@@ -87,7 +88,10 @@ public class HomeActivity extends Activity {
             @Override public void hide(long generation) { aerialRequest.hide(); wallpaperVideo.hide(); }
         });
         FrameLayout root = new FrameLayout(this);
+        trailer = new TrailerView(this);
+        home.trailers = trailer;
         root.addView(wallpaperVideo, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(trailer, new FrameLayout.LayoutParams(-1, -1));
         root.addView(home, new FrameLayout.LayoutParams(-1, -1));
         setContentView(Rtl.mirror(root));
         getWindow().setBackgroundDrawable(null);
@@ -124,6 +128,7 @@ public class HomeActivity extends Activity {
         if (home != null && home.getParent() instanceof View) {   // the language may have changed in Settings
             Rtl.mirror((View) home.getParent());
             wallpaperVideo.setScaleX(Rtl.on ? -1 : 1);
+            trailer.setScaleX(Rtl.on ? -1 : 1);
         }
         resumed = true;
         // TCL's Android 11 records the home activity as translucent (occludesParent=false) whatever its theme says:
@@ -149,6 +154,7 @@ public class HomeActivity extends Activity {
         aerialRequest.hide();
         if (wallpaperVideo != null) wallpaperVideo.hide();
         if (home != null) home.pause();
+        if (trailer != null) trailer.release();
         super.onPause();
     }
 
@@ -189,6 +195,7 @@ public class HomeActivity extends Activity {
             home.destroy();
         }
         if (wallpaperVideo != null) wallpaperVideo.release();
+        if (trailer != null) trailer.release();
         if (aerialCache != null) aerialCache.close();
         super.onDestroy();
     }
