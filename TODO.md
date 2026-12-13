@@ -30,7 +30,7 @@
 
 ### 3. Phase 2 — Subtle 3D Home Atmospheric Realism (`HouseView.java` & `web/rooms.js`)
 - [x] **Solar-Synced Ambient Lighting** (done 2026-12-13: `HouseView.setSun`, web `House.sun`; by the forecast's sunrise and sunset): Modulate exterior directional light warmth and angle on the 3D clay diorama based on real-time South Brunswick, NJ time-of-day (cool morning, bright midday, warm golden-hour sunset through the South entrance, calm moonlight at night)—zero particles or clutter.
-- [x] **Living Room 3D Mini-TV Screen Sync** (done 2026-12-13: `HouseView.setScreen`, web `House.screen`; the web has only the pick, since LG and Samsung can't tell what plays): Tint the black glass screen of the miniature non-interactive 3D TV inside the Living Room with the dominant color / artwork of the current Top Shelf pick or `NowPlaying` media session.
+- [ ] ~~**Living Room 3D Mini-TV Screen Sync**~~ (tried in PR 115 and reverted 2026-12-13: the owner found the lit colour odd; out of scope unless asked again): Tint the black glass screen of the miniature non-interactive 3D TV inside the Living Room with the dominant color / artwork of the current Top Shelf pick or `NowPlaying` media session.
 
 ### 4. Phase 3 — Apple "StandBy" & Official tvOS Screensaver Modes (`Screensaver.java` & `web/`)
 - [ ] **Left/Right Mode Switching in Screensaver**: Allow pressing Left/Right during idle screensaver to cycle between official Apple TV-inspired idle modes:
