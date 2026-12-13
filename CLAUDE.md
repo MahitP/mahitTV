@@ -534,6 +534,13 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   the hidden `lights_state` tool (fresh Kasa state, house.json's names) and `lights`. Ask Welly: `POST /<secret>/ask`
   sends the question to Welly's brain (`WellyView.askAside`, one conversation; nothing shows on the TV) and waits up to
   45 s; only "ask" is logged, never the words.
+  The Top Shelf's trailer (`TrailerView`, TODO.md Phase 6): once a title has shown 6 s (`TRAILER_MS`) with no key
+  pressed, its TMDB trailer (`Recs.trailer`, `TrailerView.pickTrailer`: an official YouTube Trailer, else a Teaser) plays
+  muted in YouTube's embedded player (youtube-nocookie, a WebView under `HomeView`, 20 % larger than the screen so its
+  corners are cut off), and the photo fades out over it once it plays (`trailerMix`); any key, another title or tab fades
+  the photo back first, then stops it. The page's base is https://tv.mahit.dev/ (YouTube refuses embeds with no Referer,
+  error 153). The WebView is made on the first trailer and destroyed when the home screen leaves. Rotation waits while one
+  plays; a title whose trailer ended doesn't play again until another one showed. `InsightTest` checks the choice.
   Reminders (`Reminders`): Welly's `reminder` tool sets, lists and cancels them from what was said ("in 20 minutes", "at 8
   pm"; `Reminders.Plan` parses it, `tools/RemindersTest.java`), kept in `reminders.txt`, which `:home` and `:keys` both
   read. One exact alarm for the earliest wakes `Reminders$Alarm` in `:keys`, whose pop-up shows over any app in the key

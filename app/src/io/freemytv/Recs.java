@@ -1617,6 +1617,21 @@ final class Recs {
         }
     }
 
+    /**
+     * The Top Shelf's trailer: the YouTube id of the title's trailer on TMDB (`/videos`), "" when it has none, null when
+     * it couldn't be asked. Off the main thread; only TMDB is asked.
+     */
+    static String trailer(String kind, int id) {
+        String key = key();
+        if (key == null || key.isEmpty() || id <= 0) return null;
+        try {
+            return TrailerView.pickTrailer(request("/" + ("tv".equals(kind) ? "tv" : "movie") + "/" + id + "/videos", key).optJSONArray("results"));
+        } catch (Exception e) {
+            AppLog.w("trailer: " + e.getMessage());
+            return null;
+        }
+    }
+
     private static JSONObject request(String path, String key) throws IOException, org.json.JSONException {
         boolean bearer = key.startsWith("eyJ");   // read access token (v4) or API key (v3)
         String url = API + path + (bearer ? "" : (path.contains("?") ? "&" : "?") + "api_key=" + URLEncoder.encode(key, "UTF-8"));

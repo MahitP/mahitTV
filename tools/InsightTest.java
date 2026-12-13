@@ -45,6 +45,19 @@ public class InsightTest {
         ok(WellyTools.sharedGenres(new java.util.ArrayList<java.util.Map<Integer, Integer>>()).isEmpty(), "no tastes");
         ok(WellyTools.movieGenre(10759, true) == 28 && WellyTools.movieGenre(9648, true) == 9648 && WellyTools.movieGenre(10765, true) == 14
                 && WellyTools.movieGenre(10762, true) == 0 && WellyTools.movieGenre(27, false) == 27, "show genres as film genres");
+        // The Top Shelf's trailer: a YouTube Trailer, official first, then a Teaser; never a Featurette or another site.
+        JSONArray videos = new JSONObject("{\"v\":[{\"site\":\"YouTube\",\"type\":\"Featurette\",\"key\":\"feat123\",\"official\":true},"
+                + "{\"site\":\"Vimeo\",\"type\":\"Trailer\",\"key\":\"vimeo12\",\"official\":true},"
+                + "{\"site\":\"YouTube\",\"type\":\"Teaser\",\"key\":\"teaser1\",\"official\":true},"
+                + "{\"site\":\"YouTube\",\"type\":\"Trailer\",\"key\":\"fanmade\",\"official\":false},"
+                + "{\"site\":\"YouTube\",\"type\":\"Trailer\",\"key\":\"real_Tr-1\",\"official\":true}]}").getJSONArray("v");
+        ok("real_Tr-1".equals(TrailerView.pickTrailer(videos)), "trailer: the official one");
+        ok("".equals(TrailerView.pickTrailer(new JSONObject("{\"v\":[{\"site\":\"YouTube\",\"type\":\"Clip\",\"key\":\"clip123\"}]}").getJSONArray("v"))), "trailer: none");
+        ok("".equals(TrailerView.pickTrailer(new JSONObject("{\"v\":[{\"site\":\"YouTube\",\"type\":\"Trailer\",\"key\":\"x');alert(1)//\"}]}").getJSONArray("v"))), "trailer: an odd id");
+        ok(TrailerView.page("real_Tr-1").contains("videoId:'real_Tr-1'"), "trailer page");
+        boolean refused = false;
+        try { TrailerView.page("a'b"); } catch (IllegalArgumentException e) { refused = true; }
+        ok(refused, "trailer page: only a plain id");
         System.out.println("InsightTest: passed");
     }
 }

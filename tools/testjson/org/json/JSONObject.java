@@ -63,6 +63,13 @@ public class JSONObject {
         return v instanceof Number ? ((Number) v).doubleValue() : fallback;
     }
 
+    public boolean optBoolean(String name) { return optBoolean(name, false); }
+
+    public boolean optBoolean(String name, boolean fallback) {
+        Object v = values.get(name);
+        return v instanceof Boolean ? (Boolean) v : v instanceof String ? Boolean.parseBoolean((String) v) : fallback;
+    }
+
     public int optInt(String name) { return optInt(name, 0); }
 
     public int optInt(String name, int fallback) {
