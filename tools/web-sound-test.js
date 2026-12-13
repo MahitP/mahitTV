@@ -59,7 +59,7 @@ var browser = null;
       return {ms: Math.round(b.duration * 1000), peak: peak};
     });
   });
-  assert.strictEqual(built.length, 10, 'ten cues: ' + JSON.stringify(built));
+  assert.strictEqual(built.length, 11, 'eleven cues: ' + JSON.stringify(built));
   built.forEach(function (b) {
     assert.ok(b.ms >= 28 && b.ms <= 560 && Math.abs(b.peak - 0.708) < 0.01, 'a cue at −3 dBFS: ' + JSON.stringify(b));
   });
@@ -68,14 +68,17 @@ var browser = null;
   await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(120);
   var c = await take();
   assert.deepStrictEqual(names(c), ['bump'], 'a dead end knocks: ' + JSON.stringify(c));
-  var pans = [];
+  var pans = [], cols = [];
   for (var i = 0; i < 3; i++) {
     await page.keyboard.press('ArrowRight'); await page.waitForTimeout(160);
     c = await take();
     assert.deepStrictEqual(names(c), ['tick'], 'a focus move ticks: ' + JSON.stringify(c));
     pans.push(c[0][1]);
+    cols.push(c[0][2]);
   }
   assert.ok(pans[0] < pans[1] && pans[1] < pans[2] && pans[2] <= 1 && pans[0] >= 0, 'the tick follows the focus to the right: ' + pans);
+  // On the Dock each tick carries its column, so its pitch climbs (Click.DOCK).
+  assert.deepStrictEqual(cols, [1, 2, 3], 'the Dock ticks carry their column: ' + cols);
 
   // Control Center: a whisper in from the top right, and out.
   await page.evaluate(function () { FreeMyTV.drawer(); });

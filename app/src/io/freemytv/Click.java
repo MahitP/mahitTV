@@ -23,6 +23,9 @@ import java.nio.ByteOrder;
  * transient), panned to where the focus landed on screen (`focusAt`), its pitch and level varied a little from one tick
  * to the next so a run of them never sounds mechanical, lighter when the focus is moving fast (a held arrow) and never
  * more than ~28 a second.</li>
+ * On the Dock (TODO.md Phase 6) the tick is pitched by the app's column, rising along a just major pentatonic
+ * (`DOCK`, C D E G A C at 4/5 of the tick's pitch), so moving right climbs and moving left falls.</li>
+ * <li>`controller()`: a game controller connected: a quick rising arpeggio on the 3rd to 6th harmonics of C4.</li>
  * <li>`open()`, select: a soft 196 Hz press under a G6 glass ping, 150 ms.</li>
  * <li>`bump()`: a muted knock at a dead end, on the same frame as the views' bump (ANIMATIONS-SPEC.md §5.4).</li>
  * <li>`toggle(on)`: two blips, C6 → G6 rising for on, falling for off.</li>
@@ -40,7 +43,9 @@ final class Click {
     private static final int RATE = 48_000;
     /** Each cue's level (0–1, before the system volume): the tick is the quietest, select and the knock a little over. */
     private static final float TICK = 0.13f, SELECT = 0.20f, BUMP = 0.15f, TOGGLE = 0.16f, TENSION = 0.16f, COMMIT = 0.20f;
-    private static final float SHEET = 0.14f, ERROR = 0.22f, CHIME = 0.36f;
+    private static final float SHEET = 0.14f, ERROR = 0.22f, CHIME = 0.36f, CONTROLLER = 0.2f;
+    /** The Dock's columns, left to right: 4/5 × (1, 9/8, 5/4, 3/2, 5/3, 2), the next six again. */
+    static final float[] DOCK = {0.8f, 0.9f, 1f, 1.2f, 4f / 3, 1.6f};
     /** How wide the panning goes (1: hard left to hard right): a hint of place, never a jump between speakers. */
     private static final float PAN_WIDTH = 0.6f;
     /** The tick's variations (pitch, level), in turn: a run of ticks never sounds like one sample repeated. */
@@ -50,11 +55,11 @@ final class Click {
 
     private static Click current;
     private volatile SoundPool pool;
-    private int tick, select, bump, toggleOn, toggleOff, tension, commit, sheetIn, sheetOut, chime, error;
+    private int tick, select, bump, toggleOn, toggleOff, tension, commit, sheetIn, sheetOut, chime, error, controller;
     /** SoundPool's own thread (see the class comment), and the UI thread for what waits for the end of a key event. */
     private final HandlerThread thread = new HandlerThread("click", Process.THREAD_PRIORITY_BACKGROUND);
     private final Handler audio, main = new Handler(Looper.getMainLooper());
-    private float pan = 0.5f, fade;
+    private float pan = 0.5f, pitch = 1f, fade;
     private boolean tickPending;
     private long lastTickAt;
     private int variation, tensionStream;
@@ -80,6 +85,7 @@ final class Click {
             sheetOut = pool.load(cue(c, "ui-sheet-out.wav", 0.20f, m -> air(m, 1500, 220, 0.03)), 1);
             chime = pool.load(chord(c), 1);
             error = pool.load(cue(c, "ui-error.wav", 0.18f, Click::error), 1);
+            controller = pool.load(cue(c, "ui-controller.wav", 0.42f, Click::arpeggio), 1);
             current = this;
         } catch (IOException | RuntimeException e) {
             AppLog.w("click sound unavailable: " + e.getMessage());
@@ -101,16 +107,23 @@ final class Click {
         pan = Math.max(0, Math.min(1, x));
     }
 
+    /** As `focusAt`, on the Dock's `column` (from 0): the tick is pitched by it (`DOCK`); -1 elsewhere. */
+    void focusAt(float x, int column) {
+        focusAt(x);
+        pitch = column < 0 ? 1f : DOCK[column % DOCK.length];
+    }
+
     private final Runnable flushTick = () -> {
         tickPending = false;
-        float at = pan;
+        float at = pan, tone = pitch;
         pan = 0.5f;   // a tick from a view that doesn't place it plays in the middle
+        pitch = 1f;
         if (pool == null || !Prefs.sounds()) return;
         long now = SystemClock.uptimeMillis(), gap = now - lastTickAt;
         if (gap < MIN_GAP_MS) return;
         lastTickAt = now;
         float level = TICK * GAINS[variation] * (gap < FAST_MS ? 0.62f : 1f);
-        play(tick, level, at, RATES[variation]);
+        play(tick, level, at, tone != 1f ? tone : RATES[variation]);   // a pitched tick stays in tune
         variation = (variation + 1) % RATES.length;
     };
 
@@ -189,6 +202,11 @@ final class Click {
     /** mahitTV's startup sound (Intro, from its first frame: it carries its own timing, stereo). */
     void chime() {
         send(chime, CHIME, CHIME, 2, 1f);
+    }
+
+    /** A game controller connected (the home screen's toast). */
+    void controller() {
+        play(controller, CONTROLLER, 0.5f, 1);
     }
 
     /** A dull thud: a wrong PIN. */
@@ -533,6 +551,16 @@ final class Click {
         mode(m, 0, first * 2, 0.12, 0.010);
         mode(m, 0.028, second, 0.8, 0.022);
         mode(m, 0.028, second * 2, 0.12, 0.012);
+    }
+
+    /** The controller's arpeggio: G5 C6 E6 G6 (harmonics 3 to 6 of C4), 55 ms apart, each with a soft octave. */
+    private static void arpeggio(float[] m) {
+        double[] notes = {784.9, 1046.5, 1308.1, 1569.8};
+        for (int n = 0; n < notes.length; n++) {
+            double at = 0.055 * n, ring = n == notes.length - 1 ? 0.09 : 0.035;
+            mode(m, at, notes[n], 0.7, ring);
+            mode(m, at, notes[n] * 2, 0.08, ring * 0.5);
+        }
     }
 
     /** The hold's tension: 110 Hz and its partials rising ~12% in pitch and swelling to the threshold (0.45 s), under

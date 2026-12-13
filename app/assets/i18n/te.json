@@ -1062,6 +1062,7 @@
  "{i} of 4 entered": "4లో {i} నమోదయ్యాయి",
  "{i} of {n}": "{n}లో {i}",
  "{m}m": "{m}ని.",
+ "{name} connected": "{name} కనెక్ట్ అయింది",
  "{name} didn't answer.": "{name} జవాబు ఇవ్వలేదు.",
  "{name} has no PIN now.": "{name}కు ఇప్పుడు PIN లేదు.",
  "{name}'s PIN": "{name} PIN",

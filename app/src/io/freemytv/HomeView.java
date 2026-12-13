@@ -478,6 +478,28 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private static final long AIR_MS = 3500;
     private String airName;
     private boolean airSpatial;
+    /** A game controller connected (TODO.md Phase 6): a toast with its name and the controller's arpeggio, once a minute at most. */
+    private final android.hardware.input.InputManager.InputDeviceListener padWatch = new android.hardware.input.InputManager.InputDeviceListener() {
+        private String last = "";
+        private long lastAt;
+
+        @Override public void onInputDeviceAdded(int id) {
+            android.view.InputDevice d = android.view.InputDevice.getDevice(id);
+            // A gamepad with sticks: some TV remotes call themselves gamepads, none has a joystick.
+            if (d == null || d.isVirtual() || !d.supportsSource(android.view.InputDevice.SOURCE_GAMEPAD)
+                    || !d.supportsSource(android.view.InputDevice.SOURCE_JOYSTICK)) return;
+            long now = SystemClock.uptimeMillis();
+            if (d.getDescriptor().equals(last) && now - lastAt < 60_000) return;   // one controller can add several devices
+            last = d.getDescriptor();
+            lastAt = now;
+            showToast(Ui.trf("{name} connected", "name", d.getName()));
+            click.controller();
+        }
+
+        @Override public void onInputDeviceRemoved(int id) { }
+        @Override public void onInputDeviceChanged(int id) { }
+    };
+
     private final android.media.AudioDeviceCallback airWatch = new android.media.AudioDeviceCallback() {
         @Override public void onAudioDevicesAdded(android.media.AudioDeviceInfo[] added) {
             String name = AirPods.find(added);
@@ -978,6 +1000,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             airConnected(AirPods.connected(audio), false);
             audio.registerAudioDeviceCallback(airWatch, handler);
         }
+        android.hardware.input.InputManager im = getContext().getSystemService(android.hardware.input.InputManager.class);
+        if (im != null) im.registerInputDeviceListener(padWatch, handler);
         recs.refreshIfStale();
         Photos.importInbox(getContext(), ownReady);   // photos a computer just sent
         ImmichPhotos.syncIfDue(getContext(), ownReady);   // or a new choice from the Immich server, every 6 hours
@@ -1073,6 +1097,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         volumeHud.dismiss();
         volumeKeyDown = false;
         if (audio != null) audio.unregisterAudioDeviceCallback(airWatch);
+        android.hardware.input.InputManager im = getContext().getSystemService(android.hardware.input.InputManager.class);
+        if (im != null) im.unregisterInputDeviceListener(padWatch);
         handler.removeCallbacks(islandCheck);
         handler.removeCallbacks(tick);
         handler.removeCallbacks(rotate);
@@ -4838,7 +4864,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** Sets the springs' targets from the current focus (snap: no animation). */
     private void retarget(boolean snap) {
-        click.focusAt(focusPan());   // the tick of this move plays where the focus lands
+        // The tick of this move plays where the focus lands, and on the Dock at its column's pitch (Click.DOCK).
+        click.focusAt(focusPan(), tab == TAB_TV && !sheetOpen && folderOpen == null && zone == Z_SHELF ? shelfIndex : -1);
         revealShelf(snap);
         // Only the group whose focus changed is redrawn (moving along the shelf doesn't redraw the hero or capsule).
         // Moving: the cursor shows where things go, and the tiles' springs show what it's on (aimCursor), not the focus.

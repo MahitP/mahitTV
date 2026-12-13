@@ -1062,6 +1062,7 @@
  "{i} of 4 entered": "{i} מתוך 4 הוזנו",
  "{i} of {n}": "{i} מתוך {n}",
  "{m}m": "{m}ד׳",
+ "{name} connected": "{name} מחובר",
  "{name} didn't answer.": "{name} לא ענה.",
  "{name} has no PIN now.": "ל-{name} אין עכשיו קוד PIN.",
  "{name}'s PIN": "קוד ה-PIN של {name}",

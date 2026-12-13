@@ -1062,6 +1062,7 @@
  "{i} of 4 entered": "{i} van 4 ingevoerd",
  "{i} of {n}": "{i} van {n}",
  "{m}m": "{m} min",
+ "{name} connected": "{name} verbonden",
  "{name} didn't answer.": "{name} reageerde niet.",
  "{name} has no PIN now.": "{name} heeft nu geen pincode meer.",
  "{name}'s PIN": "Pincode van {name}",

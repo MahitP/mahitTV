@@ -544,6 +544,11 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   SmartTube (TODO.md Phase 6): a YouTube video link (`TrailerView.youTubeVideo`: a YouTube-channel pick) and Welly's
   `youtube` search open in SmartTube where one of `HomeApps.SMART_TUBE` takes the intent (`smartTube`), else in
   YouTube as before. The remote's YouTube button stays YouTube unless Remote Buttons picks SmartTube.
+  Pitched Dock ticks (TODO.md Phase 6): on the TV tab's Dock the focus tick plays at its column's pitch (`Click.DOCK`,
+  web `DOCK` in sound.js: 4/5 × C D E G A C, just intonation, again past six), without the usual small detune; elsewhere
+  it's unchanged. A game controller connecting (an input device with gamepad buttons and sticks: TV remotes that call
+  themselves gamepads have none; the web's `gamepadconnected`) shows "{name} connected" with a rising arpeggio
+  (`Click.controller`), once a minute per controller, only while the home screen shows.
   Reminders (`Reminders`): Welly's `reminder` tool sets, lists and cancels them from what was said ("in 20 minutes", "at 8
   pm"; `Reminders.Plan` parses it, `tools/RemindersTest.java`), kept in `reminders.txt`, which `:home` and `:keys` both
   read. One exact alarm for the earliest wakes `Reminders$Alarm` in `:keys`, whose pop-up shows over any app in the key

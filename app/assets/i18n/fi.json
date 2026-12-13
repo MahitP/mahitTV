@@ -1062,6 +1062,7 @@
  "{i} of 4 entered": "{i}/4 syötetty",
  "{i} of {n}": "{i}/{n}",
  "{m}m": "{m} min",
+ "{name} connected": "{name} yhdistetty",
  "{name} didn't answer.": "{name} ei vastannut.",
  "{name} has no PIN now.": "Käyttäjällä {name} ei ole nyt PIN-koodia.",
  "{name}'s PIN": "Käyttäjän {name} PIN-koodi",

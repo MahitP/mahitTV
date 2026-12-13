@@ -1062,6 +1062,7 @@
  "{i} of 4 entered": "4 में से {i} दर्ज किए गए",
  "{i} of {n}": "{n} में से {i}",
  "{m}m": "{m} मि",
+ "{name} connected": "{name} कनेक्ट हो गया",
  "{name} didn't answer.": "{name} ने जवाब नहीं दिया।",
  "{name} has no PIN now.": "अब {name} का कोई PIN नहीं है।",
  "{name}'s PIN": "{name} का PIN",

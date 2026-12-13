@@ -1062,6 +1062,7 @@
  "{i} of 4 entered": "Đã nhập {i}/4",
  "{i} of {n}": "{i} trên {n}",
  "{m}m": "{m} phút",
+ "{name} connected": "Đã kết nối {name}",
  "{name} didn't answer.": "{name} không phản hồi.",
  "{name} has no PIN now.": "{name} hiện không có mã PIN.",
  "{name}'s PIN": "Mã PIN của {name}",

@@ -1062,6 +1062,7 @@
  "{i} of 4 entered": "Wpisano {i} z 4",
  "{i} of {n}": "{i} z {n}",
  "{m}m": "{m} min",
+ "{name} connected": "Połączono: {name}",
  "{name} didn't answer.": "{name} nie odpowiada.",
  "{name} has no PIN now.": "{name} nie ma teraz kodu PIN.",
  "{name}'s PIN": "PIN profilu {name}",

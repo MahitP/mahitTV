@@ -5189,7 +5189,7 @@
     // Nothing that way: the focused thing tugs toward the press and comes back (the house and Welly do their own),
     // with the knock; otherwise the tick, where the focus landed, as its spring starts.
     var changesValue = (zone === Z.SETTINGS && dx) || (zone === Z.EDIT && dx);
-    if (snapshot() !== before || changesValue) Sound.tick(focusPan());
+    if (snapshot() !== before || changesValue) Sound.tick(focusPan(), st.zone === Z.SHELF && st.tab === TAB.TV ? st.shelf : -1);
     else if (zone !== Z.HOUSE && zone !== Z.WELLY) { Sound.bump(0.5 + 0.2 * dx); bump(dx, dy); }
   }
 
@@ -5371,6 +5371,15 @@
   // MARK: - Toast
 
   var toastTimer = 0;
+  // A game controller connected (where the TV's browser has the Gamepad API): its name and the controller's arpeggio.
+  if (window.addEventListener) {
+    window.addEventListener('gamepadconnected', function (e) {
+      var id = e.gamepad && e.gamepad.id || '', name = id.replace(/\s*\(.*$/, '') || id;
+      toast(trf('{name} connected', {name: name}));
+      Sound.controller();
+    });
+  }
+
   function toast(text) {
     var t = $('toast');
     t.textContent = text;

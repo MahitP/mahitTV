@@ -10,9 +10,12 @@ var Sound = (function () {
   'use strict';
 
   /** Each cue's level (0–1, before the system volume), as Click.java's. */
-  var LEVEL = {tick: 0.13, select: 0.20, bump: 0.15, toggle: 0.16, tension: 0.16, commit: 0.20, sheet: 0.14, error: 0.22};
+  var LEVEL = {tick: 0.13, select: 0.20, bump: 0.15, toggle: 0.16, tension: 0.16, commit: 0.20, sheet: 0.14, error: 0.22,
+    controller: 0.2};
   var PAN_WIDTH = 0.6, MIN_GAP = 35, FAST = 90;
   var RATES = [1, 1.012, 0.994, 1.006, 0.988], GAINS = [1, 0.94, 0.97, 0.92, 0.98];
+  /** The Dock's columns, left to right (Click.DOCK): 4/5 × a just major pentatonic, C D E G A C. */
+  var DOCK = [0.8, 0.9, 1, 1.2, 4 / 3, 1.6];
 
   var ac = null, out = null, buf = null, rate = 48000, variation = 0, lastTick = 0, tension = null;
 
@@ -102,6 +105,14 @@ var Sound = (function () {
     }],
     sheetIn: [0.26, function (m) { air(m, 260, 1700, 0.12); }],
     sheetOut: [0.20, function (m) { air(m, 1500, 220, 0.03); }],
+    controller: [0.42, function (m) {   // G5 C6 E6 G6, harmonics 3 to 6 of C4, 55 ms apart
+      var notes = [784.9, 1046.5, 1308.1, 1569.8];
+      for (var n = 0; n < notes.length; n++) {
+        var ring = n === notes.length - 1 ? 0.09 : 0.035;
+        mode(m, 0.055 * n, notes[n], 0.7, ring);
+        mode(m, 0.055 * n, notes[n] * 2, 0.08, ring * 0.5);
+      }
+    }],
     error: [0.18, function (m) {
       grain(m, 0, 0.3, 0.02, 600);
       mode(m, 0, 150, 1.0, 0.045);
@@ -184,19 +195,20 @@ var Sound = (function () {
       } catch (e) {}
     },
 
-    /** The focus moved and landed at `pan` (0 left … 1 right). */
-    tick: function (pan) {
+    /** The focus moved and landed at `pan` (0 left … 1 right); on the Dock's `column` (from 0), at its pitch. */
+    tick: function (pan, column) {
       var now = Date.now(), gap = now - lastTick;
       if (gap < MIN_GAP) return;
       lastTick = now;
       var level = LEVEL.tick * GAINS[variation] * (gap < FAST ? 0.62 : 1);
-      play('tick', level, pan, RATES[variation]);
+      play('tick', level, pan, column >= 0 ? DOCK[column % DOCK.length] : RATES[variation]);   // a pitched tick stays in tune
       variation = (variation + 1) % RATES.length;
     },
     select: function () { play('select', LEVEL.select, 0.5, 1); },
     bump: function (pan) { play('bump', LEVEL.bump, pan, 1); },
     toggle: function (state) { play(state ? 'on' : 'off', LEVEL.toggle, 0.5, 1); },
     error: function () { play('error', LEVEL.error, 0.5, 1); },
+    controller: function () { play('controller', LEVEL.controller, 0.5, 1); },
     sheet: function (open, pan) { play(open ? 'sheetIn' : 'sheetOut', LEVEL.sheet, pan, 1); },
 
     /** A press whose hold does something: the tension builds toward it. */

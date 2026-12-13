@@ -1062,6 +1062,7 @@
  "{i} of 4 entered": "{i} of 4 entered",
  "{i} of {n}": "{i} of {n}",
  "{m}m": "{m}m",
+ "{name} connected": "{name} connected",
  "{name} didn't answer.": "{name} didn't answer.",
  "{name} has no PIN now.": "{name} has no PIN now.",
  "{name}'s PIN": "{name}'s PIN",

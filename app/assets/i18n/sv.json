@@ -1062,6 +1062,7 @@
  "{i} of 4 entered": "{i} av 4 angivna",
  "{i} of {n}": "{i} av {n}",
  "{m}m": "{m} min",
+ "{name} connected": "{name} ansluten",
  "{name} didn't answer.": "{name} svarade inte.",
  "{name} has no PIN now.": "{name} har ingen PIN nu.",
  "{name}'s PIN": "{name}s PIN",
