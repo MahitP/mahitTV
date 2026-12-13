@@ -2053,10 +2053,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             return;
         }
         // Not decoded yet: what's there stays until it is (updatePicks), rather than a flash of the wallpaper in between.
-        if (b != null) {
-            showBackdrop(b);
-            pickOnScreen(b);
-        } else if (bgTo == null) showProfileBackground(generation);
+        if (b != null) showBackdrop(b);
+        else if (bgTo == null) showProfileBackground(generation);
     }
 
     /** The default profile surface is Frosted Horizon; aerial/video/photos are opt-in wallpaper choices only. */
@@ -2760,7 +2758,6 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** What's playing changed (or stopped). */
     private void onPlaying() {
-        updateHouseScreen();
         fitPlaying();
         heroDirty = statusDirty = true;
         fitIsland();
@@ -2772,41 +2769,6 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             shownTitle = title;
             if (readerOn()) announceForAccessibility(Ui.trf("Now playing: {what}", "what", now.replace(" · ", ", ")));
         }
-    }
-
-    private int pickScreen;
-    private Backdrop pickScreenOf;
-    private Bitmap screenArt;
-    private int screenArtColor;
-
-    /**
-     * The house's living room TV (TODO.md Phase 2): lit in the colour of what's playing (its art, else its app's icon),
-     * else of the last Top Shelf pick; dark before either.
-     */
-    private void updateHouseScreen() {
-        Bitmap art = playing.mediaPlaying ? playing.mediaArt : null;
-        if (art != screenArt) {
-            screenArt = art;
-            screenArtColor = art == null ? 0 : screenColor(art);
-        }
-        house.setScreen(art != null ? screenArtColor : pickScreen);
-    }
-
-    /** A pick's photo shows: the house's TV takes its colour from now on (from its small frosted copy). */
-    private void pickOnScreen(Backdrop b) {
-        if (b == pickScreenOf) return;
-        pickScreenOf = b;
-        Bitmap small = b.frost == null ? null : Bitmap.createBitmap(b.frost, Backdrop.FW, Backdrop.FH, Bitmap.Config.ARGB_8888);
-        pickScreen = screenColor(small);
-        if (small != null) small.recycle();
-        updateHouseScreen();
-    }
-
-    /** A picture's main colour (Music Glow's), lit as a screen would be; 0 without one. Not while drawing. */
-    private static int screenColor(Bitmap b) {
-        if (b == null) return 0;
-        float[] rgb = GlowRing.Palette.of(b)[0];
-        return android.graphics.Color.rgb(Math.round(rgb[0] * 255), Math.round(rgb[1] * 255), Math.round(rgb[2] * 255));
     }
 
     /** The song changed: its art for the dot (a shader made here, never while drawing). */

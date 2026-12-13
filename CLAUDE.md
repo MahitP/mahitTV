@@ -564,9 +564,6 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   and sunset (`AmbientView.sunPhase`), what the lamps don't reach is cool after sunrise, neutral at midday, warm at
   golden hour and sunset and dim blue at night, and the east (+x) or west sides get more of the sun as it crosses. A lit
   lamp's warmth wins over it. Keep `sunTint` the same on both sides; `AmbientTest` checks it.
-  The living room's TV lights up in the colour of what's playing (its art, else its app's icon) or else of the last
-  Top Shelf pick (`HomeView.updateHouseScreen` → `HouseView.setScreen`, Music Glow's `GlowRing.Palette`); the web takes
-  only the pick (`tvColorOf`, `artColor` in home.js, the same palette), never the wallpaper that `photo()` also shows.
 - Folders you make (tvOS 9.2): move mode's Play/Pause, Menu or held OK opens the move menu (`AppMenuView.showMove`,
   `HomeView.openMoveMenu`; web `openMoveMenu`): New Folder (just the lifted app), Move to “a folder” (the first 8),
   Move to All Apps (out of its folder), Cancel. Folders the person made (`folder:u…`, `AppLayout.made`) survive at one

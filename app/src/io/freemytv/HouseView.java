@@ -82,7 +82,6 @@ final class HouseView extends View implements Choreographer.FrameCallback {
         int[] type, color, rooms, wallOf, fixtureOf, faceSign;   // faceSign: a disc's side, +1 or -1
         float[] alpha, phase;            // phase: a screen's glint offset
         boolean[] followsWall, screen;
-        int livingScreen = -1;           // the living room's TV, lit in what's on (setScreen)
         int[][] under;
         int[] byZ;
         float[][] flat;
@@ -503,7 +502,6 @@ final class HouseView extends View implements Choreographer.FrameCallback {
         List<int[]> info = new ArrayList<>();          // type, color, rooms, wall, fixture, face sign
         List<Float> alphas = new ArrayList<>();
         List<Boolean> follows = new ArrayList<>(), screens = new ArrayList<>();
-        int livingScreen = -1;
         List<float[]> strips = new ArrayList<>();
         List<Integer> stripRooms = new ArrayList<>();
         for (int i = 0; i < nw; i++) {
@@ -594,7 +592,6 @@ final class HouseView extends View implements Choreographer.FrameCallback {
             alphas.add((float) f.optDouble("alpha", 1));
             follows.add("door".equals(kind) || "door-glass".equals(kind) || "door-frame".equals(kind));
             screens.add("screen".equals(f.optString("color")) && Math.max(b[3], b[4]) > 0.3f);
-            if ("screen".equals(kind) && "living".equals(f.optString("room"))) livingScreen = screens.size() - 1;
         }
         // Flat things in the order they lie (a rug's border, then its pattern).
         int nf = flats.size();
@@ -678,7 +675,6 @@ final class HouseView extends View implements Choreographer.FrameCallback {
         m.phase = new float[items];
         m.followsWall = new boolean[items];
         m.screen = new boolean[items];
-        m.livingScreen = livingScreen;
         for (int i = 0; i < items; i++) {
             int[] f = info.get(i);
             m.type[i] = f[0];
@@ -1075,10 +1071,6 @@ final class HouseView extends View implements Choreographer.FrameCallback {
                         flushBatch(c);
                         round(c, b, z, hh, m.color[i], g, e, a);
                     } else box(c, b[0], b[1], z, b[3], b[4], hh, m.color[i], -1, g, e, a, true);
-                    if (i == m.livingScreen && screenColor != 0) {
-                        flushBatch(c);
-                        lit(c, b, e);
-                    }
                     if (m.screen[i] && ambient()) glint(c, i, b, e);
                 }
             }
@@ -1497,34 +1489,6 @@ final class HouseView extends View implements Choreographer.FrameCallback {
         float u = r * (float) Math.cos(a), v = r * (float) Math.sin(a);
         if (alongY) project(fc[0] + u, fc[1], fc[2] + v);
         else project(fc[0], fc[1] + u, fc[2] + v);
-    }
-
-    private int screenColor;
-
-    /** The living room's TV shows this colour (what's playing, the Top Shelf's pick; HomeView), or 0: dark. */
-    void setScreen(int color) {
-        if (color == screenColor) return;
-        screenColor = color;
-        invalidate();
-    }
-
-    /** The living room's TV on: its face, inside a thin bezel, in the colour of what's on, dimmer out of focus. */
-    private void lit(Canvas c, float[] o, float e) {
-        boolean alongY = o[3] >= o[4];
-        float x = o[0], y = o[1], z = o[2], sw = alongY ? o[3] : o[4], sh = o[5], in = 0.03f;
-        float front = alongY ? (cosT > 0 ? y + o[4] + 0.001f : y - 0.001f) : (sinT > 0 ? x + o[3] + 0.001f : x - 0.001f);
-        tmp.rewind();
-        screenPoint(alongY, x, y, front, z, in, in);
-        tmp.moveTo(pt[0], pt[1]);
-        screenPoint(alongY, x, y, front, z, sw - in, in);
-        tmp.lineTo(pt[0], pt[1]);
-        screenPoint(alongY, x, y, front, z, sw - in, sh - in);
-        tmp.lineTo(pt[0], pt[1]);
-        screenPoint(alongY, x, y, front, z, in, sh - in);
-        tmp.lineTo(pt[0], pt[1]);
-        tmp.close();
-        fill.setColor(Ui.alpha(screenColor, 0.8f * (0.45f + 0.55f * e)));
-        c.drawPath(tmp, fill);
     }
 
     /** A screen's standby glint: a faint diagonal band sweeping its face once every GLINT_PERIOD s. */
