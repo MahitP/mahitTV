@@ -193,6 +193,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         cardArt = new WellyCards(a);
         tools = new WellyTools(a);
         toolServer = new ToolServer(a, tools);
+        toolServer.asker = this::askAside;   // Phone Remote's Ask Welly
         brain = new WellyBrain(tools);
         click = new Click(a);
         for (int i = 0; i < MAX_CARDS; i++) {

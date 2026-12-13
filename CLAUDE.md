@@ -529,6 +529,11 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   well-rated films in the two most shared, then the first, then any, on this TV's apps, leaving out what any of them
   watched (their logs and imported history). A kids profile in the group means Family and US PG at most. It tells only
   the shared genres, never what another profile watched. `InsightTest` checks the ranking. Google TV only.
+  Phone Remote's Lights and Ask Welly cards (TODO.md Phase 5): the page (served from `:keys`) finds ToolServer (7080, or
+  the next nine) and calls it cross-origin; ToolServer allows only an Origin on its own address (`sameTv`). Lights:
+  the hidden `lights_state` tool (fresh Kasa state, house.json's names) and `lights`. Ask Welly: `POST /<secret>/ask`
+  sends the question to Welly's brain (`WellyView.askAside`, one conversation; nothing shows on the TV) and waits up to
+  45 s; only "ask" is logged, never the words.
   Reminders (`Reminders`): Welly's `reminder` tool sets, lists and cancels them from what was said ("in 20 minutes", "at 8
   pm"; `Reminders.Plan` parses it, `tools/RemindersTest.java`), kept in `reminders.txt`, which `:home` and `:keys` both
   read. One exact alarm for the earliest wakes `Reminders$Alarm` in `:keys`, whose pop-up shows over any app in the key

@@ -405,8 +405,13 @@ final class PhoneRemote {
     }
 
     static void respond(OutputStream out, String status, String type, byte[] body) throws IOException {
-        String head = "HTTP/1.1 " + status + "\r\nContent-Type: " + type + "\r\nContent-Length: " + body.length
-                + "\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff"
+        respond(out, status, type, body, "");
+    }
+
+    /** `extra`: more header lines, each ending in CRLF (ToolServer's CORS for this TV's own page). */
+    static void respond(OutputStream out, String status, String type, byte[] body, String extra) throws IOException {
+        String head = "HTTP/1.1 " + status + "\r\nContent-Type: " + type + "\r\nContent-Length: " + body.length + "\r\n" + extra
+                + "Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff"
                 + "\r\nX-Frame-Options: DENY\r\nConnection: close\r\n\r\n";
         out.write(head.getBytes(StandardCharsets.ISO_8859_1));
         out.write(body);
@@ -438,6 +443,10 @@ final class PhoneRemote {
                 .replace("{type}", esc(Ui.tr("Type on the TV")))
                 .replace("{send}", esc(Ui.tr("Send")))
                 .replace("{offline}", esc(Ui.tr("Can't reach the TV. Is the phone on the same Wi-Fi?")))
+                .replace("{lights}", esc(Ui.tr("Lights")))
+                .replace("{askwelly}", esc(Ui.tr("Ask Welly…")))
+                .replace("{thinking}", esc(Ui.tr("Thinking it over…")))
+                .replace("{noanswer}", esc(Ui.tr("Welly isn't answering. Try again.")))
                 .getBytes(StandardCharsets.UTF_8);
     }
 

@@ -28,10 +28,27 @@ form{display:flex;gap:10px}
 input{flex:1;min-width:0;height:48px;border:0;border-radius:14px;padding:0 16px;background:#1c1c1e;color:#f5f5f7;font:17px -apple-system,system-ui,sans-serif;-webkit-user-select:text;user-select:text}
 input::placeholder{color:#636366}
 form button{height:48px;padding:0 18px;border-radius:14px;font:600 17px -apple-system,system-ui,sans-serif;background:#f5f5f7;color:#000}
+h2{margin:0 0 6px;font-size:13px;font-weight:600;color:#98989d;text-transform:none}
+.card{border-radius:20px;background:#1c1c1e;padding:14px 16px}
+.light{display:flex;width:100%;justify-content:space-between;align-items:center;height:52px;padding:0;border-radius:0;background:transparent;font:17px -apple-system,system-ui,sans-serif;text-align:left}
+.light+.light{border-top:1px solid #2c2c2e}
+.light:active{transform:none;background:transparent}
+.light.gone{color:#636366}
+.switch{flex:none;width:51px;height:31px;border-radius:16px;background:#39393d;position:relative;transition:background .2s}
+.switch:after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .2s}
+.light.on .switch{background:#30d158}
+.light.on .switch:after{transform:translateX(20px)}
+.card input{background:#2c2c2e}
+#chat{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+#chat:empty{display:none}
+.say{max-width:85%;padding:10px 14px;border-radius:18px;font-size:16px;line-height:1.35;-webkit-user-select:text;user-select:text}
+.me{align-self:flex-end;background:#0a84ff;color:#fff}
+.welly{align-self:flex-start;background:#2c2c2e}
+.welly.wait{color:#98989d}
 #off{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);padding:14px 16px;border-radius:14px;background:#3a2a10;color:#ffc266;font-size:15px;text-align:center;transform:translateY(160%);transition:transform .3s}
 #off.show{transform:none}
 </style>
-<main>
+<main data-thinking="{thinking}" data-noanswer="{noanswer}">
   <h1>{title}</h1>
   <div id="pad" role="application" aria-label="{swipe}"><div id="dot"></div><p>{swipe}</p></div>
   <div class="cols">
@@ -47,6 +64,11 @@ form button{height:48px;padding:0 18px;border-radius:14px;font:600 17px -apple-s
     </div>
   </div>
   <form id="type"><input id="text" placeholder="{type}" aria-label="{type}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button>{send}</button></form>
+  <section id="lights" class="card" hidden><h2>{lights}</h2><div id="lightList"></div></section>
+  <section id="welly" class="card" hidden>
+    <div id="chat" aria-live="polite"></div>
+    <form id="ask"><input id="q" placeholder="{askwelly}" aria-label="{askwelly}" autocomplete="off" enterkeyhint="send" maxlength="300"><button>{send}</button></form>
+  </section>
 </main>
 <div id="off" role="status">{offline}</div>
 <script>
@@ -96,6 +118,78 @@ form button{height:48px;padding:0 18px;border-radius:14px;font:600 17px -apple-s
   for (var i = 0; i < buttons.length; i++) {
     buttons[i].addEventListener('click', function () { send(this.getAttribute('data-k')); });
   }
+
+  // Lights and Ask Welly: Welly's tools on this TV (ToolServer, port 7080 or one of the next nine), same secret.
+  var main = document.querySelector('main'), toolsAt = '', lightsShown = [];
+  function tool(path, body) {
+    return fetch(toolsAt + base + '/' + path, {method: 'POST', body: JSON.stringify(body || {}), cache: 'no-store'})
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
+  function find(i) {
+    if (i >= 10) return;
+    var at = location.protocol + '//' + location.hostname + ':' + (7080 + i);
+    fetch(at + base + '/tool/lights_state', {method: 'POST', body: '{}', cache: 'no-store'})
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { toolsAt = at; document.getElementById('welly').hidden = false; lights(j); })
+      .catch(function () { find(i + 1); });
+  }
+  function lights(j) {
+    var list = j && j.result && j.result.lights || [], box = document.getElementById('lightList');
+    document.getElementById('lights').hidden = list.length === 0;
+    lightsShown = list;
+    box.innerHTML = '';
+    list.forEach(function (l, n) {
+      var b = document.createElement('button');
+      b.className = 'light' + (l.on ? ' on' : '') + (l.reachable ? '' : ' gone');
+      b.setAttribute('role', 'switch');
+      b.setAttribute('aria-checked', l.on ? 'true' : 'false');
+      var name = document.createElement('span');
+      name.textContent = l.name;
+      var sw = document.createElement('span');
+      sw.className = 'switch';
+      b.appendChild(name);
+      b.appendChild(sw);
+      b.addEventListener('click', function () {
+        var want = !lightsShown[n].on;
+        buzz();
+        lightsShown[n].on = want;
+        b.className = 'light' + (want ? ' on' : '');
+        b.setAttribute('aria-checked', want ? 'true' : 'false');
+        tool('tool/lights', {room: l.room, fixture: l.kind, on: want}).then(refresh, refresh);
+      });
+      box.appendChild(b);
+    });
+  }
+  function refresh() { if (toolsAt) tool('tool/lights_state').then(lights, function () {}); }
+  setInterval(function () { if (!document.hidden) refresh(); }, 15000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
+  find(0);
+
+  function say(text, who) {
+    var chat = document.getElementById('chat'), p = document.createElement('div');
+    p.className = 'say ' + who;
+    p.textContent = text;
+    chat.appendChild(p);
+    while (chat.children.length > 8) chat.removeChild(chat.firstChild);
+    p.scrollIntoView({block: 'nearest'});
+    return p;
+  }
+  document.getElementById('ask').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var field = document.getElementById('q'), q = field.value.trim();
+    if (!q || !toolsAt) return;
+    buzz();
+    field.value = '';
+    say(q, 'me');
+    var answer = say(main.getAttribute('data-thinking'), 'welly wait');
+    tool('ask', {q: q}).then(function (j) {
+      answer.className = 'say welly';
+      answer.textContent = j.reply ? j.reply : main.getAttribute('data-noanswer');
+    }, function () {
+      answer.className = 'say welly';
+      answer.textContent = main.getAttribute('data-noanswer');
+    });
+  });
 
   document.getElementById('type').addEventListener('submit', function (e) {
     e.preventDefault();
