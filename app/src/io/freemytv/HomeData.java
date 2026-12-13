@@ -689,6 +689,11 @@ final class HomeData {
         return isNight(Prefs.theme(), now, weather.sunrise, weather.sunset);
     }
 
+    /** The real sky, whatever the Theme says (Sleepy Welly's scene). */
+    boolean sunDown(long now) {
+        return isNight("auto", now, weather.sunrise, weather.sunset);
+    }
+
     /** The same from what it depends on (SleepOverlay gets these in its Intent). */
     static boolean isNight(String theme, long now, long sunrise, long sunset) {
         if (theme.equals("dark")) return true;

@@ -1,6 +1,6 @@
 /*
  * The screensaver (the approved plan, Step 2D): Photos (the picks, the default), Nature Clock (the depth-layered scenes),
- * Aurora, Apple Aerials and Black, chosen in Settings → Appearance & Startup → Screensaver, or Shuffle (tvOS 27.2): one of
+ * Aurora, Apple Aerials, Black and Sleepy Welly, chosen in Settings → Appearance & Startup → Screensaver, or Shuffle (tvOS 27.2): one of
  * Aerials, Nature Clock, Photos and Aurora, a different one every 20 minutes through the day. home.js decides when it
  * shows (idle, Control Center, the S key) and what a key does to it; this file only draws it.
  *
@@ -189,6 +189,163 @@ var Saver = (function () {
       }
       timer = setTimeout(tickBlack, 15000);
     })();
+  }
+
+  // MARK: - Sleepy Welly (Android's WellyNap): Welly napping on a hill, our take on tvOS's Snoopy
+
+  var NAP = {breath: 4.6, peekFirst: 26, peekEvery: 52, peekLength: 2.6, z: 4.2, r: 116,
+    back: [864, 724, 384, 540], front: [994, 805, 1152, 576]};
+
+  function hillY(x, h) { var d = (x - h[2]) / h[3]; return h[0] - (h[0] - h[1]) * Math.exp(-d * d); }
+
+  /** How open the peeking eye is t seconds in: 0 asleep, 1 at the top of a peek (eased in and out). */
+  function napPeek(t) {
+    if (t < NAP.peekFirst) return 0;
+    var p = (t - NAP.peekFirst) % NAP.peekEvery, x;
+    if (p >= NAP.peekLength) return 0;
+    x = p < 0.35 ? p / 0.35 : p > NAP.peekLength - 0.5 ? (NAP.peekLength - p) / 0.5 : 1;
+    return x * x * (3 - 2 * x);
+  }
+
+  function welly(node) {
+    var canvas = el('canvas', 'scene', node), c = canvas.getContext && canvas.getContext('2d');
+    if (!c || !window.WellyBot) { black(node); return; }
+    canvas.width = 1920;
+    canvas.height = 1080;
+    setTimeout(function () { setClass(canvas, 'on', true); }, 30);
+    var bot = new WellyBot.Engine(), f = new WellyBot.Frame(), start = Date.now(), still = Motion.instant;
+    bot.setExpression('endormi', 0);
+    bot.setReducedMotion(still);
+    var seed = 7, i, stars = [], clouds = [];
+    function rnd() { seed = seed * 16807 % 2147483647; return (seed - 1) / 2147483646; }
+    for (i = 0; i < 80; i++) stars.push({x: rnd() * 1920, y: Math.pow(rnd(), 1.4) * 0.62 * 1080, r: 1.1 + rnd() * 1.7, rate: 0.25 + rnd() * 0.6, phase: rnd() * 6.28});
+    for (i = 0; i < 3; i++) clouds.push({x: 0.12 + i * 0.36 + rnd() * 0.1, y: (0.38 + rnd() * 0.1) * 1080, s: 0.75 + rnd() * 0.5, v: 5 + rnd() * 6});
+    var night = null, minute = -1, sky, glow, frontFill, ink, time = '', date = '';
+    // The crescent, cut once: the disc, less a slightly smaller one up and to its right.
+    var moon = document.createElement('canvas'), mc = moon.getContext('2d');
+    moon.width = moon.height = 120;
+    mc.fillStyle = '#F4EBD0'; mc.beginPath(); mc.arc(60, 60, 54, 0, 2 * Math.PI); mc.fill();
+    mc.globalCompositeOperation = 'destination-out';
+    mc.beginPath(); mc.arc(60 + 54 * 0.42, 60 - 54 * 0.2, 54 * 0.9, 0, 2 * Math.PI); mc.fill();
+
+    function palette() {
+      sky = c.createLinearGradient(0, 0, 0, 1080);
+      var stops = night ? ['#060A18', '#0D1830', '#1B2A45'] : ['#6FA3D6', '#A9CDEA', '#E9F1F4'];
+      sky.addColorStop(0, stops[0]); sky.addColorStop(0.55, stops[1]); sky.addColorStop(1, stops[2]);
+      glow = c.createRadialGradient(1560, 230, 0, 1560, 230, night ? 190 : 460);
+      if (night) { glow.addColorStop(0, 'rgba(244,235,208,0.22)'); glow.addColorStop(1, 'rgba(244,235,208,0)'); }
+      else { glow.addColorStop(0, 'rgba(255,246,224,0.6)'); glow.addColorStop(0.4, 'rgba(255,241,214,0.2)'); glow.addColorStop(1, 'rgba(255,241,214,0)'); }
+      frontFill = c.createLinearGradient(0, NAP.front[1], 0, 1080);
+      frontFill.addColorStop(0, night ? '#15213A' : '#EDE3C6');
+      frontFill.addColorStop(1, night ? '#0A1220' : '#D8C9A3');
+      ink = night ? '255,255,255' : '29,43,69';
+    }
+
+    function hill(h, fill) {
+      c.beginPath();
+      c.moveTo(0, 1080);
+      for (var j = 0; j <= 64; j++) c.lineTo(1920 * j / 64, hillY(1920 * j / 64, h));
+      c.lineTo(1920, 1080);
+      c.closePath();
+      c.fillStyle = fill;
+      c.fill();
+    }
+
+    function circle(x, y, r) { c.moveTo(x + r, y); c.arc(x, y, r, 0, 2 * Math.PI); }
+
+    function frame() {
+      if (!on) return;
+      var now = Date.now(), t = (now - start) / 1000, m = still ? 0 : t, j, a;
+      if (Math.floor(now / 60000) !== minute) {
+        minute = Math.floor(now / 60000);
+        time = formatDate('format|h:mm', now);
+        date = Holiday.date(formatDate('format|EEEE, MMMM d', now), now);
+        var n = Data.isNight(now, true);
+        if (n !== night) { night = n; palette(); }
+      }
+      c.fillStyle = sky;
+      c.fillRect(0, 0, 1920, 1080);
+      if (night) {
+        for (j = 0; j < stars.length; j++) {
+          var s = stars[j];
+          c.fillStyle = 'rgba(255,255,255,' + (still ? 0.6 : 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(m * s.rate + s.phase))).toFixed(3) + ')';
+          c.beginPath(); circle(s.x, s.y, s.r); c.fill();
+        }
+        c.drawImage(moon, 1560 - 60, 230 - 60);
+      } else {
+        c.fillStyle = 'rgba(255,248,226,0.95)';   // the sun: a soft disc in its glow
+        c.beginPath(); circle(1560, 230, 58); c.fill();
+        var span = 1920 + 480;
+        c.fillStyle = 'rgba(255,255,255,0.85)';
+        for (j = 0; j < clouds.length; j++) {
+          var cl = clouds[j], x = (cl.x * span + cl.v * m) % span - 240;
+          c.save();
+          c.translate(x, cl.y);
+          c.scale(cl.s, cl.s);
+          c.beginPath(); c.rect(-140, -120, 300, 138); c.clip();   // a flat base
+          c.beginPath(); circle(-70, 10, 46); circle(-12, -22, 62); circle(54, -4, 50); circle(104, 18, 34); c.fill();
+          c.restore();
+        }
+      }
+      c.fillStyle = glow;
+      c.fillRect(0, 0, 1920, 1080);
+      hill(NAP.back, night ? '#1A2840' : '#B9D3B4');
+      hill(NAP.front, frontFill);
+
+      // Welly: lying down, breathing; one eye opens for a peek about once a minute.
+      var breath = Math.sin(m * 2 * Math.PI / NAP.breath), peek = still ? 0 : napPeek(t);
+      bot.sample(t, f);
+      f.bodyScaleX = 1.1 - 0.016 * breath;
+      f.bodyScaleY = 0.86 + 0.034 * breath;
+      f.rotation = -0.06;
+      f.centerX = f.centerY = 0;
+      f.lid = 1;
+      f.eyeOpen0 = 0.08;
+      f.eyeOpen1 = 0.08 + 0.8 * peek;
+      f.gazeYaw *= 1 - peek;
+      f.gazePitch = f.gazePitch * (1 - peek) + 2 * peek;
+      var r = NAP.r, cx = NAP.front[2], crest = NAP.front[1], cy = crest - r * f.bodyScaleY * 0.94;
+      c.save();
+      c.translate(cx, crest + 2);
+      c.scale(r * 1.45 * f.bodyScaleX / 2, r * 0.08);
+      c.fillStyle = night ? 'rgba(0,0,0,0.35)' : 'rgba(32,48,64,0.15)';
+      c.beginPath(); circle(0, 0, 1); c.fill();
+      c.restore();
+      c.save();
+      c.translate(cx, cy);
+      c.scale(r, r);
+      WellyBot.draw(c, f, t);
+      c.restore();
+
+      // Three z's rising up and to the right; they rest while Welly peeks.
+      c.textAlign = 'center';
+      for (j = 0; j < 3; j++) {
+        var p = still ? (j + 0.5) / 3 : (m / NAP.z + j / 3) % 1;
+        a = (p < 0.18 ? p / 0.18 : 1 - (p - 0.18) / 0.82) * 0.8 * (1 - peek);
+        if (a <= 0.01) continue;
+        var zx = cx + r * 0.62 + p * 140 + Math.sin(p * Math.PI * 2) * 12, zy = cy - r * 0.72 - p * 190;
+        c.save();
+        c.translate(zx, zy);
+        c.rotate(-12 * Math.PI / 180);
+        c.font = '600 ' + Math.round(26 + p * 30) + 'px Inter, sans-serif';
+        c.fillStyle = 'rgba(' + ink + ',' + a.toFixed(3) + ')';
+        c.fillText('z', 0, 0);
+        c.restore();
+      }
+
+      // The date and the time, top left, drifting a little against burn-in (as the other clocks).
+      var phase = 2 * Math.PI * t / 600, dx = still ? 0 : 40 * Math.sin(phase), dy = still ? 0 : 26 * Math.sin(2 * phase + 0.7);
+      c.textAlign = 'left';
+      c.font = '600 34px Inter, sans-serif';
+      c.fillStyle = 'rgba(' + ink + ',0.78)';
+      c.fillText(date, 80 + dx, 150 + dy);
+      c.font = '600 150px Inter, sans-serif';
+      c.fillStyle = 'rgba(' + ink + ',0.92)';
+      c.fillText(time, 76 + dx, 150 + 22 + 108 + dy);
+      // Old TVs (lite) get a frame a quarter second: the breath and the z's still move, gently.
+      timer = setTimeout(frame, lite() ? 250 : 50);
+    }
+    frame();
   }
 
   // MARK: - Nature Clock: the depth-layered scenes
@@ -517,6 +674,7 @@ var Saver = (function () {
     else if (style === 'aurora') aurora(node);
     else if (style === 'aerials') aerials(node);
     else if (style === 'black') black(node);
+    else if (style === 'welly') welly(node);
     else photos(node, o);
     captionNode = el('div', 'place', node);
     setClass(node, 'on', true);

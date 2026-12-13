@@ -54,7 +54,8 @@ import java.util.concurrent.Executors;
  *  - "landscapes": five real places (assets/landscapes, from couch-tv: Wikimedia Commons photos under Creative
  *    Commons, CREDITS in assets/licenses) the same way as the Aerials; each place and its photographer show at the
  *    bottom left as it comes in (the licences ask for the credit), and again on ↓, ← or →;
- *  - "black": only a dim clock and the date (white at 55%) drifting slowly across a black screen, against burn-in.
+ *  - "black": only a dim clock and the date (white at 55%) drifting slowly across a black screen, against burn-in;
+ *  - "welly": Sleepy Welly (WellyNap), our take on tvOS's Snoopy: Welly napping on a hill under the night or day sky.
  */
 final class DreamView extends View implements Choreographer.FrameCallback, HomeData.Listener, Recs.Listener {
     // The first photo dissolves in over 1.2 s while the whole screen settles from 1.06× (ANIMATIONS-SPEC.md §2.5).
@@ -68,7 +69,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
     private static final float MARGIN = 80, RIGHT = 1840, TITLE_W = 900, META_BASE = 1008;
     private static final float DATE_BASE = 92, CLOCK_TOP = 120, CLOCK_SIZE = 200, QUOTES_GAP = 52;
     private static final double DRIFT_PERIOD_S = 600, BLACK_DRIFT_S = 900;
-    private static final int PHOTOS = 0, NATURE = 1, AURORA = 2, AERIALS = 3, BLACK = 4, LANDSCAPES = 5;
+    private static final int PHOTOS = 0, NATURE = 1, AURORA = 2, AERIALS = 3, BLACK = 4, LANDSCAPES = 5, WELLY = 6;
     /** The Aurora's pace and shade on the screensaver (slower and a little darker than the home screen's). */
     private static final float AURORA_SPEED = 0.45f, AURORA_DIM = 0.08f;
     private static final String[] AERIALS_FILES = {"coast", "valley", "earth", "aurora"};
@@ -179,6 +180,8 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
     private int mode = PHOTOS;
     // Aurora: the sky, and its frosted copy that the glass digits bend (made once a second, off the frame).
     private Scene sky;
+    // Sleepy Welly: the scene, built at the screen's size.
+    private final WellyNap nap = new WellyNap();
     private Frost skyFrost;
     private boolean frostReady;   // the glass shader has the sky's frost (not a photo of an earlier run)
     // Aerials: the stills, copied once to the cache so they load as your photos do.
@@ -269,6 +272,8 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         dirty = true;
         glassFor = "";
         if (mode == AURORA) startAurora();
+        nap.instant(instant);
+        nap.night(data.sunDown(System.currentTimeMillis()));
         aerialsReady = false;
         if (stills()) loadAerials();
         fallback = mode == PHOTOS && photos().isEmpty();
@@ -344,6 +349,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         chrome.setPosition(0, 0, w, h);
         // Without photos (the clock over the aurora).
         if (sky != null) sky.setSize(w, h);
+        nap.size(w, h);
         if (mode == AURORA && running) updateFrost();
         datePaint = Ui.text(Ui.semibold, 36 * k, 0xD9FFFFFF);
         datePaint.setTextAlign(Paint.Align.CENTER);
@@ -397,6 +403,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             case "aerials": return AERIALS;
             case "landscapes": return LANDSCAPES;
             case "black": return BLACK;
+            case "welly": return WELLY;
             default: return PHOTOS;
         }
     }
@@ -745,9 +752,15 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             dirty = true;
             natureStale = true;
             chromeDirty = true;
+            if (mode == WELLY) nap.night(data.sunDown(now));   // the scene turns to night at sunset (once a minute)
         }
         if (mode == NATURE) {
             drawNature(canvas, up);
+            return;
+        }
+        if (mode == WELLY) {
+            double t = (up - startedAt) / 1000.0, phase = 2 * Math.PI * t / DRIFT_PERIOD_S;
+            nap.draw(canvas, t, clock, date, (float) (40 * k * Math.sin(phase)), (float) (26 * k * Math.sin(2 * phase + 0.7)));
             return;
         }
         if (mode == AURORA || mode == BLACK) {

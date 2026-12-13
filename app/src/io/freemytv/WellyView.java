@@ -165,17 +165,13 @@ final class WellyView extends View implements Choreographer.FrameCallback {
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), shadow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG), glow = new Paint(Paint.ANTI_ALIAS_FLAG), outline = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint orbPaint = new Paint(Paint.ANTI_ALIAS_FLAG), orbRim = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Shadows shadows = new Shadows();
     private final RectF rect = new RectF(), inputRect = new RectF();
     private final Matrix rimMatrix = new Matrix(), tilt3d = new Matrix();
     private final Camera camera = new Camera();
     private final Path unitCircle = new Path();
-    private final Path botPath = new Path(), eyeHole = new Path(), notifPath = new Path();
-    private final RectF botOval = new RectF();
-    private final Matrix eyeMatrix = new Matrix();
-    private final float[] eyeMatrixValues = new float[9];
-    private final Paint botPaint = new Paint(Paint.ANTI_ALIAS_FLAG), eyePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final WellyDraw wellyDraw = new WellyDraw();
+    private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
     private SweepGradient rimShader;
     private final Shader halo = new RadialGradient(0, 0, 1, new int[] {0x99BF5AF2, 0x400A84FF, 0x000A84FF}, new float[] {0, 0.55f, 1}, Shader.TileMode.CLAMP);
     private final Shader specular = new RadialGradient(0, 0, 1, new int[] {0x8CFFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP);
@@ -218,8 +214,6 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         orbRim.setStyle(Paint.Style.STROKE);
         orbRim.setShader(orbSweep);
         ring.setStyle(Paint.Style.STROKE);
-        eyePaint.setStyle(Paint.Style.FILL);
-        eyePaint.setColor(0xFFFFFFFF);
         if (preview) previewData = readPreview(a);
         person();
         texts();
@@ -1196,7 +1190,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         c.restore();
     }
 
-    /** Measured bloub silhouette; body, eye holes, paths, paints and matrices are all caller-owned. */
+    /** Measured bloub silhouette, drawn by WellyDraw (shared with the Sleepy Welly screensaver). */
     private void drawOrb(Canvas c, float d) {
         float cx = lerp(getWidth() / 2f, colLeft + DOCK_R * k, d), cy = lerp(ORB_CY * k, DOCK_CY * k, d);
         float pulse = Spring.instant ? 0 : .18f * listen.value * level.value;
@@ -1205,92 +1199,15 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         WellyBot.Frame f = bot.sample(seconds, botFrame);
         c.save();
         c.translate(cx, cy);
-        c.rotate((float) Math.toDegrees(f.rotation));
-        c.scale((float) f.bodyScaleX, (float) f.bodyScaleY);
-        if (f.arcCount > 0) {
-            ring.setStyle(Paint.Style.STROKE);
-            ring.setStrokeWidth(Math.max(1, r * .045f));
-            ring.setColor(0x942FBFA0);
-            for (int i = 0; i < f.arcCount; i++) {
-                float a = (float) (seconds * (80 + i * 5) + i * 360f / f.arcCount);
-                botOval.set(-r * (1.18f + i * .075f), -r * (1.18f + i * .075f), r * (1.18f + i * .075f), r * (1.18f + i * .075f));
-                c.drawArc(botOval, a, 97, false, ring);
-            }
-        }
-        if (f.dotCount > 0 && f.dotsBehind) drawBotDots(c, f, r);
-        botPath.reset();
-        botPath.setFillType(Path.FillType.WINDING);
-        for (int i = 0; i < WellyBot.PROFILE_SAMPLES; i++) {
-            double a = i * Math.PI * 2 / WellyBot.PROFILE_SAMPLES;
-            float x = (float) ((f.centerX + Math.cos(a) * f.radii[i]) * r);
-            float y = (float) ((f.centerY + Math.sin(a) * f.radii[i]) * r);
-            if (i == 0) botPath.moveTo(x, y); else botPath.lineTo(x, y);
-        }
-        botPath.close();
-        botPaint.setStyle(Paint.Style.FILL);
-        botPaint.setColor(WellyBot.COLOR);
-        botPaint.setAlpha((int) (255 * f.bodyAlpha));
+        Paint focusRing = null;
         if (focused && row == ROW_BOT) {
             glow.setStyle(Paint.Style.STROKE); glow.setStrokeWidth(4 * k); glow.setColor(0xAAFFFFFF);
-            c.drawPath(botPath, glow);
+            focusRing = glow;
         }
-        c.drawPath(botPath, botPaint);
-        if (f.eyeAlpha > .001) {
-            c.save();
-            c.clipPath(botPath);
-            eyePaint.setAlpha((int) (255 * f.eyeAlpha));
-            drawProjectedEye(c, f, 0, r);
-            drawProjectedEye(c, f, 1, r);
-            c.restore();
-        }
-        if (f.dotCount > 0 && !f.dotsBehind) drawBotDots(c, f, r);
-        if (f.notifScale > 0) {
-            notifPath.reset(); notifPath.setFillType(Path.FillType.EVEN_ODD);
-            float nx=(float)(f.notifX*r), ny=(float)(f.notifY*r), nr=(float)(f.notifR*f.notifScale*r);
-            notifPath.addCircle(nx,ny,nr,Path.Direction.CW);
-            notifPath.addCircle(nx-.11f*r,ny+.12f*r,.095f*r,Path.Direction.CW);
-            botPaint.setColor(WellyBot.NOTIF_BLUE); botPaint.setAlpha(255); c.drawPath(notifPath,botPaint);
-        }
+        wellyDraw.draw(c, f, r, seconds, focusRing, 1);
         c.restore();
     }
 
-    /** Bloub's spherical tangent frame, projected orthographically; all scratch storage is preallocated. */
-    private void drawProjectedEye(Canvas c, WellyBot.Frame f, int index, float r) {
-        double yaw=Math.toRadians(f.gazeYaw), pitch=Math.toRadians(f.gazePitch), roll=Math.toRadians(f.gazeRoll);
-        double sy=Math.sin(yaw), cy=Math.cos(yaw), sp=Math.sin(pitch), cp=Math.cos(pitch);
-        double fx=sy*cp, fy=-sp, fz=cy*cp, rx=cy, ry=0, rz=-sy;
-        double dx=sy*sp, dy=cp, dz=cy*sp, cr=Math.cos(roll), sr=Math.sin(roll);
-        double rx0=rx, ry0=ry, rz0=rz;
-        rx=rx0*cr+dx*sr; ry=ry0*cr+dy*sr; rz=rz0*cr+dz*sr;
-        dx=dx*cr-rx0*sr; dy=dy*cr-ry0*sr;
-        double split=Math.toRadians((index == 0 ? -1 : 1) * f.eyeSplit), cs=Math.cos(split), ss=Math.sin(split);
-        double ex=(f.centerX+fx*cs+rx*ss)*r, ey=(f.centerY+fy*cs+ry*ss)*r;
-        double erx=rx*cs-fx*ss, ery=ry*cs-fy*ss;
-        double tilt=Math.toRadians(index == 0 ? f.eyeTilt0 : f.eyeTilt1), ct=Math.cos(tilt), st=Math.sin(tilt);
-        double ma=erx*ct+dx*st, mb=ery*ct+dy*st, mc=-erx*st+dx*ct, md=-ery*st+dy*ct;
-        double open=index == 0 ? f.eyeOpen0 : f.eyeOpen1;
-        double blink=.06+.94*f.lid*open;
-        float w=(float)((index == 0 ? f.eyeW0 : f.eyeW1)*r), h=(float)((index == 0 ? f.eyeH0 : f.eyeH1)*r);
-        eyeHole.reset();
-        botOval.set(-w*.5f,-h*.5f,w*.5f,h*.5f);
-        float radius=Math.min(w,h)*.5f;
-        eyeHole.addRoundRect(botOval,radius,radius,Path.Direction.CW);
-        eyeMatrixValues[0]=(float)ma; eyeMatrixValues[1]=(float)mc; eyeMatrixValues[2]=(float)ex;
-        eyeMatrixValues[3]=(float)(mb*blink); eyeMatrixValues[4]=(float)(md*blink); eyeMatrixValues[5]=(float)ey;
-        eyeMatrixValues[6]=0; eyeMatrixValues[7]=0; eyeMatrixValues[8]=1;
-        eyeMatrix.setValues(eyeMatrixValues);
-        eyeHole.transform(eyeMatrix);
-        c.drawPath(eyeHole,eyePaint);
-    }
-
-    private void drawBotDots(Canvas c, WellyBot.Frame f, float r) {
-        botPaint.setColor(WellyBot.COLOR); botPaint.setAlpha(f.dotsBehind ? 184 : 255);
-        for (int i=0;i<f.dotCount;i++) {
-            double a=i*Math.PI*2/f.dotCount+seconds*.45;
-            float distance=r*(1.05f+.18f*(i%4));
-            c.drawCircle((float)Math.cos(a)*distance,(float)Math.sin(a)*distance,r*(.08f+.03f*(i%3)),botPaint);
-        }
-    }
 
     /** "Welly · mood" (and the Preview badge): centred under the greeting, then beside the small orb. */
     private void drawHeader(Canvas c, float d) {

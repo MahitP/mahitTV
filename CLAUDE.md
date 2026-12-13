@@ -560,6 +560,10 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   Hide from Continue Watching (owner's wish, 2026-12-10): Welly's `continue_watching` with `hide` (the hold menu no
   longer offers it, owner's wish 2026-12-12; only a Kids poster's Hide is left there) marks it hidden in the profile's `WatchLog` (`hid`) and in Up Next's
   `Prefs.watchHidden` (`pkg|title|when`); opening or playing it again brings it back. Web: `Profiles.hide`.
+- Sleepy Welly (`WellyNap`, screensaver look `welly`; web `welly()` in `saver.js`; tvOS's Snoopy, our way): a flat
+  illustration of Welly napping on a hill, breathing, z's rising, one eye peeking about once a minute (`WellyNap.peek`,
+  tested in `WellyBotTest`); night (stars, crescent moon) or day (sun, slow clouds) by the real sun (`HomeData.sunDown`, not the Theme), the clock top
+  left. Welly's drawing is shared: `WellyDraw` on Android (WellyView uses it too), `WellyBot.draw` on the web.
 - Music Glow (`GlowRing`, `GlowRingView`, DESIGN-MUSIC-GLOW.md, after the Mac app Lumn): while a music app plays (never a
   video app, IPTV or YouTube), a ring of light around the picture in the album art's two colours, pulsing with the beat,
   in the key service's own overlay window (so `:keys` runs it, and only while it glows). The beat comes from Android's

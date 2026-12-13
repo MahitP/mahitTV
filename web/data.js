@@ -81,7 +81,7 @@ var Prefs = (function () {
     saverWatch: function () { return pick('saverWatch', false) === true; },
     /** Text Size (tvOS 27's, for the whole TV): 'small' (90 %), 'default' or 'large' (115 %). */
     textSize: function () { var s = pick('textSize', 'default'); return /^(small|large)$/.test(s) ? s : 'default'; },
-    /** The screensaver, for the whole TV: 'photos' (the picks, the default), 'shuffle', 'nature', 'aurora', 'aerials' or 'black'. */
+    /** The screensaver, for the whole TV: 'photos' (the picks, the default), 'shuffle', 'nature', 'aurora', 'aerials', 'black' or 'welly' (Sleepy Welly). */
     /** Holiday Look (Holiday below): 'off' (the default), 'auto' (1 December to 6 January) or 'on'. */
     holiday: function () { var s = pick('holiday', 'off'); return s === 'auto' || s === 'on' ? s : 'off'; },
     /** An on/off setting that's off until turned on (the Holiday Look's extras, the sun tint). */
@@ -91,7 +91,7 @@ var Prefs = (function () {
     value: function (key, fallback) { return pick(key, fallback); },
     /** Weather Effects: 'off', 'live' (follows the forecast), 'rain' or 'snow'. */
     weatherFx: function () { var s = pick('weatherFx', 'off'); return /^(live|rain|snow)$/.test(s) ? s : 'off'; },
-    saverStyle: function () { var s = pick('saverStyle', 'photos'); return /^(shuffle|nature|aurora|aerials|black)$/.test(s) ? s : 'photos'; },
+    saverStyle: function () { var s = pick('saverStyle', 'photos'); return /^(shuffle|nature|aurora|aerials|black|welly)$/.test(s) ? s : 'photos'; },
     /** Nature Clock's scene: 'shuffle' (a new one every minute) or one of saver.js's SCENES ids. */
     saverScene: function () { var s = pick('saverScene', 'shuffle'); return /^(night|golden|water|fog|dawn|mountains|dusk|glen|mist)$/.test(s) ? s : 'shuffle'; },
     /** The scenes' clock colour (saver.js INKS): 'auto' (from the photo), a fixed colour or 'glass'. */
@@ -940,9 +940,10 @@ var Data = (function () {
       return path ? 'https://image.tmdb.org/t/p/' + (size || 'w1280') + path : '';
     },
 
-    /** Night at the location: from sunset to sunrise (the last forecast; without one, 6:00 and 18:00). */
-    isNight: function (at) {
-      var theme = Prefs.theme();
+    /** Night at the location: from sunset to sunrise (the last forecast; without one, 6:00 and 18:00). With sky, the
+     *  real sky whatever the Theme says (Sleepy Welly's scene). */
+    isNight: function (at, sky) {
+      var theme = sky ? 'auto' : Prefs.theme();
       if (theme === 'dark') return true;
       if (theme === 'light') return false;
       if (/^h(19|20|21|22)$/.test(theme)) {   // your own hours: dark from "h20"'s 8 PM until 7 AM

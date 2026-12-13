@@ -37,6 +37,23 @@ public final class WellyBotTest {
         bot.setState(WellyBot.State.BURST, 3);
         bot.sample(3.45, f);
         ok(f.dotCount == 0 && f.arcCount == 0 && f.eyeAlpha > 0, "reduce motion");
+        // Sleepy Welly (WellyNap): asleep at first, one peek a minute that opens and closes smoothly, never above 1.
+        near(WellyNap.peek(0), 0, 0, "asleep at first");
+        near(WellyNap.peek(WellyNap.PEEK_FIRST_S - .01), 0, 0, "asleep until the first peek");
+        near(WellyNap.peek(WellyNap.PEEK_FIRST_S + 1), 1, 0, "the eye open mid-peek");
+        near(WellyNap.peek(WellyNap.PEEK_FIRST_S + WellyNap.PEEK_S + .01), 0, 0, "asleep again after it");
+        near(WellyNap.peek(WellyNap.PEEK_FIRST_S + WellyNap.PEEK_EVERY_S + 1), 1, 0, "the next peek a cycle later");
+        double last = 0;
+        for (double t = WellyNap.PEEK_FIRST_S; t < WellyNap.PEEK_FIRST_S + .35; t += .01) {
+            double p = WellyNap.peek(t);
+            ok(p >= last - 1e-12 && p <= 1, "the peek opens without a jump at " + t);
+            last = p;
+        }
+        ok(WellyNap.PEEK_S < WellyNap.PEEK_EVERY_S / 4, "mostly asleep");
+        // The hill: its crest is where Welly lies, and it falls away on both sides to the base line.
+        near(WellyNap.hillY(1152, 994, 805, 1152, 576), 805, 1e-3, "Welly's crest");
+        ok(WellyNap.hillY(600, 994, 805, 1152, 576) > 805 && WellyNap.hillY(1700, 994, 805, 1152, 576) > 805, "lower either side");
+        ok(WellyNap.hillY(-5000, 994, 805, 1152, 576) < 994 + 1e-3, "never below its base");
         System.out.println("WellyBot Android contract: OK");
     }
 }
