@@ -119,7 +119,9 @@ Xcode's tvOS Simulator.
     - Android: one factor in `Ui.text()`, so every text the app draws follows (the home screen picks it up when it
       comes back; Settings at once).
     - Web: `body.text-small` / `text-large` rules for Settings, Control Center, the profile menu, the Inputs list, the
-      tab bar and All Apps' names. Old TVs have no CSS variables, so it's those styles, not literally every one.
+      tab bar, All Apps' names, the Top Shelf's title, toasts and the screensaver; `Prefs.textScale()` for what the
+      screensaver draws on a canvas (Sleepy Welly, the scenes' date). As on Android, the widgets and the scene clocks'
+      digits keep their size. Old TVs have no CSS variables, so it's those styles, not literally every one.
   - **`backdrop-filter: blur(44px) saturate(195%)` is not used.** LG's webOS 3–4 and Samsung's Tizen 3 run Chromium
     from 2015–17, which can't do it, and `tools/check.sh` fails the build on it. The web's glass already samples the
     picture behind it (a blurred copy, saturation boosted), which is what lets the Top Shelf's colours through.
@@ -151,7 +153,7 @@ Xcode's tvOS Simulator.
 2. ~~**A Snoopy-like character screensaver**: a sleepy Welly.~~ Done: Settings → Screensaver → Sleepy Welly (`WellyNap`).
 3. ~~**Profile characters** like 27.2's, as avatar choices.~~ Done: Settings → Profiles → Picture (`Characters`).
 4. **Android ← in Aerials**, back to the previous still.
-5. **Text Size on the web** for the remaining styles (the Top Shelf's title, the screensaver clock, toasts).
+5. ~~**Text Size on the web** for the remaining styles (the Top Shelf's title, the screensaver clock, toasts).~~ Done.
 
 ## Xcode tvOS Simulator side-by-side calibration checklist
 

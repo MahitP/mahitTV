@@ -327,7 +327,7 @@ var Saver = (function () {
         c.save();
         c.translate(zx, zy);
         c.rotate(-12 * Math.PI / 180);
-        c.font = '600 ' + Math.round(26 + p * 30) + 'px Inter, sans-serif';
+        c.font = '600 ' + Math.round((26 + p * 30) * Prefs.textScale()) + 'px Inter, sans-serif';
         c.fillStyle = 'rgba(' + ink + ',' + a.toFixed(3) + ')';
         c.fillText('z', 0, 0);
         c.restore();
@@ -336,12 +336,13 @@ var Saver = (function () {
       // The date and the time, top left, drifting a little against burn-in (as the other clocks).
       var phase = 2 * Math.PI * t / 600, dx = still ? 0 : 40 * Math.sin(phase), dy = still ? 0 : 26 * Math.sin(2 * phase + 0.7);
       c.textAlign = 'left';
-      c.font = '600 34px Inter, sans-serif';
+      var ts = Prefs.textScale();   // Text Size: the time grows down from the date, as on Android
+      c.font = '600 ' + Math.round(34 * ts) + 'px Inter, sans-serif';
       c.fillStyle = 'rgba(' + ink + ',0.78)';
       c.fillText(date, 80 + dx, 150 + dy);
-      c.font = '600 150px Inter, sans-serif';
+      c.font = '600 ' + Math.round(150 * ts) + 'px Inter, sans-serif';
       c.fillStyle = 'rgba(' + ink + ',0.92)';
-      c.fillText(time, 76 + dx, 150 + 22 + 108 + dy);
+      c.fillText(time, 76 + dx, 150 + 22 + 108 * ts + dy);
       // Old TVs (lite) get a frame a quarter second: the breath and the z's still move, gently.
       timer = setTimeout(frame, lite() ? 250 : 50);
     }
@@ -543,7 +544,7 @@ var Saver = (function () {
     // The date and the weather, above the clock.
     var line = Holiday.date(formatDate('format|EEEE, MMMM d', now), now);
     if (w) line = trf('{date} · {temp} {sky}', {date: line, temp: Data.degrees(w.temp), sky: Data.condition(w.code, w.isDay)});
-    g.font = '600 ' + Math.round(13.5 * u) + 'px Inter, sans-serif';
+    g.font = '600 ' + Math.round(13.5 * u * Prefs.textScale()) + 'px Inter, sans-serif';   // the scene's digits stay: the cut-out fits them
     g.textAlign = left ? 'left' : 'center';
     var dark = ink ? !lightInk(ink[1]) : sc.darkDate;
     g.fillStyle = ink ? ink[1] : dark ? 'rgba(22, 32, 29, 0.78)' : 'rgba(240, 242, 248, 0.92)';
