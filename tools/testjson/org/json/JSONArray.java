@@ -9,6 +9,8 @@ public class JSONArray {
 
     public JSONArray() {}
 
+    public JSONArray put(Object value) { values.add(value); return this; }
+
     public int length() { return values.size(); }
 
     public boolean isNull(int i) { return i < 0 || i >= values.size() || values.get(i) == JSONObject.NULL; }

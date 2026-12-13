@@ -23,6 +23,8 @@ public class JSONObject {
         values.putAll(((JSONObject) v).values);
     }
 
+    public JSONObject put(String name, Object value) { values.put(name, value); return this; }
+
     public boolean has(String name) { return values.containsKey(name); }
 
     public boolean isNull(String name) { Object v = values.get(name); return v == null || v == NULL; }

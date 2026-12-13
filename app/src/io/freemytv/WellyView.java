@@ -622,7 +622,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
     private String statusFor(String tool) {
         switch (tool) {
             case "weather": return statusWeather;
-            case "search_titles": case "open_title": case "recap": case "cast_crossref": return statusTitles;
+            case "search_titles": case "open_title": case "recap": case "cast_crossref": case "insight": return statusTitles;
             case "continue_watching": return statusWatching;
             case "scores": return statusScores;
             case "lights": case "scene": return statusLights;

@@ -513,6 +513,11 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   and ducks back down (`readFor`); OK on the bubble opens the whole answer and its cards on the Welly tab
   (`WellyView.adopt`), Back sends it away. Where it can't listen (no recognizer, microphone not allowed yet) the Welly tab
   takes the Mic as before. Not on the web: LG and Samsung give a web app no Mic button and no speech recognition.
+  InSight (`WellyTools.insight`, TODO.md Phase 4): "who is that", "what's this music": the title from what's playing
+  (its media session's title), else the newest Continue Watching entry (its TMDB id), else a title named; then TMDB's
+  cast with their characters and the music credits (`musicCredits`: composer, music supervisor; a film's crew has `job`,
+  a show's aggregate one `jobs`), with a card. TMDB has no song lists, so the tool tells the brain to name songs only when
+  sure. Google TV only (the web's Welly has no TMDB tools). `InsightTest` checks the credits.
   Reminders (`Reminders`): Welly's `reminder` tool sets, lists and cancels them from what was said ("in 20 minutes", "at 8
   pm"; `Reminders.Plan` parses it, `tools/RemindersTest.java`), kept in `reminders.txt`, which `:home` and `:keys` both
   read. One exact alarm for the earliest wakes `Reminders$Alarm` in `:keys`, whose pop-up shows over any app in the key
