@@ -4947,7 +4947,7 @@ public class SettingsActivity extends Activity {
             if ("horizon".equals(category)) return Ui.tr("Apple Frosted Horizon");
             if ("aerial".equals(category)) return Ui.tr("Apple 4K Aerials");
             if ("studio".equals(category)) return Ui.tr("Apple Studio Solids");
-            return Ui.tr("Live Aerial Screensaver");
+            return Ui.tr("Live Wallpapers");
         }
 
         private static String wallpaperOptionName(String id) {

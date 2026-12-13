@@ -504,7 +504,7 @@ async function shootAppleWallpapers(browser) {
       visible: getComputedStyle(document.querySelector('#wallpaperpick')).visibility
     }));
     assert.ok(state.open && state.opacity === '1' && state.visible === 'visible', 'dedicated wallpaper picker is visibly open');
-    assert.deepStrictEqual(state.labels, ['Apple Frosted Horizon', 'Apple 4K Aerials', 'Apple Studio Solids', 'Live Aerial Screensaver'],
+    assert.deepStrictEqual(state.labels, ['Apple Frosted Horizon', 'Apple 4K Aerials', 'Apple Studio Solids', 'Live Wallpapers'],
       'all four Apple-only wallpaper categories are visible');
     assert.ok(state.options.some((option) => /Yosemite/i.test(option)) && state.status === 'Aerial preview ready',
       'Yosemite option and locally loaded preview are visible: ' + JSON.stringify(state));
