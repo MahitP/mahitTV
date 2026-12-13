@@ -4032,7 +4032,7 @@
   }
 
   function wallpaperCategoryName(id) {
-    return id === 'horizon' ? tr('Apple Frosted Horizon') : id === 'aerial' ? tr('Apple 4K Aerials') : id === 'studio' ? tr('Apple Studio Solids') : tr('Live Aerial Screensaver');
+    return id === 'horizon' ? tr('Apple Frosted Horizon') : id === 'aerial' ? tr('Apple 4K Aerials') : id === 'studio' ? tr('Apple Studio Solids') : tr('Live Wallpapers');
   }
 
   var wallpaperPreviewGeneration = 0;
