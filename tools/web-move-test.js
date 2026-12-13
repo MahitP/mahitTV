@@ -2,7 +2,8 @@
 
 /* Moving apps in the web app, in a real browser: OK held on a Dock app lifts it (the Dock closes up, the cursor and
  * the hint show); ↓ → OK on another app names a new folder, which is saved for the profile and kept after a reload;
- * Back while moving puts everything back. Serves SITE when it's set, else builds the preview into out/webos. */
+ * Back while moving puts everything back. While moving, OK held (or Play/Pause) opens tvOS 9.2's menu: Move to a folder,
+ * and New Folder for just this app, which stays a folder of one. Serves SITE when it's set, else builds the preview into out/webos. */
 var assert = require('assert');
 var child = require('child_process');
 var fs = require('fs');
@@ -30,6 +31,21 @@ async function hold(page) {
   });
   assert.deepStrictEqual(rows, ['Edit Home Screen'], 'held: the app menu');
   await page.keyboard.press('Enter'); await wait(page, 400);
+}
+// The menu's rows, and the one with the focus.
+function menu(page) {
+  return page.evaluate(function () {
+    var rows = document.querySelectorAll('#appmenu .row'), at = -1;
+    for (var i = 0; i < rows.length; i++) if (rows[i].className.indexOf(' on') >= 0) at = i;
+    return {rows: Array.prototype.map.call(rows, function (r) { return r.textContent; }), at: at};
+  });
+}
+async function pick(page, text) {
+  var m = await menu(page), to = m.rows.indexOf(text);
+  assert.ok(to >= 0, '"' + text + '" in the menu: ' + JSON.stringify(m.rows));
+  await tap(page, to > m.at ? 'ArrowDown' : 'ArrowUp', Math.abs(to - m.at));
+  await tap(page, 'Enter');
+  await wait(page, 500);
 }
 function look(page) {
   return page.evaluate(function () {
@@ -101,6 +117,48 @@ function look(page) {
   s = await look(page);
   assert.strictEqual(s.dock, 5, 'reloaded: the Dock as moved');
   assert.ok(s.cells.indexOf(name) >= 0, 'reloaded: the folder is there');
+
+  // Lifted, OK held: the move menu. Move to the folder puts it there, last.
+  await tap(page, 'ArrowRight');
+  await hold(page);
+  await page.keyboard.down('Enter'); await wait(page, 750); await page.keyboard.up('Enter'); await wait(page, 300);
+  var m = await menu(page);
+  ['New Folder', 'Move to “' + name + '”', 'Cancel'].forEach(function (r) { assert.ok(m.rows.indexOf(r) >= 0, r + ' in the move menu: ' + JSON.stringify(m.rows)); });
+  assert.ok(!m.rows.some(function (r) { return r === 'Move to All Apps'; }), 'not in a folder: no Move to All Apps');
+  assert.strictEqual(m.rows[m.at], 'New Folder', 'the focus starts next to the app, on New Folder');
+  await pick(page, 'Cancel');
+  s = await look(page);
+  assert.ok(s.moving && !(await menu(page)).rows.length, 'Cancel: back to moving');
+  await page.keyboard.press('MediaPlayPause');   // Play/Pause opens it too
+  await wait(page, 400);
+  await pick(page, 'Move to “' + name + '”');
+  await wait(page, 900);
+  s = await look(page);
+  assert.ok(!s.moving, 'moved: ' + JSON.stringify(errors) + ' ' + s.hint);
+  assert.strictEqual(s.dock, 4, 'off the Dock');
+  assert.strictEqual(s.layout.folders[0].apps.length, 3, 'in the folder, now three apps');
+
+  // New Folder: a folder of just this app, named, and kept at one app. (The focus followed the app into its folder: a
+  // lifted folder gets no menu, so step to the app beside it.)
+  await tap(page, 'ArrowRight');
+  await hold(page);
+  await page.keyboard.press('MediaPlayPause');
+  await wait(page, 400);
+  await pick(page, 'New Folder');
+  s = await look(page);
+  assert.ok(s.naming, 'New Folder: the naming card');
+  await tap(page, 'Enter');
+  await wait(page, 1200);
+  s = await look(page);
+  assert.strictEqual(s.layout.folders.length, 2, 'saved: two folders');
+  var alone = s.layout.folders.filter(function (f) { return f.apps.length === 1; });
+  assert.strictEqual(alone.length, 1, 'one folder holds just the app');
+  assert.ok(s.cells.indexOf(alone[0].name) >= 0, 'and it is in All Apps');
+  await page.reload();
+  await wait(page, 900);
+  s = await look(page);
+  assert.ok(s.cells.indexOf(alone[0].name) >= 0, 'reloaded: a folder of one is still a folder');
+
   assert.deepStrictEqual(errors, [], 'no page errors');
   console.log('web-move-test: passed');
   await browser.close();

@@ -88,7 +88,7 @@ var Layout = (function () {
       k = entries[i];
       var m = mine[k];
       if (!m) grid.push(k);
-      else if (m.length >= 2) { grid.push(k); out[k] = m; }
+      else if (m.length >= keeps(k)) { grid.push(k); out[k] = m; }
       else if (m.length === 1) { grid.push(m[0]); single[k] = m[0]; }
     }
     var saved = l.grid.slice();
@@ -98,6 +98,9 @@ var Layout = (function () {
 
   // MARK: - The board: what's moving is out of its place; the cursor's pos is even on a line (gap pos / 2), odd on an
   // app ((pos - 1) / 2); row -1 is the Dock, then the grid's rows
+
+  /** The fewest apps a folder keeps: one for the person's own ("folder:u…", tvOS's New Folder), two for the TV's. */
+  function keeps(key) { return String(key).indexOf('folder:u') === 0 ? 1 : 2; }
 
   var DOCK = -1, FROM_DOCK = 1, FROM_GRID = 2, FROM_FOLDER = 3;
   var NONE = 0, PLACE = 1, NEW_FOLDER = 2, ADD = 3, SWAP = 4;
@@ -242,11 +245,55 @@ var Layout = (function () {
       var list = this.from === FROM_DOCK ? this.dock : this.from === FROM_GRID ? this.grid : this.folders[this.fromFolder];
       list.splice(Math.min(this.fromIndex, list.length), 0, this.lifted);
     }
+    return this.done(kind);
+  };
+
+  // The Play/Pause menu (tvOS 9.2), as AppLayout.Board's: New Folder, Move to a folder, Move out of the folder.
+
+  /** New Folder can hold it: an app or a guide (not a folder), and the Dock keeps one app. */
+  Board.prototype.canMakeFolder = function () {
+    return this.lifted !== null && !this.isFolder(this.lifted) && !(this.from === FROM_DOCK && !this.dock.length);
+  };
+
+  /** The folders it can go into, in All Apps' order: every folder but the one it came out of. */
+  Board.prototype.intoFolders = function () {
+    var out = [];
+    if (this.lifted === null || this.isFolder(this.lifted) || this.from === FROM_DOCK && !this.dock.length) return out;
+    for (var i = 0; i < this.grid.length; i++) if (this.isFolder(this.grid[i]) && this.grid[i] !== this.fromFolder) out.push(this.grid[i]);
+    return out;
+  };
+
+  Board.prototype.canLeaveFolder = function () { return this.lifted !== null && this.from === FROM_FOLDER; };
+
+  /** New Folder: a folder of its own where it was (beside the folder it left; first in All Apps from the Dock). */
+  Board.prototype.folderAlone = function (key) {
+    var at = this.from === FROM_GRID ? this.fromIndex : this.from === FROM_FOLDER ? this.grid.indexOf(this.fromFolder) + 1 : 0;
+    this.folders[key] = [this.lifted];
+    this.grid.splice(Math.max(0, Math.min(at, this.grid.length)), 0, key);
+    this.touched[key] = true;
+    this.newFolder = key;
+    return this.done(NEW_FOLDER);
+  };
+
+  /** Move to “folder”: last in it. */
+  Board.prototype.into = function (folder) {
+    this.folders[folder].push(this.lifted);
+    this.touched[folder] = true;
+    return this.done(ADD);
+  };
+
+  /** Move out of the folder: into All Apps, right after it. */
+  Board.prototype.outOfFolder = function () {
+    this.grid.splice(this.grid.indexOf(this.fromFolder) + 1, 0, this.lifted);
+    return this.done(PLACE);
+  };
+
+  Board.prototype.done = function (kind) {
     this.lifted = null;
-    // A folder down to one app is that app, in its place; an empty one goes.
+    // A folder down to one app is that app, in its place (the person's own keep it); an empty one goes.
     for (var g = this.grid.length - 1; g >= 0; g--) {
       var apps = this.folders[this.grid[g]];
-      if (!apps || apps.length >= 2) continue;
+      if (!apps || apps.length >= keeps(this.grid[g])) continue;
       var key = this.grid[g];
       delete this.folders[key];
       delete this.touched[key];

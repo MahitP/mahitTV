@@ -546,10 +546,16 @@
    * Holding OK on an app: the iPad's context menu, as Android's AppMenuView. The home screen blurs (lite TVs: a veil
    * only), the app's tile lifts where it is, and a glass menu opens beside it, above it on the Dock. A web app can't
    * remove, lock or show the TV's apps' info, so Edit Home Screen (moves it) is its one row. ↑ ↓ move, OK picks, Back
-   * closes.
+   * closes. While an app is lifted, Play/Pause (or OK held) opens tvOS 9.2's moves instead (openMoveMenu): New Folder,
+   * Move to “a folder”, Move to All Apps, Cancel.
    */
   var menuNode = null, menuAt = 0, menuRows = [];
-  var MENU_ICONS = {move: '<svg width="32" height="32" viewBox="0 0 32 32"><rect x="9.5" y="1.5" width="13" height="29" rx="4.2" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="13" cy="9" r="1.7" fill="currentColor"/><circle cx="19" cy="9" r="1.7" fill="currentColor"/><circle cx="13" cy="16" r="1.7" fill="currentColor"/><circle cx="19" cy="16" r="1.7" fill="currentColor"/><circle cx="13" cy="23" r="1.7" fill="currentColor"/><circle cx="19" cy="23" r="1.7" fill="currentColor"/></svg>'};
+  var FOLDER_PATH = '<path d="M1.5 27V5h11l4 4h14v18z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>';
+  var MENU_ICONS = {move: '<svg width="32" height="32" viewBox="0 0 32 32"><rect x="9.5" y="1.5" width="13" height="29" rx="4.2" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="13" cy="9" r="1.7" fill="currentColor"/><circle cx="19" cy="9" r="1.7" fill="currentColor"/><circle cx="13" cy="16" r="1.7" fill="currentColor"/><circle cx="19" cy="16" r="1.7" fill="currentColor"/><circle cx="13" cy="23" r="1.7" fill="currentColor"/><circle cx="19" cy="23" r="1.7" fill="currentColor"/></svg>',
+    folder: '<svg width="32" height="32" viewBox="0 0 32 32">' + FOLDER_PATH + '</svg>',
+    newfolder: '<svg width="32" height="32" viewBox="0 0 32 32">' + FOLDER_PATH + '<path d="M11 17.5h10M16 12.5v10" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    out: '<svg width="32" height="32" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2.6"><rect x="3" y="3" width="11" height="11" rx="2.6"/><rect x="18" y="3" width="11" height="11" rx="2.6"/><rect x="3" y="18" width="11" height="11" rx="2.6"/><rect x="18" y="18" width="11" height="11" rx="2.6"/></g></svg>',
+    cancel: '<svg width="32" height="32" viewBox="0 0 32 32"><path d="M7 7l18 18M25 7L7 25" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'};
 
   function focusedApp() {
     if (st.zone === Z.FOLDER) return folderOpen.apps[st.folder];
@@ -558,9 +564,14 @@
   }
 
   function openAppMenu() {
-    var x = focusedApp(), fx = focusedFx(), node = fx && fx.node;
+    var x = focusedApp(), fx = focusedFx();
     if (!x) return;
-    menuRows = ['move'];
+    showMenu([{id: 'move', label: tr('Edit Home Screen')}], fx && fx.node);
+  }
+
+  /** The menu's rows ({id, label, into}) beside `node`, the tile lifted sharp over the blur. */
+  function showMenu(list, node) {
+    menuRows = list;
     var layer = menuNode = el('div', 'layer', $('stage'));
     layer.id = 'appmenu';
     el('div', 'veil', layer);
@@ -575,20 +586,22 @@
       if (img) lift.appendChild(img.cloneNode(true));
       else if (word) lift.appendChild(word.cloneNode(true));
     }
+    var above0 = at.y + at.h / 2 > 1080 * 0.45;
+    if (above0) menuRows = menuRows.slice().reverse();   // above the app the list turns over: its first row next to it
     var card = el('div', 'card', layer), rows = el('div', 'rows', card);
     el('div', 'pill', rows);
     for (var i = 0; i < menuRows.length; i++) {
       var row = el('div', 'row', rows);
-      el('span', 'ico', row).innerHTML = MENU_ICONS[menuRows[i]];
-      el('span', 'label', row, tr('Edit Home Screen'));
+      el('span', 'ico', row).innerHTML = MENU_ICONS[menuRows[i].icon || menuRows[i].id];
+      el('span', 'label', row, menuRows[i].label);
     }
-    var cw = 440, ch = menuRows.length * 72 + 24, above = at.y + at.h / 2 > 1080 * 0.45;
+    var cw = 440, ch = menuRows.length * 72 + 24, above = above0;
     var top = Math.max(56, Math.min(1080 - 56 - ch, above ? at.y - 22 - ch : at.y + at.h + 22));
     var left = at.x + cw > 1864 ? at.x + at.w - cw : at.x;
     left = Math.max(56, Math.min(1864 - cw, left));
     card.style.left = left + 'px'; card.style.top = top + 'px';
     card.style.webkitTransformOrigin = card.style.transformOrigin = (at.x + at.w / 2 < left + cw / 2 ? '0' : '100%') + ' ' + (above ? '100%' : '0');
-    menuAt = 0;
+    menuAt = above ? menuRows.length - 1 : 0;   // the row next to the app
     menuFocus();
     setClass($('stage'), 'menuopen', true);
     setTimeout(function () { setClass(layer, 'open', true); }, 20);
@@ -620,10 +633,37 @@
       var pick = menuRows[menuAt];
       closeAppMenu();
       Sound.select();
-      if (pick === 'move') startMove();
+      if (pick.id === 'move') startMove();
+      else moveMenuChoice(pick);
     } else if (k === TV.keys.back || k === 27 || k === 8) {
       closeAppMenu();
     }
+  }
+
+  /**
+   * Play/Pause (or OK held) while moving, as Android's openMoveMenu: New Folder (just this app), Move to each folder
+   * (the first 8), Move to All Apps out of the folder it came from, and Cancel (back to moving).
+   */
+  function openMoveMenu() {
+    if (!mm || mm.landing || naming || menuNode) return;
+    var b = mm.board, rows = [], into = b.intoFolders(), i;
+    if (b.canMakeFolder()) rows.push({id: 'newfolder', label: tr('New Folder')});
+    for (i = 0; i < into.length && i < 8; i++) {
+      var f = boardItem(into[i]);
+      rows.push({id: 'into', icon: 'folder', into: into[i], label: trf('Move to “{folder}”', {folder: f ? f.title : tr('Folder')})});
+    }
+    if (b.canLeaveFolder()) rows.push({id: 'out', label: tr('Move to All Apps')});
+    if (!rows.length) { Sound.bump(); return; }   // a folder: nothing but where the cursor goes
+    rows.push({id: 'cancel', label: tr('Cancel')});
+    Sound.holdCommit();
+    showMenu(rows, mm.carry);
+  }
+
+  function moveMenuChoice(pick) {
+    if (!mm || mm.landing) return;
+    if (pick.id === 'newfolder') { mm.menuFolder = true; startNaming(null); }
+    else if (pick.id === 'into') drop(null, 'into', pick.into);
+    else if (pick.id === 'out') drop(null, 'out');
   }
 
   function closeGuide(quiet) {
@@ -3112,7 +3152,7 @@
   // app: they swap). OK does it, Back puts everything back. The board itself is in layout.js.
 
   var HOLD_MS = 500, PART = 12, RING_W = TILE_W + 34, RING_H = TILE_H + 34, LINE_H = TILE_H + 32;
-  var mm = null, naming = null, holdTimer = 0, dockSlots = 0, wiggle = 0;
+  var mm = null, naming = null, holdTimer = 0, moveHold = 0, dockSlots = 0, wiggle = 0;
   mv.curX = spring([0.26, 0.86]).px();
   mv.curY = spring([0.26, 0.86]).px();
   mv.lineA = spring([0.22, 1]);
@@ -3356,10 +3396,17 @@
       return true;
     }
     if (k === TV.keys.ok) {
-      // The press that lifted it is still down (its repeats and release do nothing); a new press does it.
-      if (!e.repeat && !okDown) commitMove();
+      // The press that lifted it is still down (its repeats and release do nothing). A new press puts it down on
+      // release; held, it opens the move menu (not every remote has Play/Pause).
+      if (!e.repeat && !okDown) {
+        okDown = 'move';
+        Sound.holdStart();
+        moveHold = setTimeout(function () { moveHold = 0; openMoveMenu(); }, HOLD_MS);
+      }
       return true;
     }
+    // Play/Pause (LG and Samsung 415 / 19, Samsung's MediaPlayPause 10252, a keyboard's 179) or a menu key: the menu.
+    if (k === 415 || k === 19 || k === 10252 || k === 179 || k === 93) { if (!e.repeat) openMoveMenu(); return true; }
     if (k === TV.keys.back || k === 27 || k === 8) { cancelMove(false); return true; }
     return true;
   }
@@ -3371,9 +3418,11 @@
   }
 
   /** It goes where the cursor is (a new folder named `name`), everything slides into place, and it's saved. */
-  function drop(name) {
+  function drop(name, menu, into) {
     var b = mm.board, key = 'folder:u' + Date.now().toString(36), lifted = b.lifted, before = positions();
-    var kind = b.drop(key);
+    // `menu`: a row of the move menu instead of the cursor (openMoveMenu).
+    var kind = menu === 'newfolder' ? b.folderAlone(key) : menu === 'into' ? b.into(into) : menu === 'out' ? b.outOfFolder() : b.drop(key);
+    mm.menuFolder = false;
     if (kind === Layout.NEW_FOLDER) {
       var kids = [];
       for (var i = 0; i < b.folders[key].length; i++) kids.push(mm.items[b.folders[key][i]]);
@@ -3437,6 +3486,7 @@
 
   /** Back (or Home): everything as it was, and it flies back to its place (at once with `snap`). */
   function cancelMove(snap) {
+    if (mm && menuNode) closeAppMenu();   // the move menu goes with the move
     if (naming) closeNaming();
     if (!mm) return;
     if (mm.landing) { if (snap) endLanding(); return; }
@@ -3541,7 +3591,10 @@
     if (mm.landing) {
       var it = mm.landing.item, di = shelf.indexOf(it), gi = others.indexOf(it), p = null;
       if (di >= 0) p = {x: dockAt(di).x + (fxTiles[di] && fxTiles[di].sx ? fxTiles[di].sx.x : 0), y: dockAt(di).y};
-      else if (gi >= 0) p = {x: cellAt(gi).x + fxCells[gi].sx.x, y: cellAt(gi).y + fxCells[gi].sy.x};
+      else if (gi >= 0) {   // a cell not built yet (far down, or just made) has no slide
+        var c = fxCells[gi] && fxCells[gi].sx ? fxCells[gi] : null;
+        p = {x: cellAt(gi).x + (c ? c.sx.x : 0), y: cellAt(gi).y + (c ? c.sy.x : 0)};
+      }
       if (p) { mv.carryX.set(p.x + TILE_W / 2); mv.carryY.set(p.y + TILE_H / 2); }
       mv.carryS.set(mm.landing.fade ? 0.3 : 1.23);
       mv.carryA.set(mm.landing.fade || !p ? 0 : 1);
@@ -3606,6 +3659,10 @@
     el('b', 'verb', h, verb);
     el('span', 'key', h, tr('Back'));
     el('span', 'cancel', h, tr('Cancel'));
+    if (b.canMakeFolder() || b.canLeaveFolder() || b.intoFolders().length) {   // the move menu (openMoveMenu)
+      el('span', 'key', h, tr('Hold OK'));
+      el('span', 'cancel', h, tr('More'));
+    }
     fitLogos(h);
     setClass(h, 'on', true);
   }
@@ -3648,7 +3705,7 @@
   }
 
   function startNaming(folder) {
-    var kids = folder ? folder.apps.slice() : [boardItem(mm.board.target()), mm.carried], labels = [], ids = [], taken = {}, i;
+    var kids = folder ? folder.apps.slice() : mm.menuFolder ? [mm.carried] : [boardItem(mm.board.target()), mm.carried], labels = [], ids = [], taken = {}, i;
     for (i = 0; i < kids.length; i++) { labels.push(kids[i].title); ids.push(kids[i].id); }
     for (i = 0; i < others.length; i++) if (others[i].folder && others[i] !== folder) taken[others[i].title.toLowerCase()] = true;
     var names = folder ? [folder.title] : [], sug = Layout.suggest(labels, ids);
@@ -3663,7 +3720,7 @@
     folderFace({apps: kids}, f);
     el('div', 'title', card, folder ? tr('Rename Folder') : tr('New Folder'));
     var big = el('div', 'big', card, names[0]);
-    el('div', 'caption', card, kids.length === 2 ? trf('{a} and {b}', {a: labels[0], b: labels[1]}) : plural('plural|one:{n} app|other:{n} apps', kids.length));
+    el('div', 'caption', card, kids.length === 1 ? labels[0] : kids.length === 2 ? trf('{a} and {b}', {a: labels[0], b: labels[1]}) : plural('plural|one:{n} app|other:{n} apps', kids.length));
     var pills = el('div', 'pills', card), nodes = [];
     for (i = 0; i <= names.length; i++) nodes.push(el('div', 'pill', pills, i < names.length ? names[i] : tr('Type a Name…')));
     var input = el('input', 'field', card);
@@ -3727,16 +3784,17 @@
 
   function finishNaming(name) {
     if (!naming || !name) return;
-    var folder = naming.folder;
+    var folder = naming.folder, alone = mm && mm.menuFolder;
     closeNaming();
     if (folder) renameFolder(folder, name);
-    else drop(name);
+    else drop(name, alone ? 'newfolder' : null);
   }
 
   function closeNaming() {
     if (!naming) return;
     if (document.activeElement === naming.input) naming.input.blur();
     naming = null;
+    if (mm) mm.menuFolder = false;
     mv.nameA.tune(P.SHEET_CLOSE).set(0);
     if (mm && !mm.landing) updateHint();
     Motion.kick();
@@ -5554,6 +5612,7 @@
     if (launching) endLaunch(false);   // a key while an app opens: its card shrinks back
     // Naming a folder, or moving an app: those take the keys (the volume and Home were handled above).
     if (naming) { if (nameKey(e)) e.preventDefault(); return; }
+    if (mm && menuNode) { e.preventDefault(); if (!e.repeat || k !== TV.keys.ok) menuKey(k); return; }   // the move menu
     if (mm && mm.landing) endLanding();
     if (mm) { e.preventDefault(); moveKey(e); return; }
     if (menuNode) { e.preventDefault(); if (!e.repeat || k !== TV.keys.ok) menuKey(k); return; }
@@ -5609,6 +5668,12 @@
     if (k === 72) { homeUp(); return; }
     if (isArrow(k)) { setScrub(false); return; }
     if (k !== TV.keys.ok || !okDown) return;
+    if (okDown === 'move') {   // a press while moving: put down on release, unless the hold opened the menu
+      okDown = false;
+      e.preventDefault();
+      if (moveHold) { clearTimeout(moveHold); moveHold = 0; Sound.holdCancel(); commitMove(); }
+      return;
+    }
     if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; Sound.holdCancel(); }
     if (okDown === 'held') { okDown = false; e.preventDefault(); return; }
     if (okDown === 'welly') {

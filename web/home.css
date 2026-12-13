@@ -1252,6 +1252,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 }
 #movehint .verb { font-weight: 600; margin-right: 28px; }
 #movehint .cancel { color: rgba(255, 255, 255, 0.78); font-weight: 500; }
+#movehint .cancel + .key { margin-left: 28px; }   /* Hold OK, after Back's Cancel (as Android's drawHintAt) */
 
 /* An open folder's name, focused (↑ from its first row): it lifts and turns dark; OK renames it. */
 #folder .badge {
