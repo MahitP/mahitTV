@@ -91,7 +91,7 @@ final class AppLayout {
      * The grid with this layout: `natural` is All Apps as HomeApps makes it (apps and the TV's own folders, whose apps
      * are in `auto`), `dock` what the Dock shows (never in the grid as well). The person's folders take their apps; a
      * TV folder they changed is theirs (the apps they took out stay out); a folder down to one app is that app, in its
-     * place. Returns the grid's keys in order, and each folder's apps in `out`.
+     * place, unless the person made it (tvOS keeps those until they're empty). Returns the grid's keys in order, and each folder's apps in `out`.
      */
     List<String> arrange(List<String> natural, Map<String, List<String>> auto, Collection<String> dock,
                          Map<String, List<String>> out) {
@@ -136,7 +136,7 @@ final class AppLayout {
             List<String> kids = mine.get(k);
             if (kids == null) {
                 grid.add(k);
-            } else if (kids.size() >= 2) {
+            } else if (kids.size() >= keeps(k)) {
                 grid.add(k);
                 out.put(k, kids);
             } else if (kids.size() == 1) {
@@ -150,6 +150,16 @@ final class AppLayout {
             if (app != null && !this.grid.contains(app)) saved.set(i, app);
         }
         return order(grid, saved);
+    }
+
+    /** "folder:u…": a folder the person made (HomeView.drop), as opposed to the TV's own, which they may have changed. */
+    static boolean made(String key) {
+        return key.startsWith("folder:u");
+    }
+
+    /** The fewest apps a folder keeps: one for the person's own (tvOS's New Folder holds just the app), two for the TV's. */
+    static int keeps(String key) {
+        return made(key) ? 1 : 2;
     }
 
     // MARK: - Moving one app (hold OK on it)
@@ -371,16 +381,69 @@ final class AppLayout {
             return kind;
         }
 
+        // MARK: The Play/Pause menu (tvOS 9.2): New Folder, Move to a folder, Move out of the folder
+
+        /** New Folder can hold it: an app or a guide (not a folder), and the Dock keeps one app. */
+        boolean canMakeFolder() {
+            return lifted != null && !isFolder(lifted) && !(from == FROM_DOCK && dock.isEmpty());
+        }
+
+        /** The folders it can go into, in All Apps' order: every folder but the one it came out of. */
+        List<String> intoFolders() {
+            List<String> out = new ArrayList<>();
+            if (lifted == null || isFolder(lifted) || from == FROM_DOCK && dock.isEmpty()) return out;
+            for (String k : grid) if (isFolder(k) && !k.equals(fromFolder)) out.add(k);
+            return out;
+        }
+
+        boolean canLeaveFolder() {
+            return lifted != null && from == FROM_FOLDER;
+        }
+
+        /**
+         * New Folder: a folder of its own (`key`) where it was: its place in All Apps, beside the folder it came out of,
+         * or first in All Apps from the Dock.
+         */
+        int folderAlone(String key) {
+            int at = from == FROM_GRID ? fromIndex : from == FROM_FOLDER ? grid.indexOf(fromFolder) + 1 : 0;
+            List<String> apps = new ArrayList<>();
+            apps.add(lifted);
+            folders.put(key, apps);
+            grid.add(Math.max(0, Math.min(at, grid.size())), key);
+            touched.add(key);
+            newFolder = key;
+            return done(NEW_FOLDER);
+        }
+
+        /** Move to “folder”: last in it. */
+        int into(String folder) {
+            folders.get(folder).add(lifted);
+            touched.add(folder);
+            return done(ADD);
+        }
+
+        /** Move out of the folder: into All Apps, right after it. */
+        int outOfFolder() {
+            grid.add(grid.indexOf(fromFolder) + 1, lifted);
+            return done(PLACE);
+        }
+
+        private int done(int kind) {
+            lifted = null;
+            tidy();
+            return kind;
+        }
+
         private void putBack() {
             List<String> list = from == FROM_DOCK ? dock : from == FROM_GRID ? grid : folders.get(fromFolder);
             list.add(Math.min(fromIndex, list.size()), lifted);
         }
 
-        /** A folder down to one app is that app, in its place; an empty one goes. */
+        /** A folder down to one app is that app, in its place (the person's own keep it); an empty one goes. */
         private void tidy() {
             for (int i = grid.size() - 1; i >= 0; i--) {
                 List<String> apps = folders.get(grid.get(i));
-                if (apps == null || apps.size() >= 2) continue;
+                if (apps == null || apps.size() >= keeps(grid.get(i))) continue;
                 String key = grid.get(i);
                 folders.remove(key);
                 touched.remove(key);

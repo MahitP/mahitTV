@@ -37,9 +37,12 @@ Xcode's tvOS Simulator.
     columns and 9 apps, and the apps slide up a row at a time past that (`FOLDER_COLUMNS = 3, FOLDER_ROWS = 3` in
     `HomeView.java`, `FOLDER_COLS` / `FOLDER_ROWS` and `folderScroll()` in `web/home.js`).
   - The switcher is Recent Apps (hold Home), with the focused card 845 × 475.
-  - **Not done:** folders you make yourself, and the Play/Pause menu. mahitTV has one automatic folder (TV &
-    Utilities). Making your own folders needs a rearrange mode and saving per profile. It's the largest item left (see
-    "Still open").
+  - Folders you make yourself: hold OK → Edit Home Screen lifts the app with a wiggle; OK on another app makes a folder
+    and names it, OK on a folder adds to it. While lifted, Play/Pause (or holding OK, since not every remote has it)
+    opens the move menu beside the tile: New Folder (just this app), Move to “each folder”, Move to All Apps (out of
+    its folder) and Cancel (`AppMenuView.showMove`, `AppLayout.Board.folderAlone` / `into` / `outOfFolder`; web
+    `openMoveMenu`). Saved per profile (`Prefs.layout()`). A folder you made keeps going at one app, as on tvOS; the
+    TV's own folders still turn back into their last app. Remove App stays in the hold menu, not the move menu.
 
 ### tvOS 10 to 11 (2016–17): dark mode, automatic switching
 
@@ -148,8 +151,8 @@ Xcode's tvOS Simulator.
 
 ## Still open
 
-1. **Folders you make yourself**, tvOS 9.2's way: wiggle mode, drop an app on another, and the Play/Pause menu (New
-   Folder, Move to…, Move to Home Screen, Cancel), saved per profile.
+1. ~~**Folders you make yourself**, tvOS 9.2's way: wiggle mode, drop an app on another, and the Play/Pause menu (New
+   Folder, Move to…, Move to Home Screen, Cancel), saved per profile.~~ Done: Play/Pause or hold OK while moving.
 2. ~~**A Snoopy-like character screensaver**: a sleepy Welly.~~ Done: Settings → Screensaver → Sleepy Welly (`WellyNap`).
 3. ~~**Profile characters** like 27.2's, as avatar choices.~~ Done: Settings → Profiles → Picture (`Characters`).
 4. **Android ← in Aerials**, back to the previous still.

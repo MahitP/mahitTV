@@ -54,6 +54,7 @@ public final class AppLayoutTest {
         swaps();
         folders();
         limits();
+        menu();
         System.out.println("AppLayoutTest: " + checks + " checks passed");
     }
 
@@ -105,11 +106,11 @@ public final class AppLayoutTest {
         same(grid, list("folder:u1", "netflix", "folder:apple", "guide:facetime", "spotify", "folder:tcl"), "the saved order");
         same(out.get("folder:apple"), list("music", "guide:fitness"), "a changed TV folder: what the person left in it");
 
-        // The Dock's apps are never in the grid too; a folder down to one app is that app, in its place.
+        // The Dock's apps are never in the grid too; the person's folder down to one app stays a folder (tvOS).
         out.clear();
         grid = l.arrange(natural, auto, new HashSet<>(list("hulu", "spotify")), out);
-        same(grid, list("t1", "netflix", "folder:apple", "guide:facetime", "folder:tcl"), "one app left: that app; none from the Dock");
-        check(!out.containsKey("folder:u1"), "a folder of one is not a folder");
+        same(grid, list("folder:u1", "netflix", "folder:apple", "guide:facetime", "folder:tcl"), "one app left: still a folder; none from the Dock");
+        same(out.get("folder:u1"), list("t1"), "a folder of yours keeps its one app");
         AppLayout two = new AppLayout();
         two.folder("folder:tcl", "TCL").apps.addAll(list("t1"));
         out.clear();
@@ -299,5 +300,61 @@ public final class AppLayoutTest {
         at(b, 1, 12, "the last app's line: the end of the row above (its row is gone)");
         same(b.action(), AppLayout.Board.NONE, "where it was");
         check(b.rows() == 2, "two rows while it's lifted");
+    }
+
+    /** The Play/Pause menu (tvOS 9.2): New Folder holds just the app and stays at one; Move to a folder; out of one. */
+    private static void menu() {
+        AppLayout.Board b = board();
+        b.lift(AppLayout.Board.FROM_GRID, 2, null);   // g2
+        check(b.canMakeFolder() && !b.canLeaveFolder(), "from All Apps: New Folder, not out of a folder");
+        same(b.intoFolders(), list("folder:apple"), "every folder it can go into");
+        same(b.folderAlone("folder:u1"), AppLayout.Board.NEW_FOLDER, "New Folder");
+        same(b.grid.subList(0, 4), list("g0", "folder:apple", "folder:u1", "g3"), "the new folder where g2 was");
+        same(b.folders.get("folder:u1"), list("g2"), "holding just g2");
+        check(b.touched.contains("folder:u1") && !b.dissolved.contains("folder:u1"), "kept and saved at one app");
+
+        b.lift(AppLayout.Board.FROM_GRID, 3, null);   // g3
+        same(b.intoFolders(), list("folder:apple", "folder:u1"), "both folders, in All Apps' order");
+        same(b.into("folder:u1"), AppLayout.Board.ADD, "Move to the new folder");
+        same(b.folders.get("folder:u1"), list("g2", "g3"), "last in it");
+
+        b.lift(AppLayout.Board.FROM_FOLDER, 0, "folder:u1");   // g2, out again
+        same(b.intoFolders(), list("folder:apple"), "not back into the folder it came out of");
+        check(b.canLeaveFolder(), "out of a folder: Move to All Apps");
+        same(b.outOfFolder(), AppLayout.Board.PLACE, "out of the folder");
+        same(b.grid.subList(1, 4), list("folder:apple", "folder:u1", "g2"), "right after the folder");
+        same(b.folders.get("folder:u1"), list("g3"), "the person's folder keeps its one app");
+
+        b.lift(AppLayout.Board.FROM_FOLDER, 0, "folder:apple");   // music: the TV's folder down to one app
+        b.outOfFolder();
+        check(!b.folders.containsKey("folder:apple") && b.dissolved.contains("folder:apple"), "the TV's folder at one app is that app");
+
+        b.lift(AppLayout.Board.FROM_FOLDER, 0, "folder:u1");   // g3: the person's folder now empty
+        b.outOfFolder();
+        check(!b.grid.contains("folder:u1") && b.dissolved.contains("folder:u1"), "an empty folder goes");
+
+        b.lift(AppLayout.Board.FROM_DOCK, 0, null);   // A, from the Dock
+        b.folderAlone("folder:u2");
+        same(b.grid.get(0), "folder:u2", "from the Dock: first in All Apps");
+        same(b.dock.get(0), "B", "out of the Dock");
+
+        b.lift(AppLayout.Board.FROM_GRID, 0, null);   // a folder can't go in a folder
+        check(!b.canMakeFolder() && b.intoFolders().isEmpty(), "a folder: no New Folder, no Move to");
+        b.drop("folder:x");
+
+        Map<String, List<String>> none = new LinkedHashMap<>();
+        b = new AppLayout.Board(list("A"), list("g0"), none, new HashSet<>(list("A", "g0")), 6, 6);
+        b.lift(AppLayout.Board.FROM_DOCK, 0, null);
+        check(!b.canMakeFolder(), "the Dock's only app stays in the Dock");
+
+        // Saved and read again: the person's one-app folder stays a folder; the TV's turns back into its app.
+        AppLayout l = new AppLayout();
+        l.folder("folder:u9", "Mine").apps.add("com.a");
+        l.folder("folder:tcl", "TCL").apps.add("com.b");
+        Map<String, List<String>> out = new LinkedHashMap<>(), auto = new LinkedHashMap<>();
+        auto.put("folder:tcl", list("com.b", "com.c"));
+        List<String> grid = l.arrange(list("com.a", "folder:tcl", "com.d"), auto, list(), out);
+        check(grid.contains("folder:u9") && out.get("folder:u9").equals(list("com.a")), "a one-app folder of yours loads as a folder");
+        check(!grid.contains("folder:tcl") && grid.contains("com.b"), "the TV's folder at one app loads as the app");
     }
 }

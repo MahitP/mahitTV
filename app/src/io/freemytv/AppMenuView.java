@@ -28,14 +28,18 @@ import java.util.List;
  * Screen (moves it) nearest the app, App Info, Require Passcode (App Lock), Remove App (red) farthest. Remove asks first
  * ("Delete “Netflix”?", Delete / Cancel); apps that came with the TV have no Remove row. A folder gets Edit Home Screen;
  * Kids mode only Hide on a show's poster. ↑ ↓ move, OK picks, Back closes (from the question, back to the menu).
+ * While an app is lifted to be moved, Play/Pause (or holding OK) opens it with tvOS 9.2's moves instead (`showMove`):
+ * New Folder, Move to “a folder” for each folder, Move to All Apps out of a folder, and Cancel (back to moving).
  * The screen is copied once when it opens (PixelCopy: a blurred 96 × 54 one, and the app's tile as it's drawn); frames
  * only move springs (no allocation in doFrame or onDraw).
  */
 final class AppMenuView extends View implements Choreographer.FrameCallback {
-    static final int MOVE = 1, INFO = 2, DELETE = 3, CANCEL = 4, HIDE = 5, LOCK = 6;
+    static final int MOVE = 1, INFO = 2, DELETE = 3, CANCEL = 4, HIDE = 5, LOCK = 6, NEW_FOLDER = 7, MOVE_OUT = 8;
+    /** Move to the folder `MOVE_TO + i` (showMove's `into`). */
+    static final int MOVE_TO = 100;
 
     interface Listener {
-        /** A row was picked: MOVE, INFO, LOCK, HIDE, or DELETE once the question was answered. */
+        /** A row was picked: MOVE, INFO, LOCK, HIDE, DELETE once the question was answered; NEW_FOLDER, MOVE_TO + i, MOVE_OUT. */
         void onChoice(int action, HomeApps.Item it);
 
         /** The menu is gone. */
@@ -53,7 +57,8 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
     private final List<Integer> rows = new ArrayList<>();
     private final List<String> labels = new ArrayList<>();
     private HomeApps.Item item;
-    private boolean night = true, posted, leaving, asking, deletable, kids, locked, lockable, above, ready;
+    private boolean night = true, posted, leaving, asking, deletable, kids, locked, lockable, above, ready, moving, newFolder, out;
+    private final List<String> into = new ArrayList<>();
     private int index, pending, generation;
     private long lastNanos;
     private String title = "", message = "";
@@ -93,11 +98,30 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
      * `kids`: Kids mode, only Hide (on a show's poster).
      */
     void show(HomeApps.Item it, RectF at, float radius, boolean deletable, boolean lockable, boolean locked, boolean kids) {
-        item = it;
+        moving = false;
         this.deletable = deletable;
         this.lockable = lockable;
         this.locked = locked;
         this.kids = kids;
+        present(it, at, radius);
+    }
+
+    /**
+     * The moves for `it`, lifted and drawn at `at`: New Folder (`newFolder`), Move to each of `into` (folder names),
+     * Move to All Apps (`out`: it came out of a folder), Cancel.
+     */
+    void showMove(HomeApps.Item it, RectF at, float radius, boolean newFolder, List<String> into, boolean out) {
+        moving = true;
+        this.newFolder = newFolder;
+        this.into.clear();
+        this.into.addAll(into);
+        this.out = out;
+        deletable = lockable = locked = kids = false;
+        present(it, at, radius);
+    }
+
+    private void present(HomeApps.Item it, RectF at, float radius) {
+        item = it;
         anchor.set(at);
         anchorRadius = radius;
         night = Wallpaper.dark(Prefs.wallpaper(), HomeData.get(getContext()).isNight(System.currentTimeMillis()));
@@ -172,7 +196,12 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
         asking = false;
         rows.clear();
         boolean app = item.kind == HomeApps.APP && item.pkg != null;
-        if (kids) {
+        if (moving) {   // nearest the app: New Folder, then the folders, out of this one, and Cancel farthest
+            if (newFolder) rows.add(NEW_FOLDER);
+            for (int i = 0; i < into.size(); i++) rows.add(MOVE_TO + i);
+            if (out) rows.add(MOVE_OUT);
+            rows.add(CANCEL);
+        } else if (kids) {
             rows.add(HIDE);
         } else {
             rows.add(MOVE);   // nearest the app, as Edit Home Screen is
@@ -209,7 +238,10 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
     }
 
     private String label(int row) {
+        if (row >= MOVE_TO) return Ui.trf("Move to “{folder}”", "folder", into.get(row - MOVE_TO));
         switch (row) {
+            case NEW_FOLDER: return Ui.tr("New Folder");
+            case MOVE_OUT: return Ui.tr("Move to All Apps");
             case MOVE: return Ui.tr("Edit Home Screen");
             case INFO: return Ui.tr("App Info");
             case LOCK: return locked ? Ui.tr("Don't Require Passcode") : Ui.tr("Require Passcode");
@@ -271,7 +303,8 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
         Click c = Click.current();
         if (row == CANCEL) {
             if (c != null) c.move();
-            menu();
+            if (moving) close();   // back to moving it
+            else menu();
             return;
         }
         if (row == DELETE && !asking) {
@@ -477,7 +510,34 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
         float s = 15 * k;
         stroke.setColor(color);
         dot.setColor(color);
+        if (row >= MOVE_TO || row == NEW_FOLDER) {   // folder (folder.badge.plus for New Folder)
+            iconPath.reset();
+            iconPath.moveTo(cx - s, cy + 0.72f * s);
+            iconPath.lineTo(cx - s, cy - 0.72f * s);
+            iconPath.lineTo(cx - 0.3f * s, cy - 0.72f * s);
+            iconPath.lineTo(cx - 0.05f * s, cy - 0.45f * s);
+            iconPath.lineTo(cx + s, cy - 0.45f * s);
+            iconPath.lineTo(cx + s, cy + 0.72f * s);
+            iconPath.close();
+            c.drawPath(iconPath, stroke);
+            if (row == NEW_FOLDER) {
+                c.drawLine(cx - 0.36f * s, cy + 0.14f * s, cx + 0.36f * s, cy + 0.14f * s, stroke);
+                c.drawLine(cx, cy - 0.22f * s, cx, cy + 0.5f * s, stroke);
+            }
+            return;
+        }
         switch (row) {
+            case MOVE_OUT:   // square.grid.2x2: All Apps
+                for (int i = 0; i < 4; i++) {
+                    float x = cx + (i % 2 == 0 ? -0.52f : 0.52f) * s, y = cy + (i < 2 ? -0.52f : 0.52f) * s;
+                    rowRect.set(x - 0.38f * s, y - 0.38f * s, x + 0.38f * s, y + 0.38f * s);
+                    c.drawRoundRect(rowRect, 0.14f * s, 0.14f * s, stroke);
+                }
+                break;
+            case CANCEL:   // xmark
+                c.drawLine(cx - 0.62f * s, cy - 0.62f * s, cx + 0.62f * s, cy + 0.62f * s, stroke);
+                c.drawLine(cx + 0.62f * s, cy - 0.62f * s, cx - 0.62f * s, cy + 0.62f * s, stroke);
+                break;
             case DELETE:   // minus.circle
                 c.drawCircle(cx, cy, s, stroke);
                 c.drawLine(cx - 0.5f * s, cy, cx + 0.5f * s, cy, stroke);

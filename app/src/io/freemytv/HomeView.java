@@ -307,6 +307,12 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private static final int MOVING = 1, NAMING = 2, LANDING = 3;
     private boolean okHeld, holdArmed;
     private final Runnable holdStart = () -> { if (this.okDown && this.holdArmed) hold(); };
+    private boolean hintMore;
+    /** OK held while an app is lifted: the move menu, as Play/Pause opens it (tvOS 9.2). */
+    private final Runnable moveHold = () -> { if (this.okDown && !this.okHeld && this.board != null) { this.okHeld = true; openMoveMenu(); } };
+    /** The move menu's folders, by row (AppMenuView.MOVE_TO + i); `menuFolder`: New Folder from it (just the lifted app). */
+    private final List<String> menuFolders = new ArrayList<>();
+    private boolean menuFolder;
     private AppLayout.Board board;
     private int moveState;
     /** What's moving (drawn on the move layer), and the tile it lands on (hidden until it's there). */
@@ -1172,7 +1178,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         // before, they were 0 × 0 on Android and drew nothing (the line, the outline, the small app, the zoom).
         measure(moveLayer, width, height);
         measure(launchLayer, width, height);
-        measure(toastLayer, Math.round(1000 * kk), Math.round(220 * kk));
+        // Full screen: besides the toast it holds move mode's hint (at the bottom while All Apps is open) and the
+        // naming card over everything; at 1000 × 220 at the top they were cut off.
+        measure(toastLayer, width, height);
         measure(tabBar, width, Math.round(160 * kk));
         measure(chevronLayer, Math.round(80 * kk), Math.round(48 * kk));
         measure(house, width, height);
@@ -1207,7 +1215,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         sheetLayer.setPivotY(height / 2f);
         moveLayer.layout(0, 0, width, height);
         launchLayer.layout(0, 0, width, height);
-        place(toastLayer, (width - toastLayer.getMeasuredWidth()) / 2, 0);
+        toastLayer.layout(0, 0, width, height);
         place(tabBar, 0, 0);
         place(chevronLayer, (width - chevronLayer.getMeasuredWidth()) / 2, Math.round(TV_CHEVRON_Y * kk) - chevronLayer.getMeasuredHeight() / 2);
         house.layout(0, 0, width, height);
@@ -5594,7 +5602,14 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (welcome.showing()) return welcome.onKey(e);
         if (lock.showing()) return lock.onKey(e);
         if (appLock.showing()) return appLock.onKey(e);
-        if (appMenu.showing()) return appMenu.onKey(e);
+        if (appMenu.showing()) {
+            // Edit Home Screen lifts the app on OK's press; its release comes while the menu fades and must still end
+            // that press, or moving ignores the next OK.
+            int k0 = e.getKeyCode();
+            if (e.getAction() == KeyEvent.ACTION_UP && (k0 == KeyEvent.KEYCODE_DPAD_CENTER || k0 == KeyEvent.KEYCODE_ENTER
+                    || k0 == KeyEvent.KEYCODE_NUMPAD_ENTER)) okDown = okHeld = false;
+            return appMenu.onKey(e);
+        }
         touch();
         inputAt = SystemClock.uptimeMillis();
         if (rest.target > 0) {   // resting on the picture: the first key only brings the rows back
@@ -6439,6 +6454,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private String unlockOff;
 
     private void appMenuChoice(int action, HomeApps.Item it) {
+        if (board != null) {   // the move menu (openMoveMenu)
+            moveMenuChoice(action);
+            return;
+        }
         switch (action) {
             case AppMenuView.LOCK:
                 if (!AppLock.locked(getContext(), it.pkg)) {
@@ -6863,13 +6882,29 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:
             case KeyEvent.KEYCODE_NUMPAD_ENTER:
-                // The press that lifted it is still held: its repeats and release do nothing; a new press does it.
+                // The press that lifted it is still held: its repeats and release do nothing. A new press puts it down
+                // on release; held, it opens the move menu (not every remote has Play/Pause).
                 if (down && e.getRepeatCount() == 0 && !okHeld) {
-                    okDown = false;
-                    commitMove();
+                    okDown = true;
+                    handler.removeCallbacks(moveHold);
+                    handler.postDelayed(moveHold, HOLD_MS);
+                    click.holdStart();
+                } else if (down && okDown && !okHeld && e.isLongPress()) {
+                    moveHold.run();
                 } else if (!down) {
+                    handler.removeCallbacks(moveHold);
+                    if (okDown && !okHeld) {
+                        click.holdCancel();
+                        commitMove();
+                    }
                     okDown = okHeld = false;
                 }
+                return true;
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+            case KeyEvent.KEYCODE_MEDIA_PLAY:
+            case KeyEvent.KEYCODE_MEDIA_PAUSE:
+            case KeyEvent.KEYCODE_MENU:
+                if (down && e.getRepeatCount() == 0) openMoveMenu();
                 return true;
             case KeyEvent.KEYCODE_BACK:
                 if (down) {
@@ -6902,11 +6937,23 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** It goes where the cursor is (a new folder named `name`), the tiles slide to their places, and it's saved. */
     private void drop(String name) {
+        drop(name, 0, null);
+    }
+
+    /**
+     * `menu`: one of the move menu's rows instead of the cursor (AppMenuView.NEW_FOLDER, MOVE_TO with `into`,
+     * MOVE_OUT); 0 for the cursor.
+     */
+    private void drop(String name, int menu, String into) {
         if (board == null || moveState != MOVING) return;
         String lifted = board.lifted;
         String key = "folder:u" + Long.toString(System.currentTimeMillis(), 36);
         flipStart();
-        int kind = board.drop(key);
+        int kind = menu == AppMenuView.NEW_FOLDER ? board.folderAlone(key)
+                : menu == AppMenuView.MOVE_TO ? board.into(into)
+                : menu == AppMenuView.MOVE_OUT ? board.outOfFolder()
+                : board.drop(key);
+        menuFolder = false;
         if (kind == AppLayout.Board.NEW_FOLDER) {
             List<HomeApps.Item> kids = new ArrayList<>();
             for (String k : board.folders.get(key)) kids.add(moveItems.get(k));
@@ -6920,6 +6967,46 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         click.open();
     }
 
+    /**
+     * Play/Pause (or OK held) while moving: tvOS 9.2's menu beside the lifted tile. New Folder (just this app), Move to
+     * each folder in All Apps, Move to All Apps out of the folder it came from, and Cancel (back to moving).
+     */
+    private void openMoveMenu() {
+        if (board == null || moveState != MOVING || naming || appMenu.showing() || carried == null) return;
+        menuFolders.clear();
+        List<String> names = new ArrayList<>();
+        for (String f : board.intoFolders()) {
+            if (menuFolders.size() >= 8) break;   // shortcut: the 8 first folders fit beside any tile; past that, drag it there
+            HomeApps.Item it = boardItem(f);
+            menuFolders.add(f);
+            names.add(it != null ? it.label : Ui.tr("Folder"));
+        }
+        boolean make = board.canMakeFolder(), out = board.canLeaveFolder();
+        if (!make && !out && menuFolders.isEmpty()) {   // a folder: nothing but where the cursor goes
+            Click.boundary();
+            return;
+        }
+        click.holdCommit();
+        // The carried tile as it's drawn now (drawCarried, in drawMove's translation), for the menu to copy sharp.
+        float sc = carryS.value, tw = TV_TILE_W * k * sc, th = TV_TILE_H * k * sc;
+        float cx = carryX.value + tiles.getTranslationX(), cy = carryY.value + tiles.getTranslationY();
+        RectF at = new RectF(cx - tw / 2, cy - th / 2, cx + tw / 2, cy + th / 2);
+        appMenu.showMove(carried, at, TV_TILE_RADIUS * k * sc, make, names, out);
+    }
+
+    /** A row of the move menu: what it does, as OK at the cursor would (New Folder asks its name first). */
+    private void moveMenuChoice(int action) {
+        if (board == null || moveState != MOVING) return;
+        if (action == AppMenuView.NEW_FOLDER) {
+            menuFolder = true;
+            startNaming(null);
+        } else if (action >= AppMenuView.MOVE_TO && action - AppMenuView.MOVE_TO < menuFolders.size()) {
+            drop(null, AppMenuView.MOVE_TO, menuFolders.get(action - AppMenuView.MOVE_TO));
+        } else if (action == AppMenuView.MOVE_OUT) {
+            drop(null, AppMenuView.MOVE_OUT, null);
+        }
+    }
+
     /** What TalkBack says once it's done. */
     private String moveDone(int kind, HomeApps.Item it) {
         switch (kind) {
@@ -6929,7 +7016,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 return Ui.trf("{app} is in {folder}", "app", it.label, "folder", f != null ? f.label : Ui.tr("Folder"));
             }
             case AppLayout.Board.SWAP: return Ui.trf("{app} is in the Dock", "app", it.label);
-            default: return Ui.trf("Moved {app}", "app", it.label);
+            default: return folderHolding(it) == null && others.contains(it) && board.from == AppLayout.Board.FROM_FOLDER
+                    ? Ui.trf("{app} is in All Apps", "app", it.label) : Ui.trf("Moved {app}", "app", it.label);
         }
     }
 
@@ -7001,6 +7089,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** Back (or leaving the home screen): everything goes back as it was; it flies to its place, unless `snap`. */
     private void cancelMove(boolean snap) {
+        if (board != null && appMenu.showing()) appMenu.close();   // the move menu goes with the move
         if (naming) closeNaming(snap);
         if (board == null) return;
         if (moveState == LANDING) {
@@ -7239,6 +7328,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 }
         }
         hintName = carried.label;
+        hintMore = board.canMakeFolder() || board.canLeaveFolder() || !board.intoFolders().isEmpty();
         if (hintBold == null) {
             hintBold = Ui.text(Ui.semibold, 25 * k, 0xFFFFFFFF);
             hintText = Ui.text(Ui.medium, 25 * k, 0xC7FFFFFF);
@@ -7267,12 +7357,13 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private void drawHintAt(Canvas c, float top, float a) {
         float hh = 62 * k, pad = 14 * k, miniW = 58 * k, miniH = 35 * k;
-        String ok = Ui.tr("OK"), back = Ui.tr("Back"), cancel = Ui.tr("Cancel");
+        String ok = Ui.tr("OK"), back = Ui.tr("Back"), cancel = Ui.tr("Cancel"), hold = Ui.tr("Hold OK"), more = Ui.tr("More");
+        float holdW = hintMore ? hintKey.measureText(hold) + 20 * k : 0, moreW = hintMore ? hintText.measureText(more) : 0;
         float nameW = hintBold.measureText(hintName), whereW = hintText.measureText(hintWhere);
         float okW = Math.max(40 * k, hintKey.measureText(ok) + 20 * k), backW = hintKey.measureText(back) + 20 * k;
         float verbW = hintText.measureText(hintVerb), cancelW = hintText.measureText(cancel);
         float width = pad + miniW + 16 * k + nameW + 36 * k + whereW + 44 * k + okW + 10 * k + verbW + 28 * k + backW + 10 * k
-                + cancelW + 26 * k;
+                + cancelW + 26 * k + (hintMore ? 28 * k + holdW + 10 * k + moreW : 0);
         hintRect.set((w - width) / 2, top, (w + width) / 2, top + hh);
         int save = c.saveLayerAlpha(hintRect.left - 4, hintRect.top - 4, hintRect.right + 4, hintRect.bottom + 4, Math.round(255 * a));
         scene.glass(c, hintRect, hh / 2, SMOKE, 0.62f, 0, 0, 0.02f, 1);
@@ -7301,6 +7392,11 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         x += 10 * k + verbW + 28 * k;
         x = drawKey(c, back, x, backW, cy);
         Rtl.text(c, cancel, x + 10 * k, base, hintText);
+        if (hintMore) {   // the move menu (openMoveMenu): Play/Pause opens it too
+            x += 10 * k + cancelW + 28 * k;
+            x = drawKey(c, hold, x, holdW, cy);
+            Rtl.text(c, more, x + 10 * k, base, hintText);
+        }
         c.restoreToCount(save);
     }
 
@@ -7344,7 +7440,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         } else {
             renameKey = null;
             moveState = NAMING;
-            kids.add(boardItem(board.target()));
+            if (!menuFolder) kids.add(boardItem(board.target()));
             kids.add(carried);
             namingPreview = HomeApps.folderItem("folder:preview", "", kids);
             namingTitle = Ui.tr("New Folder");
@@ -7354,7 +7450,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             labels.add(it.label);
             pkgs.add(it.pkg != null ? it.pkg : it.key);
         }
-        namingCaption = kids.size() == 2 ? Ui.trf("{a} and {b}", "a", labels.get(0), "b", labels.get(1))
+        namingCaption = kids.size() == 1 ? labels.get(0)
+                : kids.size() == 2 ? Ui.trf("{a} and {b}", "a", labels.get(0), "b", labels.get(1))
                 : Ui.plural("plural|one:{n} app|other:{n} apps", kids.size());
         java.util.Set<String> taken = new java.util.HashSet<>();
         for (HomeApps.Item it : others) {
@@ -7605,9 +7702,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** The name is chosen: a new folder is made with it (the move ends), or the open folder takes it. */
     private void finishNaming(String name) {
         String key = renameKey;
+        boolean alone = menuFolder;
         closeNaming(false);
         if (key == null) {
-            drop(name);
+            drop(name, alone ? AppMenuView.NEW_FOLDER : 0, null);
             return;
         }
         click.open();
@@ -7623,6 +7721,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         namingShown.tune(Spring.SHEET_CLOSE);
         namingShown.target = 0;
         if (snap) namingShown.snap(0);
+        menuFolder = false;
         if (moveState == NAMING) {
             moveState = MOVING;
             updateHint();

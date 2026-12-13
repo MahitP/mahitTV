@@ -82,4 +82,40 @@ first(['Spotify', 'Apple Music'], ['spotify-beehive', 'com.apple.music'], 'Music
 first(['Netflix', 'Spotify'], ['netflix', 'spotify-beehive'], 'Entertainment');
 first(['YouTube', 'Spotify'], ['youtube.leanback.v4', 'spotify-beehive'], 'Entertainment');   // not 'Sports' (lea-nba-ck)
 assert.ok(L.suggest(['Aaa', 'Bbb'], ['x.aaa', 'y.bbb']).length >= 3, 'always a few');
+// The Play/Pause menu (tvOS 9.2), as AppLayoutTest.menu
+b = board();
+b.lift(L.FROM_GRID, 2, null);   // g2
+assert.ok(b.canMakeFolder() && !b.canLeaveFolder(), 'from All Apps: New Folder, not out of a folder');
+assert.deepStrictEqual(b.intoFolders(), ['folder:apple']);
+assert.strictEqual(b.folderAlone('folder:u1'), L.NEW_FOLDER);
+assert.deepStrictEqual(b.grid.slice(0, 4), ['g0', 'folder:apple', 'folder:u1', 'g3'], 'the new folder where g2 was');
+assert.deepStrictEqual(b.folders['folder:u1'], ['g2'], 'holding just g2, kept at one app');
+b.lift(L.FROM_GRID, 3, null);   // g3
+assert.deepStrictEqual(b.intoFolders(), ['folder:apple', 'folder:u1']);
+assert.strictEqual(b.into('folder:u1'), L.ADD);
+assert.deepStrictEqual(b.folders['folder:u1'], ['g2', 'g3'], 'last in it');
+b.lift(L.FROM_FOLDER, 0, 'folder:u1');   // g2, out again
+assert.deepStrictEqual(b.intoFolders(), ['folder:apple'], 'not back into the folder it came out of');
+assert.strictEqual(b.outOfFolder(), L.PLACE);
+assert.deepStrictEqual(b.grid.slice(1, 4), ['folder:apple', 'folder:u1', 'g2'], 'right after the folder');
+assert.deepStrictEqual(b.folders['folder:u1'], ['g3'], 'the person\'s folder keeps its one app');
+b.lift(L.FROM_FOLDER, 0, 'folder:apple');
+b.outOfFolder();
+assert.ok(!b.folders['folder:apple'] && b.dissolved['folder:apple'], 'the TV\'s folder at one app is that app');
+b.lift(L.FROM_FOLDER, 0, 'folder:u1');
+b.outOfFolder();
+assert.ok(b.grid.indexOf('folder:u1') < 0 && b.dissolved['folder:u1'], 'an empty folder goes');
+b.lift(L.FROM_DOCK, 0, null);
+b.folderAlone('folder:u2');
+assert.strictEqual(b.grid[0], 'folder:u2', 'from the Dock: first in All Apps');
+b.lift(L.FROM_GRID, 0, null);
+assert.ok(!b.canMakeFolder() && !b.intoFolders().length, 'a folder: no New Folder, no Move to');
+b.drop('folder:x');
+b = new L.Board(['A'], ['g0'], {}, {A: 1, g0: 1}, 6, 6);
+b.lift(L.FROM_DOCK, 0, null);
+assert.ok(!b.canMakeFolder(), 'the Dock\'s only app stays in the Dock');
+out = {};
+var one = L.arrange(L.read({grid: [], folders: [{key: 'folder:u9', name: 'Mine', apps: ['com.a']}]}), ['com.a', 'com.d'], {}, [], out);
+assert.ok(one.indexOf('folder:u9') >= 0 && out['folder:u9'].length === 1, 'a one-app folder of yours loads as a folder');
+
 console.log('web-layout-test: ok');

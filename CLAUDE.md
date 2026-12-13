@@ -560,6 +560,11 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   Hide from Continue Watching (owner's wish, 2026-12-10): Welly's `continue_watching` with `hide` (the hold menu no
   longer offers it, owner's wish 2026-12-12; only a Kids poster's Hide is left there) marks it hidden in the profile's `WatchLog` (`hid`) and in Up Next's
   `Prefs.watchHidden` (`pkg|title|when`); opening or playing it again brings it back. Web: `Profiles.hide`.
+- Folders you make (tvOS 9.2): move mode's Play/Pause, Menu or held OK opens the move menu (`AppMenuView.showMove`,
+  `HomeView.openMoveMenu`; web `openMoveMenu`): New Folder (just the lifted app), Move to “a folder” (the first 8),
+  Move to All Apps (out of its folder), Cancel. Folders the person made (`folder:u…`, `AppLayout.made`) survive at one
+  app; the TV's own turn back into their last app (`AppLayout.keeps`, web `keeps`). `toastLayer` is full screen: the
+  move hint and the naming card draw in it.
 - Profile characters (`Characters`, web `CHARACTERS` in `profiles.js`, tvOS 26's characters our way): Welly's family,
   eight colours and moods drawn from WellyBot's poses (no bundled art), chosen in Settings > Profiles > Picture (not
   Guest) and kept in the profile's own file (`character`); `ProfileManager.avatar` shows it wherever the photo was, the
