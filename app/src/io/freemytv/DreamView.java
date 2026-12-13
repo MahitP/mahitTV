@@ -1488,6 +1488,13 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             return ls;
         }
 
+        /** Scene `index`'s photo alone, no wider than `maxWidth` (Settings' wallpaper when Home left none). Off the UI thread. */
+        static Bitmap photo(Context c, int index, int maxWidth) throws java.io.IOException {
+            refresh(c);
+            Spec sp = at(index);
+            return sp.dir != null ? file(new File(sp.dir, "bg.jpg"), maxWidth) : asset(c, "scenes/scene-" + sp.id + ".jpg", maxWidth);
+        }
+
         /** The photo's own clock and date colours (ClockInk.auto), read from a 96 × 54 copy of it. */
         private static int[] inks(Bitmap bg, Spec sp) {
             Bitmap small = Bitmap.createScaledBitmap(bg, 96, 54, true);

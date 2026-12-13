@@ -202,15 +202,16 @@ public class SettingsActivity extends Activity {
 
     static final class SettingsView extends View implements Choreographer.FrameCallback {
         private static final int MAIN = 0, HOME_CHOICE = 1, SECTION = 2, REMOTE_KEYS = 3, PICKER = 4, SHELF_EDIT = 5,
-                POWER = 6, PIN_PAD = 7, WALLPAPER_PICKER = 8, CLEAN = 9, TMDB_KEY = 10, PICK_FROM = 11;
-        // tvOS Settings' two panes (px at 1920 × 1080). Left, 96–664: the emblem (a 160 px glass squircle), the title
-        // and the description, then the sections as 64 px capsules. Right, 744–1824: the title, then the rows (64 tall)
-        // in grouped inset containers with an uppercase header above and a footer under; a long section scrolls.
+                POWER = 6, PIN_PAD = 7, WALLPAPER_PICKER = 8, CLEAN = 9, TMDB_KEY = 10, PICK_FROM = 11, ABOUT = 12;
+        // tvOS Settings (px at 1920 × 1080): the title centred at the top; left, 96–824, one big glass squircle (300 px)
+        // with the section's symbol and a line about it; right, 920–1824, flat rows (64 tall, no containers) with an
+        // uppercase header above a group and a footer under; the focused row a white platter. The root lists the
+        // sections as rows, then About (the comparison, the picks and the notices); a long section scrolls.
         // The Floating Sidebar (Appearance & Startup → Settings Style, SettingsSidebar): one column in a glass panel at
         // x 1080–1840, y 124–1040, over the home screen, which stays behind it; the sections (MAIN), or a section's rows.
         // The panes' geometry is set for the style in the constructor.
-        private float LEFT_X = 96, LEFT_R = 664, LEFT_CX = 380, EMBLEM = 160, EMBLEM_TOP = 112, PILL_TOP = 486;
-        private float LIST_X = 744, LIST_R = 1824, TITLE_BASE = 150, CONTENT_TOP = 196, CONTENT_BOTTOM = 1048;
+        private float LEFT_X = 96, LEFT_R = 824, LEFT_CX = 460, EMBLEM = 300, EMBLEM_TOP = 236, EMBLEM_SYMBOL = 150, PILL_TOP = 486;
+        private float LIST_X = 920, LIST_R = 1824, TITLE_BASE = 128, CONTENT_TOP = 196, CONTENT_BOTTOM = 1048;
         private static final float PILL_H = 64, PILL_PITCH = 72,
                 ROW_H = 64, HEADER_H = 46, FOOTER_GAP = 12, GROUP_GAP = 30, INSET = 28, RADIUS = 16;
         private static final float SIDE_L = 1080, SIDE_T = 124, SIDE_R = 1840, SIDE_B = 1040, SIDE_RADIUS = 40;
@@ -228,6 +229,8 @@ public class SettingsActivity extends Activity {
         // The wallpaper Home shows, blurred and veiled (Backdrop.drawShown); the Frosted Horizon when there's none.
         private final Paint wallImage = new Paint(Paint.FILTER_BITMAP_FLAG), wallVeil = new Paint();
         private final RectF wallRect = new RectF();
+        /** The clock scene's photo, small (so it draws blurred), when Home left no wallpaper (the TV tab showed a pick). */
+        private volatile Bitmap ownWall;
         /** The Horizon is its twilight (night): the system dialogs follow it too (light by day). */
         private boolean dark;
         private final Handler handler = new Handler(Looper.getMainLooper());
@@ -365,6 +368,7 @@ public class SettingsActivity extends Activity {
                 LEFT_CX = 1460;
                 EMBLEM = 120;
                 EMBLEM_TOP = 164;
+                EMBLEM_SYMBOL = 84;
                 PILL_TOP = 470;
                 LIST_X = 1128;
                 LIST_R = 1792;
@@ -441,8 +445,11 @@ public class SettingsActivity extends Activity {
 
         private String rowValueText(int row) {
             switch (screen) {
+                case ABOUT:
+                    return Ui.tr("Home Screen") + ", " + ovHome;
                 case MAIN: {
-                    if (row >= SECTIONS) return "";
+                    if (row == SECTIONS) return Ui.tr("About");
+                    if (row > SECTIONS) return "";
                     String value = mainValue(row);
                     return value.isEmpty() ? sectionName(row) : sectionName(row) + ", " + value;
                 }
@@ -504,7 +511,7 @@ public class SettingsActivity extends Activity {
         }
 
         private RectF rowBox(int row) {
-            if (screen == MAIN) {
+            if (screen == MAIN && sidebar) {
                 float top = PILL_TOP + row * PILL_PITCH;
                 focusBox.set(LEFT_X * k, top * k, LEFT_R * k, (top + PILL_H) * k);
             } else if (screen == PIN_PAD && pinRemote) {
@@ -538,7 +545,30 @@ public class SettingsActivity extends Activity {
             handler.post(poll);
             Choreographer.getInstance().postFrameCallback(this);
             spoken.readAgain();
+            loadOwnWall();
             Photos.importInbox(getContext(), this::invalidate);   // photos a computer just sent
+        }
+
+        /**
+         * Settings shows the wallpaper Home shows (Backdrop.shown). While the TV tab shows a pick there's none, so with
+         * Clock Scenes (the default) it reads this quarter hour's scene itself, blurred as Backdrop.soft.
+         */
+        private void loadOwnWall() {
+            if (sidebar || ownWall != null || Backdrop.shown != null || !"live:clock".equals(Prefs.wallpaper())) return;
+            Context app = getContext().getApplicationContext();
+            new Thread(() -> {
+                try {
+                    Bitmap photo = DreamView.Nature.photo(app, DreamView.Nature.forTime(System.currentTimeMillis()), 480);
+                    Bitmap small = Backdrop.softOf(photo);
+                    photo.recycle();
+                    handler.post(() -> {
+                        ownWall = small;
+                        invalidate();
+                    });
+                } catch (Throwable t) {   // :home's watchdog counts an escaped exception as a crash
+                    AppLog.w("Settings: the scene behind it didn't load: " + t);
+                }
+            }, "settings-wall").start();
         }
 
         void pause() {
@@ -590,13 +620,14 @@ public class SettingsActivity extends Activity {
             scene.setSize(w, h);
             Context c = getContext();
             for (int s = -1; s < SECTIONS; s++) {
-                Symbols.warm(c, emblemSymbol(s), 84 * k);
+                Symbols.warm(c, emblemSymbol(s), EMBLEM_SYMBOL * k);
                 Symbols.warm(c, emblemSymbol(s), 30 * k);
             }
+            Symbols.warm(c, "info", EMBLEM_SYMBOL * k);
             Symbols.warm(c, "chevron_right", 22 * k);
             Symbols.warm(c, "chevron_down", 22 * k);
             Symbols.warm(c, "check", 26 * k);
-            title = Ui.text(Ui.displaySemibold, 44 * k, primary);
+            title = Ui.text(Ui.displaySemibold, (sidebar ? 44 : 48) * k, primary);
             title.setTextAlign(Paint.Align.CENTER);
             title.setLetterSpacing(-0.02f);
             describePaint = new TextPaint(Ui.text(Ui.regular, 24 * k, secondary));
@@ -647,7 +678,7 @@ public class SettingsActivity extends Activity {
             emblemSheen = new Paint(Paint.ANTI_ALIAS_FLAG);
             emblemSheen.setShader(new android.graphics.LinearGradient(0, 0, 0, EMBLEM * k, dark ? 0x40FFFFFF : 0x99FFFFFF,
                     0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP));
-            Corners.continuous(emblemPath, EMBLEM * k, EMBLEM * k, 36 * k);
+            Corners.continuous(emblemPath, EMBLEM * k, EMBLEM * k, Math.max(36, EMBLEM * 0.225f) * k);
             ring = new Paint(Paint.ANTI_ALIAS_FLAG);
             ring.setStyle(Paint.Style.STROKE);
             ring.setStrokeWidth(3 * k);
@@ -676,7 +707,8 @@ public class SettingsActivity extends Activity {
 
         private int rowCount() {
             switch (screen) {
-                case MAIN: return SECTIONS;
+                case MAIN: return sidebar ? SECTIONS : SECTIONS + 1;   // tvOS: the sections, then About
+                case ABOUT: return 1;
                 case HOME_CHOICE: return 2;
                 case SECTION: return rows.length;   // all of them: the section scrolls by pixels, not rows
                 case PIN_PAD: return pinRemote ? 1 : 10;
@@ -722,7 +754,8 @@ public class SettingsActivity extends Activity {
                 c.drawRoundRect(sidePanel, SIDE_RADIUS * k, SIDE_RADIUS * k, sideRim);
             } else {
                 wallRect.set(0, 0, w, h);
-                if (!Backdrop.drawShown(c, wallRect, wallImage, wallVeil, dark)) {
+                Bitmap wall = Backdrop.shown != null ? Backdrop.shown : ownWall;
+                if (!Backdrop.drawWall(c, wall, wallRect, wallImage, wallVeil, dark)) {
                     scene.drawBackground(c);
                     c.drawRect(0, 0, w, h, tint);
                 }
@@ -731,7 +764,7 @@ public class SettingsActivity extends Activity {
             if (cellsDirty) refreshCells();
             if (!sidebar || screen == MAIN) drawLeftPane(c);
             if (sidebar && screen == MAIN) return;   // the sidebar: the sections alone, a section's rows on their own
-            if (screen == MAIN) drawOverview(c, seconds);
+            if (screen == ABOUT) drawOverview(c, seconds);
             else if (screen == WALLPAPER_PICKER) drawWallpaperPicker(c);
             else if (screen == PIN_PAD) drawPinPad(c, dt);
             else if (screen == SECTION) drawSection(c, seconds);
@@ -768,6 +801,16 @@ public class SettingsActivity extends Activity {
             }
         }
 
+        private static String aboutDescription() {
+            return Ui.tr("Which home screen is on, how it compares with the TV's own, and the latest notices.");
+        }
+
+        /** The screen's title: centred at the top (tvOS), or at the top of the Floating Sidebar's panel. */
+        private void drawTitle(Canvas c, String text) {
+            if (sidebar) Rtl.text(c, text, LIST_X * k, TITLE_BASE * k, paneTitle);
+            else Rtl.text(c, text, w / 2f, TITLE_BASE * k, title);
+        }
+
         private StaticLayout descLayout;
         private String descShown;
 
@@ -776,7 +819,11 @@ public class SettingsActivity extends Activity {
             if (screen == WALLPAPER_PICKER) {
                 drawWallpaperPreview(c);
             } else {
-                int s = screen == MAIN ? -1 : section;   // the root shows the gear, a section its own symbol
+                // A section shows its symbol; the root the focused row's (About: info), the Floating Sidebar the gear.
+                boolean root = screen == MAIN && !sidebar;
+                int s = screen == MAIN || screen == ABOUT ? -1 : section;
+                String symbol = screen == PIN_PAD ? "lock" : screen == ABOUT || root && focus >= SECTIONS ? "info"
+                        : emblemSymbol(root ? focus : s);
                 c.save();
                 c.translate((LEFT_CX - EMBLEM / 2) * k, EMBLEM_TOP * k + 10 * k);
                 shadow.setColor(0x33000000);
@@ -786,23 +833,25 @@ public class SettingsActivity extends Activity {
                 c.drawPath(emblemPath, emblemSheen);
                 c.drawPath(emblemPath, groupRim);
                 c.restore();
-                Symbols.draw(ctx, c, emblemSymbol(s), LEFT_CX * k, (EMBLEM_TOP + EMBLEM / 2) * k, 84 * k, primary);
-                Rtl.text(c, s < 0 ? Ui.tr("mahitTV Settings") : sectionName(s), LEFT_CX * k, 346 * k, title);
-                String text = sectionDescription(s);
-                int width = Math.round(540 * k);
+                Symbols.draw(ctx, c, symbol, LEFT_CX * k, (EMBLEM_TOP + EMBLEM / 2) * k, EMBLEM_SYMBOL * k, primary);
+                if (sidebar) Rtl.text(c, s < 0 ? Ui.tr("mahitTV Settings") : sectionName(s), LEFT_CX * k, 346 * k, title);
+                // tvOS: under the picture, a line about what's focused (the root's rows) or open.
+                String text = screen == ABOUT || root && focus >= SECTIONS ? aboutDescription()
+                        : sectionDescription(root ? focus : s);
+                int width = Math.round((sidebar ? 540 : 600) * k);
                 if (descLayout == null || !text.equals(descShown) || descLayout.getWidth() != width) {
                     descShown = text;
                     descLayout = StaticLayout.Builder.obtain(text, 0, text.length(), describePaint, width)
-                            .setAlignment(android.text.Layout.Alignment.ALIGN_CENTER).setMaxLines(2)
+                            .setAlignment(android.text.Layout.Alignment.ALIGN_CENTER).setMaxLines(sidebar ? 2 : 3)
                             .setEllipsize(TextUtils.TruncateAt.END).setIncludePad(false).build();
                 }
                 c.save();
-                c.translate(LEFT_CX * k - width / 2f, 394 * k - descLayout.getLineBaseline(0));
+                c.translate(LEFT_CX * k - width / 2f, (sidebar ? 394 : EMBLEM_TOP + EMBLEM + 72) * k - descLayout.getLineBaseline(0));
                 Rtl.layout(c, descLayout);
                 c.restore();
             }
-            // The sections: the focused one a white capsule lifted 1.04×; the open one (focus on the right) a faint one.
-            for (int i = 0; i < SECTIONS; i++) {
+            // The Floating Sidebar's sections: the focused one a white capsule lifted 1.04×; the open one a faint one.
+            for (int i = 0; sidebar && i < SECTIONS; i++) {
                 float top = (PILL_TOP + i * PILL_PITCH) * k, r = PILL_H / 2 * k;
                 pillRect.set(LEFT_X * k, top, LEFT_R * k, top + PILL_H * k);
                 float f = screen == MAIN ? Ui.clamp(pop[i].value) : 0;
@@ -880,7 +929,7 @@ public class SettingsActivity extends Activity {
 
         private void drawOverview(Canvas c, float seconds) {
             float x = (LIST_X + INSET) * k, right = (LIST_R - INSET) * k, row = ROW_H * k;
-            Rtl.text(c, versionText, LIST_X * k, TITLE_BASE * k, paneTitle);
+            drawTitle(c, versionText);
             c.save();
             c.clipRect(0, (CONTENT_TOP - 24) * k, w, h);
             float y = CONTENT_TOP * k;
@@ -995,6 +1044,7 @@ public class SettingsActivity extends Activity {
 
         /** A grouped container: continuous corners, the theme's glass and a 1 px rim. */
         private void drawBox(Canvas c, float left, float right, float top, float bottom) {
+            if (!sidebar) return;   // tvOS: flat rows over the blurred wallpaper; only the panel's groups are boxed
             Corners.continuous(boxPath, right - left, bottom - top, RADIUS * k);
             c.save();
             c.translate(left, top);
@@ -1009,6 +1059,7 @@ public class SettingsActivity extends Activity {
 
         /** The 1 px line between two rows, inset 24 px from both sides. */
         private void drawSeparator(Canvas c, float left, float right, float y) {
+            if (!sidebar) return;
             float hair = Math.max(1, k);
             c.drawRect(left + 24 * k, y - hair / 2, right - 24 * k, y + hair / 2, separator);
         }
@@ -1197,7 +1248,7 @@ public class SettingsActivity extends Activity {
         }
 
         private void drawSection(Canvas c, float seconds) {
-            Rtl.text(c, pushedTitle, LIST_X * k, TITLE_BASE * k, paneTitle);
+            drawTitle(c, pushedTitle);
             scrollToFocus(snapScroll);
             snapScroll = false;
             int n = Math.min(rows.length, cellText.length);
@@ -1209,14 +1260,19 @@ public class SettingsActivity extends Activity {
                 float top = origin + gTop[g] * k;
                 if (top > h || origin + gEnd[g] * k < viewTop) continue;
                 String header = groupHeader(groupKind[g]);
+                int fade = fadeUnder(c, top, viewTop);
                 if (header != null) drawHeader(c, header, top);
+                if (fade >= 0) c.restoreToCount(fade);
                 drawContainer(c, origin + gBoxTop[g] * k, origin + gBoxBottom[g] * k);
                 for (int r = gFirst[g]; r < gLast[g]; r++) drawSeparator(c, left, right, origin + (rowY[r] + ROW_H) * k);
                 if (gFooter[g] != null) {
+                    float ft = origin + gFooterTop[g] * k;
+                    fade = fadeUnder(c, ft, viewTop);
                     c.save();
-                    c.translate((LIST_X + INSET) * k, origin + gFooterTop[g] * k);
+                    c.translate((LIST_X + INSET) * k, ft);
                     Rtl.layout(c, gFooter[g]);
                     c.restore();
+                    if (fade >= 0) c.restoreToCount(fade);
                 }
             }
             for (int i = 0; i < n; i++) {
@@ -1226,15 +1282,27 @@ public class SettingsActivity extends Activity {
             for (int i = 0; i < n; i++) {
                 float top = origin + rowY[i] * k;
                 if (top > h || top + ROW_H * k < viewTop) continue;
+                int fade = fadeUnder(c, top, viewTop);
                 drawCell(c, i, left, right, top, focusOf(i), seconds);
+                if (fade >= 0) c.restoreToCount(fade);
             }
             c.restore();
+        }
+
+        /**
+         * A row passing under the title fades out (tvOS) instead of being cut: a layer at its alpha while its top is
+         * within a row of the list's top edge; returns the save to restore, or -1 when it's fully shown.
+         */
+        private int fadeUnder(Canvas c, float top, float viewTop) {
+            float a = Ui.clamp((top - viewTop + ROW_H * k * 0.25f) / (ROW_H * k));
+            if (a >= 1) return -1;
+            return c.saveLayerAlpha(0, viewTop, w, top + ROW_H * k * 2, Math.round(a * 255));
         }
 
         // MARK: - The lists a row opens: one group, nine rows at a time
 
         private void drawPushed(Canvas c, float seconds) {
-            Rtl.text(c, pushedTitle, LIST_X * k, TITLE_BASE * k, paneTitle);
+            drawTitle(c, pushedTitle);
             float top = CONTENT_TOP * k, left = LIST_X * k, right = LIST_R * k, row = ROW_H * k;
             if (screen == CLEAN && cleanPlanAt < 0) {   // the first plan isn't here yet
                 drawContainer(c, top, top + row);
@@ -1265,7 +1333,7 @@ public class SettingsActivity extends Activity {
                 Symbols.draw(getContext(), c, "chevron_down", (left + right) / 2, y + 22 * k, 22 * k, tertiary);
                 y += 30 * k;
             }
-            if (footerA != null) y = drawFooter(c, SLOT_A, footerA, y, screen == TMDB_KEY && keyStatusError ? warnText : footerPaint);
+            if (footerA != null) y = drawFooter(c, SLOT_A, footerA, y, screen == MAIN || screen == TMDB_KEY && keyStatusError ? warnText : footerPaint);
             if (footerB != null) y = drawFooter(c, SLOT_B, footerB, y, footerPaint);
             if (screen == TMDB_KEY) drawKeyCode(c, y + 26 * k);
         }
@@ -1322,7 +1390,7 @@ public class SettingsActivity extends Activity {
         private void refreshCells() {
             cellsDirty = false;
             if (rowLabel == null) return;   // before the first size
-            if (screen == MAIN) {
+            if (screen == MAIN && sidebar || screen == ABOUT) {
                 refreshOverview();
                 return;
             }
@@ -1352,6 +1420,17 @@ public class SettingsActivity extends Activity {
             footerA = footerB = null;
             Context c = getContext();
             switch (screen) {
+                case MAIN:   // tvOS: the sections as rows, then About; a switch's trouble under them
+                    refreshOverview();
+                    for (int i = 0; i < n; i++) {
+                        cellText[i] = i < SECTIONS ? sectionName(i) : Ui.tr("About");
+                        cellValue[i] = i < SECTIONS ? mainValue(i) : "";
+                        cellKind[i] = KIND_PUSH;
+                        cellSpin[i] = i == S_SYSTEM && busy();
+                    }
+                    pushedTitle = Ui.tr("Settings");
+                    footerA = ovFooter;
+                    break;
                 case SECTION:
                     for (int i = 0; i < n; i++) {
                         int id = rows[i];
@@ -1645,10 +1724,10 @@ public class SettingsActivity extends Activity {
                     }
                     if (down && screen == SHELF_EDIT) {
                         moveShelfApp(right ? 1 : -1);   // the Dock's order: its footer says so
-                    } else if (down && screen == MAIN && right) {
+                    } else if (down && sidebar && screen == MAIN && right) {
                         openSection(focus, -1);   // → into the section's rows, as OK
                         for (Spring s : pop) s.snap(0);
-                    } else if (down && screen != MAIN && !right) {
+                    } else if (down && sidebar && screen != MAIN && !right) {
                         toSidebar();
                     }
                     whyRows = null;   // a value or the rows' order changed: what each row needs may have too
@@ -1714,7 +1793,7 @@ public class SettingsActivity extends Activity {
                             } else if (screen == POWER) {
                                 openSection(S_SYSTEM, R_SLEEP);
                             } else {
-                                focus = screen == SECTION ? section : 0;
+                                focus = screen == SECTION ? section : screen == ABOUT ? SECTIONS : 0;
                                 pickScroll = 0;
                                 screen = MAIN;
                                 for (Spring s : pop) s.snap(0);
@@ -3658,9 +3737,7 @@ public class SettingsActivity extends Activity {
                 return;
             }
             float dx = shake.value * k, x0 = LIST_X * k, mid = (LIST_X + LIST_R) / 2f * k;
-            Rtl.text(c, pinTitleText, x0 + dx, TITLE_BASE * k, paneTitle);
-            rowLabel.setColor(secondary);
-            Rtl.text(c, pinReasonText, x0 + dx, (TITLE_BASE + 54) * k, rowLabel);
+            drawPinTitle(c, x0, mid, dx);
             white.setColor(primary);
             ring.setColor(Ui.alpha(primary, 0.55f));
             for (int i = 0; i < 4; i++) {
@@ -3691,13 +3768,23 @@ public class SettingsActivity extends Activity {
             }
         }
 
+        /** The pad's title and why it's asked: the title centred at the top and the reason over the dots (tvOS). */
+        private void drawPinTitle(Canvas c, float x0, float mid, float dx) {
+            rowLabel.setColor(secondary);
+            if (sidebar) {
+                Rtl.text(c, pinTitleText, x0 + dx, TITLE_BASE * k, paneTitle);
+                Rtl.text(c, pinReasonText, x0 + dx, (TITLE_BASE + 54) * k, rowLabel);
+                return;
+            }
+            drawTitle(c, pinTitleText);
+            Rtl.text(c, pinReasonText, mid - rowLabel.measureText(pinReasonText) / 2, (PAD_DOTS_Y - 110) * k, rowLabel);
+        }
+
         /** A remote passcode: the six lines that become dots, how to type it, or what went wrong. */
         private void drawRemotePad(Canvas c, float dt) {
             if (pinPad.step(dt, true)) invalidate();
             float dx = pinPad.shakeX(k), x0 = LIST_X * k, mid = (LIST_X + LIST_R) / 2f * k;
-            Rtl.text(c, pinTitleText, x0 + dx, TITLE_BASE * k, paneTitle);
-            rowLabel.setColor(secondary);
-            Rtl.text(c, pinReasonText, x0 + dx, (TITLE_BASE + 54) * k, rowLabel);
+            drawPinTitle(c, x0, mid, dx);
             pinPad.draw(c, mid, PAD_DOTS_Y * k, k, primary, GREEN, dark, 1);
             if (!pinMessage.isEmpty()) {
                 Rtl.text(c, pinMessage, mid - warn.measureText(pinMessage) / 2 + dx, (PAD_DOTS_Y + 84) * k, warn);
@@ -4805,7 +4892,18 @@ public class SettingsActivity extends Activity {
             for (int i = 0; i < data.categories.length; i++) wallpaperCategoryLabels[i] = wallpaperCategoryName(data.categories[i]);
             wallpaperOptionLabels = new String[data.options.length];
             for (int i = 0; i < data.options.length; i++) wallpaperOptionLabels[i] = wallpaperOptionName(data.options[i]);
+            if (rowLabel == null) return;   // before the first size
+            measure.set(rowLabel);   // each to its column; the wallpapers' leave room for the check
+            float column = ((LIST_R - LIST_X - WALL_GAP) / 2 - 2 * INSET) * k;
+            for (int i = 0; i < wallpaperCategoryLabels.length; i++) {
+                wallpaperCategoryLabels[i] = TextUtils.ellipsize(wallpaperCategoryLabels[i], measure, column, TextUtils.TruncateAt.END).toString();
+            }
+            for (int i = 0; i < wallpaperOptionLabels.length; i++) {
+                wallpaperOptionLabels[i] = TextUtils.ellipsize(wallpaperOptionLabels[i], measure, column - 40 * k, TextUtils.TruncateAt.END).toString();
+            }
         }
+
+        private static final float WALL_GAP = 16;
 
         private static String wallpaperCategoryName(String category) {
             if ("horizon".equals(category)) return Ui.tr("Apple Frosted Horizon");
@@ -4876,8 +4974,8 @@ public class SettingsActivity extends Activity {
         private void drawWallpaperPicker(Canvas c) {
             WallpaperPicker.DrawData data = wallpaperPicker.draw();
             Context ctx = getContext();
-            Rtl.text(c, Ui.tr("Wallpaper"), LIST_X * k, TITLE_BASE * k, paneTitle);
-            float top = CONTENT_TOP * k, row = ROW_H * k, split = 1268 * k, gap = 16 * k;
+            drawTitle(c, Ui.tr("Wallpaper"));
+            float top = CONTENT_TOP * k, row = ROW_H * k, gap = WALL_GAP * k, split = ((LIST_X + LIST_R - WALL_GAP) / 2) * k;
             for (int column = 0; column < 2; column++) {
                 boolean options = column == 1;
                 String[] labels = options ? wallpaperOptionLabels : wallpaperCategoryLabels;
@@ -4980,6 +5078,11 @@ public class SettingsActivity extends Activity {
                     spoken.focusMoved();   // the value may have changed: TalkBack reads it again
                     return;
                 }
+            } else if (screen == ABOUT) {
+                return;
+            } else if (focus >= SECTIONS) {
+                screen = ABOUT;
+                focus = 0;
             } else {
                 openSection(focus, -1);
             }

@@ -245,6 +245,41 @@
 /* Over the aurora and the aerials, the clock is the photos' glass. */
 #saver.aurora-on .clock, #saver.aerials-on .clock { color: #FFF; }
 
+/* MARK: - Full screen (tvOS): the title centred at the top, one big emblem and a line on the left, flat rows on the right */
+
+#settings.full .left { left: 96px; top: 236px; width: 728px; text-align: center; }
+#settings.full .emblem { width: 300px; height: 300px; margin: 0 auto; border-radius: 68px; text-align: left; }
+#settings.full .emblem .sym { left: 75px; top: 75px; }
+#settings.full .emblem .face { width: 300px; height: 300px; }
+#settings.full .etitle { display: none; }
+#settings.full .edesc { width: 600px; margin: 40px auto 0; }
+#settings.full .right { left: 920px; top: 72px; width: 904px; height: 976px; }
+#settings.full .rtitle { margin-left: -920px; width: 1920px; text-align: center; font-size: 48px; font-weight: 600; line-height: 64px; }
+#settings.full.on-cats .t-sec, #settings.full .t-root { display: none; }
+#settings.full.on-cats .t-root { display: inline; }
+#settings.full .view { top: 84px; height: 892px; }
+#settings.full .scroll { top: 40px; }
+#settings.full.on-cats .view, #settings.full .cats { display: none; }
+#settings.full.on-cats .cats { display: block; position: absolute; left: 0; right: 0; top: 124px; margin: 0; }
+/* The root's sections as rows: no icons, a value and a chevron, the focused one a white platter. */
+#settings.full .cat { margin: 0; border-radius: 16px; -webkit-transform-origin: 50% 50%; transform-origin: 50% 50%; }
+#settings.full .cat > .sym { display: none; }
+#settings.full .cat .end { position: absolute; right: 24px; top: 0; height: 64px; }
+#settings.full .cat .value { font-size: 26px; font-weight: 400; color: rgba(60, 60, 67, 0.6); }
+.night #settings.full .cat .value { color: rgba(235, 235, 245, 0.6); }
+#settings.full .cat .end .sym { display: inline-block; width: 20px; height: 20px; margin-left: 12px; vertical-align: -2px; background-color: rgba(60, 60, 67, 0.3); }
+.night #settings.full .cat .end .sym { background-color: rgba(235, 235, 245, 0.3); }
+#settings.full .cat.focus .value { color: rgba(60, 60, 67, 0.75); }
+#settings.full .cat.focus .end .sym { background-color: rgba(60, 60, 67, 0.45); }
+#settings.full .cat.focus { -webkit-transform: scale(1.02); transform: scale(1.02); }
+/* Flat groups: no glass boxes or separators over the wallpaper; rows fade out under the title. */
+#settings.full .gbox, .night #settings.full .gbox { background: none; box-shadow: none; }
+#settings.full .srow + .srow:before { display: none; }
+#settings.full .view { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 40px); }
+.lite #settings.full .view { -webkit-mask-image: none; }
+.text-small #settings.full .rtitle { font-size: 43px; }
+.text-large #settings.full .rtitle { font-size: 55px; }
+
 /* MARK: - Floating Sidebar (Appearance & Startup → Settings Style): a Liquid Glass sidebar at x 1080–1840 (under the pill) over the live
    home screen (wallpaper and Dock stay, dimmed); the sections, then a section's rows, one pane at a time. */
 #settings.sidebar .hz, #settings.sidebar .veil { display: none; }

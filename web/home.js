@@ -4276,7 +4276,8 @@
       row = st.row;
     }
     return {
-      cats: list.map(function (x) { return {label: x.label, symbol: x.symbol}; }), cat: sectionRow,
+      cats: list.map(function (x) { return {label: x.label, symbol: x.symbol, value: x.id === 'profiles' ? person().name : ''}; }),
+      cat: sectionRow, rootTitle: tr('Settings'),
       pane: settingsChoice ? 'choice' : settingsPane, title: title, groups: groups, row: row, fresh: fresh,
       emblem: {symbol: s.symbol, avatar: s.id === 'profiles' ? Profiles.avatarUrl(person()) : null, title: s.label, desc: s.desc},
       hover: settingsHover, click: settingsClick
@@ -4317,23 +4318,25 @@
     var n, bumped = false;
     if (settingsChoice) {
       if (dy) { n = Math.max(0, Math.min(settingsChoice.options.length - 1, choiceRow + dy)); bumped = n === choiceRow; choiceRow = n; }
-      else if (dx < 0) { closeChoice(); return; }
+      else if (dx < 0 && sidebarSettings()) { closeChoice(); return; }
       else bumped = true;
     } else if (settingsPane === 'cats') {
       if (dy) {
         n = Math.max(0, Math.min(sections().length - 1, sectionRow + dy));
         if (n === sectionRow) bumped = true;
         else { sectionRow = n; settingsSection = sections()[n].id; st.row = 0; renderSettings(true); }
-      } else if (dx > 0 && rowsNow.length) { settingsPane = 'rows'; st.row = 0; }
+      } else if (dx > 0 && rowsNow.length && sidebarSettings()) { settingsPane = 'rows'; st.row = 0; }
       else bumped = true;
     } else if (dy) {
       n = Math.max(0, Math.min(rowsNow.length - 1, st.row + dy));
       bumped = n === st.row;
       st.row = n;
-    } else if (dx < 0) settingsPane = 'cats';
-    else bumped = true;
+    } else if (dx < 0 && sidebarSettings()) settingsPane = 'cats';
+    else bumped = true;   // tvOS: ← and → go nowhere in the list; Back goes up
     if (bumped) Settings.bump($('settings'), dx, dy);
   }
+
+  function sidebarSettings() { return Prefs.settingsStyle() === 'sidebar'; }
 
   /** OK in Settings: into the rows; a switch flips; a choice opens its list (or picks); a row does what it does. */
   function settingsOk() {
