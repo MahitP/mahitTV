@@ -523,6 +523,12 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   season and episode they say; `catchUpRange` recaps only the episodes before that one (the season before, whole, at an
   E1), the last 8 at most, never it or later. The card is the show's Continue Watching entry, so OK resumes it.
   `InsightTest` checks the range. Google TV only.
+  Family Pick (`WellyTools.familyPick`, TODO.md Phase 4): "something for me and Dhruvin", "a film for everyone": two or
+  more profiles (not Guest; by name, or everyone); each one's genres from its own Continue Watching (the newest 10 with
+  a TMDB id; a show's genre as the nearest film one, `movieGenre`), ranked by how many share them (`sharedGenres`); TMDB's
+  well-rated films in the two most shared, then the first, then any, on this TV's apps, leaving out what any of them
+  watched (their logs and imported history). A kids profile in the group means Family and US PG at most. It tells only
+  the shared genres, never what another profile watched. `InsightTest` checks the ranking. Google TV only.
   Reminders (`Reminders`): Welly's `reminder` tool sets, lists and cancels them from what was said ("in 20 minutes", "at 8
   pm"; `Reminders.Plan` parses it, `tools/RemindersTest.java`), kept in `reminders.txt`, which `:home` and `:keys` both
   read. One exact alarm for the earliest wakes `Reminders$Alarm` in `:keys`, whose pop-up shows over any app in the key

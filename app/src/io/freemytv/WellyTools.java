@@ -98,6 +98,9 @@ final class WellyTools {
                     + "\"what happened last time\", \"remind me before I start\".",
                     "title:string:A show, if not the last one watched", "season:integer:The season they're on, if they say",
                     "episode:integer:The episode they're about to watch, if they say"));
+            tools.put(tool("family_pick", "Family Pick: 3 films for two or more profiles together, in the genres they share and that none "
+                    + "of them has watched. Never says what another profile watched, only the taste they share.",
+                    "profiles:string:Profile names, comma-separated, or everyone (the default)"));
             tools.put(tool("recap", "Spoiler-free material for one season of a show (episode summaries of that season only).",
                     "!title_id:integer:TMDB id of the show", "!season:integer:Season number"));
             tools.put(tool("lights", "Turn lights on or off.", "!room:string:parents, mine, living or all",
@@ -175,6 +178,7 @@ final class WellyTools {
                 case "cast_crossref": return castCrossref(a.optInt("title_id"), a.optString("kind", "movie"));
                 case "insight": return insight(a.optString("title"));
                 case "catch_up": return catchUp(a.optString("title"), a.optInt("season"), a.optInt("episode"));
+                case "family_pick": return familyPick(a.optString("profiles"));
                 case "recap": return recap(a.optInt("title_id"), a.optInt("season", 1));
                 case "lights": return lights(a.optString("room", "all"), a.optString("fixture"), a.optBoolean("on", true));
                 case "scene": return scene(a.optString("name", "movie"));
@@ -668,6 +672,131 @@ final class WellyTools {
         if (season <= 0) return new int[] {0, 0};
         if (episode > 1) return new int[] {season, episode - 1};
         return season > 1 ? new int[] {season - 1, Integer.MAX_VALUE} : new int[] {0, 0};
+    }
+
+    /** Family Pick (TODO.md Phase 4): films for several profiles at once, from the genres their own logs share. */
+    private Result familyPick(String names) throws Exception {
+        if (Recs.key().isEmpty()) return error("no TMDB key on this TV");
+        List<ProfileManager.Profile> all = new ArrayList<>(), chosen = new ArrayList<>();
+        for (ProfileManager.Profile p : ProfileManager.all(context)) if (!p.guest()) all.add(p);
+        String want = names.trim().toLowerCase(Locale.ROOT);
+        boolean everyone = want.isEmpty() || want.matches(".*\\b(everyone|everybody|all|family|whole family)\\b.*");
+        for (ProfileManager.Profile p : all) {
+            if (everyone) { chosen.add(p); continue; }
+            for (String n : want.split("[,&+]|\\band\\b")) {
+                String one = n.trim();
+                if (!one.isEmpty() && p.name.toLowerCase(Locale.ROOT).contains(one)) { chosen.add(p); break; }
+            }
+        }
+        List<String> profileNames = new ArrayList<>();
+        for (ProfileManager.Profile p : all) profileNames.add(p.name);
+        if (chosen.size() < 2) return error("Family Pick needs two or more profiles; this TV has: " + TextUtils.join(", ", profileNames));
+        // Each profile's genres from its own log (the newest 10 titles with a TMDB id), and everything any of them watched.
+        List<Map<Integer, Integer>> tastes = new ArrayList<>();
+        Map<Integer, String> genreNames = new java.util.HashMap<>();
+        java.util.Set<String> watched = new java.util.HashSet<>();
+        boolean kids = false;
+        List<String> used = new ArrayList<>();
+        for (ProfileManager.Profile p : chosen) {
+            kids |= p.kids();
+            used.add(p.name);
+            watched.addAll(History.watched(History.load(context, p.id)));
+            Map<Integer, Integer> taste = new java.util.HashMap<>();
+            int looked = 0;
+            for (WatchLog.Entry e : WatchLog.list(context, p)) {
+                watched.add(e.title.toLowerCase(Locale.ROOT));
+                boolean tv = "tv".equals(e.kind);
+                if (e.tmdbId <= 0 || !(tv || "movie".equals(e.kind)) || looked >= 10) continue;
+                looked++;
+                JSONArray gs;
+                try {
+                    gs = tmdb("/" + e.kind + "/" + e.tmdbId + "?language=" + tmdbLanguage()).optJSONArray("genres");
+                } catch (IOException x) {
+                    continue;
+                }
+                for (int i = 0; gs != null && i < gs.length(); i++) {
+                    int g = movieGenre(gs.getJSONObject(i).optInt("id"), tv);
+                    if (g <= 0) continue;
+                    taste.put(g, (taste.containsKey(g) ? taste.get(g) : 0) + 1);
+                    if (!genreNames.containsKey(g)) genreNames.put(g, gs.getJSONObject(i).optString("name"));
+                }
+            }
+            tastes.add(taste);
+        }
+        List<Integer> shared = sharedGenres(tastes);
+        if (kids) {   // a kids profile watching: family films, G and PG only
+            shared.remove(Integer.valueOf(10751));
+            shared.add(0, 10751);
+            genreNames.put(10751, "Family");
+        }
+        String base = "/discover/movie?sort_by=popularity.desc&watch_region=" + Recs.REGION + "&with_watch_monetization_types=flatrate"
+                + "&vote_average.gte=6.5&vote_count.gte=300&include_adult=false&language=" + tmdbLanguage()
+                + (kids ? "&certification_country=US&certification.lte=PG" : "");
+        List<Recs.Pick> picks = new ArrayList<>();
+        java.util.Set<Integer> ids = new java.util.HashSet<>();
+        // Their two most shared genres together, then the first alone, then anything well liked.
+        List<String> tries = new ArrayList<>();
+        if (shared.size() >= 2) tries.add("&with_genres=" + shared.get(0) + "," + shared.get(1));
+        if (!shared.isEmpty()) tries.add("&with_genres=" + shared.get(0));
+        tries.add("");
+        for (String t : tries) {
+            JSONArray found = tmdb(base + t).optJSONArray("results");
+            for (int i = 0; found != null && i < found.length() && picks.size() < 3; i++) {
+                JSONObject o = found.getJSONObject(i);
+                String title = o.optString("title").toLowerCase(Locale.ROOT);
+                if (!ids.add(o.optInt("id")) || seenBy(watched, title)) continue;
+                Recs.Pick p = pick(o, "movie");
+                findApp(p);
+                if (p.pkg != null) picks.add(p);   // only what this TV can play
+            }
+            if (picks.size() >= 3) break;
+        }
+        JSONArray genres = new JSONArray(), out = new JSONArray();
+        for (int i = 0; i < shared.size() && i < 3; i++) genres.put(genreNames.containsKey(shared.get(i)) ? genreNames.get(shared.get(i)) : "");
+        Result r = new Result("");
+        for (Recs.Pick p : picks) {
+            seen.put(p.id, p);
+            out.put(new JSONObject().put("title_id", p.id).put("title", p.title).put("year", p.year)
+                    .put("rating", Math.round(p.rating * 10) / 10.0).put("app", Recs.serviceName(p)).put("overview", cut(p.overview, 160)));
+            r.cards.add(mediaCard(p, true));
+        }
+        r.json = new JSONObject().put("profiles", new JSONArray(used)).put("shared_genres", genres).put("picks", out)
+                .put("rule", "Say whose taste these suit and the shared genres; never what any profile watched. Nobody here has watched these.")
+                .toString();
+        return r;
+    }
+
+    /** A film's title or its franchise among the titles watched ("Dune: Part Two" counts "dune"). */
+    private static boolean seenBy(java.util.Set<String> watched, String title) {
+        if (watched.contains(title)) return true;
+        int cut = title.indexOf(':');
+        return cut > 2 && watched.contains(title.substring(0, cut).trim());
+    }
+
+    /** A TMDB genre as a film genre: a show's (Action & Adventure, Sci-Fi & Fantasy…) turned into the nearest film one. */
+    static int movieGenre(int id, boolean tv) {
+        if (!tv) return id;
+        for (String[] row : GENRES) if (row[2].equals(String.valueOf(id)) && row[1].equals(row[2])) return id;
+        for (String[] row : GENRES) if (row[2].equals(String.valueOf(id))) return Integer.parseInt(row[1]);
+        return 0;   // Kids, News, Reality, Soap, Talk: no film genre
+    }
+
+    /** Genres by how many profiles have them, then by how often in all; only those at least two share, when two do. Pure. */
+    static List<Integer> sharedGenres(List<Map<Integer, Integer>> tastes) {
+        final Map<Integer, Integer> people = new java.util.HashMap<>(), times = new java.util.HashMap<>();
+        for (Map<Integer, Integer> t : tastes) {
+            for (Map.Entry<Integer, Integer> e : t.entrySet()) {
+                people.put(e.getKey(), (people.containsKey(e.getKey()) ? people.get(e.getKey()) : 0) + 1);
+                times.put(e.getKey(), (times.containsKey(e.getKey()) ? times.get(e.getKey()) : 0) + e.getValue());
+            }
+        }
+        List<Integer> out = new ArrayList<>(people.keySet());
+        Collections.sort(out, (a, b) -> !people.get(a).equals(people.get(b)) ? people.get(b) - people.get(a)
+                : !times.get(a).equals(times.get(b)) ? times.get(b) - times.get(a) : a - b);
+        if (!out.isEmpty() && people.get(out.get(0)) >= 2) {
+            for (java.util.Iterator<Integer> i = out.iterator(); i.hasNext(); ) if (people.get(i.next()) < 2) i.remove();
+        }
+        return out;
     }
 
     private Result recap(int id, int season) throws Exception {

@@ -33,6 +33,18 @@ public class InsightTest {
         ok(WellyTools.catchUpRange(1, 1)[0] == 0 && WellyTools.catchUpRange(0, 4)[0] == 0, "nothing before, or no season");
         ok(WatchNext.leading("2") == 2 && WatchNext.leading("12A") == 12 && WatchNext.leading("") == 0 && WatchNext.leading(null) == 0
                 && WatchNext.leading("Special") == 0, "display numbers");
+        // Family Pick: genres two or more share come first; a show's genre turned into a film's.
+        java.util.Map<Integer, Integer> a = new java.util.HashMap<>(), b = new java.util.HashMap<>(), c = new java.util.HashMap<>();
+        a.put(28, 3); a.put(35, 1); a.put(27, 5);   // action, comedy, horror (only a likes horror)
+        b.put(35, 2); b.put(28, 1);
+        c.put(35, 1); c.put(878, 4);
+        java.util.List<Integer> g = WellyTools.sharedGenres(java.util.Arrays.asList(a, b, c));
+        ok(g.equals(java.util.Arrays.asList(35, 28)), "shared: comedy (3 people), action (2), not horror or sci-fi: " + g);
+        g = WellyTools.sharedGenres(java.util.Arrays.asList(a, new java.util.HashMap<Integer, Integer>()));
+        ok(g.get(0) == 27 && g.size() == 3, "nothing shared: one profile's taste, most watched first: " + g);
+        ok(WellyTools.sharedGenres(new java.util.ArrayList<java.util.Map<Integer, Integer>>()).isEmpty(), "no tastes");
+        ok(WellyTools.movieGenre(10759, true) == 28 && WellyTools.movieGenre(9648, true) == 9648 && WellyTools.movieGenre(10765, true) == 14
+                && WellyTools.movieGenre(10762, true) == 0 && WellyTools.movieGenre(27, false) == 27, "show genres as film genres");
         System.out.println("InsightTest: passed");
     }
 }
