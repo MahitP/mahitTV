@@ -9,9 +9,9 @@
   - NO noisy/frequent expansions of the top-right `9:41 AM + Memoji` status pill (only expand for user-initiated active states like Sleep Timer, active Apple Music playback, or a brief 3s Bluetooth device toast).
 
 ### 1. Immediate Pending User Inputs & Design Tweaks
-- [ ] **6 Main Dock Apps (`default_dock_apps`)**: Wire in Mahit's 6 primary streaming/TV apps once provided after school.
+- [x] **6 Main Dock Apps (`default_dock_apps`)**: Wire in Mahit's 6 primary streaming/TV apps once provided after school. (done 2026-12-13: the owner's current Dock is the list, Netflix, Prime Video, YouTube, Apple TV, Crunchyroll, StbEmu; set in the local `config.properties`, never committed, so new profiles start with it)
 - [ ] **Visual & Layout Tweaks**: Apply Mahit's upcoming design review tweaks across the `TV`, `Home`, `Welly`, Intro, and Lock screens.
-- [ ] **On-Device 85" TCL Google TV Validation**: Sideload `FreeMyTV.apk` via ADB, test remote D-pad focus, `ACTION_SCREEN_ON` intro/lock behavior, Kasa TCP/9999 switches, and `HomeMode` Original-TV restore safety net.
+- [x] **On-Device 85" TCL Google TV Validation** (done 2026-12-13, Guest profile: wake → intro streak → Who's Watching; arrows on the TV, Home and Welly tabs; the house's My Room lamp turned the real Kasa plug on and off; Original's pieces read back as only turned off (launcherx and setupwraith installed, `pm disable-user`), AUTO_START allowed, ModeJob running. The switch to Original itself is the owner's to try on the TV, per CLAUDE.md): Sideload `FreeMyTV.apk` via ADB, test remote D-pad focus, `ACTION_SCREEN_ON` intro/lock behavior, Kasa TCP/9999 switches, and `HomeMode` Original-TV restore safety net.
 
 ### 2. Phase 1 — Authentic Apple TV Wallpaper Engine & Top Shelf "Continue Watching" Behavior
 - [x] **Replace Default Netflix/Movie Poster Background with Clean Apple TV Horizon Mesh**:
