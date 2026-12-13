@@ -801,6 +801,12 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         lock = new LockView(a, scene, lockListener);
         appLock = new AppLockView(a, new AppLockView.Listener() {
             @Override public void onUnlocked(HomeApps.Item it) {
+                if (unlockOff != null && unlockOff.equals(it.pkg)) {   // Don't Require Passcode: the lock goes, nothing opens
+                    unlockOff = null;
+                    AppLock.setLocked(getContext(), it.pkg, false);
+                    showToast(Ui.trf("{app} no longer asks for a passcode.", "app", it.label));
+                    return;
+                }
                 // The app grows out of the sheet's card as the sheet swells and fades into it.
                 int cw = Math.round(352 * k), ch = Math.round(198 * k);
                 if (!HomeApps.open(activity, it, HomeView.this, getWidth() / 2 - cw / 2, getHeight() / 2 - ch / 2, cw, ch)) {
@@ -6402,21 +6408,41 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private void openAppMenu() {
         if (!canMove()) return;
-        wake();
         okHeld = true;   // the press that opened it: its repeats and release do nothing here
         HomeApps.Item it = focusedApp();
-        // On the TV tab's Dock, the title its Top Shelf shows (a short read of this profile's log).
-        WatchLog.Entry shown = folderOpen == null && !sheetOpen && tab == TAB_TV && it.kind == HomeApps.APP
-                ? WatchLog.shown(WatchLog.list(getContext()), it.pkg) : null;
-        boolean kids = AppLock.kids(getContext());
-        String title = it.title != null ? it.title : shown == null || shown.title.isEmpty() ? null : shown.title;   // a Kids poster: its show
-        appMenu.show(it, !kids && it.kind == HomeApps.APP && HomeMode.mayUninstall(getContext(), it.pkg), title, kids);
+        Context c = getContext();
+        boolean kids = AppLock.kids(c);
+        if (kids && it.title == null) return;   // Kids mode: only a show's poster has a menu (Hide)
+        wake();
+        // The tile as it's drawn now, focused (1.23×): the menu copies it there, sharp over the blur.
+        RectF at = new RectF();
+        if (folderOpen != null) grownRect(at, folderCells[folderIndex], 0);
+        else if (sheetOpen) at.set(gridFocusCell);
+        else grownRect(at, tileRects[shelfIndex], tiles.getTranslationY());
+        float radius = (tab == TAB_TV || sheetOpen || folderOpen != null ? TV_TILE_RADIUS : TILE_RADIUS) * k * (1 + FOCUS_GROW);
+        boolean app = !kids && it.kind == HomeApps.APP && it.pkg != null;
+        boolean lockable = app && !ProfileManager.current(c).guest() && AppLock.hasCode(c);
+        appMenu.show(it, at, radius, app && HomeMode.mayUninstall(c, it.pkg), lockable, lockable && AppLock.locked(c, it.pkg), kids);
     }
+
+    private static void grownRect(RectF out, RectF r, float dy) {
+        float s = 1 + FOCUS_GROW, cx = r.centerX(), cy = r.centerY() + dy;
+        out.set(cx - r.width() * s / 2, cy - r.height() * s / 2, cx + r.width() * s / 2, cy + r.height() * s / 2);
+    }
+
+    /** The app whose lock App Lock's passcode turns off next (Don't Require Passcode), instead of opening it. */
+    private String unlockOff;
 
     private void appMenuChoice(int action, HomeApps.Item it) {
         switch (action) {
-            case AppMenuView.OPEN:
-                activate();   // the focus hasn't moved: as OK on it
+            case AppMenuView.LOCK:
+                if (!AppLock.locked(getContext(), it.pkg)) {
+                    AppLock.setLocked(getContext(), it.pkg, true);
+                    showToast(Ui.trf("{app} now asks for a passcode.", "app", it.label));
+                } else {   // its passcode first, then the lock is off
+                    askUnlock(it);
+                    unlockOff = it.pkg;
+                }
                 break;
             case AppMenuView.MOVE:
                 startMove();
@@ -8262,6 +8288,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** App Lock's sheet for `it` (AppLock.Gate): over whatever is open here, which closes first. */
     boolean askUnlock(HomeApps.Item it) {
         if (AppLock.key(getContext(), it) == null) return false;
+        unlockOff = null;   // an app opening asks: its code opens it
         if (it.tile == null && it.pkg != null) {   // the Dock's own card for it, when it's there: the sheet shows it
             for (HomeApps.Item s : shelf) {
                 if (it.pkg.equals(s.pkg) && s.tile != null) {

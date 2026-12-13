@@ -557,8 +557,8 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   summary (shows by episodes, films, channels; no dates or links) through the photo inbox as
   `history~<profile>~<netflix|youtube>.json` into files/history. Welly's prompt gets it (`History.prompt`), and Recs leaves
   out picks whose title or franchise was watched (`History.watched`; Trakt's in-progress stay). No network. Google TV only.
-  Hide from Continue Watching (owner's wish, 2026-12-10): holding OK on a Dock app whose Top Shelf shows a title, or
-  Welly's `continue_watching` with `hide`, marks it hidden in the profile's `WatchLog` (`hid`) and in Up Next's
+  Hide from Continue Watching (owner's wish, 2026-12-10): Welly's `continue_watching` with `hide` (the hold menu no
+  longer offers it, owner's wish 2026-12-12; only a Kids poster's Hide is left there) marks it hidden in the profile's `WatchLog` (`hid`) and in Up Next's
   `Prefs.watchHidden` (`pkg|title|when`); opening or playing it again brings it back. Web: `Profiles.hide`.
 - Music Glow (`GlowRing`, `GlowRingView`, DESIGN-MUSIC-GLOW.md, after the Mac app Lumn): while a music app plays (never a
   video app, IPTV or YouTube), a ring of light around the picture in the album art's two colours, pulsing with the beat,
@@ -575,7 +575,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   Settings (`AppLock.SETTINGS_KEY`) and leaving the profile (`ProfileManager.keeper`, LockView) take the manager's
   passcode. `locked-apps.txt` starts with `!kids` and lists the allowed ones. The Dock is `Kids.DOCK_SCALE` bigger and
   starts with the shows watched in allowed apps (`Kids.shows`, from the profile's `WatchLog`; TMDB backdrops in
-  cache/kids), which open straight into the title; holding OK offers only Open and Hide. Google TV only.
+  cache/kids), which open straight into the title; holding OK on one offers only Hide (other apps have no menu there). Google TV only.
 - Recent Apps (`RecentApps`, over a 96×54 `ScreenBlur` copy of the window) is off by default: *Home Settings* →
   *Recent Apps* (`Prefs.recents()`: `off`, `drawer`, `home`) adds the drawer shortcut and the app-switch key, and `home`
   also two Home presses within 700 ms (`HomeActivity.onNewIntent`; not offered on Xiaomi TVs, whose remote sends one

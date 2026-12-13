@@ -543,10 +543,13 @@
   }
 
   /**
-   * Holding OK on an app: its menu, as on Android (AppMenuView), with Open and Move. A web app can't uninstall TV apps,
-   * so Delete and App Info are the Android app's only. ↑ ↓ move, OK picks, Back closes.
+   * Holding OK on an app: the iPad's context menu, as Android's AppMenuView. The home screen blurs (lite TVs: a veil
+   * only), the app's tile lifts where it is, and a glass menu opens beside it, above it on the Dock. A web app can't
+   * remove, lock or show the TV's apps' info, so Edit Home Screen (moves it) is its one row. ↑ ↓ move, OK picks, Back
+   * closes.
    */
-  var menuNode = null, menuAt = 0, menuRows = [], menuWatching = null;
+  var menuNode = null, menuAt = 0, menuRows = [];
+  var MENU_ICONS = {move: '<svg width="32" height="32" viewBox="0 0 32 32"><rect x="9.5" y="1.5" width="13" height="29" rx="4.2" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="13" cy="9" r="1.7" fill="currentColor"/><circle cx="19" cy="9" r="1.7" fill="currentColor"/><circle cx="13" cy="16" r="1.7" fill="currentColor"/><circle cx="19" cy="16" r="1.7" fill="currentColor"/><circle cx="13" cy="23" r="1.7" fill="currentColor"/><circle cx="19" cy="23" r="1.7" fill="currentColor"/></svg>'};
 
   function focusedApp() {
     if (st.zone === Z.FOLDER) return folderOpen.apps[st.folder];
@@ -555,39 +558,53 @@
   }
 
   function openAppMenu() {
-    var x = focusedApp();
+    var x = focusedApp(), fx = focusedFx(), node = fx && fx.node;
     if (!x) return;
-    // On the TV tab's Dock, the title its Top Shelf shows: Hide from Continue Watching (as Android's AppMenuView).
-    var d = mediaDescriptor(x), choice = st.zone === Z.SHELF && st.tab === TAB.TV && d.media && !d.music && window.Profiles
-      ? Wallpaper.selectMedia(Profiles.log(), [], d, null) : null;
-    menuWatching = choice && choice.source === 'history' && choice.item.title ? choice.item : null;
-    menuRows = menuWatching ? ['open', 'move', 'hide'] : ['open', 'move'];
+    menuRows = ['move'];
     var layer = menuNode = el('div', 'layer', $('stage'));
     layer.id = 'appmenu';
     el('div', 'veil', layer);
-    var card = el('div', 'card', layer);
-    el('div', 'title', card, x.title || '');
-    if (menuWatching) el('div', 'sub', card, trf('Continue Watching: {title}', {title: menuWatching.title}));
-    var rows = el('div', 'rows', card);
+    var sr = stage.getBoundingClientRect(), k = sr.width / 1920, r = node && node.getBoundingClientRect();
+    var at = r && r.width ? {x: (r.left - sr.left) / k, y: (r.top - sr.top) / k, w: r.width / k, h: r.height / k} : {x: 838, y: 470, w: 244, h: 146};
+    if (node) {   // the tile, sharp over the blur: its own face, as the launch card makes it
+      var lift = el('div', 'lift', layer), cs = window.getComputedStyle(node), img = node.querySelector('img'), word = node.querySelector('.word');
+      lift.style.left = at.x + 'px'; lift.style.top = at.y + 'px'; lift.style.width = at.w + 'px'; lift.style.height = at.h + 'px';
+      lift.style.backgroundImage = cs.backgroundImage;
+      lift.style.backgroundColor = cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? '#1C1C1E' : cs.backgroundColor;
+      lift.style.borderRadius = Math.round(parseFloat(cs.borderTopLeftRadius || '24') * at.w / Math.max(1, node.offsetWidth)) + 'px';
+      if (img) lift.appendChild(img.cloneNode(true));
+      else if (word) lift.appendChild(word.cloneNode(true));
+    }
+    var card = el('div', 'card', layer), rows = el('div', 'rows', card);
     el('div', 'pill', rows);
-    el('div', 'row', rows, tr('Open'));
-    el('div', 'row', rows, tr('Move'));
-    if (menuWatching) el('div', 'row', rows, tr('Hide from Continue Watching'));
+    for (var i = 0; i < menuRows.length; i++) {
+      var row = el('div', 'row', rows);
+      el('span', 'ico', row).innerHTML = MENU_ICONS[menuRows[i]];
+      el('span', 'label', row, tr('Edit Home Screen'));
+    }
+    var cw = 440, ch = menuRows.length * 72 + 24, above = at.y + at.h / 2 > 1080 * 0.45;
+    var top = Math.max(56, Math.min(1080 - 56 - ch, above ? at.y - 22 - ch : at.y + at.h + 22));
+    var left = at.x + cw > 1864 ? at.x + at.w - cw : at.x;
+    left = Math.max(56, Math.min(1864 - cw, left));
+    card.style.left = left + 'px'; card.style.top = top + 'px';
+    card.style.webkitTransformOrigin = card.style.transformOrigin = (at.x + at.w / 2 < left + cw / 2 ? '0' : '100%') + ' ' + (above ? '100%' : '0');
     menuAt = 0;
     menuFocus();
+    setClass($('stage'), 'menuopen', true);
     setTimeout(function () { setClass(layer, 'open', true); }, 20);
   }
 
   function menuFocus() {
     var rows = menuNode.getElementsByClassName('row'), pill = menuNode.getElementsByClassName('pill')[0];
     for (var i = 0; i < rows.length; i++) setClass(rows[i], 'on', i === menuAt);
-    pill.style.webkitTransform = pill.style.transform = 'translateY(' + menuAt * 82 + 'px)';
+    pill.style.webkitTransform = pill.style.transform = 'translateY(' + menuAt * 72 + 'px)';
   }
 
   function closeAppMenu() {
     var layer = menuNode;
     if (!layer) return;
     menuNode = null;
+    setClass($('stage'), 'menuopen', false);
     setClass(layer, 'open', false);
     setTimeout(function () { if (layer.parentNode) layer.parentNode.removeChild(layer); }, 320);
   }
@@ -600,16 +617,10 @@
       Sound.tick();
       menuFocus();
     } else if (k === TV.keys.ok) {
-      var pick = menuRows[menuAt], watching = menuWatching;
+      var pick = menuRows[menuAt];
       closeAppMenu();
       Sound.select();
-      if (pick === 'open') activate();
-      else if (pick === 'move') startMove();
-      else {
-        Profiles.hide(watching);
-        refreshBackground();
-        toast(tr('Hidden. It comes back when you watch it again.'));
-      }
+      if (pick === 'move') startMove();
     } else if (k === TV.keys.back || k === 27 || k === 8) {
       closeAppMenu();
     }
