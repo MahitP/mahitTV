@@ -33,7 +33,7 @@
 - [ ] ~~**Living Room 3D Mini-TV Screen Sync**~~ (tried in PR 115 and reverted 2026-12-13: the owner found the lit colour odd; out of scope unless asked again): Tint the black glass screen of the miniature non-interactive 3D TV inside the Living Room with the dominant color / artwork of the current Top Shelf pick or `NowPlaying` media session.
 
 ### 4. Phase 3 — Apple "StandBy" & Official tvOS Screensaver Modes (`Screensaver.java` & `web/`)
-- [ ] **Left/Right Mode Switching in Screensaver**: Allow pressing Left/Right during idle screensaver to cycle between official Apple TV-inspired idle modes:
+- [x] **Left/Right Mode Switching in Screensaver** (done 2026-12-13 on ↑ instead, the owner's choice: ← → keep changing the place; `DreamView.nextLook`, web `Saver.key('up')`. Lyrics stays automatic while a song plays): Allow pressing Left/Right during idle screensaver to cycle between official Apple TV-inspired idle modes:
   1. **Apple 4K Aerials Showcase** (Landscape, Earth, Underwater, Cityscape with tap-to-show location captions).
   2. **StandBy / Portraits Giant Typographic Clock** (massive SF/Inter Display depth clock + minimal South Brunswick weather).
   3. **Apple Music "Sound Glow" & Live Synced Lyrics** (liquid mesh backdrop derived from `NowPlaying` album art + free no-key `LRCLIB` time-synced lyrics).

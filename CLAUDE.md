@@ -574,6 +574,9 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   Guest) and kept in the profile's own file (`character`); `ProfileManager.avatar` shows it wherever the photo was, the
   Picture list shows each face and the focused one big on the left. Keep the two tables in step: `tools/test_welly_bot.js`
   compares them.
+- ↑ over the screensaver (TODO.md Phase 3, owner's choice 2026-12-13: ← → stay the place) goes to the next look in
+  Settings' order (`DreamView.nextLook`/`LOOKS`, web `LOOKS` in saver.js, which has no Landscapes) for the rest of that
+  run, Shuffle's turns paused; the next screensaver is the chosen look again. Settings' Preview takes ↑ the same way.
 - Sleepy Welly (`WellyNap`, screensaver look `welly`; web `welly()` in `saver.js`; tvOS's Snoopy, our way): a flat
   illustration of Welly napping on a hill, breathing, z's rising, one eye peeking about once a minute (`WellyNap.peek`,
   tested in `WellyBotTest`); night (stars, crescent moon) or day (sun, slow clouds) by the real sun (`HomeData.sunDown`, not the Theme), the clock top

@@ -77,8 +77,9 @@ public class Screensaver extends DreamService {
             if (event.getAction() == KeyEvent.ACTION_DOWN) finish();
             return true;
         }
-        // As tvOS 12's Aerials: ← → the previous or next place, ↓ its name (Aerials and Nature Clock only).
-        boolean arrow = code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT || code == KeyEvent.KEYCODE_DPAD_DOWN;
+        // As tvOS 12's Aerials: ← → the previous or next place, ↓ its name (Aerials and Nature Clock only); ↑ the next look.
+        boolean arrow = code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT || code == KeyEvent.KEYCODE_DPAD_DOWN
+                || code == KeyEvent.KEYCODE_DPAD_UP;
         if (arrow && view != null && (event.getAction() == KeyEvent.ACTION_UP || view.key(code))) return true;
         boolean ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER;
         // OK acts when it's released, so the app it opens doesn't get the release; any other key closes at once.

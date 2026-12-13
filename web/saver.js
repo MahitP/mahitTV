@@ -630,6 +630,11 @@ var Saver = (function () {
   }
 
   function key(which) {
+    if (on && which === 'up' && shownNode) {   // the next look in Settings' order, for the rest of this run
+      chosen = nextLook(shownStyle);
+      show(shownNode, shownOptions);
+      return true;
+    }
     if (!on || !place) return false;
     if ((which === 'left' || which === 'right') && skip) skip(which === 'left' ? -1 : 1);
     else if (which !== 'down') return false;
@@ -642,8 +647,20 @@ var Saver = (function () {
   // Shuffle's rotation, as tvOS 27.2's: Aerials, Portraits (our Nature Clock), Memories (the photos) and the Aurora.
   var SHUFFLE = ['aerials', 'nature', 'photos', 'aurora'], SHUFFLE_MS = 20 * 60000;
 
-  /** The look to show: the chosen one, or Shuffle's for this part of the day. */
+  // ↑ (TODO.md Phase 3, as DreamView.nextLook): the looks in Settings' order; the one ↑ chose for this run, if any.
+  var LOOKS = ['photos', 'nature', 'aurora', 'aerials', 'black', 'welly'];
+  var chosen = null, shownNode = null, shownOptions = null, shownStyle = null;
+
+  function nextLook(now) {
+    var list = [];
+    for (var i = 0; i < LOOKS.length; i++) if (LOOKS[i] !== 'nature' || !lite()) list.push(LOOKS[i]);
+    for (var j = 0; j < list.length; j++) if (list[j] === now) return list[(j + 1) % list.length];
+    return list[0];
+  }
+
+  /** The look to show: the one ↑ chose, the chosen one, or Shuffle's for this part of the day. */
   function styleNow() {
+    if (chosen) return chosen;
     var style = Prefs.saverStyle();
     if (style !== 'shuffle') return style;
     var list = [];
@@ -666,11 +683,14 @@ var Saver = (function () {
     var style = styleNow();
     if (Holiday.active() && style !== 'black') snow(node);
     // Shuffle: when this part of the day ends, the next look takes over.
-    if (Prefs.saverStyle() === 'shuffle') {
+    if (Prefs.saverStyle() === 'shuffle' && !chosen) {
       shuffleTimer = setTimeout(function () { if (on) show(node, o); }, SHUFFLE_MS - Date.now() % SHUFFLE_MS + 500);
     }
     // Tizen 2.4 (lite) can't hold the scenes' full-screen canvases: it keeps the Photos screensaver.
     if (style === 'nature' && lite()) style = 'photos';
+    shownNode = node;
+    shownOptions = o;
+    shownStyle = style;
     if (style === 'nature') nature(node);
     else if (style === 'aurora') aurora(node);
     else if (style === 'aerials') aerials(node);
@@ -683,6 +703,7 @@ var Saver = (function () {
 
   function hide(node) {
     on = false;
+    chosen = shownNode = shownOptions = null;
     place = skip = captionNode = null;
     clearTimeout(timer);
     clearTimeout(natureTimer);
