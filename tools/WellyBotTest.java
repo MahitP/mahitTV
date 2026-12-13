@@ -43,6 +43,18 @@ public final class WellyBotTest {
         near(WellyNap.peek(WellyNap.PEEK_FIRST_S + 1), 1, 0, "the eye open mid-peek");
         near(WellyNap.peek(WellyNap.PEEK_FIRST_S + WellyNap.PEEK_S + .01), 0, 0, "asleep again after it");
         near(WellyNap.peek(WellyNap.PEEK_FIRST_S + WellyNap.PEEK_EVERY_S + 1), 1, 0, "the next peek a cycle later");
+        // Peek-A-Boo Welly (WellyPeek): the bubble shows the answer's first sentence, long enough to read.
+        ok(WellyPeek.quip("Lights off. Enjoy the movie, I'll be here.").equals("Lights off."), "quip: the first sentence");
+        ok(WellyPeek.quip("Dr. Who is on at 8").equals("Dr. Who is on at 8"), "quip: no cut at an early abbreviation");
+        ok(WellyPeek.quip("  spaced\n  out  ").equals("spaced out"), "quip: whitespace tidied");
+        StringBuilder longWords = new StringBuilder();
+        for (int i = 0; i < 60; i++) longWords.append("word ");
+        String q = WellyPeek.quip(longWords.toString());
+        ok(q.length() <= 151 && q.endsWith("…") && !q.contains("wor…"), "quip: a long answer cut at a word: " + q);
+        ok(WellyPeek.quip(null).isEmpty(), "quip: nothing");
+        ok(WellyPeek.readFor("Lights off.", false) >= 2600 && WellyPeek.readFor("Lights off.", true) > WellyPeek.readFor("Lights off.", false),
+                "read time: longer when OK opens more");
+        ok(WellyPeek.readFor(q, true) <= 9000, "read time: never past 9 s");
         double last = 0;
         for (double t = WellyNap.PEEK_FIRST_S; t < WellyNap.PEEK_FIRST_S + .35; t += .01) {
             double p = WellyNap.peek(t);
