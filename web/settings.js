@@ -123,6 +123,7 @@ var Settings = (function () {
     if (m.emblem.avatar) {
       var face = el('div', 'face', em);
       face.style.backgroundImage = 'url(' + m.emblem.avatar + ')';
+      face.setAttribute('data-url', m.emblem.avatar);
     } else sym(m.emblem.symbol, em, m.sidebar ? 84 : 150);
     el('div', 'etitle', left, m.emblem.title);
     el('div', 'edesc', left, m.emblem.desc);
@@ -155,6 +156,7 @@ var Settings = (function () {
         var row = grp.rows[r], line = el('div', 'srow' + (row.dim ? ' dim' : ''), box);
         line.flat = flat;
         if (row.swatch) el('span', 'swatch ' + (row.swatch.charAt(0) === '#' ? '' : row.swatch), line).style.backgroundColor = row.swatch.charAt(0) === '#' ? row.swatch : '';
+        if (row.picture) el('span', 'picture', line).style.backgroundImage = 'url(' + row.picture + ')';
         el('span', 'label', line, row.label);
         var right2 = el('span', 'end', line);
         if (row.toggle !== undefined) {
@@ -204,6 +206,12 @@ var Settings = (function () {
       if (on) focused = rows[i];
     }
     setClass(node, 'on-cats', m.pane === 'cats');
+    // The Picture list: the left pane's face follows the focused choice.
+    var face = node.querySelector('.emblem .face');
+    if (face && m.emblem.avatar && face.getAttribute('data-url') !== m.emblem.avatar) {
+      face.setAttribute('data-url', m.emblem.avatar);
+      face.style.backgroundImage = 'url(' + m.emblem.avatar + ')';
+    }
     // The scroll keeps the focused row three rows from the top while there's more below.
     if (scroll && scrollEl) {
       var content = scrollEl.offsetHeight, to = 0;

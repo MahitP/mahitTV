@@ -12,6 +12,65 @@ var Profiles = (function () {
   var list = null, unlocked = false, guest = {}, wrong = {}, waitUntil = {};
   var probe = null, probeCtx = null;
 
+  // Profile characters (tvOS 26's, our way; Android's Characters, keep the two tables in step): Welly's family, each its
+  // own colour, backdrop and mood, drawn with WellyBot once and kept as a data URL. [id, body, top, bottom, mood].
+  var CHARACTERS = [
+    ['welly-1', '#2FBFA0', '#D8F5EC', '#9FE3CF', 'heureux'], ['welly-2', '#F2A516', '#FFF1CC', '#FFD98A', 'content'],
+    ['welly-3', '#E85A8C', '#FFE0EA', '#FFB3CB', 'love'], ['welly-4', '#3D8BE8', '#DDEBFF', '#A9CCFF', 'curieux'],
+    ['welly-5', '#8B62E8', '#EDE4FF', '#CDB8FF', 'malicieux'], ['welly-6', '#F2683C', '#FFE6D9', '#FFC2A6', 'surpris'],
+    ['welly-7', '#5FA83A', '#E6F5D6', '#C2E3A3', 'clin'], ['welly-8', '#6A7BEA', '#26346A', '#0E1530', 'endormi']];
+  var faces = {};
+
+  function characterNames() {
+    return [tr('character|Welly'), tr('character|Sunny'), tr('character|Berry'), tr('character|Sky'), tr('character|Plum'),
+      tr('character|Ember'), tr('character|Moss'), tr('character|Snooze')];
+  }
+
+  function characterAt(id) {
+    for (var i = 0; i < CHARACTERS.length; i++) if (CHARACTERS[i][0] === id) return CHARACTERS[i];
+    return null;
+  }
+
+  /** The character's picture (a 256 px square as a data URL), '' for none or where the TV can't draw it. */
+  function face(id) {
+    var ch = characterAt(id);
+    if (!ch) return '';
+    if (faces[id]) return faces[id];
+    if (!window.WellyBot) return '';
+    try {
+      var size = 256, cv = document.createElement('canvas'), c;
+      cv.width = cv.height = size;
+      c = cv.getContext('2d');
+      var g = c.createLinearGradient(0, 0, 0, size);
+      g.addColorStop(0, ch[2]);
+      g.addColorStop(1, ch[3]);
+      c.fillStyle = g;
+      c.fillRect(0, 0, size, size);
+      var bot = new WellyBot.Engine();   // a still frame of the mood, looking out
+      bot.setReducedMotion(true);
+      bot.setExpression(ch[4], 0);
+      var f = bot.sample(2, new WellyBot.Frame()), r = size * 0.34, cy = size * 0.52;
+      f.lid = 1;
+      c.save();   // a soft shadow where it sits
+      c.translate(size / 2, cy + r * 0.97);
+      c.scale(1, 0.12);
+      c.beginPath();
+      c.arc(0, 0, r * 0.75, 0, 2 * Math.PI);
+      c.restore();
+      c.fillStyle = 'rgba(0,0,0,0.15)';
+      c.fill();
+      c.save();
+      c.translate(size / 2, cy);
+      c.scale(r, r);
+      WellyBot.draw(c, f, 0, ch[1]);
+      c.restore();
+      faces[id] = cv.toDataURL('image/png');
+    } catch (e) {
+      return '';
+    }
+    return faces[id];
+  }
+
   function read(key, fallback) {
     try { var v = JSON.parse(localStorage.getItem(key)); return v === null || v === undefined ? fallback : v; } catch (e) { return fallback; }
   }
@@ -200,14 +259,37 @@ var Profiles = (function () {
       img.src = this.avatarUrl(p);
     },
 
-    /** The avatar's URL: profiles/<id>.png (yours), the named avatar, memoji/guest, else a bundled default. */
+    /** The avatar's URL: the character picked (Settings > Profiles > Picture), else the photo. */
     avatarUrl: function (p) {
+      return face(this.character(p)) || this.photoUrl(p);
+    },
+    /** The photo: profiles/<id>.png (yours), the named avatar, memoji/guest, else a bundled default. */
+    photoUrl: function (p) {
       var files = (window.CONFIG && CONFIG.profileAvatars) || [];
       if (files.indexOf(p.id + '.png') >= 0) return 'profiles/' + p.id + '.png';
       if (p.avatar) return 'avatars/' + p.avatar;
       if (p.role === 'manager' && CONFIG.defaultAvatar === 'memoji.png') return 'avatars/memoji.png';
       if (p.role === 'guest') return 'avatars/guest.png';
       return 'avatars/default-' + (all().indexOf(p) % 4 + 1) + '.png';
+    },
+    /** The character p picked as its picture, '' for its photo. */
+    character: function (p) {
+      p = p || current();
+      if (!p || p.role === 'guest') return '';
+      var id = store(p).get('character', '');
+      return characterAt(id) ? id : '';
+    },
+    setCharacter: function (id) {
+      var p = current();
+      if (p && p.role !== 'guest') store(p).set('character', characterAt(id) ? id : '');
+    },
+    /** The Picture list: [id, name, swatch, picture] for the photo, then each character. */
+    pictures: function (p) {
+      p = p || current();
+      var files = (window.CONFIG && CONFIG.profileAvatars) || [], names = characterNames();
+      var out = [['', files.indexOf(p.id + '.png') >= 0 ? tr('Your Photo') : tr('picture|Default'), null, this.photoUrl(p)]];
+      for (var i = 0; i < CHARACTERS.length; i++) out.push([CHARACTERS[i][0], names[i], null, face(CHARACTERS[i][0])]);
+      return out;
     },
     /** Nobody signed in: "Who's Watching?" (when the app starts, or after Lock). Coming back from an app keeps them. */
     needsLock: function () { return !unlocked; },

@@ -862,16 +862,21 @@ public class SettingsActivity extends Activity {
                 int s = screen == MAIN || screen == ABOUT ? -1 : section;
                 String symbol = screen == PIN_PAD ? "lock" : screen == ABOUT || root && focus >= SECTIONS ? "info"
                         : emblemSymbol(root ? focus : s);
+                Bitmap face = focusedFace();   // the Picture list: the focused face, as tvOS shows the one you're on
                 c.save();
                 c.translate((LEFT_CX - EMBLEM / 2) * k, EMBLEM_TOP * k + 10 * k);
                 shadow.setColor(0x33000000);
                 c.drawPath(emblemPath, shadow);
                 c.translate(0, -10 * k);
-                c.drawPath(emblemPath, emblemFill);
-                c.drawPath(emblemPath, emblemSheen);
+                if (face != null) {
+                    Rtl.bitmap(c, face, 0, 0, null);
+                } else {
+                    c.drawPath(emblemPath, emblemFill);
+                    c.drawPath(emblemPath, emblemSheen);
+                }
                 c.drawPath(emblemPath, groupRim);
                 c.restore();
-                Symbols.draw(ctx, c, symbol, LEFT_CX * k, (EMBLEM_TOP + EMBLEM / 2) * k, EMBLEM_SYMBOL * k, primary);
+                if (face == null) Symbols.draw(ctx, c, symbol, LEFT_CX * k, (EMBLEM_TOP + EMBLEM / 2) * k, EMBLEM_SYMBOL * k, primary);
                 if (sidebar) Rtl.text(c, s < 0 ? Ui.tr("mahitTV Settings") : sectionName(s), LEFT_CX * k, 346 * k, title);
                 // tvOS: under the picture, a line about what's focused (the root's rows) or open.
                 String text = screen == ABOUT || root && focus >= SECTIONS ? aboutDescription()
@@ -1033,6 +1038,9 @@ public class SettingsActivity extends Activity {
         private int[] cellKind = new int[0];
         /** Clock Colour's list: each choice's colour as a dot before its name (SWATCH_AUTO, SWATCH_GLASS; 0 none). */
         private int[] cellSwatch = new int[0];
+        private Bitmap[] cellPicture = new Bitmap[0];   // the Picture list's faces
+        /** The Picture list's choices as faces: small for its rows, big for the left pane (made when it opens). */
+        private Bitmap[] pickFaces, pickFacesBig;
         private static final int SWATCH_AUTO = 1, SWATCH_GLASS = 2;
         private final Paint swatch = new Paint(Paint.ANTI_ALIAS_FLAG), swatchRing = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF swatchArc = new RectF();
@@ -1175,6 +1183,10 @@ public class SettingsActivity extends Activity {
             if (cellSwatch[i] != 0) {
                 drawSwatch(c, cellSwatch[i], x + 17 * k, cy, 17 * k);
                 x += 52 * k;
+            }
+            if (cellPicture[i] != null) {
+                Rtl.bitmap(c, cellPicture[i], x, cy - cellPicture[i].getHeight() / 2f, null);
+                x += cellPicture[i].getWidth() + 18 * k;
             }
             Rtl.text(c, cellText[i], x, base, rowLabel);
             switch (cellKind[i]) {
@@ -1444,6 +1456,7 @@ public class SettingsActivity extends Activity {
                 cellValue = new String[n];
                 cellKind = new int[n];
                 cellSwatch = new int[n];
+                cellPicture = new Bitmap[n];
                 cellOn = new boolean[n];
                 cellDim = new boolean[n];
                 cellWarn = new boolean[n];
@@ -1454,6 +1467,7 @@ public class SettingsActivity extends Activity {
                 cellKind[i] = KIND_VALUE;
                 cellOn[i] = cellDim[i] = cellWarn[i] = cellSpin[i] = false;
                 cellSwatch[i] = 0;
+                cellPicture[i] = null;
             }
             footerA = footerB = null;
             Context c = getContext();
@@ -1584,6 +1598,7 @@ public class SettingsActivity extends Activity {
                             String v = choices.get(at)[0];
                             cellSwatch[i] = ClockInk.AUTO.equals(v) ? SWATCH_AUTO : ClockInk.GLASS.equals(v) ? SWATCH_GLASS : ClockInk.preset(v);
                         }
+                        if (pickFor == PICK_ENUM && enumRow == R_CHARACTER && pickFaces != null && at < pickFaces.length) cellPicture[i] = pickFaces[at];
                         if (unavailable(i) != null) {
                             cellDim[i] = true;
                             cellValue[i] = Ui.tr("Unavailable");
@@ -1896,7 +1911,7 @@ public class SettingsActivity extends Activity {
                 R_GLANCE_FORECAST = 57, R_GLANCE_RAIN = 58, R_GLANCE_UV = 59, R_GLANCE_AIR = 99,
                 // Rows from R_MORE on are plain rows again (the ranges below it are profiles, coins and lights).
                 R_WRAP = 400, R_GLANCE_MONTH = 401, R_BEDTIME = 402, R_GLANCE_SUN = 403, R_GLANCE_SHABBAT = 404, R_HIDE_IDLE = 405, R_GLANCE_BATTERY = 406, R_UP_NEXT = 407, R_GLANCE_NEWS = 408, R_GLANCE_SCORES = 409, R_GLANCE_CALENDAR = 410,
-                R_GLANCE_HOURLY = 411, R_GLANCE_WEEK = 412, R_GLANCE_DATE = 413, R_GLANCE_ANALOG = 414, R_GLANCE_REMINDERS = 415, R_GLANCE_PHOTO = 416, R_GLANCE_UPNEXT = 417, R_WIDGETS = 418, R_CLOCK_COLOR = 419, R_GLANCE_COMMUTE = 420, R_GLANCE_CUSTOM = 421, R_PERFORMANCE = 422,
+                R_GLANCE_HOURLY = 411, R_GLANCE_WEEK = 412, R_GLANCE_DATE = 413, R_GLANCE_ANALOG = 414, R_GLANCE_REMINDERS = 415, R_GLANCE_PHOTO = 416, R_GLANCE_UPNEXT = 417, R_WIDGETS = 418, R_CLOCK_COLOR = 419, R_GLANCE_COMMUTE = 420, R_GLANCE_CUSTOM = 421, R_PERFORMANCE = 422, R_CHARACTER = 423,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300, R_MORE = 400;
         /** The four Kasa lights (house.json fixtures). */
         private static final String[] LIGHTS = {"parents.bulb", "mine.lamp", "mine.bulb", "living.bulb"};
@@ -1981,6 +1996,7 @@ public class SettingsActivity extends Activity {
                     group(G_YOU);
                     add(R_PROFILE);
                     if (me.guest()) add(R_GUEST);
+                    else add(R_CHARACTER);
                     add(R_SWITCH);
                     if (!me.guest()) add(R_CHANGE_PIN);
                     add(R_DOCK);
@@ -2358,6 +2374,7 @@ public class SettingsActivity extends Activity {
                 case R_PROFILE: return ProfileManager.current(c).name;
                 case R_GUEST: return Ui.tr("Guest Mode: nothing is saved");
                 case R_SWITCH: return Ui.tr("Switch Profile");
+                case R_CHARACTER: return Ui.tr("Picture");
                 case R_CHANGE_PIN: return Ui.tr("Change PIN");
                 case R_DOCK: return Ui.tr("Dock");
                 case R_LOCKED_APPS: return AppLock.kids(getContext()) ? Ui.tr("Allowed Apps") : Ui.tr("Locked Apps");
@@ -2589,6 +2606,7 @@ public class SettingsActivity extends Activity {
                 case R_SAVER_SCENE: return sceneName(Prefs.saverScene());
                 case R_SAVER_CLOCK: return clockName(Prefs.saverClock());
                 case R_CLOCK_COLOR: return inkName(Prefs.clockColor());
+                case R_CHARACTER: return characterName(ProfileManager.character(getContext(), ProfileManager.current(getContext())));
                 case R_PERFORMANCE: return performanceName(Performance.setting());
                 case R_PHOTOS_REMOVE: return Ui.plural("plural|one:{n} photo|other:{n} photos", Photos.files(c).size());
                 case R_CLEAN: {
@@ -2711,7 +2729,7 @@ public class SettingsActivity extends Activity {
         private static boolean isEnum(int id) {
             switch (id) {
                 case R_THEME: case R_TEMPERATURE: case R_FORECAST: case R_SAVER_STYLE: case R_SAVER_SCENE: case R_SAVER_CLOCK: case R_CLOCK_COLOR:
-                case R_PERFORMANCE:
+                case R_PERFORMANCE: case R_CHARACTER:
                 case R_GLASS: case R_SETTINGS_STYLE: case R_SHELF_MODE: case R_TEXT_SIZE: case R_CLOCK: case R_POWER_ON: case R_PHOTO_SOURCE:
                 case R_LOCK_WITH: case R_GLOW_STYLE: case R_HOLIDAY: case R_WEATHER_FX: case R_BEDTIME:
                 case R_GLANCE_COUNTDOWN: case R_GLANCE_NEWS: case R_GLANCE_SCORES: case R_GLANCE_BINS: case R_GLANCE_CLOCK1: case R_GLANCE_CLOCK2: case R_GLANCE_CLOCK3:
@@ -2827,6 +2845,12 @@ public class SettingsActivity extends Activity {
             }
         }
 
+        /** The Picture row's choice: a character's name, or the profile's own photo (else its default). */
+        private String characterName(String v) {
+            if (Characters.index(v) >= 0) return Characters.name(v);
+            return ProfileManager.hasPhoto(getContext(), ProfileManager.current(getContext())) ? Ui.tr("Your Photo") : Ui.tr("picture|Default");
+        }
+
         private static String inkName(String v) {
             switch (v) {
                 case "white": return Ui.tr("White");
@@ -2890,6 +2914,10 @@ public class SettingsActivity extends Activity {
                     break;
                 case R_CLOCK_COLOR:
                     for (String v : ClockInk.IDS) l.add(new String[] {v, inkName(v)});
+                    break;
+                case R_CHARACTER:
+                    l.add(new String[] {"", characterName("")});
+                    for (String v : Characters.IDS) l.add(new String[] {v, Characters.name(v)});
                     break;
                 case R_PERFORMANCE:
                     for (String v : Performance.SETTINGS) l.add(new String[] {v, performanceName(v)});
@@ -2965,6 +2993,7 @@ public class SettingsActivity extends Activity {
                 case R_SAVER_SCENE: return Prefs.saverScene();
                 case R_SAVER_CLOCK: return Prefs.saverClock();
                 case R_CLOCK_COLOR: return Prefs.clockColor();
+                case R_CHARACTER: return ProfileManager.character(getContext(), ProfileManager.current(getContext()));
                 case R_PERFORMANCE: return Performance.setting();
                 case R_GLASS: return Prefs.glass();
                 case R_SETTINGS_STYLE: return Prefs.settingsStyle();
@@ -2976,7 +3005,39 @@ public class SettingsActivity extends Activity {
         /** OK on an enum row: its list (PICK_ENUM), focused on the value in use. */
         private void openEnum(int id) {
             enumRow = id;
-            openChoices(PICK_ENUM, enumChoices(id), enumNow(id));
+            List<String[]> l = enumChoices(id);
+            if (id == R_CHARACTER) faces(l);
+            openChoices(PICK_ENUM, l, enumNow(id));
+        }
+
+        /** The Picture list's faces, made off the UI thread; the rows and the left pane show them once they're here. */
+        private void faces(List<String[]> l) {
+            Context c = getContext();
+            ProfileManager.Profile me = ProfileManager.current(c);
+            int small = Math.round(44 * k), big = Math.round(EMBLEM * k);
+            float corner = Math.max(36, EMBLEM * 0.225f) / EMBLEM;   // the emblem's own corner
+            pickFaces = pickFacesBig = null;
+            new Thread(() -> {
+                Bitmap[] a = new Bitmap[l.size()], b = new Bitmap[l.size()];
+                for (int i = 0; i < l.size(); i++) {
+                    a[i] = ProfileManager.avatar(c, me, l.get(i)[0], small, ProfileManager.CORNER);
+                    b[i] = ProfileManager.picture(c, me, l.get(i)[0], big, corner);
+                }
+                handler.post(() -> {
+                    if (screen != PICKER || pickFor != PICK_ENUM || enumRow != R_CHARACTER) return;
+                    pickFaces = a;
+                    pickFacesBig = b;
+                    cellsDirty = true;
+                    invalidate();
+                });
+            }).start();
+        }
+
+        /** The focused choice's face while the Picture list is open (the left pane shows it instead of the emblem). */
+        private Bitmap focusedFace() {
+            if (screen != PICKER || pickFor != PICK_ENUM || enumRow != R_CHARACTER || pickFacesBig == null) return null;
+            int at = pickScroll + focus;
+            return at >= 0 && at < pickFacesBig.length ? pickFacesBig[at] : null;
         }
 
         /** OK in an enum row's list: the value is set and it's back to its row (a profile's PIN goes on to the pad). */
@@ -3031,6 +3092,10 @@ public class SettingsActivity extends Activity {
                 case R_SAVER_SCENE: Prefs.setSaverScene(v); break;
                 case R_SAVER_CLOCK: Prefs.setSaverClock(v); break;
                 case R_CLOCK_COLOR: Prefs.setClockColor(v); break;
+                case R_CHARACTER:
+                    ProfileManager.setCharacter(c, v);
+                    loadAvatar();   // this screen's row; the home screen makes its own again when it comes back
+                    break;
                 case R_PERFORMANCE: Performance.setSetting(v); break;   // the home screen starts again with it (HomeActivity)
                 case R_GLASS:
                     Prefs.setGlass(v);

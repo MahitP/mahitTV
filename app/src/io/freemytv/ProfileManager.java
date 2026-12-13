@@ -305,6 +305,7 @@ final class ProfileManager {
         settings(app).edit().remove("profileId").remove("lastActive").remove("profile").remove("signedIn").commit();
         wrong.clear();
         waitUntil.clear();
+        AVATARS.clear();   // the characters picked went with the profiles' files
         unlocked = false;
         Prefs.profileChanged();
     }
@@ -325,35 +326,73 @@ final class ProfileManager {
         return avatar(c, p, size, CORNER);
     }
 
-    static synchronized Bitmap avatar(Context c, Profile p, int size, float corner) {
+    static Bitmap avatar(Context c, Profile p, int size, float corner) {
+        return p == null ? null : avatar(c, p, character(c, p), size, corner);
+    }
+
+    /** `p`'s avatar with `character` as its picture ("" for its photo or default): Settings' Picture list shows each. */
+    static synchronized Bitmap avatar(Context c, Profile p, String character, int size, float corner) {
         if (p == null || size <= 0) return null;
-        String key = p.id + "@" + size + "/" + corner;
+        String key = p.id + "@" + size + "/" + corner + "/" + character;
         if (AVATARS.containsKey(key)) return AVATARS.get(key);
-        Bitmap out = null;
-        String path = avatarPath(c, p);
-        if (path != null) {
-            try (InputStream in = c.getAssets().open(path)) {
-                Bitmap src = BitmapFactory.decodeStream(in);
-                if (src != null) {
-                    // Centre square, filtered down to the size, then cut to the shape (anti-aliased). Round art (a disc on
-                    // transparent corners, as the default avatars) is read closer, so the disc fills the shape.
-                    int side = Math.min(src.getWidth(), src.getHeight());
-                    if (src.getPixel(0, 0) >>> 24 == 0) side = Math.round(side / 1.42f);
-                    Bitmap square = Bitmap.createBitmap(src, (src.getWidth() - side) / 2, (src.getHeight() - side) / 2, side, side);
-                    Bitmap small = Ui.downscale(square, size, size);
-                    out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-                    Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-                    paint.setShader(new BitmapShader(small, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
-                    android.graphics.Path shape = new android.graphics.Path();
-                    Corners.continuous(shape, size, size, size * corner);
-                    new Canvas(out).drawPath(shape, paint);
-                }
-            } catch (Exception | OutOfMemoryError e) {
-                AppLog.w("avatar " + path + ": " + e.getMessage());
-            }
-        }
+        Bitmap out = picture(c, p, character, size, corner);
         AVATARS.put(key, out);
         return out;
+    }
+
+    /** The same picture made afresh, not kept (Settings' big previews). */
+    static Bitmap picture(Context c, Profile p, String character, int size, float corner) {
+        if (p == null || size <= 0) return null;
+        Bitmap out = null, small = null;
+        String path = avatarPath(c, p);
+        try {
+            if (Characters.index(character) >= 0) {
+                small = Characters.square(character, size);
+            } else if (path != null) {
+                try (InputStream in = c.getAssets().open(path)) {
+                    Bitmap src = BitmapFactory.decodeStream(in);
+                    if (src != null) {
+                        // Centre square, filtered down to the size. Round art (a disc on transparent corners, as the
+                        // default avatars) is read closer, so the disc fills the shape.
+                        int side = Math.min(src.getWidth(), src.getHeight());
+                        if (src.getPixel(0, 0) >>> 24 == 0) side = Math.round(side / 1.42f);
+                        Bitmap square = Bitmap.createBitmap(src, (src.getWidth() - side) / 2, (src.getHeight() - side) / 2, side, side);
+                        small = Ui.downscale(square, size, size);
+                    }
+                }
+            }
+            if (small != null) {   // cut to the shape (anti-aliased)
+                out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+                Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+                paint.setShader(new BitmapShader(small, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+                android.graphics.Path shape = new android.graphics.Path();
+                Corners.continuous(shape, size, size, size * corner);
+                new Canvas(out).drawPath(shape, paint);
+            }
+        } catch (Exception | OutOfMemoryError e) {
+            AppLog.w("avatar " + (small == null ? path : character) + ": " + e.getMessage());
+        }
+        return out;
+    }
+
+    /** The character `p` picked as its picture (Settings > Profiles > Picture), "" for its photo or default. */
+    static String character(Context c, Profile p) {
+        if (p == null || p.guest()) return "";
+        String id = prefs(c, p).getString("character", "");
+        return Characters.index(id) >= 0 ? id : "";
+    }
+
+    /** The current profile's picture: a character, or "" for its photo or default. */
+    static synchronized void setCharacter(Context c, String id) {
+        Profile me = current(c);
+        if (me.guest()) return;
+        prefs(c, me).edit().putString("character", Characters.index(id) >= 0 ? id : "").commit();
+        AVATARS.clear();   // every size made of it goes (the bitmaps others hold stay valid)
+    }
+
+    /** Whether `p` has its own photo (assets/profiles/<id>.png), which "" shows instead of a default. */
+    static boolean hasPhoto(Context c, Profile p) {
+        return p != null && list(c, "profiles").contains(p.id + ".png");
     }
 
     private static String avatarPath(Context c, Profile p) {

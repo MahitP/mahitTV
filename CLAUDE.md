@@ -560,6 +560,11 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   Hide from Continue Watching (owner's wish, 2026-12-10): Welly's `continue_watching` with `hide` (the hold menu no
   longer offers it, owner's wish 2026-12-12; only a Kids poster's Hide is left there) marks it hidden in the profile's `WatchLog` (`hid`) and in Up Next's
   `Prefs.watchHidden` (`pkg|title|when`); opening or playing it again brings it back. Web: `Profiles.hide`.
+- Profile characters (`Characters`, web `CHARACTERS` in `profiles.js`, tvOS 26's characters our way): Welly's family,
+  eight colours and moods drawn from WellyBot's poses (no bundled art), chosen in Settings > Profiles > Picture (not
+  Guest) and kept in the profile's own file (`character`); `ProfileManager.avatar` shows it wherever the photo was, the
+  Picture list shows each face and the focused one big on the left. Keep the two tables in step: `tools/test_welly_bot.js`
+  compares them.
 - Sleepy Welly (`WellyNap`, screensaver look `welly`; web `welly()` in `saver.js`; tvOS's Snoopy, our way): a flat
   illustration of Welly napping on a hill, breathing, z's rising, one eye peeking about once a minute (`WellyNap.peek`,
   tested in `WellyBotTest`); night (stars, crescent moon) or day (sun, slow clouds) by the real sun (`HomeData.sunDown`, not the Theme), the clock top
