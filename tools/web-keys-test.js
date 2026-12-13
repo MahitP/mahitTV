@@ -548,7 +548,19 @@ var browser = null;
   await page.waitForTimeout(150);
   await page.keyboard.press('Enter');   // Location & Media: its rows, City first
   await page.waitForTimeout(300);
-  async function typeInSheet(id, focusText) {
+  async function focusRow(focusText) {
+    for (var tries = 0; tries < 30; tries++) {
+      var text = await page.evaluate(function () { var f = document.querySelector('#settings .srow.focus'); return f ? f.textContent : ''; });
+      if (text.indexOf(focusText) >= 0) return;
+      await page.keyboard.press('ArrowDown');
+      await page.waitForTimeout(40);
+    }
+  }
+  async function typeInSheet(id, focusText, inPage) {
+    if (inPage) {   // a row inside a page (Location & Media › Top Shelf): open the page first, from its row
+      await focusRow(inPage);
+      await page_enter();
+    }
     for (var tries = 0; tries < 30; tries++) {
       var text = await page.evaluate(function () { var f = document.querySelector('#settings .srow.focus'); return f ? f.textContent : ''; });
       if (text.indexOf(focusText) >= 0) break;
@@ -571,8 +583,14 @@ var browser = null;
     await page.waitForTimeout(200);
     assert.ok(!/\bopen\b/.test(await page.evaluate(function (id) { return document.querySelector(id).className; }, id)), id + ': Back closes it');
   }
+  async function page_enter() {
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(300);
+    var t = await page.evaluate(function () { return (document.querySelector('#settings .rtitle .t-sec') || {}).textContent; });
+    assert.strictEqual(t, 'Top Shelf', 'OK on Top Shelf opens its page: ' + t);
+  }
   await typeInSheet('#citypick', 'City');
-  await typeInSheet('#keypick', 'TMDB key');
+  await typeInSheet('#keypick', 'TMDB key', 'Top Shelf');
 
   assert.deepStrictEqual(errors, [], 'no page errors');
   await browser.close(); server.close();

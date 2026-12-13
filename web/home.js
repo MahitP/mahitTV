@@ -3859,6 +3859,28 @@
    * {header, rows, footer}.
    */
   var settingsSection = null, sectionRow = 0, settingsPane = 'cats', settingsChoice = null, choiceRow = 0, groupsNow = [];
+  /*
+   * A page inside a section (iOS and tvOS Settings: a row with a chevron pushes its own list; Back returns to that row):
+   * a row's page is {label, symbol, rows: function → groups, value}; settingsPage is the open one, with `from`, its row.
+   */
+  var settingsPage = null;
+
+  /** The name of a choice's current option (a page row's value). */
+  function choiceLabel(c) {
+    for (var i = 0; i < c.options.length; i++) if (c.options[i][0] === c.current) return c.options[i][1];
+    return '';
+  }
+
+  function pageRow(label, symbol, rows, value) {
+    return {label: label, value: value, opens: true, page: {label: label, symbol: symbol, rows: rows}};
+  }
+
+  function closePage() {
+    st.row = settingsPage.from;
+    settingsPage = null;
+    renderSettings(true);
+    updateFocus();
+  }
 
   function sections() {
     return [
@@ -3886,7 +3908,7 @@
   /** The focused section's rows as the focus moves through them (flat), keeping its groups for drawing. */
   function settingRows() {
     var s = section(settingsSection) || sections()[0], flat = [];
-    groupsNow = s.rows();
+    groupsNow = settingsPage ? settingsPage.rows() : s.rows();
     for (var g = 0; g < groupsNow.length; g++) for (var r = 0; r < groupsNow[g].rows.length; r++) flat.push(groupsNow[g].rows[r]);
     return flat;
   }
@@ -3904,6 +3926,7 @@
         options: Profiles.pictures(me), set: function (v) { Profiles.setCharacter(v); renderPill(); }}});
     }
     // The manager sets or removes everyone else's PIN (each asks for the manager's PIN first).
+    var more = [];
     if (me.role === 'manager') {
       var pins = [];
       people().forEach(function (p) {
@@ -3914,11 +3937,16 @@
           choice: {title: trf("{name}'s PIN", {name: p.name}), options: options, current: null,
             set: function (v) { if (v === 'remove') removePin(p); else setPinFor(p); }}});
       });
-      groups.push({header: tr('Family'), rows: pins, footer: tr("Changing someone else's PIN asks for the manager's PIN.")});
+      if (pins.length) more.push(pageRow(tr('Family PINs'), 'lock', function () {
+        return [{rows: pins, footer: tr("Changing someone else's PIN asks for the manager's PIN.")}];
+      }));
     }
     // Screen Time reads Android's usage records (ScreenTime.java); a web app has none.
-    groups.push({header: tr('Screen Time'), rows: [{label: tr('Today'), value: tr('Only on Google TV'), dim: true, step: googleOnly}],
-      footer: tr("Today's time in each app, from the TV's own records. Nothing leaves the TV.")});
+    more.unshift(pageRow(tr('Screen Time'), 'bedtime', function () {
+      return [{rows: [{label: tr('Today'), value: tr('Only on Google TV'), dim: true, step: googleOnly}],
+        footer: tr("Today's time in each app, from the TV's own records. Nothing leaves the TV.")}];
+    }));
+    groups.push({rows: more});
     return groups;
   }
 
@@ -3932,7 +3960,7 @@
     var size = Prefs.textSize();
     var sizes = [['small', tr('size|Small')], ['default', tr('size|Default')], ['large', tr('size|Large')]];
     var saver = [
-      {label: tr('Screensaver'), choice: {title: tr('Screensaver'), current: style, set: function (v) { Prefs.set('saverStyle', v); },
+      {label: tr('saver|Type'), choice: {title: tr('Screensaver'), current: style, set: function (v) { Prefs.set('saverStyle', v); },
         options: [['shuffle', tr('saver|Shuffle')], ['photos', tr('saver|Photos')], ['nature', tr('Nature Clock')], ['aurora', tr('Aurora')],
           ['aerials', tr('Apple Aerials')], ['black', tr('saver|Black')], ['welly', tr('Sleepy Welly')]]}}
     ];
@@ -3969,12 +3997,33 @@
           set: function (v) { Prefs.set('textSize', v); checkNight(); }}},
         {label: tr('Wallpaper'), value: names[wall] || wallpaperName(wall), valueId: 'wallpaper', opens: true,
           step: function () { openWallpaperPicker(); }}
-      ].concat(inks, [
+      ].concat(inks)},
+      {rows: [
+        pageRow(tr('Widgets'), 'apps', function () {
+          return [{rows: glanceRows(), footer: tr('Glass tiles on either side of the clock on the TV tab, while Show Widgets is on. When more are on than fit, they take turns every 12 seconds.')}];
+        }, Prefs.flag('widgets') ? tr('On') : tr('Off')),
+        pageRow(tr('Screensaver'), 'screensaver', function () {
+          return [{rows: saver, footer: tr('It starts after 5 minutes without a button press.')}];
+        }, choiceLabel(saver[0].choice)),
+        pageRow(tr('Holidays & Weather'), 'snowflake', function () {
+          return [{rows: ambienceRows(), footer: tr('On the TV tab. Fairy Lights, the greeting and the snow show while the Holiday Look does.')}];
+        })
+      ]},
+      {rows: [
         {label: tr('Glass'), choice: {title: tr('Glass'), current: Prefs.glass(), options: [['liquid', tr('Liquid Glass')], ['frosted', tr('Frosted Glass')]],
           set: function (v) { Prefs.set('glass', v); checkNight(); }}},
         {label: tr('Settings Style'), choice: {title: tr('Settings Style'), current: Prefs.settingsStyle(),
           options: [['full', tr('Full Screen (tvOS)')], ['sidebar', tr('Floating Sidebar')]],
           set: function (v) { Prefs.set('settingsStyle', v); }}},
+        pageRow(tr('Startup & Accessibility'), 'accessibility', function () { return [{rows: startupRows(),
+          footer: tr('The Liquid Glass mahitTV startup when the TV turns on.')}]; })
+      ]}
+    ];
+  }
+
+  /** Appearance → Startup & Accessibility. */
+  function startupRows() {
+    return [
         {label: tr('Startup animation & chime'), toggle: Prefs.intro(), step: function () { Prefs.set('intro', !Prefs.intro()); }},
         {label: tr('Preview Startup Animation'), opens: true, step: function () { replayIntro(); }},
         {label: tr('Navigation sounds'), toggle: Prefs.sounds(), step: function () {
@@ -3984,12 +4033,6 @@
         flagRow(tr('Wrap Around the Dock'), 'wrapAround'),
         flagRow(tr('Hide Rows When Idle'), 'hideIdle'),
         pickRow(tr('Bedtime Warm Tint'), 'bedtime', bedtimeChoices(), '0')
-      ])},
-      {header: tr('Holidays & Weather'), rows: ambienceRows(),
-        footer: tr('On the TV tab. Fairy Lights, the greeting and the snow show while the Holiday Look does.')},
-      {header: tr('Widgets'), rows: glanceRows(),
-        footer: tr('Glass tiles on either side of the clock on the TV tab, while Show Widgets is on. When more are on than fit, they take turns every 12 seconds.')},
-      {header: tr('Screensaver'), rows: saver, footer: tr('It starts after 5 minutes without a button press.')}
     ];
   }
 
@@ -4180,8 +4223,10 @@
         {label: tr('Temperature'), choice: {title: tr('Temperature'), current: unit, options: [['auto', tr('unit|Automatic')], ['C', '°C'], ['F', '°F']],
           set: function (v) { Prefs.set('temperature', v); renderPanels(); }}}
       ], footer: tr('Weather data by Open-Meteo.com. Location data based on GeoNames.')},
-      {header: tr('Home Screen'), rows: widgets},
-      {header: tr('Picks'), rows: pickRows()}
+      {rows: [
+        pageRow(tr('Top Shelf'), 'live_tv', function () { return [{rows: pickRows()}]; }),
+        pageRow(tr('Widgets'), 'apps', function () { return [{rows: widgets}]; })
+      ]}
     ];
   }
 
@@ -4237,7 +4282,7 @@
     var groups = [{rows: rows}, {rows: [{label: tr('Run Setup Again'), opens: true, step: function () { runSetup(); }}],
       footer: tr('The welcome setup: the look, the glass, the Top Shelf and the weather.')}];
     var tv = tvMenuRows();
-    if (tv.length) groups.unshift({header: tr('Google TV Settings'), rows: tv});
+    if (tv.length) rows.push(pageRow(tr('Google TV Settings'), 'tv', function () { return [{rows: tvMenuRows()}]; }));
     return groups;
   }
 
@@ -4341,9 +4386,9 @@
       groups = [{rows: settingsChoice.options.map(function (o) { return {label: o[1], check: o[0] === settingsChoice.current, swatch: o[2], picture: o[3]}; })}];
       row = choiceRow;
     } else {
-      title = s.label;
+      title = settingsPage ? settingsPage.label : s.label;
       groups = groupsNow.map(function (g) {
-        return {header: g.header, footer: g.footer, rows: g.rows.map(function (r) {
+        return {header: settingsPage && g.header === settingsPage.label ? null : g.header, footer: g.footer, rows: g.rows.map(function (r) {
           var value = r.value;
           if (value === undefined && r.choice) {
             for (var i = 0; i < r.choice.options.length; i++) if (r.choice.options[i][0] === r.choice.current) value = r.choice.options[i][1];
@@ -4358,8 +4403,10 @@
       cat: sectionRow, rootTitle: tr('Settings'),
       pane: settingsChoice ? 'choice' : settingsPane, title: title, groups: groups, row: row, fresh: fresh,
       // The Picture list shows the focused choice's face, as tvOS shows the one you're on.
-      emblem: {symbol: s.symbol, avatar: settingsChoice && settingsChoice.options[choiceRow] && settingsChoice.options[choiceRow][3]
-        || (s.id === 'profiles' ? Profiles.avatarUrl(person()) : null), title: s.label, desc: s.desc},
+      emblem: settingsPage && !settingsChoice
+        ? {symbol: settingsPage.symbol, title: settingsPage.label, desc: s.label}   // where it is, as a breadcrumb
+        : {symbol: s.symbol, avatar: settingsChoice && settingsChoice.options[choiceRow] && settingsChoice.options[choiceRow][3]
+          || (s.id === 'profiles' && !settingsPage ? Profiles.avatarUrl(person()) : null), title: s.label, desc: s.desc},
       hover: settingsHover, click: settingsClick
     };
   }
@@ -4404,14 +4451,15 @@
       if (dy) {
         n = Math.max(0, Math.min(sections().length - 1, sectionRow + dy));
         if (n === sectionRow) bumped = true;
-        else { sectionRow = n; settingsSection = sections()[n].id; st.row = 0; renderSettings(true); }
+        else { sectionRow = n; settingsSection = sections()[n].id; st.row = 0; settingsPage = null; renderSettings(true); }
       } else if (dx > 0 && rowsNow.length && sidebarSettings()) { settingsPane = 'rows'; st.row = 0; }
       else bumped = true;
     } else if (dy) {
       n = Math.max(0, Math.min(rowsNow.length - 1, st.row + dy));
       bumped = n === st.row;
       st.row = n;
-    } else if (dx < 0 && sidebarSettings()) settingsPane = 'cats';
+    } else if (dx < 0 && sidebarSettings() && settingsPage) { closePage(); return; }
+    else if (dx < 0 && sidebarSettings()) settingsPane = 'cats';
     else bumped = true;   // tvOS: ← and → go nowhere in the list; Back goes up
     if (bumped) Settings.bump($('settings'), dx, dy);
   }
@@ -4433,6 +4481,14 @@
     }
     var r = rowsNow[st.row];
     if (!r || r.fixed) { Sound.bump(0.5); Settings.bump($('settings'), 0, 0); return; }
+    if (r.page) {
+      Sound.select();
+      settingsPage = {label: r.page.label, symbol: r.page.symbol, rows: r.page.rows, from: st.row};
+      st.row = 0;
+      renderSettings(true);
+      updateFocus();
+      return;
+    }
     if (r.choice) { Sound.select(); openChoice(r.choice); return; }
     if (r.toggle !== undefined) Sound.toggle(!r.toggle);   // rising on, falling off
     else Sound.select();
@@ -4443,6 +4499,7 @@
   /** Back in Settings: out of a choice, then out of the rows; on the sections, Settings closes (false). */
   function settingsBack() {
     if (settingsChoice) { closeChoice(); return true; }
+    if (settingsPage) { closePage(); return true; }
     if (settingsPane !== 'cats') { settingsPane = 'cats'; updateFocus(); return true; }
     return false;
   }
@@ -4452,7 +4509,7 @@
     if (st.zone !== Z.SETTINGS) return;
     if (kind === 'cat') {
       if (settingsChoice) return;
-      if (index !== sectionRow) { sectionRow = index; settingsSection = sections()[index].id; st.row = 0; settingsPane = 'cats'; renderSettings(true); }
+      if (index !== sectionRow) { sectionRow = index; settingsSection = sections()[index].id; st.row = 0; settingsPane = 'cats'; settingsPage = null; renderSettings(true); }
       else settingsPane = 'cats';
     } else if (settingsChoice) choiceRow = index;
     else { settingsPane = 'rows'; st.row = index; }
@@ -4470,7 +4527,7 @@
     applyTextSize();
     st.zone = Z.SETTINGS;
     settingsChoice = null;
-    if (!keep) { sectionRow = 0; settingsSection = sections()[0].id; settingsPane = 'cats'; st.row = 0; }
+    if (!keep) { sectionRow = 0; settingsSection = sections()[0].id; settingsPane = 'cats'; st.row = 0; settingsPage = null; }
     else settingsPane = 'rows';
     renderSettings(!keep);
     setClass($('settings'), 'open', true);
