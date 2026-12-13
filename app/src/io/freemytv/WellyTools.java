@@ -1470,20 +1470,25 @@ final class WellyTools {
         return r;
     }
 
-    /** YouTube's search for `query`, in the YouTube app (its search, else its results page). */
+    /** YouTube's search for `query`: in SmartTube where it's installed, else the YouTube app (its search, else its results page). */
     private Result youtube(String query) throws Exception {
         String q = query == null ? "" : query.trim();
         if (q.isEmpty()) return error("nothing to search for");
-        String pkg = "com.google.android.youtube.tv";
         android.content.pm.PackageManager pm = context.getPackageManager();
-        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEARCH).setPackage(pkg)
+        android.content.Intent search = new android.content.Intent(android.content.Intent.ACTION_SEARCH)
                 .putExtra(android.app.SearchManager.QUERY, q).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-        if (i.resolveActivity(pm) == null) {
-            i = new android.content.Intent(android.content.Intent.ACTION_VIEW,
-                    android.net.Uri.parse("https://www.youtube.com/results?search_query=" + URLEncoder.encode(q, "UTF-8")))
-                    .setPackage(pkg).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-            if (i.resolveActivity(pm) == null) return error("YouTube isn't on this TV");
+        android.content.Intent results = new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse("https://www.youtube.com/results?search_query=" + URLEncoder.encode(q, "UTF-8")))
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        android.content.Intent i = null;
+        java.util.List<String> apps = new java.util.ArrayList<>(java.util.Arrays.asList(HomeApps.SMART_TUBE));
+        apps.add("com.google.android.youtube.tv");
+        for (String pkg : apps) {
+            if (new android.content.Intent(search).setPackage(pkg).resolveActivity(pm) != null) i = new android.content.Intent(search).setPackage(pkg);
+            else if (new android.content.Intent(results).setPackage(pkg).resolveActivity(pm) != null) i = new android.content.Intent(results).setPackage(pkg);
+            if (i != null) break;
         }
+        if (i == null) return error("YouTube isn't on this TV");
         final android.content.Intent go = i;
         if (!onMain(() -> {
             activity.startActivity(go);

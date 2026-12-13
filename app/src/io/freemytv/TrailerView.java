@@ -123,6 +123,11 @@ final class TrailerView extends FrameLayout {
         return best;
     }
 
+    /** A link to one YouTube video (a pick from a channel's feed, a trailer): HomeApps opens it in SmartTube where it's installed. Pure, for tests. */
+    static boolean youTubeVideo(String uri) {
+        return uri != null && uri.matches("https?://(www\\.|m\\.)?(youtube\\.com/(watch\\?|shorts/|embed/)|youtu\\.be/)\\S+");
+    }
+
     /** The player, 20 % larger than the screen so YouTube's corners (logo, title) fall outside it. `id` is checked. */
     static String page(String id) {
         if (!id.matches("[A-Za-z0-9_-]{6,20}")) throw new IllegalArgumentException("video id");

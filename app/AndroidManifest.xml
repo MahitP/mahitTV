@@ -52,6 +52,10 @@
         <package android:name="com.netflix.ninja" />
         <package android:name="com.google.android.youtube.tv" />
         <package android:name="com.amazon.firetv.youtube" />
+        <!-- SmartTube (ad-free YouTube): YouTube's videos open there when it's installed (HomeApps.SMART_TUBE). -->
+        <package android:name="com.teamsmart.videomanager.tv" />
+        <package android:name="com.liskovsoft.smarttubetv.beta" />
+        <package android:name="com.liskovsoft.smarttubetv" />
         <package android:name="com.amazon.amazonvideo.livingroom" />
         <package android:name="com.amazon.firebat" />
         <package android:name="com.amazon.avod" />
@@ -96,7 +100,6 @@
         <package android:name="com.mediatek.tv.oneworld.tvcenter" />
         <!-- Your TV's apps (TCL Google TV): the Dock, the grid's order and the TCL apps; the intents below find any others -->
         <package android:name="com.amazon.avod.thirdpartyclient" />
-        <package android:name="com.liskovsoft.smarttubetv.beta" />
         <package android:name="com.mvas.stb.emu.pro" />
         <package android:name="com.mvas.stb.emu.free" />
         <package android:name="com.tubitv" />

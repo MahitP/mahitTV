@@ -541,6 +541,9 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   the photo back first, then stops it. The page's base is https://tv.mahit.dev/ (YouTube refuses embeds with no Referer,
   error 153). The WebView is made on the first trailer and destroyed when the home screen leaves. Rotation waits while one
   plays; a title whose trailer ended doesn't play again until another one showed. `InsightTest` checks the choice.
+  SmartTube (TODO.md Phase 6): a YouTube video link (`TrailerView.youTubeVideo`: a YouTube-channel pick) and Welly's
+  `youtube` search open in SmartTube where one of `HomeApps.SMART_TUBE` takes the intent (`smartTube`), else in
+  YouTube as before. The remote's YouTube button stays YouTube unless Remote Buttons picks SmartTube.
   Reminders (`Reminders`): Welly's `reminder` tool sets, lists and cancels them from what was said ("in 20 minutes", "at 8
   pm"; `Reminders.Plan` parses it, `tools/RemindersTest.java`), kept in `reminders.txt`, which `:home` and `:keys` both
   read. One exact alarm for the earliest wakes `Reminders$Alarm` in `:keys`, whose pop-up shows over any app in the key
