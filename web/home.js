@@ -3841,6 +3841,10 @@
       {label: tr('Lock'), step: function () { lockNow(); }},
       {label: tr('Change PIN'), opens: true, dim: me.role === 'guest', step: function () { changeOwnPin(); }}
     ]}];
+    if (me.role !== 'guest') {   // a profile character or the photo (Guest keeps nothing)
+      groups[0].rows.splice(1, 0, {label: tr('Picture'), choice: {title: tr('Picture'), current: Profiles.character(me),
+        options: Profiles.pictures(me), set: function (v) { Profiles.setCharacter(v); renderPill(); }}});
+    }
     // The manager sets or removes everyone else's PIN (each asks for the manager's PIN first).
     if (me.role === 'manager') {
       var pins = [];
@@ -4275,7 +4279,7 @@
     var list = sections(), s = section(settingsSection) || list[0], title, groups, row;
     if (settingsChoice) {
       title = settingsChoice.title;
-      groups = [{rows: settingsChoice.options.map(function (o) { return {label: o[1], check: o[0] === settingsChoice.current, swatch: o[2]}; })}];
+      groups = [{rows: settingsChoice.options.map(function (o) { return {label: o[1], check: o[0] === settingsChoice.current, swatch: o[2], picture: o[3]}; })}];
       row = choiceRow;
     } else {
       title = s.label;
@@ -4294,7 +4298,9 @@
       cats: list.map(function (x) { return {label: x.label, symbol: x.symbol, value: x.id === 'profiles' ? person().name : ''}; }),
       cat: sectionRow, rootTitle: tr('Settings'),
       pane: settingsChoice ? 'choice' : settingsPane, title: title, groups: groups, row: row, fresh: fresh,
-      emblem: {symbol: s.symbol, avatar: s.id === 'profiles' ? Profiles.avatarUrl(person()) : null, title: s.label, desc: s.desc},
+      // The Picture list shows the focused choice's face, as tvOS shows the one you're on.
+      emblem: {symbol: s.symbol, avatar: settingsChoice && settingsChoice.options[choiceRow] && settingsChoice.options[choiceRow][3]
+        || (s.id === 'profiles' ? Profiles.avatarUrl(person()) : null), title: s.label, desc: s.desc},
       hover: settingsHover, click: settingsClick
     };
   }

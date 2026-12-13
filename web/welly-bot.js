@@ -107,13 +107,14 @@
     c.closePath();c.fill();
   }
   /** Draws frame f in unit space (the caller scales by the radius and moves to the centre); shared by Welly's tab
-   *  and the Sleepy Welly screensaver (saver.js). seconds: the clock the arcs and dots turn with. */
-  function draw(c,f,seconds){
-    var i,a,r,x,y;
+   *  and the Sleepy Welly screensaver (saver.js). seconds: the clock the arcs and dots turn with. color: the body's,
+   *  for a profile character (profiles.js); Welly's teal without it. */
+  function draw(c,f,seconds,color){
+    var i,a,r,x,y,body=color||COLOR;
     c.save();c.rotate(f.rotation);c.scale(f.bodyScaleX,f.bodyScaleY);
     if(f.arcCount){c.lineWidth=.045;c.strokeStyle='rgba(47,191,160,.58)';for(i=0;i<f.arcCount;i++){a=seconds*(1.4+i*.09)+i*Math.PI*2/f.arcCount;c.beginPath();c.arc(0,0,1.18+i*.075,a,a+1.7);c.stroke();}}
     if(f.dotCount&&f.dotsBehind){c.fillStyle='rgba(47,191,160,.72)';for(i=0;i<f.dotCount;i++){a=i*Math.PI*2/f.dotCount+seconds*.45;r=.08+.03*(i%3);circle(c,Math.cos(a)*(1.05+.18*(i%4)),Math.sin(a)*(1.05+.18*(i%4)),r);c.fill();}}
-    c.beginPath();for(i=0;i<64;i++){a=i/64*Math.PI*2;r=f.radii[i];x=f.centerX+Math.cos(a)*r;y=f.centerY+Math.sin(a)*r;if(i)c.lineTo(x,y);else c.moveTo(x,y);}c.closePath();c.globalAlpha=f.bodyAlpha;c.fillStyle=COLOR;c.fill();c.globalAlpha=1;
+    c.beginPath();for(i=0;i<64;i++){a=i/64*Math.PI*2;r=f.radii[i];x=f.centerX+Math.cos(a)*r;y=f.centerY+Math.sin(a)*r;if(i)c.lineTo(x,y);else c.moveTo(x,y);}c.closePath();c.globalAlpha=f.bodyAlpha;c.fillStyle=body;c.fill();c.globalAlpha=1;
     if(f.eyeAlpha>.001){
       c.save();c.clip();c.fillStyle='#FFFFFF';c.globalAlpha=f.eyeAlpha;
       var yaw=f.gazeYaw*Math.PI/180,pitch=f.gazePitch*Math.PI/180,roll=f.gazeRoll*Math.PI/180;
@@ -135,7 +136,7 @@
       }
       c.restore();
     }
-    if(f.dotCount&&!f.dotsBehind){c.fillStyle=COLOR;for(i=0;i<f.dotCount;i++){a=i*Math.PI*2/f.dotCount;r=.13;circle(c,Math.cos(a)*(1.08+i*.04),Math.sin(a)*(1.08+i*.04),r);c.fill();}}
+    if(f.dotCount&&!f.dotsBehind){c.fillStyle=body;for(i=0;i<f.dotCount;i++){a=i*Math.PI*2/f.dotCount;r=.13;circle(c,Math.cos(a)*(1.08+i*.04),Math.sin(a)*(1.08+i*.04),r);c.fill();}}
     if(f.notifScale>0){c.fillStyle=NOTIF_BLUE;circle(c,f.notifX,f.notifY,f.notifR*f.notifScale);c.fill();c.fillStyle=COLOR;circle(c,f.notifX-.11,f.notifY+.12,.095);c.fill();}
     c.restore();
   }

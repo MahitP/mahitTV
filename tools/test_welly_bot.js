@@ -78,4 +78,17 @@ ok(ui.indexOf("globalCompositeOperation='destination-out';c.globalAlpha=f.eyeAlp
 var html = fs.readFileSync(path.join(root, 'web', 'index.html'), 'utf8');
 ok(html.indexOf('welly-bot.js') >= 0, 'engine script is loaded');
 ok(html.indexOf('welly-bot.js') < html.indexOf('welly.js'), 'engine loads before Welly UI');
+// Profile characters: Android's Characters and the web's CHARACTERS (profiles.js) are the same eight, colour for colour.
+var java = fs.readFileSync(path.join(root, 'app', 'src', 'io', 'freemytv', 'Characters.java'), 'utf8');
+var webp = fs.readFileSync(path.join(root, 'web', 'profiles.js'), 'utf8');
+function hexes(src, name) { var m = new RegExp(name + ' = \\{([^}]*)\\}').exec(src); return m ? m[1].match(/0xFF[0-9A-F]{6}/g).map(function (h) { return '#' + h.slice(4); }) : []; }
+var rows = webp.match(/\['welly-\d', '#[0-9A-F]{6}', '#[0-9A-F]{6}', '#[0-9A-F]{6}', '[a-z]+'\]/g) || [];
+ok(rows.length === 8, 'web has eight characters');
+var moods = (/MOOD = \{([^}]*)\}/.exec(java) || ['', ''])[1].match(/Expression\.([A-Z]+)/g).map(function (e) { return e.slice(11).toLowerCase(); });
+['BODY', 'TOP', 'BOTTOM'].forEach(function (name, col) {
+  var a = hexes(java, name);
+  ok(a.length === 8, 'Android ' + name + ' has eight');
+  rows.forEach(function (r, i) { ok(r.split("'")[3 + 2 * col] === a[i], 'character ' + (i + 1) + ' ' + name + ' matches'); });
+});
+rows.forEach(function (r, i) { ok(r.split("'")[9] === moods[i], 'character ' + (i + 1) + ' mood matches'); });
 console.log('WellyBot web contract: OK');

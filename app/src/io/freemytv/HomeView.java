@@ -933,6 +933,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             if (w > 0) onSizeChanged(w, h, w, h);
         }
         Scene.frosted = "frosted".equals(Prefs.glass());
+        if (pillRect.width() > 0) {   // a new Picture picked in Settings (ProfileManager.setCharacter)
+            layoutPill();
+            status.invalidate();
+        }
         applyBrightness();
         // Animations off in the TV's settings (animator duration scale 0): every spring jumps, nothing sways.
         Spring.instant = android.provider.Settings.Global.getFloat(getContext().getContentResolver(),

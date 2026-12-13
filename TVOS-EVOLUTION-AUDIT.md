@@ -149,7 +149,7 @@ Xcode's tvOS Simulator.
 1. **Folders you make yourself**, tvOS 9.2's way: wiggle mode, drop an app on another, and the Play/Pause menu (New
    Folder, Move to…, Move to Home Screen, Cancel), saved per profile.
 2. ~~**A Snoopy-like character screensaver**: a sleepy Welly.~~ Done: Settings → Screensaver → Sleepy Welly (`WellyNap`).
-3. **Profile characters** like 27.2's, as avatar choices.
+3. ~~**Profile characters** like 27.2's, as avatar choices.~~ Done: Settings → Profiles → Picture (`Characters`).
 4. **Android ← in Aerials**, back to the previous still.
 5. **Text Size on the web** for the remaining styles (the Top Shelf's title, the screensaver clock, toasts).
 

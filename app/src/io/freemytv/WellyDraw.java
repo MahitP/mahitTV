@@ -26,6 +26,9 @@ final class WellyDraw {
         ring.setStyle(Paint.Style.STROKE);
     }
 
+    /** The body's colour (Welly's teal; a profile character's own, Characters). */
+    int color = WellyBot.COLOR;
+
     /** The body's outline from the last draw (in the canvas's coordinates at that time), for a focus ring. */
     Path body() { return body; }
 
@@ -58,7 +61,7 @@ final class WellyDraw {
         }
         body.close();
         if (outline != null) c.drawPath(body, outline);
-        fill.setColor(WellyBot.COLOR);
+        fill.setColor(color);
         fill.setAlpha(Math.round(255 * (float) f.bodyAlpha * alpha));
         c.drawPath(body, fill);
         if (f.eyeAlpha > .001) {
@@ -113,7 +116,7 @@ final class WellyDraw {
     }
 
     private void dots(Canvas c, WellyBot.Frame f, float r, double seconds, float alpha) {
-        fill.setColor(WellyBot.COLOR);
+        fill.setColor(color);
         fill.setAlpha(Math.round((f.dotsBehind ? 184 : 255) * alpha));
         for (int i = 0; i < f.dotCount; i++) {
             double a = i * Math.PI * 2 / f.dotCount + seconds * .45;
