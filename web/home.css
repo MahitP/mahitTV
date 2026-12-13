@@ -1091,6 +1091,23 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 .text-large .cell .label { font-size: 29px; }
 .text-large #tabs .tab { font-size: 30px; }
 
+/* Text Size's other half (Android draws every text through Ui.text): the Top Shelf, toasts and the screensaver. The
+   widgets keep their size there too (fixed tiles), and so do the scene clocks' digits (the photo's cut-out fits them). */
+.text-small #hero h1 { font-size: 68px; max-height: 140px; }
+.text-small #toast { font-size: 23px; }
+.text-small #saver .place { font-size: 27px; }
+.text-small #saver .clock .time { font-size: 135px; }
+.text-small #saver .clock .date { font-size: 31px; }
+.text-small #saver .clock .title { font-size: 23px; }
+.text-small #saver .clock .hint { font-size: 20px; }
+.text-large #hero h1 { font-size: 87px; max-height: 179px; }
+.text-large #toast { font-size: 30px; }
+.text-large #saver .place { font-size: 34px; }
+.text-large #saver .clock .time { font-size: 172px; }
+.text-large #saver .clock .date { font-size: 39px; }
+.text-large #saver .clock .title { font-size: 30px; }
+.text-large #saver .clock .hint { font-size: 25px; }
+
 /* AirPods (an AirPods or Beats output joined): the glyph left of Control Center's bubble, the card at the top right. */
 #airglyph { position: absolute; right: 360px; top: 59px; width: 40px; height: 34px; background-color: #FFF; opacity: 0; -webkit-mask-image: url(symbols/airpods.png); -webkit-mask-size: 36px 23px; -webkit-mask-repeat: no-repeat; -webkit-mask-position: center; -webkit-transition: opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1); transition: opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
 #airglyph.on { opacity: 0.92; }
