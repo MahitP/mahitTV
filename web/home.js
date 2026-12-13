@@ -4056,6 +4056,10 @@
       probe.onerror = function () { if (generation === wallpaperPreviewGeneration) { preview.style.backgroundImage = ''; preview.className += ' horizon'; status.textContent = tr('Unavailable — showing Frosted Horizon'); } };
       probe.src = aerial.preview;
     }
+    else if (chosen === 'live:clock') {   // this quarter hour's scene, as the TV tab shows it
+      preview.style.backgroundImage = 'url(scenes/scene-' + Saver.SCENES[Saver.firstScene(Date.now())].id + '.jpg)';
+      el('div', 'status', preview, tr('A clock over a scene that follows the time of day'));
+    }
     else if (chosen.indexOf('studio:') === 0) { for (i = 0; i < Wallpaper.solids.length; i++) if (Wallpaper.solids[i].id === chosen) solid = Wallpaper.solids[i]; preview.style.background = solid ? solid.color : '#B8C7D6'; }
     else { preview.className += ' horizon'; }
     el('div', 'hint', box, tr('OK selects immediately. Back keeps your choice.'));
