@@ -179,6 +179,9 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
     private final RectF screen = new RectF();
     private final Paint horizonPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private int mode = PHOTOS;
+    // ↑ over the screensaver (TODO.md Phase 3): the next look in Settings' order, for the rest of this run, or -1.
+    private static final int[] LOOKS = {PHOTOS, NATURE, AURORA, AERIALS, LANDSCAPES, BLACK, WELLY};
+    private int chosen = -1;
     // Aurora: the sky, and its frosted copy that the glass digits bend (made once a second, off the frame).
     private Scene sky;
     // Sleepy Welly: the scene, built at the screen's size.
@@ -259,8 +262,8 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
                 android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
         failed.clear();
         String style = Prefs.saverStyle();
-        shuffleSlot = "shuffle".equals(style) ? System.currentTimeMillis() / SHUFFLE_MS : -1;
-        mode = shuffleSlot >= 0 ? shuffleMode(shuffleSlot) : mode(style);
+        shuffleSlot = chosen < 0 && "shuffle".equals(style) ? System.currentTimeMillis() / SHUFFLE_MS : -1;
+        mode = chosen >= 0 ? chosen : shuffleSlot >= 0 ? shuffleMode(shuffleSlot) : mode(style);
         placeAt = 0;
         handler.removeCallbacks(tick);
         Choreographer.getInstance().removeFrameCallback(this);
@@ -391,6 +394,12 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
     }
 
     // MARK: - Photos
+
+    /** The look after this one in Settings' order (Shuffle isn't one: it's the looks taking turns). Pure, for tests. */
+    static int nextLook(int now) {
+        for (int i = 0; i < LOOKS.length; i++) if (LOOKS[i] == now) return LOOKS[(i + 1) % LOOKS.length];
+        return LOOKS[0];
+    }
 
     /** Shuffle's look for this part of the day. */
     private static int shuffleMode(long slot) {
@@ -630,6 +639,12 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
 
     /** A key from the screensaver: true when this look used it (Aerials and Nature Clock); else it wakes the TV. */
     boolean key(int code) {
+        if (running && code == android.view.KeyEvent.KEYCODE_DPAD_UP) {   // the next look, from the first one again
+            chosen = nextLook(mode);
+            stop();
+            start();
+            return true;
+        }
         if (!running || (mode != NATURE && !stills())) return false;
         boolean left = code == android.view.KeyEvent.KEYCODE_DPAD_LEFT, right = code == android.view.KeyEvent.KEYCODE_DPAD_RIGHT;
         if (!left && !right && code != android.view.KeyEvent.KEYCODE_DPAD_DOWN) return false;

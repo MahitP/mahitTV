@@ -5602,8 +5602,10 @@
       else pinHud();
       return;
     }
-    // Over Aerials or Nature Clock, as tvOS 12: ← → the previous or next place, ↓ its name; the others wake the TV.
-    if (saverOn && Saver.key(k === TV.keys.left ? 'left' : k === TV.keys.right ? 'right' : k === TV.keys.down ? 'down' : '')) {
+    // Over Aerials or Nature Clock, as tvOS 12: ← → the previous or next place, ↓ its name; ↑ the next look; the others
+    // wake the TV.
+    if (saverOn && Saver.key(k === TV.keys.left ? 'left' : k === TV.keys.right ? 'right' : k === TV.keys.down ? 'down'
+        : k === TV.keys.up ? 'up' : '')) {
       idleAt = now;
       e.preventDefault();
       return;

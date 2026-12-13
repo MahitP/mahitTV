@@ -179,9 +179,26 @@ var browser = null;
   await page.waitForTimeout(300);
   var pl2 = await place();
   assert.ok(pl2.saver && pl2.on && pl2.text !== pl.text, '→ goes to the next place and names it: ' + JSON.stringify([pl, pl2]));
+  // ↑ the next look in Settings' order, for this run only: Aerials → the clock on black → Sleepy Welly.
+  var look = function () {
+    return page.evaluate(function () { return {saver: FreeMyTV.saverOn(), cls: document.getElementById('saver').className}; });
+  };
+  await page.keyboard.press('ArrowUp');
+  await page.waitForTimeout(400);
+  var l1 = await look();
+  assert.ok(l1.saver && /\bblack\b/.test(l1.cls) && !/aerials-on/.test(l1.cls), '↑ goes from Aerials to the clock on black: ' + l1.cls);
+  await page.keyboard.press('ArrowUp');
+  await page.waitForTimeout(400);
+  var l2 = await look();
+  assert.ok(l2.saver && !/\bblack\b/.test(l2.cls), '↑ again goes on to Sleepy Welly: ' + l2.cls);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   assert.ok(!(await place()).saver, 'another key wakes the TV');
+  await page.keyboard.press('s');
+  await page.waitForTimeout(500);
+  assert.ok(/aerials-on/.test((await look()).cls), 'the next time, the chosen look (Aerials) is back');
+  await page.keyboard.press('s');
+  await page.waitForTimeout(400);
   // Shuffle: a real choice, first in the list, and the screensaver shows one of its looks.
   var shuffle = await page.evaluate(function () { Prefs.set('saverStyle', 'shuffle'); return Prefs.saverStyle(); });
   assert.strictEqual(shuffle, 'shuffle', 'Shuffle is kept as the screensaver');

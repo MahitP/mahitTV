@@ -35,6 +35,12 @@ public final class AmbientTest {
         check(dusk[0] > dusk[2], "sunset light is warm");
         check(dawn[2] > dawn[0], "morning light is cool");
         check(moon[0] < 1 && moon[1] < 1 && moon[2] > moon[0], "moonlight is dim and blue");
+        // ↑ over the screensaver: every look once, in Settings' order, then the first again.
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        int look = 0;
+        for (int i = 0; i < 7; i++) { seen.add(look); look = DreamView.nextLook(look); }
+        check(look == 0 && seen.size() == 7, "↑ goes through the seven looks and comes round");
+        check(DreamView.nextLook(99) == 0, "an unknown look starts at the first");
         System.out.println("AmbientTest: " + checks + " checks passed");
     }
 }
