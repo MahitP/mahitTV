@@ -560,6 +560,10 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   Hide from Continue Watching (owner's wish, 2026-12-10): Welly's `continue_watching` with `hide` (the hold menu no
   longer offers it, owner's wish 2026-12-12; only a Kids poster's Hide is left there) marks it hidden in the profile's `WatchLog` (`hid`) and in Up Next's
   `Prefs.watchHidden` (`pkg|title|when`); opening or playing it again brings it back. Web: `Profiles.hide`.
+- Daylight on the Home tab's house (`HouseView.setSun`, web `House.sun`, TODO.md Phase 2): by the forecast's sunrise
+  and sunset (`AmbientView.sunPhase`), what the lamps don't reach is cool after sunrise, neutral at midday, warm at
+  golden hour and sunset and dim blue at night, and the east (+x) or west sides get more of the sun as it crosses. A lit
+  lamp's warmth wins over it. Keep `sunTint` the same on both sides; `AmbientTest` checks it.
 - Folders you make (tvOS 9.2): move mode's Play/Pause, Menu or held OK opens the move menu (`AppMenuView.showMove`,
   `HomeView.openMoveMenu`; web `openMoveMenu`): New Folder (just the lifted app), Move to “a folder” (the first 8),
   Move to All Apps (out of its folder), Cancel. Folders the person made (`folder:u…`, `AppLayout.made`) survive at one

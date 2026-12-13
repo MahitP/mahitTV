@@ -29,7 +29,7 @@
     4. **Active Screensaver as Live Background** (Option to let the active Apple Aerial / Aurora screensaver run softly behind the UI).
 
 ### 3. Phase 2 — Subtle 3D Home Atmospheric Realism (`HouseView.java` & `web/rooms.js`)
-- [ ] **Solar-Synced Ambient Lighting**: Modulate exterior directional light warmth and angle on the 3D clay diorama based on real-time South Brunswick, NJ time-of-day (cool morning, bright midday, warm golden-hour sunset through the South entrance, calm moonlight at night)—zero particles or clutter.
+- [x] **Solar-Synced Ambient Lighting** (done 2026-12-13: `HouseView.setSun`, web `House.sun`; by the forecast's sunrise and sunset): Modulate exterior directional light warmth and angle on the 3D clay diorama based on real-time South Brunswick, NJ time-of-day (cool morning, bright midday, warm golden-hour sunset through the South entrance, calm moonlight at night)—zero particles or clutter.
 - [ ] **Living Room 3D Mini-TV Screen Sync**: Tint the black glass screen of the miniature non-interactive 3D TV inside the Living Room with the dominant color / artwork of the current Top Shelf pick or `NowPlaying` media session.
 
 ### 4. Phase 3 — Apple "StandBy" & Official tvOS Screensaver Modes (`Screensaver.java` & `web/`)

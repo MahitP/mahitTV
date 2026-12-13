@@ -201,9 +201,30 @@
   var GLOW = hex(H.palette.glow);
 
   /** A colour: cool to warm by g, shaded, and faded toward grey when its room isn't the one in focus. */
+  // Daylight, as HouseView.setSun: what the lamps don't reach takes the sky's light (cool after sunrise, warm at golden
+  // hour and sunset, dim blue moonlight at night), and the east (+x) or west sides more of the sun as it crosses.
+  var SUN = [1, 1, 1], sunX = 0, sunFor = -1;
+
+  function sunTint(phase, east) {
+    var morning = east > 0;
+    switch (phase) {
+      case 1: return [0.78, 0.83, 0.97];
+      case 2: return [0.88, 0.88, 0.98];
+      case 3: return morning ? [0.98, 0.97, 1.02] : [1.08, 0.91, 0.80];
+      case 4: return morning ? [0.97, 1.00, 1.05] : [1.07, 0.98, 0.86];
+      default: return [1.03, 1.03, 1.02];
+    }
+  }
+
+  /** 1 at sunrise, 0 at noon, -1 at sunset; 0 at night or without times. */
+  function sunEast(now, rise, set) {
+    if (!rise || !set || set <= rise || now < rise || now > set) return 0;
+    return Math.cos(Math.PI * (now - rise) / (set - rise));
+  }
+
   function color(role, g, shade, emph, alpha) {
-    var a = PAL.cool[role] || [150, 150, 160], b = PAL.warm[role] || a, c = [0, 0, 0], i;
-    for (i = 0; i < 3; i++) c[i] = (a[i] + (b[i] - a[i]) * g) * shade;
+    var a = PAL.cool[role] || [150, 150, 160], b = PAL.warm[role] || a, c = [0, 0, 0], i, lamp = Math.max(0, Math.min(1, g));
+    for (i = 0; i < 3; i++) c[i] = (a[i] + (b[i] - a[i]) * g) * shade * (SUN[i] + (1 - SUN[i]) * lamp);
     if (emph < 0.999) {
       // Another room than the focused one: 30% less colour, and 45% of it left over the dark background.
       var lum = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2], keep = 1 - DESAT * (1 - emph), left = DIM + (1 - DIM) * emph;
@@ -273,8 +294,8 @@
   function sides(x, y, z, w, d, h, role, g, e, a) {
     if (P.cos > 0.001) poly([pt(x, y + d, z), pt(x + w, y + d, z), pt(x + w, y + d, z + h), pt(x, y + d, z + h)], color(role, g, 0.93, e, a));
     if (P.cos < -0.001) poly([pt(x + w, y, z), pt(x, y, z), pt(x, y, z + h), pt(x + w, y, z + h)], color(role, g, 0.93, e, a));
-    if (P.sin > 0.001) poly([pt(x + w, y, z), pt(x + w, y + d, z), pt(x + w, y + d, z + h), pt(x + w, y, z + h)], color(role, g, 0.83, e, a));
-    if (P.sin < -0.001) poly([pt(x, y + d, z), pt(x, y, z), pt(x, y, z + h), pt(x, y + d, z + h)], color(role, g, 0.83, e, a));
+    if (P.sin > 0.001) poly([pt(x + w, y, z), pt(x + w, y + d, z), pt(x + w, y + d, z + h), pt(x + w, y, z + h)], color(role, g, 0.83 * (1 + 0.1 * sunX), e, a));
+    if (P.sin < -0.001) poly([pt(x, y + d, z), pt(x, y, z), pt(x, y, z + h), pt(x, y + d, z + h)], color(role, g, 0.83 * (1 - 0.1 * sunX), e, a));
   }
 
   /** A flat circle on one side of something (a washer's door, a dial): only when that side faces the camera. */
@@ -792,6 +813,18 @@
   function keyed() { lastKey = Date.now(); }
 
   window.House = {
+    /** The sky's light now (home.js, with the ambience); redraws only when it changed. */
+    sun: function (now, rise, set) {
+      var phase = window.Ambient ? Ambient.sunPhase(now, rise, set) : 0, east = sunEast(now, rise, set);
+      var key = phase * 100 + Math.round(east * 20);
+      if (key === sunFor) return;
+      sunFor = key;
+      SUN = sunTint(phase, east);
+      sunX = phase === 1 ? 0 : east;
+      M.kick();
+    },
+    sunEast: sunEast,
+    sunTint: sunTint,
     init: function (layer) {
       canvas = layer.querySelector('canvas');
       var first = layer.querySelector('.pill');

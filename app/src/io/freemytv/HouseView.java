@@ -40,6 +40,9 @@ import java.util.concurrent.Executors;
  * Motion follows ANIMATIONS-SPEC.md §3: the springs step in this view's own frame callback (not in onDraw), which stops
  * when everything is at rest; while the house shows, the fans turn, the screens glint, a lit dot breathes and the camera
  * drifts after a while without keys (not with animations off, nor on Android 8–11, whose GPUs redraw it slowly).
+ * Daylight (`setSun`): what the lamps don't reach takes the sky's light, cool after sunrise, a little brighter at midday,
+ * warm at golden hour and sunset, a dim blue moonlight at night; and the sides facing east or west get more or less of the
+ * sun as it crosses (the blueprint's up taken as north: +x is east).
  */
 final class HouseView extends View implements Choreographer.FrameCallback {
     private static final ExecutorService LOADER = Executors.newSingleThreadExecutor();
@@ -1091,8 +1094,9 @@ final class HouseView extends View implements Choreographer.FrameCallback {
     private void sides(Canvas c, float x, float y, float z, float bw, float bd, float bh, int color, float g, float e, float a) {
         if (cosT > 0.001f) side(c, x, y + bd, x + bw, y + bd, z, bh, tone(color, g, 0.93f, e, a));
         if (cosT < -0.001f) side(c, x + bw, y, x, y, z, bh, tone(color, g, 0.93f, e, a));
-        if (sinT > 0.001f) side(c, x + bw, y, x + bw, y + bd, z, bh, tone(color, g, 0.83f, e, a));
-        if (sinT < -0.001f) side(c, x, y + bd, x, y, z, bh, tone(color, g, 0.83f, e, a));
+        // The east (+x) side brighter in the morning sun, the west one in the evening.
+        if (sinT > 0.001f) side(c, x + bw, y, x + bw, y + bd, z, bh, tone(color, g, 0.83f * (1 + 0.1f * sunX), e, a));
+        if (sinT < -0.001f) side(c, x, y + bd, x, y, z, bh, tone(color, g, 0.83f * (1 - 0.1f * sunX), e, a));
     }
 
     /** A flat circle on one side of something (a washer's door, a dial): only when that side faces the camera. */
@@ -1516,14 +1520,55 @@ final class HouseView extends View implements Choreographer.FrameCallback {
         else project(front, y + u, z + v);
     }
 
+    // MARK: - Daylight
+
+    /** Daylight's colour by AmbientView.sunPhase (0 day … 4 golden hour), morning (east > 0) or evening. Pure, for tests. */
+    static float[] sunTint(int phase, float east) {
+        boolean morning = east > 0;
+        switch (phase) {
+            case 1: return new float[] {0.78f, 0.83f, 0.97f};   // moonlight
+            case 2: return new float[] {0.88f, 0.88f, 0.98f};   // twilight
+            case 3: return morning ? new float[] {0.98f, 0.97f, 1.02f} : new float[] {1.08f, 0.91f, 0.80f};
+            case 4: return morning ? new float[] {0.97f, 1.00f, 1.05f} : new float[] {1.07f, 0.98f, 0.86f};
+            default: return new float[] {1.03f, 1.03f, 1.02f};   // midday
+        }
+    }
+
+    /** How far east the sun is: 1 at sunrise, 0 at noon, -1 at sunset; 0 at night or without times. */
+    static float sunEast(long now, long sunrise, long sunset) {
+        if (sunrise <= 0 || sunset <= sunrise || now < sunrise || now > sunset) return 0;
+        return (float) Math.cos(Math.PI * (now - sunrise) / (sunset - sunrise));
+    }
+
+    private final float[] sun = {1, 1, 1};
+    private float sunX;
+    private int sunFor = -1;
+
+    /** The sky's light now (HomeView, once a minute and on resume); redraws only when it changed. */
+    void setSun(long now, long sunrise, long sunset) {
+        int phase = AmbientView.sunPhase(now, sunrise, sunset);
+        float east = sunEast(now, sunrise, sunset);
+        int key = phase * 100 + Math.round(east * 20);   // a step every few minutes of the sun's way, at most
+        if (key == sunFor) return;
+        sunFor = key;
+        float[] t = sunTint(phase, east);
+        System.arraycopy(t, 0, sun, 0, 3);
+        sunX = phase == 1 ? 0 : east;
+        invalidate();
+    }
+
     // MARK: - Colour
 
-    /** A colour: cool to warm by g, shaded, faded toward grey when its room isn't the one in focus, then alpha. */
+    /**
+     * A colour: cool to warm by g, in daylight where the lamps don't reach (1 - g), shaded, faded toward grey when its
+     * room isn't the one in focus, then alpha.
+     */
     private int tone(int index, float g, float shade, float e, float a) {
         int cool = m.cool[index], warm = m.warm[index];
-        float r = (((cool >> 16) & 255) + ((((warm >> 16) & 255) - ((cool >> 16) & 255)) * g)) * shade;
-        float gr = (((cool >> 8) & 255) + ((((warm >> 8) & 255) - ((cool >> 8) & 255)) * g)) * shade;
-        float b = ((cool & 255) + (((warm & 255) - (cool & 255)) * g)) * shade;
+        float lamp = Ui.clamp(g);
+        float r = (((cool >> 16) & 255) + ((((warm >> 16) & 255) - ((cool >> 16) & 255)) * g)) * shade * (sun[0] + (1 - sun[0]) * lamp);
+        float gr = (((cool >> 8) & 255) + ((((warm >> 8) & 255) - ((cool >> 8) & 255)) * g)) * shade * (sun[1] + (1 - sun[1]) * lamp);
+        float b = ((cool & 255) + (((warm & 255) - (cool & 255)) * g)) * shade * (sun[2] + (1 - sun[2]) * lamp);
         if (e < 0.999f) {
             // Another room than the focused one: 30% less colour, and 45% of it left over the dark background.
             float lum = 0.3f * r + 0.59f * gr + 0.11f * b, keep = 1 - DESAT * (1 - e), left = DIM + (1 - DIM) * e;

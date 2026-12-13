@@ -1721,6 +1721,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         ambient.set(kind, soft, holiday && Prefs.holidayLights(), holiday && Prefs.holidayGreeting() ? Holiday.line() : null,
                 Prefs.sunTint() ? AmbientView.sunPhase(now, wx.sunrise, wx.sunset) : 0);
         ambient.setVisibility(ambient.showing() ? VISIBLE : GONE);
+        house.setSun(now, wx.sunrise, wx.sunset);
         glance.update(now);
         glance.setVisibility(glance.showing() ? VISIBLE : GONE);
     }

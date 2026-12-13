@@ -4077,6 +4077,7 @@
     Ambient.set({kind: k, soft: hs && Ambient.kind(fx, code, false) === Ambient.NONE, lights: holiday && Prefs.flag('holidayLights'),
       greeting: holiday && Prefs.flag('holidayGreeting') ? Holiday.line() : null,
       sun: Prefs.flag('sunTint') && w ? Ambient.sunPhase(Date.now(), w.sunrise, w.sunset) : 0});
+    if (window.House && w) House.sun(Date.now(), w.sunrise, w.sunset);
   }
 
   function wallpaperName(id) {
