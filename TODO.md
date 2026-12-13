@@ -40,7 +40,7 @@
   4. **Snoozing Welly Portrait** (`WellyBot` `#2fbfa0` pebble in `sleep`/`endormi` state with white eyes, gently breathing in the corner—our custom take on Apple TV's Snoopy screensaver).
 
 ### 5. Phase 4 — Global "Peek-A-Boo" Welly & Deep Media Intelligence (`WellyView`, `WellyTools`)
-- [ ] **Global Peek-A-Boo Voice Summon**: Holding the remote Mic button (or shortcut key) while on the `TV` or `Home` tab makes `WellyBot` peek up from the bottom edge of the screen with `curieux` white eyes, listen, run the tool (e.g., toggle Kasa lights or launch a title), deliver a 1-line quip, and duck back down without leaving the current tab.
+- [x] **Global Peek-A-Boo Voice Summon** (done 2026-12-13: `WellyPeek`, Google TV only; the web app has no Mic to start it): Holding the remote Mic button (or shortcut key) while on the `TV` or `Home` tab makes `WellyBot` peek up from the bottom edge of the screen with `curieux` white eyes, listen, run the tool (e.g., toggle Kasa lights or launch a title), deliver a 1-line quip, and duck back down without leaving the current tab.
 - [ ] **"InSight" Cast & Soundtrack Tool**: Query live cast, character names, and soundtrack info for whatever is currently in `NowPlaying` / `WatchLog`.
 - [ ] **"Catch Me Up" Spoiler-Free Recaps**: Summarize the last watched episode/season of a show in the active profile's `WatchLog` before resuming.
 - [ ] **"Family Pick" Multi-Profile Matcher**: Compare `WatchLog` and genre tastes across two or more selected family profiles (e.g., `Mahit + Dhruvin` or `All Family`) to recommend 3 movies nobody has watched yet.

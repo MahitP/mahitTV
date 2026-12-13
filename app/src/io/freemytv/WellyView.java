@@ -434,6 +434,19 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         });
     }
 
+    /** Peek-A-Boo Welly (WellyPeek) asks through this same brain, so it's one conversation. */
+    void askAside(String words, WellyBrain.Listener listener) {
+        brain.ask(words, listener);
+    }
+
+    /** A peek's answer in full (OK on its bubble): shown here as if it had been asked here, with its cards. */
+    void adopt(String words, WellyBrain.Reply r) {
+        if (listening) stopListening();
+        setUser(words);
+        ++ask;
+        showReply(r.text, r.mood, r.cards, r.error);
+    }
+
     /** One of the sample answers in welly-preview.json; `delay` waits a moment, as a brain would. */
     private void answerPreview(String id, boolean delay) {
         JSONArray all = previewData == null ? null : previewData.optJSONArray("pills");

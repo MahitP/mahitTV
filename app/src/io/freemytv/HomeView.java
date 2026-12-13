@@ -174,6 +174,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private final RectF a11yRect = new RectF();
     private final Layer sky, heroLayer, status, platter, tiles, drawerLayer, sheetLayer, toastLayer, tabBar, moveLayer, launchLayer;
     private final HouseView house;
+    private final WellyPeek peek;
     private final WellyView welly;
     /** "Who's Watching?" over everything, and the golden intro over that (MAHITTV-PROFILES-SPEC.md §2–3). */
     private final LockView lock;
@@ -804,6 +805,13 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         chevronLayer = new Layer(a, CHEVRON);
         house = new HouseView(a);
         welly = new WellyView(a, scene);
+        peek = new WellyPeek(a, new WellyPeek.Host() {
+            @Override public void ask(String words, WellyBrain.Listener listener) { welly.askAside(words, listener); }
+            @Override public void open(String words, WellyBrain.Reply reply) {
+                toWelly();
+                welly.adopt(words, reply);
+            }
+        });
         lock = new LockView(a, scene, lockListener);
         appLock = new AppLockView(a, new AppLockView.Listener() {
             @Override public void onUnlocked(HomeApps.Item it) {
@@ -876,6 +884,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         addView(volumeHud);
         addView(appLock);
         addView(appMenu);
+        addView(peek);
         addView(lock);
         addView(welcome);
         addView(intro);
@@ -1054,6 +1063,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (glance != null) glance.setRunning(false);
         Reminders.onChange = null;
         welly.pause();
+        peek.pause();
         cancelMove(true);
         handler.removeCallbacks(holdStart);
         okHeld = holdArmed = false;
@@ -1185,6 +1195,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         measure(chevronLayer, Math.round(80 * kk), Math.round(48 * kk));
         measure(house, width, height);
         measure(welly, width, height);
+        measure(peek, width, height);
         measure(weatherOverlay, width, height);
         measure(recentsOverlay, width, height);
         measure(volumeHud, Math.round(VolumeHud.VIEW_W * kk), Math.round(VolumeHud.VIEW_H * kk));
@@ -1226,6 +1237,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         lock.layout(0, 0, width, height);
         appLock.layout(0, 0, width, height);
         appMenu.layout(0, 0, width, height);
+        peek.layout(0, 0, width, height);
         welcome.layout(0, 0, width, height);
         intro.layout(0, 0, width, height);
         dimmer.layout(0, 0, width, height);
@@ -5611,6 +5623,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                     || k0 == KeyEvent.KEYCODE_NUMPAD_ENTER)) okDown = okHeld = false;
             return appMenu.onKey(e);
         }
+        if (peek.onKey(e)) return true;
         touch();
         inputAt = SystemClock.uptimeMillis();
         if (rest.target > 0) {   // resting on the picture: the first key only brings the rows back
@@ -8431,6 +8444,16 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private void voice() {
         wake();
+        // Peek-A-Boo Welly (TODO.md Phase 4): on the TV or Home tab with nothing open, Welly peeks up from the bottom
+        // edge, listens and answers there, and the tab stays. Where the peek can't listen, the Welly tab does.
+        if ((tab == TAB_TV || tab == TAB_HOME) && board == null && !sheetOpen && !drawerOpen && peek.listen()) return;
+        peek.dismiss();
+        toWelly();
+        welly.listen();
+    }
+
+    /** The Welly tab, with the focus in it. */
+    private void toWelly() {
         if (board != null) cancelMove(false);
         if (sheetOpen) closeSheet();
         if (drawerOpen) closeDrawer();
@@ -8438,7 +8461,6 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         zone = Z_WELLY;
         topIndex = TAB_WELLY;
         retarget(false);
-        welly.listen();
     }
 
     /** Your photo's background is ready (or new photos came in): draw it. */

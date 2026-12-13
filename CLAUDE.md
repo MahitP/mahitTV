@@ -507,6 +507,12 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   standby; iOS sends broadcasts only with Apple's multicast entitlement, so without it only the TV's last address gets it. Xcode 27.1+; not built by
   check.sh (Linux CI): build it with `xcodebuild -project duoremote/DuoRemote.xcodeproj -scheme DuoRemote -destination
   'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build` after a change, and run its `Tests/main.swift`.
+  Peek-A-Boo Welly (`WellyPeek`, TODO.md Phase 4): the Mic on the TV or Home tab, with nothing open, doesn't switch tabs:
+  Welly rises halfway out of the bottom edge with curious eyes and listens (its own recognizer, only while listening),
+  asks Welly's own brain (`WellyView.askAside`, one conversation), shows the answer's first sentence (`quip`) in a bubble
+  and ducks back down (`readFor`); OK on the bubble opens the whole answer and its cards on the Welly tab
+  (`WellyView.adopt`), Back sends it away. Where it can't listen (no recognizer, microphone not allowed yet) the Welly tab
+  takes the Mic as before. Not on the web: LG and Samsung give a web app no Mic button and no speech recognition.
   Reminders (`Reminders`): Welly's `reminder` tool sets, lists and cancels them from what was said ("in 20 minutes", "at 8
   pm"; `Reminders.Plan` parses it, `tools/RemindersTest.java`), kept in `reminders.txt`, which `:home` and `:keys` both
   read. One exact alarm for the earliest wakes `Reminders$Alarm` in `:keys`, whose pop-up shows over any app in the key
