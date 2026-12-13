@@ -97,5 +97,47 @@
     if(this.reduced){out.centerX=0;out.centerY=0;out.rotation=0;out.bodyScaleX=out.bodyScaleY=1;out.dotCount=0;out.arcCount=0;out.bodyAlpha=1;out.eyeAlpha=1;}
     return out;
   };
-  window.WellyBot={Engine:Engine,Frame:Frame,PROFILE_SAMPLES:N,COLOR:'#2fbfa0',NOTIF_BLUE:'#2496e8',NOTIF_POP:1.14,BLINK_DURATION:.18,FORCED_BLINK_DURATION:.2,SHAPE:'galet',EXPRESSION:'attentif',STATES:STATES,EXPRESSIONS:EXPRESSIONS,POSES:POSES,profiles:{galet:galet,egg:egg,hexagon:hexagon,triangle:triangle}};
+  var COLOR='#2fbfa0',NOTIF_BLUE='#2496e8';
+  function circle(c,x,y,r){c.beginPath();c.arc(x,y,r,0,2*Math.PI);}
+  function eyeCapsule(c,w,h) {
+    var rr=Math.min(w,h)*.5;
+    c.beginPath();
+    if(h>=w){c.moveTo(-w*.5,-h*.5+rr);c.arc(0,-h*.5+rr,rr,Math.PI,0);c.lineTo(w*.5,h*.5-rr);c.arc(0,h*.5-rr,rr,0,Math.PI);}
+    else{c.moveTo(-w*.5+rr,-h*.5);c.arc(-w*.5+rr,0,rr,-Math.PI*.5,Math.PI*.5);c.lineTo(w*.5-rr,h*.5);c.arc(w*.5-rr,0,rr,Math.PI*.5,-Math.PI*.5);}
+    c.closePath();c.fill();
+  }
+  /** Draws frame f in unit space (the caller scales by the radius and moves to the centre); shared by Welly's tab
+   *  and the Sleepy Welly screensaver (saver.js). seconds: the clock the arcs and dots turn with. */
+  function draw(c,f,seconds){
+    var i,a,r,x,y;
+    c.save();c.rotate(f.rotation);c.scale(f.bodyScaleX,f.bodyScaleY);
+    if(f.arcCount){c.lineWidth=.045;c.strokeStyle='rgba(47,191,160,.58)';for(i=0;i<f.arcCount;i++){a=seconds*(1.4+i*.09)+i*Math.PI*2/f.arcCount;c.beginPath();c.arc(0,0,1.18+i*.075,a,a+1.7);c.stroke();}}
+    if(f.dotCount&&f.dotsBehind){c.fillStyle='rgba(47,191,160,.72)';for(i=0;i<f.dotCount;i++){a=i*Math.PI*2/f.dotCount+seconds*.45;r=.08+.03*(i%3);circle(c,Math.cos(a)*(1.05+.18*(i%4)),Math.sin(a)*(1.05+.18*(i%4)),r);c.fill();}}
+    c.beginPath();for(i=0;i<64;i++){a=i/64*Math.PI*2;r=f.radii[i];x=f.centerX+Math.cos(a)*r;y=f.centerY+Math.sin(a)*r;if(i)c.lineTo(x,y);else c.moveTo(x,y);}c.closePath();c.globalAlpha=f.bodyAlpha;c.fillStyle=COLOR;c.fill();c.globalAlpha=1;
+    if(f.eyeAlpha>.001){
+      c.save();c.clip();c.fillStyle='#FFFFFF';c.globalAlpha=f.eyeAlpha;
+      var yaw=f.gazeYaw*Math.PI/180,pitch=f.gazePitch*Math.PI/180,roll=f.gazeRoll*Math.PI/180;
+      var sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
+      var fx=sy*cp,fy=-sp,fz=cy*cp,rx=cy,ry=0,rz=-sy;
+      var dx=sy*sp,dy=cp,dz=cy*sp,cr=Math.cos(roll),sr=Math.sin(roll);
+      var rx0=rx,ry0=ry,rz0=rz;
+      rx=rx0*cr+dx*sr;ry=ry0*cr+dy*sr;rz=rz0*cr+dz*sr;
+      dx=dx*cr-rx0*sr;dy=dy*cr-ry0*sr;dz=dz*cr-rz0*sr;
+      for(i=0;i<2;i++){
+        var side=i?1:-1,split=side*f.eyeSplit*Math.PI/180,cs=Math.cos(split),ss=Math.sin(split);
+        var efx=fx*cs+rx*ss,efy=fy*cs+ry*ss;
+        var erx=rx*cs-fx*ss,ery=ry*cs-fy*ss;
+        var tilt=(i?f.eyeTilt1:f.eyeTilt0)*Math.PI/180,ct=Math.cos(tilt),st=Math.sin(tilt);
+        var ma=erx*ct+dx*st,mb=ery*ct+dy*st,mc=-erx*st+dx*ct,md=-ery*st+dy*ct;
+        var blink=.06+.94*f.lid*(i?f.eyeOpen1:f.eyeOpen0);
+        c.save();c.translate(f.centerX+efx,f.centerY+efy);c.scale(1,blink);c.transform(ma,mb,mc,md,0,0);
+        eyeCapsule(c,i?f.eyeW1:f.eyeW0,i?f.eyeH1:f.eyeH0);c.restore();
+      }
+      c.restore();
+    }
+    if(f.dotCount&&!f.dotsBehind){c.fillStyle=COLOR;for(i=0;i<f.dotCount;i++){a=i*Math.PI*2/f.dotCount;r=.13;circle(c,Math.cos(a)*(1.08+i*.04),Math.sin(a)*(1.08+i*.04),r);c.fill();}}
+    if(f.notifScale>0){c.fillStyle=NOTIF_BLUE;circle(c,f.notifX,f.notifY,f.notifR*f.notifScale);c.fill();c.fillStyle=COLOR;circle(c,f.notifX-.11,f.notifY+.12,.095);c.fill();}
+    c.restore();
+  }
+  window.WellyBot={Engine:Engine,draw:draw,Frame:Frame,PROFILE_SAMPLES:N,COLOR:COLOR,NOTIF_BLUE:NOTIF_BLUE,NOTIF_POP:1.14,BLINK_DURATION:.18,FORCED_BLINK_DURATION:.2,SHAPE:'galet',EXPRESSION:'attentif',STATES:STATES,EXPRESSIONS:EXPRESSIONS,POSES:POSES,profiles:{galet:galet,egg:egg,hexagon:hexagon,triangle:triangle}};
 }(window));

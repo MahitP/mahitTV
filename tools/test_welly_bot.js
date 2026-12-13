@@ -69,7 +69,9 @@ engine.sample(3.45, frame);
 ok(frame.dotCount === 0 && frame.arcCount === 0, 'reduce motion suppresses particles/rings');
 ok(frame.eyeAlpha > 0, 'reduce motion preserves white eyes');
 
-var ui = fs.readFileSync(path.join(root, 'web', 'welly.js'), 'utf8');
+// The drawing lives in welly-bot.js (WellyBot.draw), shared by Welly's tab and the Sleepy Welly screensaver.
+var ui = fs.readFileSync(path.join(root, 'web', 'welly-bot.js'), 'utf8');
+ok(typeof B.draw === 'function', 'WellyBot.draw is exported');
 ok(ui.indexOf("fillStyle='#FFFFFF'") >= 0 || ui.indexOf("fillStyle = '#FFFFFF'") >= 0, 'web eyes render solid white');
 ok(ui.indexOf("globalCompositeOperation='destination-out';c.globalAlpha=f.eyeAlpha") < 0, 'web eyes are not mask holes');
 

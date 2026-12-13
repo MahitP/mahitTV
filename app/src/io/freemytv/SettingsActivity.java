@@ -2138,7 +2138,7 @@ public class SettingsActivity extends Activity {
                     }
                     return Ui.tr("Locked apps ask for a passcode when opened from mahitTV. Forgot the App Passcode? Your profile's passcode resets it.");
                 case G_LOOK: return Photos.files(c).isEmpty() ? Ui.tr("Send them from a computer: see “Your own photos” in the README.") : null;
-                case G_SAVER: return Ui.tr("Photos, a depth-layered Nature Clock, Aurora, Apple Aerials or a dim clock on black.");
+                case G_SAVER: return Ui.tr("Photos, a depth-layered Nature Clock, Aurora, Apple Aerials, a dim clock on black or Welly napping on a hill.");
                 case G_STARTUP: return Ui.tr("The Liquid Glass mahitTV startup when the TV turns on.");
                 case G_WEATHER: return Ui.tr("Weather data by Open-Meteo.com. Location data based on GeoNames.");
                 case G_WIDGETS: return Prefs.quotes() ? null : Ui.tr("Turn on the Quotes widget to pick its coins.");
@@ -2774,7 +2774,7 @@ public class SettingsActivity extends Activity {
             }
         }
 
-        private static final String[] SAVER_STYLES = {"shuffle", "photos", "nature", "aurora", "aerials", "landscapes", "black"},
+        private static final String[] SAVER_STYLES = {"shuffle", "photos", "nature", "aurora", "aerials", "landscapes", "black", "welly"},
                 SAVER_SCENES = {"rotate", "night", "golden", "water", "fog", "dawn", "mountains", "dusk", "glen", "mist"}, SAVER_CLOCKS = {"tall", "rounded"};
 
         /** Text Size's choices, as the list names them. */
@@ -2791,6 +2791,7 @@ public class SettingsActivity extends Activity {
                 case "aerials": return Ui.tr("Apple Aerials");
                 case "landscapes": return Ui.tr("Landscapes");
                 case "black": return Ui.tr("saver|Black");
+                case "welly": return Ui.tr("Sleepy Welly");
                 default: return Ui.tr("saver|Photos");
             }
         }

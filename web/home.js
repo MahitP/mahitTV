@@ -3872,7 +3872,7 @@
     var saver = [
       {label: tr('Screensaver'), choice: {title: tr('Screensaver'), current: style, set: function (v) { Prefs.set('saverStyle', v); },
         options: [['shuffle', tr('saver|Shuffle')], ['photos', tr('saver|Photos')], ['nature', tr('Nature Clock')], ['aurora', tr('Aurora')],
-          ['aerials', tr('Apple Aerials')], ['black', tr('saver|Black')]]}}
+          ['aerials', tr('Apple Aerials')], ['black', tr('saver|Black')], ['welly', tr('Sleepy Welly')]]}}
     ];
     if (style === 'nature') {
       saver.push({label: tr('Scene'), choice: {title: tr('Scene'), current: Prefs.saverScene(), set: function (v) { Prefs.set('saverScene', v); },
