@@ -77,7 +77,11 @@ final class Backdrop {
      * text). False, drawing nothing, when there's no wallpaper to show.
      */
     static boolean drawShown(Canvas c, android.graphics.RectF screen, Paint image, Paint veil, boolean dark) {
-        Bitmap b = shown;
+        return drawWall(c, shown, screen, image, veil, dark);
+    }
+
+    /** drawShown for a given picture (Settings' own copy of the clock scene when Home left none). */
+    static boolean drawWall(Canvas c, Bitmap b, android.graphics.RectF screen, Paint image, Paint veil, boolean dark) {
         if (b == null || b.isRecycled()) return false;
         image.setAlpha(255);
         Rtl.bitmap(c, b, null, screen, image);
@@ -303,6 +307,11 @@ final class Backdrop {
             px[i] = 0xFF000000 | (r << 16) | (g << 8) | b;
         }
         return px;
+    }
+
+    /** `photo` blurred as a clock scene behind Home (soft): Settings' own copy when Home left no wallpaper. */
+    static Bitmap softOf(Bitmap photo) {
+        return Bitmap.createBitmap(reduce(photo, SOFT_W, SOFT_H, 3, 3), SOFT_W, SOFT_H, Bitmap.Config.ARGB_8888);
     }
 
     /** Halved at each step (a true average, no aliasing), then blurred (box passes of radius r). */

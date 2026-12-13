@@ -1,14 +1,15 @@
 /*
- * mahitTV Settings, drawn as Apple TV's Settings (the approved plan, Step 2E): full screen over the Frosted Horizon, a
- * left pane with the section's emblem (a glass squircle), its title and a line about it, and the list of sections as
- * capsule pills; a right pane with the section's title and its rows in grouped inset glass, value labels, chevrons on
- * rows that open something, tvOS switches, and a footer under a group. A choice (Theme, Screensaver…) pushes a list
+ * mahitTV Settings, drawn as Apple TV's Settings: full screen over the Frosted Horizon, the title centred at the top,
+ * one big emblem (a glass squircle) with a line about the section on the left, and on the right the root's sections as
+ * flat rows, or a section's rows (flat, an uppercase header over a group, a footer under it), value labels, chevrons on
+ * rows that open something, tvOS switches; the focused row a white platter. The Floating Sidebar keeps the sections as
+ * capsules in one glass pane. A choice (Theme, Screensaver…) pushes a list
  * with a check on the current one. home.js owns the state and the rows; this file only draws them and moves the focus.
  *
  *   Settings.render(node, model): draws the model (a section, its rows, or a choice list)
  *   Settings.focus(node, model): moves the focus and the scroll only (cheap: no new elements)
  *
- * model: {cats: [{label, symbol}], cat, pane: 'cats' | 'rows' | 'choice', emblem: {symbol, avatar, title, desc}, sidebar,
+ * model: {cats: [{label, symbol, value}], cat, rootTitle, pane: 'cats' | 'rows' | 'choice', emblem: {symbol, avatar, title, desc}, sidebar,
  *         title, groups: [{header, footer, rows: [{label, value, toggle, chevron, dim, check}]}], row,
  *         hover(kind, index), click(kind, index)}
  * Only transform and opacity animate; the scroll and the switches' knobs move on springs (motion.js).
@@ -111,6 +112,7 @@ var Settings = (function () {
     setClass(node, 'tvs', true);
     // Floating Sidebar (Appearance & Startup → Settings Style): one pane at a time in a glass sidebar on the right.
     setClass(node, 'sidebar', !!m.sidebar);
+    setClass(node, 'full', !m.sidebar);
     el('div', 'side', node);
     el('div', 'hz hz-day', node);
     el('div', 'hz hz-night', node);
@@ -121,21 +123,27 @@ var Settings = (function () {
     if (m.emblem.avatar) {
       var face = el('div', 'face', em);
       face.style.backgroundImage = 'url(' + m.emblem.avatar + ')';
-    } else sym(m.emblem.symbol, em, 84);
+    } else sym(m.emblem.symbol, em, m.sidebar ? 84 : 150);
     el('div', 'etitle', left, m.emblem.title);
     el('div', 'edesc', left, m.emblem.desc);
-    var cats = el('div', 'cats', left);
+    // The right pane: the title, then the groups (or the choice list), scrolling under a fixed title. Full screen (tvOS),
+    // the root's sections are rows here too, under their own title; the sidebar keeps them as capsules on the left.
+    var right = el('div', 'right', node), rtitle = el('div', 'rtitle', right);
+    if (m.sidebar) sym('chevron_right', rtitle, 26).className += ' back';
+    else el('span', 't-root', rtitle, m.rootTitle);
+    el('span', 't-sec', rtitle, m.title);
+    var cats = el('div', 'cats', m.sidebar ? left : right);
     for (var i = 0; i < m.cats.length; i++) {
       var cat = el('div', 'cat', cats);
       sym(m.cats[i].symbol, cat, 30);
       el('span', 'label', cat, m.cats[i].label);
+      if (!m.sidebar) {
+        var end = el('span', 'end', cat);
+        if (m.cats[i].value) el('span', 'value', end, m.cats[i].value);
+        sym('chevron_right', end, 20);
+      }
       wire(cat, m, 'cat', i);
     }
-
-    // The right pane: the title, then the groups (or the choice list), scrolling under a fixed title.
-    var right = el('div', 'right', node), rtitle = el('div', 'rtitle', right);
-    if (m.sidebar) sym('chevron_right', rtitle, 26).className += ' back';
-    el('span', '', rtitle, m.title);
     var view = el('div', 'view', right);
     scrollEl = el('div', 'scroll', view);
     var flat = 0, seen = {};
