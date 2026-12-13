@@ -549,6 +549,11 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   it's unchanged. A game controller connecting (an input device with gamepad buttons and sticks: TV remotes that call
   themselves gamepads have none; the web's `gamepadconnected`) shows "{name} connected" with a rising arpeggio
   (`Click.controller`), once a minute per controller, only while the home screen shows.
+  Settings pages (owner's wish 2026-12-13, as iOS and tvOS Settings): long groups live on their own page, pushed from a
+  row with a chevron and its value (Screensaver › Nature Clock); Back (← in the Floating Sidebar) returns to that row.
+  Android: a page is a section number past `SECTIONS` (`P_*`, `pageParent`), its row `R_PAGE + page`; `openSection(s, row)`
+  opens the page under `s` that holds `row`, so callers name the top section as before. A page hides a first header that
+  repeats its title, and its emblem's line names its section. Web: a row's `page` (`pageRow`), `settingsPage`, `closePage`.
   Reminders (`Reminders`): Welly's `reminder` tool sets, lists and cancels them from what was said ("in 20 minutes", "at 8
   pm"; `Reminders.Plan` parses it, `tools/RemindersTest.java`), kept in `reminders.txt`, which `:home` and `:keys` both
   read. One exact alarm for the earliest wakes `Reminders$Alarm` in `:keys`, whose pop-up shows over any app in the key

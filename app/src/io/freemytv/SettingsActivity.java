@@ -579,7 +579,7 @@ public class SettingsActivity extends Activity {
 
         /** The Sleep Timer screen, focused on its first row. */
         void openSleepTimer() {
-            section = S_SYSTEM;   // its row's section: the left pane shows it, Back goes there
+            section = P_REMOTE;   // its row's page: the left pane shows it, Back goes there
             screen = POWER;
             focus = powerFocus(P_SLEEP);
             invalidate();
@@ -833,8 +833,24 @@ public class SettingsActivity extends Activity {
                 case S_WELLY: return "mic";
                 case S_SYSTEM: return "tv_settings";
                 case S_RESET: return "sync";
+                case P_APP_LOCK: case P_PINS: return "lock";
+                case P_SCREEN_TIME: return "bedtime";
+                case P_WIDGETS: case P_NOW: return "apps";
+                case P_SAVER: return "screensaver";
+                case P_AMBIENCE: return "snowflake";
+                case P_GLOW: return "music";
+                case P_PHOTOS: return "appearance";
+                case P_STARTUP: return "accessibility";
+                case P_PICKS: return "live_tv";
+                case P_REMOTE: return "smart_button";
+                case P_TV_MENU: return "tv";
                 default: return "settings";
             }
+        }
+
+        /** A page's line under its emblem: the section it's in. */
+        private String pageDescription(int p) {
+            return sectionName(pageParent(p));   // where it is, as a breadcrumb (its footer is already under the list)
         }
 
         /** What a section holds, in one line under its title; -1 (the root) the whole app. */
@@ -892,7 +908,7 @@ public class SettingsActivity extends Activity {
                 if (sidebar) Rtl.text(c, s < 0 ? Ui.tr("mahitTV Settings") : sectionName(s), LEFT_CX * k, 346 * k, title);
                 // tvOS: under the picture, a line about what's focused (the root's rows) or open.
                 String text = screen == ABOUT || root && focus >= SECTIONS ? aboutDescription()
-                        : sectionDescription(root ? focus : s);
+                        : isPage(s) ? pageDescription(s) : sectionDescription(root ? focus : s);
                 int width = Math.round((sidebar ? 540 : 600) * k);
                 if (descLayout == null || !text.equals(descShown) || descLayout.getWidth() != width) {
                     descShown = text;
@@ -1857,8 +1873,11 @@ public class SettingsActivity extends Activity {
                                 openSection(S_LOCATION, R_PICKS_FROM);
                             } else if (screen == POWER) {
                                 openSection(S_SYSTEM, R_SLEEP);
+                            } else if (screen == SECTION && isPage(section)) {
+                                openSection(pageParent(section), R_PAGE + section);
+                                for (Spring s : pop) s.snap(0);
                             } else {
-                                focus = screen == SECTION ? section : screen == ABOUT ? SECTIONS : 0;
+                                focus = screen == SECTION ? section : screen == ABOUT ? SECTIONS : 0;   // (a page went back above)
                                 pickScroll = 0;
                                 screen = MAIN;
                                 for (Spring s : pop) s.snap(0);
@@ -1876,11 +1895,16 @@ public class SettingsActivity extends Activity {
 
         /** ← from the rows: the focus goes to the section's capsule on the left (→ or OK comes back in). */
         private void toSidebar() {
+            if (screen == SECTION && isPage(section)) {   // ← from a page: back to its row in the section
+                openSection(pageParent(section), R_PAGE + section);
+                for (Spring s : pop) s.snap(0);
+                return;
+            }
             if (screen == WALLPAPER_PICKER) wallpaperPicker.close();
             if (screen == TMDB_KEY) stopKeyPage();   // as Back: the phone's page answers only while its code shows
             armed = 0;
             pickScroll = 0;
-            focus = section;
+            focus = isPage(section) ? pageParent(section) : section;
             screen = MAIN;
             for (Spring s : pop) s.snap(0);
         }
@@ -1890,6 +1914,24 @@ public class SettingsActivity extends Activity {
         /** The main list, in this order. */
         private static final int S_PROFILES = 0, S_APPEARANCE = 1, S_LOCATION = 2, S_SMART_HOME = 3, S_WELLY = 4,
                 S_SYSTEM = 5, S_RESET = 6, SECTIONS = 7;
+        // Pages inside a section (iOS and tvOS Settings: a row with a chevron pushes its own list, Back returns to it).
+        // A page is a section number past SECTIONS; its row in the parent is R_PAGE + page.
+        private static final int P_APP_LOCK = 10, P_SCREEN_TIME = 11, P_PINS = 12, P_WIDGETS = 13, P_SAVER = 14,
+                P_AMBIENCE = 15, P_GLOW = 16, P_PHOTOS = 17, P_STARTUP = 18, P_NOW = 19, P_PICKS = 20, P_REMOTE = 21,
+                P_TV_MENU = 22, P_FIRST = 10, P_LAST = 22;
+
+        private static int pageParent(int p) {
+            switch (p) {
+                case P_APP_LOCK: case P_SCREEN_TIME: case P_PINS: return S_PROFILES;
+                case P_NOW: case P_PICKS: return S_LOCATION;
+                case P_REMOTE: case P_TV_MENU: return S_SYSTEM;
+                default: return S_APPEARANCE;
+            }
+        }
+
+        private static boolean isPage(int s) {
+            return s >= P_FIRST && s <= P_LAST;
+        }
         /**
          * A section's rows, by what they do (which rows show changes with the profile and the TV). R_OTHER + i is the
          * manager's row for profile i, R_COIN + i a coin of the Quotes widget, R_LIGHT + i one of LIGHTS.
@@ -1924,7 +1966,7 @@ public class SettingsActivity extends Activity {
                 // Rows from R_MORE on are plain rows again (the ranges below it are profiles, coins and lights).
                 R_WRAP = 400, R_GLANCE_MONTH = 401, R_BEDTIME = 402, R_GLANCE_SUN = 403, R_GLANCE_SHABBAT = 404, R_HIDE_IDLE = 405, R_GLANCE_BATTERY = 406, R_UP_NEXT = 407, R_GLANCE_NEWS = 408, R_GLANCE_SCORES = 409, R_GLANCE_CALENDAR = 410,
                 R_GLANCE_HOURLY = 411, R_GLANCE_WEEK = 412, R_GLANCE_DATE = 413, R_GLANCE_ANALOG = 414, R_GLANCE_REMINDERS = 415, R_GLANCE_PHOTO = 416, R_GLANCE_UPNEXT = 417, R_WIDGETS = 418, R_CLOCK_COLOR = 419, R_GLANCE_COMMUTE = 420, R_GLANCE_CUSTOM = 421, R_PERFORMANCE = 422, R_CHARACTER = 423,
-                R_OTHER = 100, R_COIN = 200, R_LIGHT = 300, R_MORE = 400;
+                R_OTHER = 100, R_COIN = 200, R_LIGHT = 300, R_MORE = 400, R_PAGE = 500;
         /** The four Kasa lights (house.json fixtures). */
         private static final String[] LIGHTS = {"parents.bulb", "mine.lamp", "mine.bulb", "living.bulb"};
         /** How often the Top Shelf moves on (HomeView.ROTATE_MS): there's no setting for it yet, so the row only reads. */
@@ -1944,6 +1986,13 @@ public class SettingsActivity extends Activity {
         private boolean reduceMotion, highContrast;   // the TV's own accessibility settings, read with the state
         private Bitmap avatar;                   // the current profile's, for its row
 
+        /** Profiles other than this one and Guest: Family PINs has someone to list. */
+        private static boolean otherProfiles(Context c) {
+            ProfileManager.Profile me = ProfileManager.current(c);
+            for (ProfileManager.Profile p : ProfileManager.all(c)) if (!p.id.equals(me.id) && !p.guest()) return true;
+            return false;
+        }
+
         private boolean dollar() {
             return "BRL".equals(Place.currency());
         }
@@ -1956,6 +2005,18 @@ public class SettingsActivity extends Activity {
                 case S_SMART_HOME: return Ui.tr("Smart Home");
                 case S_WELLY: return "Welly";
                 case S_SYSTEM: return Ui.tr("System & Original TV");
+                case P_APP_LOCK: return AppLock.kids(getContext()) ? Ui.tr("Kids Mode") : Ui.tr("App Lock");
+                case P_SCREEN_TIME: return Ui.tr("Screen Time");
+                case P_PINS: return Ui.tr("Family PINs");
+                case P_WIDGETS: case P_NOW: return Ui.tr("Widgets");
+                case P_SAVER: return Ui.tr("Screensaver");
+                case P_AMBIENCE: return Ui.tr("Holidays & Weather");
+                case P_GLOW: return Ui.tr("Music Glow");
+                case P_PHOTOS: return Ui.tr("My Photos");
+                case P_STARTUP: return Ui.tr("Startup & Accessibility");
+                case P_PICKS: return Ui.tr("Top Shelf");
+                case P_REMOTE: return Ui.tr("Remote & Power");
+                case P_TV_MENU: return Ui.tr("Google TV Settings");
                 default: return Ui.tr("Reset & Restore");
             }
         }
@@ -1982,7 +2043,8 @@ public class SettingsActivity extends Activity {
         // A section's groups (tvOS: grouped inset containers): each one's header above and footer under it.
         private static final int G_YOU = 0, G_PINS = 1, G_LOOK = 2, G_SAVER = 3, G_STARTUP = 4, G_WEATHER = 5, G_WIDGETS = 6,
                 G_MEDIA = 7, G_LIGHTS = 8, G_BRAIN = 9, G_MEMORY = 10, G_HOME = 11, G_REMOTE = 12, G_TV = 13, G_RESET = 14,
-                G_RESTORE = 15, G_TV_MENU = 16, G_APP_LOCK = 17, G_GLOW = 18, G_DEBUG = 19, G_SCREEN_TIME = 20, G_AMBIENCE = 21, G_GLANCE = 22;
+                G_RESTORE = 15, G_TV_MENU = 16, G_APP_LOCK = 17, G_GLOW = 18, G_DEBUG = 19, G_SCREEN_TIME = 20, G_AMBIENCE = 21, G_GLANCE = 22,
+                G_PAGES = 23, G_PAGES2 = 24, G_PHOTOS = 25;
         private final List<Integer> buildRows = new ArrayList<>(), buildGroups = new ArrayList<>();
 
         private void group(int kind) {
@@ -2013,29 +2075,35 @@ public class SettingsActivity extends Activity {
                     if (!me.guest()) add(R_CHANGE_PIN);
                     add(R_DOCK);
                     if (!me.guest()) {
-                        group(G_APP_LOCK);
-                        if (me.kids()) add(R_LOCKED_APPS);   // Kids mode: the allowed apps, unlocked with the manager's passcode
-                        else {
-                            add(R_LOCKED_APPS, R_LOCK_WITH);
-                            if (!AppLock.usesProfile(c)) add(R_APP_CODE);
-                        }
-                        group(G_SCREEN_TIME);
-                        if (!ScreenTime.allowed(c)) add(R_SCREEN_TIME);
-                        else {
-                            add(R_SCREEN_TODAY);
-                            for (int i = 0; usage != null && i < Math.min(ScreenTime.TOP, usage.size()); i++) add(R_USAGE + i);
-                        }
+                        group(G_PAGES);
+                        add(R_PAGE + P_APP_LOCK, R_PAGE + P_SCREEN_TIME);
+                        if (me.manager() && otherProfiles(c)) add(R_PAGE + P_PINS);
                     }
-                    if (me.manager()) {
-                        List<ProfileManager.Profile> all = ProfileManager.all(c);
-                        boolean grouped = false;
-                        for (int i = 0; i < all.size(); i++) {
-                            ProfileManager.Profile p = all.get(i);
-                            if (p.id.equals(me.id) || p.guest()) continue;
-                            if (!grouped) group(G_PINS);
-                            grouped = true;
-                            add(R_OTHER + i);
-                        }
+                    break;
+                }
+                case P_APP_LOCK:
+                    group(G_APP_LOCK);
+                    if (AppLock.kids(c)) add(R_LOCKED_APPS);   // Kids mode: the allowed apps, unlocked with the manager's passcode
+                    else {
+                        add(R_LOCKED_APPS, R_LOCK_WITH);
+                        if (!AppLock.usesProfile(c)) add(R_APP_CODE);
+                    }
+                    break;
+                case P_SCREEN_TIME:
+                    group(G_SCREEN_TIME);
+                    if (!ScreenTime.allowed(c)) add(R_SCREEN_TIME);
+                    else {
+                        add(R_SCREEN_TODAY);
+                        for (int i = 0; usage != null && i < Math.min(ScreenTime.TOP, usage.size()); i++) add(R_USAGE + i);
+                    }
+                    break;
+                case P_PINS: {
+                    ProfileManager.Profile me = ProfileManager.current(c);
+                    List<ProfileManager.Profile> all = ProfileManager.all(c);
+                    group(G_PINS);
+                    for (int i = 0; i < all.size(); i++) {
+                        ProfileManager.Profile p = all.get(i);
+                        if (!p.id.equals(me.id) && !p.guest()) add(R_OTHER + i);
                     }
                     break;
                 }
@@ -2045,30 +2113,53 @@ public class SettingsActivity extends Activity {
                     if (may("clock")) add(R_CLOCK);
                     add(R_WALLPAPER);
                     if ("live:clock".equals(Prefs.wallpaper()) || "nature".equals(Prefs.saverStyle())) add(R_CLOCK_COLOR);
-                    add(R_GLASS, R_SETTINGS_STYLE, R_PHOTOS);
-                    if (!Photos.files(c).isEmpty()) add(R_PHOTOS_REMOVE);
-                    group(G_AMBIENCE);
-                    add(R_HOLIDAY, R_HOLIDAY_LIGHTS, R_HOLIDAY_GREETING, R_HOLIDAY_SNOW, R_WEATHER_FX, R_SUN_TINT);
+                    group(G_PAGES);
+                    add(R_PAGE + P_WIDGETS, R_PAGE + P_SAVER, R_PAGE + P_AMBIENCE, R_PAGE + P_GLOW, R_PAGE + P_PHOTOS);
+                    group(G_PAGES2);
+                    add(R_GLASS, R_SETTINGS_STYLE, R_PAGE + P_STARTUP);
+                    break;
+                case P_WIDGETS:
                     group(G_GLANCE);
                     add(R_WIDGETS, R_GLANCE_FORECAST, R_GLANCE_HOURLY, R_GLANCE_WEEK, R_GLANCE_DATE, R_GLANCE_ANALOG, R_GLANCE_PHOTO, R_GLANCE_UPNEXT, R_GLANCE_REMINDERS, R_GLANCE_GREETING, R_GLANCE_RAIN, R_GLANCE_UV, R_GLANCE_AIR, R_GLANCE_SUN, R_GLANCE_CLOCK1, R_GLANCE_CLOCK2, R_GLANCE_CLOCK3, R_GLANCE_WORD, R_GLANCE_QUOTE, R_GLANCE_BINS);
                     if (!"off".equals(Prefs.glanceBins())) add(R_GLANCE_RECYCLE);
                     add(R_GLANCE_COUNTDOWN, R_GLANCE_MONTH, R_GLANCE_MOON, R_GLANCE_SHABBAT, R_GLANCE_BATTERY, R_GLANCE_CALENDAR, R_GLANCE_COMMUTE, R_GLANCE_NEWS, R_GLANCE_SCORES, R_GLANCE_CUSTOM);
-                    group(G_GLOW);
-                    add(R_GLOW);
-                    if (Prefs.glowOn()) add(R_GLOW_STYLE);
+                    break;
+                case P_SAVER:
                     group(G_SAVER);
                     add(R_SAVER_STYLE, R_SAVER_LYRICS);
                     if ("nature".equals(Prefs.saverStyle())) add(R_SAVER_SCENE, R_SAVER_CLOCK);
                     add(R_SCREENSAVER);
+                    break;
+                case P_AMBIENCE:
+                    group(G_AMBIENCE);
+                    add(R_HOLIDAY, R_HOLIDAY_LIGHTS, R_HOLIDAY_GREETING, R_HOLIDAY_SNOW, R_WEATHER_FX, R_SUN_TINT);
+                    break;
+                case P_GLOW:
+                    group(G_GLOW);
+                    add(R_GLOW);
+                    if (Prefs.glowOn()) add(R_GLOW_STYLE);
+                    break;
+                case P_PHOTOS:
+                    group(G_PHOTOS);
+                    add(R_PHOTOS);
+                    if (!Photos.files(c).isEmpty()) add(R_PHOTOS_REMOVE);
+                    break;
+                case P_STARTUP:
                     group(G_STARTUP);
                     add(R_INTRO, R_INTRO_PREVIEW, R_SOUNDS, R_MOTION, R_TRANSPARENCY, R_WRAP, R_HIDE_IDLE, R_BEDTIME);
                     break;
                 case S_LOCATION:
                     group(G_WEATHER);
                     add(R_CITY, R_TEMPERATURE, R_DATE_TIME, R_WEATHER, R_FORECAST);
+                    group(G_PAGES);
+                    add(R_PAGE + P_PICKS, R_PAGE + P_NOW);
+                    break;
+                case P_NOW:
                     group(G_WIDGETS);
                     add(R_PLAYING, R_UP_NEXT, R_QUOTES);
                     for (int i = 0; i < (dollar() ? 4 : 3); i++) add(R_COIN + i);
+                    break;
+                case P_PICKS:
                     group(G_MEDIA);
                     add(R_SHELF_MODE, R_SAVER, R_TMDB, R_WATCHMODE, R_TOP_SHELF);
                     if (may("picksFrom")) {
@@ -2090,14 +2181,11 @@ public class SettingsActivity extends Activity {
                     add(R_FORGET);
                     break;
                 case S_SYSTEM:
-                    group(G_TV_MENU);
-                    add(R_TV_CHANNELS, R_TV_DISPLAY, R_TV_NETWORK, R_TV_ACCOUNTS, R_TV_PRIVACY, R_TV_APPS, R_TV_SYSTEM,
-                            R_TV_ACCESSIBILITY, R_TV_REMOTES);
                     group(G_HOME);
                     add(R_HOME, R_DOCK, R_TOP_BUTTONS, R_SETUP);
                     if (may("powerOn")) add(R_POWER_ON);
-                    group(G_REMOTE);
-                    add(R_REMOTE, R_PHONE_REMOTE, R_SLEEP, R_CLEAN);
+                    group(G_PAGES);
+                    add(R_PAGE + P_REMOTE, R_PAGE + P_TV_MENU);
                     group(G_TV);
                     add(R_LANGUAGE, R_SYSTEM_APPS, R_APP_COUNT, R_TV_SETTINGS);
                     if (android.os.Build.VERSION.SDK_INT >= 31) add(R_PERFORMANCE);   // Android 8 to 11 always draw the light way
@@ -2105,6 +2193,15 @@ public class SettingsActivity extends Activity {
                         group(G_DEBUG);
                         add(R_KEEP_DEBUG);
                     }
+                    break;
+                case P_REMOTE:
+                    group(G_REMOTE);
+                    add(R_REMOTE, R_PHONE_REMOTE, R_SLEEP, R_CLEAN);
+                    break;
+                case P_TV_MENU:
+                    group(G_TV_MENU);
+                    add(R_TV_CHANNELS, R_TV_DISPLAY, R_TV_NETWORK, R_TV_ACCOUNTS, R_TV_PRIVACY, R_TV_APPS, R_TV_SYSTEM,
+                            R_TV_ACCESSIBILITY, R_TV_REMOTES);
                     break;
                 default:
                     group(G_RESET);
@@ -2122,6 +2219,11 @@ public class SettingsActivity extends Activity {
 
         /** A group's header (shown in capitals), or null for none. */
         private String groupHeader(int g) {
+            String h = groupTitle(g);   // a page doesn't repeat its own title over its first list
+            return h != null && isPage(section) && h.equals(sectionName(section)) ? null : h;
+        }
+
+        private String groupTitle(int g) {
             switch (g) {
                 case G_PINS: return Ui.tr("Family PINs");
                 case G_LOOK: return Ui.tr("Look");
@@ -2165,7 +2267,7 @@ public class SettingsActivity extends Activity {
                                 : Ui.trf("Kids mode starts once {name} has a passcode.", "name", m.name);
                     }
                     return Ui.tr("Locked apps ask for a passcode when opened from mahitTV. Forgot the App Passcode? Your profile's passcode resets it.");
-                case G_LOOK: return Photos.files(c).isEmpty() ? Ui.tr("Send them from a computer: see “Your own photos” in the README.") : null;
+                case G_PHOTOS: return Photos.files(c).isEmpty() ? Ui.tr("Send them from a computer: see “Your own photos” in the README.") : null;
                 case G_SAVER: return Ui.tr("Photos, a depth-layered Nature Clock, Aurora, Apple Aerials, a dim clock on black or Welly napping on a hill.");
                 case G_STARTUP: return Ui.tr("The Liquid Glass mahitTV startup when the TV turns on.");
                 case G_WEATHER: return Ui.tr("Weather data by Open-Meteo.com. Location data based on GeoNames.");
@@ -2192,11 +2294,29 @@ public class SettingsActivity extends Activity {
             }
         }
 
+        private boolean hasRow(int id) {
+            for (int r : rows) if (r == id) return true;
+            return false;
+        }
+
         /** Opens section `s`, focused on row `id` (its first row when it has none). */
         private void openSection(int s, int id) {
             if (screen == WALLPAPER_PICKER) wallpaperPicker.close();
             section = s;
             buildSection(s);
+            if (id > 0 && !hasRow(id)) {   // a row that moved into one of the section's pages: open that page
+                for (int p = P_FIRST; p <= P_LAST; p++) {
+                    if (pageParent(p) != s) continue;
+                    section = p;
+                    buildSection(p);
+                    if (hasRow(id)) break;
+                }
+                if (!hasRow(id)) {
+                    section = s;
+                    buildSection(s);
+                }
+            }
+            s = section;
             rowsVersion++;
             screen = SECTION;
             armed = 0;
@@ -2207,15 +2327,11 @@ public class SettingsActivity extends Activity {
             focus = at;
             layoutSection();
             snapScroll = true;
-            if (s == S_PROFILES) {
-                loadAvatar();
-                if (!usageReload) loadUsage();
-            }
+            if (s == S_PROFILES) loadAvatar();
+            if ((s == S_PROFILES || s == P_SCREEN_TIME) && !usageReload) loadUsage();
             if (s == S_SMART_HOME) checkLights();
-            if (s == S_SYSTEM) {
-                countApps();
-                readTvState();
-            }
+            if (s == S_SYSTEM) countApps();
+            if (s == P_TV_MENU) readTvState();
         }
 
         private void readTvState() {
@@ -2283,9 +2399,9 @@ public class SettingsActivity extends Activity {
                     usage = got;
                     usageTotal = 0;
                     for (ScreenTime.Entry e : got) usageTotal += e.ms;
-                    if (screen == SECTION && section == S_PROFILES) {   // the rows change with the list
+                    if (screen == SECTION && (section == P_SCREEN_TIME || section == S_PROFILES)) {   // the rows change with the list
                         usageReload = true;
-                        openSection(S_PROFILES, rows[focus] == R_SCREEN_TIME ? R_SCREEN_TODAY : rows[focus]);
+                        openSection(section, rows[focus] == R_SCREEN_TIME ? R_SCREEN_TODAY : rows[focus]);
                         usageReload = false;
                     } else invalidate();
                 });
@@ -2370,6 +2486,7 @@ public class SettingsActivity extends Activity {
 
         private String rowName(int id) {
             Context c = getContext();
+            if (id >= R_PAGE) return sectionName(id - R_PAGE);
             if (id >= R_LIGHT && id < R_MORE) return lightName(id - R_LIGHT);
             if (id >= R_COIN && id < R_LIGHT) {
                 int i = id - R_COIN;
@@ -2489,7 +2606,7 @@ public class SettingsActivity extends Activity {
                 case R_LANGUAGE: return Ui.tr("Language");
                 case R_SYSTEM_APPS: return Ui.tr("Show system apps");
                 case R_APP_COUNT: return Ui.tr("Apps found");
-                case R_SAVER_STYLE: return Ui.tr("Screensaver");
+                case R_SAVER_STYLE: return Ui.tr("saver|Type");   // Screensaver › Type, as tvOS
                 case R_SAVER_SCENE: return Ui.tr("Screensaver Scene");
                 case R_SAVER_CLOCK: return Ui.tr("Clock Style");
                 case R_CLOCK_COLOR: return Ui.tr("Clock Colour");
@@ -2504,6 +2621,7 @@ public class SettingsActivity extends Activity {
 
         private String rowState(int id) {
             Context c = getContext();
+            if (id >= R_PAGE) return pageValue(id - R_PAGE);
             if (id >= R_LIGHT && id < R_MORE) {
                 SmartHome.Device d = light(id);
                 if (d == null) return Ui.tr("Not set up");
@@ -2630,8 +2748,24 @@ public class SettingsActivity extends Activity {
             }
         }
 
+        /** A page's row's value, as iOS shows one beside the chevron (Screen Saver › Aurora); empty for most. */
+        private String pageValue(int p) {
+            Context c = getContext();
+            switch (p) {
+                case P_APP_LOCK: return rowState(R_LOCKED_APPS);
+                case P_SCREEN_TIME: return ScreenTime.allowed(c) ? rowState(R_SCREEN_TODAY) : onOff(false);
+                case P_WIDGETS: return onOff(Prefs.widgets());
+                case P_SAVER: return rowState(R_SAVER_STYLE);
+                case P_AMBIENCE: return rowState(R_HOLIDAY);
+                case P_GLOW: return onOff(Prefs.glowOn());
+                case P_PICKS: return rowState(R_SHELF_MODE);
+                default: return "";
+            }
+        }
+
         /** Rows that open something (a screen, a list, a dialog, the PIN pad): they show a chevron. */
         private static boolean opens(int id) {
+            if (id >= R_PAGE) return true;
             if (isEnum(id)) return true;
             switch (id) {
                 case R_CHANGE_PIN: case R_DOCK: case R_HOME: case R_TOP_BUTTONS: case R_REMOTE: case R_PHONE_REMOTE: case R_SLEEP: case R_WALLPAPER:
@@ -3138,6 +3272,10 @@ public class SettingsActivity extends Activity {
          */
         private boolean activateRow(int id) {
             Context c = getContext();
+            if (id >= R_PAGE) {
+                openSection(id - R_PAGE, -1);
+                return true;
+            }
             if (id >= R_LIGHT && id < R_MORE) return false;   // read only
             if (id >= R_USAGE && id < R_USAGE + ScreenTime.TOP) return false;
             if (id >= R_OTHER && id < R_COIN) {
@@ -4436,7 +4574,7 @@ public class SettingsActivity extends Activity {
                     .setTitle(Ui.plural("plural|one:Remove {n} photo?|other:Remove {n} photos?", n))
                     .setPositiveButton(Ui.tr("Remove"), (d, which) -> {
                         Photos.removeAll(getContext());
-                        if (screen == SECTION && section == S_APPEARANCE) openSection(S_APPEARANCE, R_PHOTOS);
+                        if (screen == SECTION && section == P_PHOTOS) openSection(P_PHOTOS, R_PHOTOS);
                         invalidate();
                         spoken.focusMoved();
                     })
