@@ -1062,6 +1062,7 @@
  "{i} of 4 entered": "{i} / 4 girildi",
  "{i} of {n}": "{i}, toplam {n}",
  "{m}m": "{m} dk",
+ "{name} connected": "{name} bağlandı",
  "{name} didn't answer.": "{name} yanıt vermedi.",
  "{name} has no PIN now.": "Artık {name} kullanıcısının PIN'i yok.",
  "{name}'s PIN": "{name} PIN'i",

@@ -1062,6 +1062,7 @@
  "{i} of 4 entered": "Введено {i} из 4",
  "{i} of {n}": "{i} из {n}",
  "{m}m": "{m} мин",
+ "{name} connected": "{name}: подключено",
  "{name} didn't answer.": "{name} не отвечает.",
  "{name} has no PIN now.": "У {name} больше нет PIN-кода.",
  "{name}'s PIN": "PIN профиля {name}",

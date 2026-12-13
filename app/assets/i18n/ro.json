@@ -1062,6 +1062,7 @@
  "{i} of 4 entered": "{i} din 4 introduse",
  "{i} of {n}": "{i} din {n}",
  "{m}m": "{m} min",
+ "{name} connected": "{name} conectat",
  "{name} didn't answer.": "{name} nu a răspuns.",
  "{name} has no PIN now.": "{name} nu mai are PIN acum.",
  "{name}'s PIN": "PIN-ul lui {name}",

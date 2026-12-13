@@ -1062,6 +1062,7 @@
  "{i} of 4 entered": "已输入 4 位中的 {i} 位",
  "{i} of {n}": "第 {i} 项，共 {n} 项",
  "{m}m": "{m} 分钟",
+ "{name} connected": "{name} 已连接",
  "{name} didn't answer.": "{name} 没有响应。",
  "{name} has no PIN now.": "{name} 现在没有 PIN 码。",
  "{name}'s PIN": "{name} 的 PIN 码",

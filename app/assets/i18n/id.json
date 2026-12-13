@@ -1062,6 +1062,7 @@
  "{i} of 4 entered": "{i} dari 4 dimasukkan",
  "{i} of {n}": "{i} dari {n}",
  "{m}m": "{m} mnt",
+ "{name} connected": "{name} tersambung",
  "{name} didn't answer.": "{name} tidak menjawab.",
  "{name} has no PIN now.": "{name} tidak memiliki PIN sekarang.",
  "{name}'s PIN": "PIN {name}",

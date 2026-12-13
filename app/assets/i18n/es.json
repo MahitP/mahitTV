@@ -1062,6 +1062,7 @@
  "{i} of 4 entered": "{i} de 4 introducidos",
  "{i} of {n}": "{i} de {n}",
  "{m}m": "{m} min",
+ "{name} connected": "{name} conectado",
  "{name} didn't answer.": "{name} no respondió.",
  "{name} has no PIN now.": "{name} no tiene PIN ahora.",
  "{name}'s PIN": "PIN de {name}",

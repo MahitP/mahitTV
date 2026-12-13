@@ -1062,6 +1062,7 @@
  "{i} of 4 entered": "Εισήχθησαν {i} από 4",
  "{i} of {n}": "{i} από {n}",
  "{m}m": "{m} λ",
+ "{name} connected": "Το {name} συνδέθηκε",
  "{name} didn't answer.": "Το {name} δεν απάντησε.",
  "{name} has no PIN now.": "{name} δεν έχει PIN τώρα.",
  "{name}'s PIN": "PIN για {name}",

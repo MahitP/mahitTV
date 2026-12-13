@@ -1062,6 +1062,7 @@
  "{i} of 4 entered": "{i} sur 4 saisis",
  "{i} of {n}": "{i} sur {n}",
  "{m}m": "{m} min",
+ "{name} connected": "{name} connecté",
  "{name} didn't answer.": "{name} n'a pas répondu.",
  "{name} has no PIN now.": "{name} n'a plus de code PIN.",
  "{name}'s PIN": "Code PIN de {name}",
