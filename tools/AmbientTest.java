@@ -26,6 +26,15 @@ public final class AmbientTest {
         check(AmbientView.sunPhase(set, rise, set) == 3, "sunset glow");
         check(AmbientView.sunPhase(rise + h, rise, set) == 4, "golden hour");
         check(AmbientView.sunPhase(12 * h, 0, 0) == 0, "no forecast: none");
+        // The Home tab's house in daylight (HouseView.setSun): the sun from the east in the morning, the west at evening.
+        check(Math.abs(HouseView.sunEast(rise, rise, set) - 1) < 1e-3, "sunrise: the sun in the east");
+        check(Math.abs(HouseView.sunEast((rise + set) / 2, rise, set)) < 1e-3, "noon: overhead");
+        check(Math.abs(HouseView.sunEast(set, rise, set) + 1) < 1e-3, "sunset: the west");
+        check(HouseView.sunEast(2 * h, rise, set) == 0 && HouseView.sunEast(12 * h, 0, 0) == 0, "night, no forecast: none");
+        float[] dusk = HouseView.sunTint(3, -1), dawn = HouseView.sunTint(4, 1), moon = HouseView.sunTint(1, 0);
+        check(dusk[0] > dusk[2], "sunset light is warm");
+        check(dawn[2] > dawn[0], "morning light is cool");
+        check(moon[0] < 1 && moon[1] < 1 && moon[2] > moon[0], "moonlight is dim and blue");
         System.out.println("AmbientTest: " + checks + " checks passed");
     }
 }
