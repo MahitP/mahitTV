@@ -58,6 +58,11 @@ public class InsightTest {
         boolean refused = false;
         try { TrailerView.page("a'b"); } catch (IllegalArgumentException e) { refused = true; }
         ok(refused, "trailer page: only a plain id");
+        // SmartTube takes YouTube's video links only, not the app's home or other sites.
+        ok(TrailerView.youTubeVideo("https://www.youtube.com/watch?v=LY19rHKAaAg") && TrailerView.youTubeVideo("https://youtu.be/LY19rHKAaAg")
+                && TrailerView.youTubeVideo("https://m.youtube.com/shorts/abc123"), "youtube video links");
+        ok(!TrailerView.youTubeVideo("https://www.youtube.com/") && !TrailerView.youTubeVideo("https://www.youtube.com.evil.com/watch?v=x")
+                && !TrailerView.youTubeVideo("https://www.netflix.com/title/1") && !TrailerView.youTubeVideo(null), "not youtube videos");
         System.out.println("InsightTest: passed");
     }
 }

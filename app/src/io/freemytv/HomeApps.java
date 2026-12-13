@@ -817,6 +817,16 @@ final class HomeApps {
         items.add(it);
     }
 
+    /** SmartTube's builds (YouTube without ads), the current name first: YouTube's videos and searches open there when it's installed. */
+    static final String[] SMART_TUBE = {"com.teamsmart.videomanager.tv", "com.liskovsoft.smarttubetv.beta", "com.liskovsoft.smarttubetv"};
+
+    /** The installed SmartTube that takes `i` (its package then set), else null: then YouTube's own app. */
+    static String smartTube(Context c, Intent i) {
+        PackageManager pm = c.getPackageManager();
+        for (String pkg : SMART_TUBE) if (new Intent(i).setPackage(pkg).resolveActivity(pm) != null) return pkg;
+        return null;
+    }
+
     /** A streaming service's app (the "Watch" button of the featured pick). */
     static Item app(String pkg, String label, String uri) {
         Item it = app(pkg, label);
@@ -1081,6 +1091,16 @@ final class HomeApps {
                 intent = launchIntent(a.getPackageManager(), it.pkg);
                 plain = intent;
                 if (plain != null) plain.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                if (it.uri != null && Wallpaper.youTubeApp(it.pkg) && TrailerView.youTubeVideo(it.uri)) {
+                    // A YouTube video goes to SmartTube where it's installed (TODO.md Phase 6), else to YouTube as before.
+                    Intent view = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(it.uri)).addCategory(Intent.CATEGORY_BROWSABLE);
+                    String st = smartTube(a, view);
+                    if (st != null) {
+                        intent = view.setPackage(st).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        plain = launchIntent(a.getPackageManager(), st);
+                        break;
+                    }
+                }
                 if (intent != null && it.uri != null) {
                     intent = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(it.uri)).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(it.pkg);
                     // Netflix ignores the title's address when it is already open or when no source is named: it opens its own home.

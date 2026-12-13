@@ -1791,7 +1791,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private void startTrailer() {
         Recs.Pick p = currentPick();
-        if (trailers == null || !running || p == null || p.id <= 0 || p.photo != null || tab != TAB_TV || sheetOpen
+        if (trailers == null || !running || p == null || p.id <= 0 || p.photo != null
+                || !("movie".equals(p.kind) || "tv".equals(p.kind)) || tab != TAB_TV || sheetOpen
                 || drawerOpen || trailerPick != null) return;
         final String k = Recs.key(p);
         if (k.equals(trailerDone)) return;
