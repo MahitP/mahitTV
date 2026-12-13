@@ -37,6 +37,27 @@ public final class WallpaperPickerTest {
         equal(WallpaperPicker.Preview.ERROR, picker.draw().preview, "aerial error state");
         equal("Unavailable — showing Frosted Horizon", picker.draw().status, "aerial error states its fallback");
 
+        // Clock Scenes and Bing show their own picture; the line under it stays theirs.
+        final WallpaperPicker.Callback[] still = {null};
+        final int[] stillReleased = {0};
+        WallpaperPicker stills = new WallpaperPicker(catalogue, new WallpaperPicker.Loader() {
+            public void load(Wallpaper.Aerial aerial, WallpaperPicker.Callback callback) {}
+            public boolean still(String id, WallpaperPicker.Callback callback) { still[0] = callback; return true; }
+        }, id -> {}, image -> stillReleased[0]++);
+        stills.open("live:clock");
+        WallpaperPicker.Callback clock = still[0];
+        equal("A clock over a scene that follows the time of day", stills.draw().status, "Clock Scenes keeps its line");
+        clock.ready("scene");
+        equal(WallpaperPicker.Preview.READY, stills.draw().preview, "Clock Scenes shows its scene");
+        same("scene", stills.draw().image, "the scene is the preview's picture");
+        equal("A clock over a scene that follows the time of day", stills.draw().status, "the line stays with the picture");
+        stills.open("live:bing");
+        equal(1, stillReleased[0], "the scene goes when another wallpaper is chosen");
+        clock.ready("late");
+        equal(2, stillReleased[0], "a late picture for the old choice is let go");
+        equal(WallpaperPicker.Preview.HORIZON, stills.draw().preview, "a late picture isn't shown");
+        stills.close();
+
         picker.open("live:aerial");
         picker.ok();
         equal(WallpaperPicker.Preview.LIVE_LOADING, picker.draw().preview, "live begins loading");
@@ -91,7 +112,7 @@ public final class WallpaperPickerTest {
         int categories, options, colors, aerials;
         public String[] categories() { categories++; return new String[]{"horizon", "aerial", "studio", "live"}; }
         public String[] options(String category) { options++; return "horizon".equals(category) ? new String[]{"horizon:auto", "horizon:light"}
-                : "aerial".equals(category) ? new String[]{"aerial:yosemite", "aerial:iceland"} : "live".equals(category) ? new String[]{"live:aerial"} : new String[]{"studio:teal"}; }
+                : "aerial".equals(category) ? new String[]{"aerial:yosemite", "aerial:iceland"} : "live".equals(category) ? new String[]{"live:aerial", "live:clock", "live:bing"} : new String[]{"studio:teal"}; }
         public int color(String id) { colors++; return "studio:teal".equals(id) ? 0xff1b3b3a : 0xffb8c7d6; }
         public Wallpaper.Aerial aerial(String id) { aerials++; return id.startsWith("aerial:") ? Wallpaper.find(id) : null; }
         public Wallpaper.Aerial live() { aerials++; return Wallpaper.find("aerial:yosemite"); }

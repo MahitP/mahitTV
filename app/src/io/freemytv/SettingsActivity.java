@@ -380,17 +380,55 @@ public class SettingsActivity extends Activity {
             }
             PAD_X = LIST_X + (LIST_R - LIST_X - 10 * PAD_KEY - 9 * PAD_GAP) / 2;
             aerialPreviewCache = new AerialCache(new File(a.getCacheDir(), "aerial-previews"));
-            wallpaperPicker = new WallpaperPicker((aerial, callback) -> aerialPreviewCache.fetch(aerial.preview, file -> {
-                if (!callback.current()) return;
-                if (file == null) { handler.post(() -> { if (callback.current()) callback.error(); }); return; }
-                Bitmap bitmap = BitmapFactory.decodeFile(file.getPath());
-                if (!callback.current()) { releasePreview(bitmap); return; }
-                handler.post(() -> {
-                    if (!callback.current()) releasePreview(bitmap);
-                    else if (bitmap == null) callback.error(); else callback.ready(bitmap);
-                    invalidate();
-                });
-            }), id -> { Prefs.setWallpaper(id); HomeData.get(getContext()).settingsChanged(); }, SettingsView::releasePreview);
+            wallpaperPicker = new WallpaperPicker(new WallpaperPicker.Loader() {
+                public void load(Wallpaper.Aerial aerial, WallpaperPicker.Callback callback) {
+                    aerialPreviewCache.fetch(aerial.preview, file -> {
+                        if (!callback.current()) return;
+                        if (file == null) { handler.post(() -> { if (callback.current()) callback.error(); }); return; }
+                        deliver(BitmapFactory.decodeFile(file.getPath()), callback);
+                    });
+                }
+
+                public boolean still(String id, WallpaperPicker.Callback callback) {
+                    Context app = getContext().getApplicationContext();
+                    int pw = Math.round(PREVIEW_W * k), ph = Math.round(PREVIEW_H * k);
+                    if ("live:clock".equals(id)) {
+                        new Thread(() -> {
+                            Bitmap frame = null;
+                            try {   // this quarter hour's scene with its clock, as the TV tab shows it
+                                long now = System.currentTimeMillis();
+                                DreamView.Nature.Loaded ls = DreamView.Nature.load(app, DreamView.Nature.forTime(now), pw);
+                                if (callback.current()) frame = DreamView.Nature.render(ls, pw, ph, Ui.clock(now), Ui.date(now), false);
+                                ls.recycle();
+                            } catch (Throwable t) {   // :home's watchdog counts an escaped exception as a crash
+                                AppLog.w("Settings: the scene's preview didn't load: " + t);
+                            }
+                            deliver(frame, callback);
+                        }, "wall-preview").start();
+                        return true;
+                    }
+                    // Only a photo already fetched: the picker never reaches bing.com (only the wallpaper itself does).
+                    File today = "live:bing".equals(id) ? BingDaily.today(app) : null;
+                    if (today == null || !today.exists()) return false;
+                    new Thread(() -> {
+                        BitmapFactory.Options o = new BitmapFactory.Options();
+                        o.inSampleSize = 2;
+                        Bitmap b = null;
+                        try { b = BitmapFactory.decodeFile(today.getPath(), o); } catch (Throwable t) { AppLog.w("Settings: Bing's preview didn't load: " + t); }
+                        deliver(b, callback);
+                    }, "wall-preview").start();
+                    return true;
+                }
+
+                private void deliver(Bitmap bitmap, WallpaperPicker.Callback callback) {
+                    if (!callback.current()) { releasePreview(bitmap); return; }
+                    handler.post(() -> {
+                        if (!callback.current()) releasePreview(bitmap);
+                        else if (bitmap == null) callback.error(); else callback.ready(bitmap);
+                        invalidate();
+                    });
+                }
+            }, id -> { Prefs.setWallpaper(id); HomeData.get(getContext()).settingsChanged(); }, SettingsView::releasePreview);
             for (int i = 0; i < pop.length; i++) pop[i] = new Spring(0.28f, 0.85f, 0);
             for (int i = 0; i < knobs.length; i++) knobs[i] = new Spring(Spring.SNAPPY_FOCUS, 0);
             versionText = versionName(a);
@@ -4948,10 +4986,13 @@ public class SettingsActivity extends Activity {
             return status;
         }
 
-        /** The wallpaper's preview where the emblem was, 568 × 320, with how it's loading under it. */
+        private static final float PREVIEW_W = 568, PREVIEW_H = 320;
+
+        /** The wallpaper's preview where the emblem was, 568 × 320 (16:9), with how it's loading under it. */
         private void drawWallpaperPreview(Canvas c) {
             WallpaperPicker.DrawData data = wallpaperPicker.draw();
-            tmp.set(LEFT_X * k, EMBLEM_TOP * k, LEFT_R * k, (EMBLEM_TOP + 320) * k);
+            float px = LEFT_CX - PREVIEW_W / 2;
+            tmp.set(px * k, EMBLEM_TOP * k, (px + PREVIEW_W) * k, (EMBLEM_TOP + PREVIEW_H) * k);
             previewPaint.setColor(data.color | 0xFF000000);
             c.save();
             Corners.continuous(boxPath, tmp.width(), tmp.height(), 22 * k);
@@ -4964,10 +5005,10 @@ public class SettingsActivity extends Activity {
             }
             c.restore();
             c.save();
-            c.translate(LEFT_X * k, EMBLEM_TOP * k);
+            c.translate(px * k, EMBLEM_TOP * k);
             c.drawPath(boxPath, groupRim);
             c.restore();
-            Rtl.text(c, wallpaperStatus(data.status), LEFT_CX * k, (EMBLEM_TOP + 320 + 40) * k, version);
+            Rtl.text(c, wallpaperStatus(data.status), LEFT_CX * k, (EMBLEM_TOP + PREVIEW_H + 40) * k, version);
         }
 
         /** Two columns of rows: the kinds on the left, that kind's wallpapers on the right (a check on the one in use). */

@@ -13,7 +13,11 @@ final class WallpaperPicker {
         Wallpaper.Aerial live();
     }
     interface Callback { boolean current(); void ready(Object image); void error(); }
-    interface Loader { void load(Wallpaper.Aerial aerial, Callback callback); }
+    interface Loader {
+        void load(Wallpaper.Aerial aerial, Callback callback);
+        /** A live wallpaper's own picture (Clock Scenes' scene, Bing's photo); false when there's none to show. */
+        default boolean still(String id, Callback callback) { return false; }
+    }
     interface Saver { void save(String id); }
     interface Releaser { void release(Object image); }
 
@@ -122,6 +126,16 @@ final class WallpaperPicker {
             status = "live:aerial".equals(selected) ? "Unavailable — showing Frosted Horizon"
                     : "live:bing".equals(selected) ? "A new photo from Bing every day"
                     : "live:clock".equals(selected) ? "A clock over a scene that follows the time of day" : "";
+            if (selected.startsWith("live:")) {   // its status stays; only the picture comes in
+                loader.still(selected, new Callback() {
+                    public boolean current() { return !closed && generation == loadGeneration; }
+                    public void ready(Object bitmap) {
+                        if (!current()) { if (bitmap != null) releaser.release(bitmap); return; }
+                        image = bitmap; preview = Preview.READY; rebuild();
+                    }
+                    public void error() {}
+                });
+            }
         } else {
             preview = "live:aerial".equals(selected) ? Preview.LIVE_LOADING : Preview.LOADING;
             status = "Downloading…";
