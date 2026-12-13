@@ -6366,7 +6366,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         holdArmed = false;
         handler.removeCallbacks(holdStart);
         click.holdCommit();
-        press.target = 0;
+        press.snap(0);   // the tile back to its focused size at once: the app menu copies it as drawn (AppMenuView.capture)
+        wake();
         if (canOpenFromIsland()) {
             okHeld = true;   // its release opens nothing
             openFromIsland();

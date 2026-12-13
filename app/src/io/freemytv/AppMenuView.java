@@ -115,7 +115,10 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
         announceForAccessibility(it.label + ". " + labels.get(index));
     }
 
-    /** Copies the screen as it is (the menu draws nothing yet): blurred whole, and the app's tile sharp. */
+    /**
+     * Copies the screen (the menu draws nothing yet): blurred whole, and the app's tile sharp. Three frames on, so the
+     * tile the hold pressed in is drawn back at its focused size (HomeView.hold) and the copy has none of the Dock.
+     */
     private void capture() {
         final int gen = ++generation;
         ready = false;
@@ -123,6 +126,11 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
         if (blurred != null) blurred.recycle();
         if (lifted != null) lifted.recycle();
         blurred = lifted = null;
+        main.postDelayed(() -> { if (gen == generation && !leaving) copy(gen); }, 50);
+        main.postDelayed(() -> { if (gen == generation && !ready) { pending = 0; open(); } }, 450);
+    }
+
+    private void copy(final int gen) {
         ScreenBlur.capture(activity, main, b -> {
             if (gen != generation) { if (b != null) b.recycle(); return; }
             blurred = b;
@@ -146,7 +154,6 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
                 captured(gen);
             }
         }
-        main.postDelayed(() -> { if (gen == generation && !ready) { pending = 0; open(); } }, 400);
     }
 
     private void captured(int gen) {
