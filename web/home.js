@@ -1847,6 +1847,7 @@
     setClass(body, 'wallpaper', false);
     var p = mediaPage || cards[index];
     photo(p ? pageImage(p.backdrop, 'original') : '');
+    if (p) tvColorOf(pageImage(p.backdrop, 'w300'));
     backdrop(p ? pageImage(p.backdrop, 'w300') : '');
     var dots = $('dots'), own = appPicks(), n = mediaPage && own.length ? own.length : 0;
     // The page dots: the white one slides to the page shown.
@@ -1948,6 +1949,58 @@
     };
     probe.onerror = function () { artBright[url] = false; then(false); };
     probe.src = url;
+  }
+
+  /** The house's living room TV takes the last pick's main colour, where the TV lets the page read its picture. */
+  var tvUrl = null;
+  function tvColorOf(url) {
+    if (url === tvUrl) return;
+    tvUrl = url;
+    var probe = new Image();
+    probe.crossOrigin = 'anonymous';
+    probe.onload = function () {
+      var rgb = artColor(probe);
+      if (rgb && window.House && tvUrl === url) House.screen(rgb);
+    };
+    probe.src = url;
+  }
+
+  /**
+   * A picture's main colour as Music Glow finds it (GlowRing.Palette): its strongest hue, weighted by saturation and
+   * brightness, lifted to a lit screen's (saturation ≥ 0.62, value ≥ 0.95). Pale or black-and-white art: a cool white.
+   */
+  function artColor(img) {
+    try {
+      var c = document.createElement('canvas'), g = c.getContext('2d'), BINS = 24, i;
+      c.width = c.height = 32;
+      g.drawImage(img, 0, 0, 32, 32);
+      var px = g.getImageData(0, 0, 32, 32).data, wt = [], r = [], gr = [], b = [], total = 0;
+      for (i = 0; i < BINS; i++) { wt[i] = r[i] = gr[i] = b[i] = 0; }
+      for (i = 0; i < px.length; i += 4) {
+        var hsv = toHsv(px[i], px[i + 1], px[i + 2]);
+        if (hsv[2] < 0.15) continue;
+        var w = hsv[1] * hsv[1] * Math.pow(hsv[2], 1.5), bin = Math.min(BINS - 1, Math.floor(hsv[0] / 360 * BINS));
+        wt[bin] += w; r[bin] += px[i] * w; gr[bin] += px[i + 1] * w; b[bin] += px[i + 2] * w; total += w;
+      }
+      if (total < 8) return [240, 242, 255];
+      var best = 0, sm = function (k) { return wt[k] + 0.5 * (wt[(k + 1) % BINS] + wt[(k + BINS - 1) % BINS]); };
+      for (i = 1; i < BINS; i++) if (sm(i) > sm(best)) best = i;
+      var h = toHsv(r[best] / wt[best], gr[best] / wt[best], b[best] / wt[best]);
+      return fromHsv(h[0], Math.max(h[1], 0.62), Math.max(h[2], 0.95));
+    } catch (e) {
+      return null;   // another server's picture the TV won't let the page read
+    }
+  }
+
+  function toHsv(r, g, b) {
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0;
+    if (d) h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h * 60, mx ? d / mx : 0, mx / 255];
+  }
+
+  function fromHsv(h, s, v) {
+    var f = function (n) { var k = (n + h / 60) % 6; return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))); };
+    return [f(5), f(3), f(1)];
   }
 
   /** The Top Shelf's photo, edge to edge, cross-faded. */
