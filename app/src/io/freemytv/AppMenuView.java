@@ -4,61 +4,83 @@ import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Choreographer;
 import android.view.KeyEvent;
+import android.view.PixelCopy;
 import android.view.View;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Holding OK on an app: a Liquid Glass menu, as a long press on an iPhone's icon. The app's card and name, then Open,
- * Move, App Info and Delete (red). Delete asks first ("Delete “Netflix”?", Delete / Cancel); a built-in app can't be
- * deleted, so its row is dimmed and says why. A folder gets Open and Move. ↑ ↓ move, OK picks, Back closes (from the
- * question, back to the menu). Measured on show; frames only move springs (no allocation in doFrame or onDraw).
+ * Holding OK on an app: the context menu an iPad shows on a long press. The home screen blurs, the app stays sharp and
+ * lifted where it is, and a glass menu opens beside it (above it on the Dock, below it near the top): Edit Home
+ * Screen (moves it) nearest the app, App Info, Require Passcode (App Lock), Remove App (red) farthest. Remove asks first
+ * ("Delete “Netflix”?", Delete / Cancel); apps that came with the TV have no Remove row. A folder gets Edit Home Screen;
+ * Kids mode only Hide on a show's poster. ↑ ↓ move, OK picks, Back closes (from the question, back to the menu).
+ * The screen is copied once when it opens (PixelCopy: a blurred 96 × 54 one, and the app's tile as it's drawn); frames
+ * only move springs (no allocation in doFrame or onDraw).
  */
 final class AppMenuView extends View implements Choreographer.FrameCallback {
-    static final int OPEN = 0, MOVE = 1, INFO = 2, DELETE = 3, CANCEL = 4, HIDE = 5;
+    static final int MOVE = 1, INFO = 2, DELETE = 3, CANCEL = 4, HIDE = 5, LOCK = 6;
 
     interface Listener {
-        /** A row was picked: OPEN, MOVE, HIDE, INFO, or DELETE once the question was answered. */
+        /** A row was picked: MOVE, INFO, LOCK, HIDE, or DELETE once the question was answered. */
         void onChoice(int action, HomeApps.Item it);
 
         /** The menu is gone. */
         void onGone();
     }
 
-    private static final float CARD_W = 600, RADIUS = 46, TILE_W = 176, TILE_H = 99, ROW_H = 76, ROW_GAP = 6, SIDE = 28;
+    private static final float ROW_H = 72, PAD = 12, RADIUS = 34, INSET = 10, GAP = 22, EDGE = 56, MIN_W = 440;
     private static final int INK = 0xFF1C1C1E, WHITE = 0xFFFFFFFF, RED_NIGHT = 0xFFFF453A, RED_DAY = 0xFFD70015;
 
+    private final Activity activity;
     private final Listener listener;
+    private final Handler main = new Handler(Looper.getMainLooper());
     private final Spring appear = new Spring(Spring.SHEET_OPEN, 0), focus = new Spring(Spring.SNAPPY_FOCUS, 0);
-    private final Spring press = new Spring(Spring.MICRO_PRESS, 0);
+    private final Spring press = new Spring(Spring.MICRO_PRESS, 0), morph = new Spring(Spring.SHEET_OPEN, 0);
     private final List<Integer> rows = new ArrayList<>();
+    private final List<String> labels = new ArrayList<>();
     private HomeApps.Item item;
-    private boolean night = true, posted, leaving, asking, deletable;
-    private String watching;   // the title the Top Shelf shows for the app (Hide from Continue Watching), or null
-    private int index;
+    private boolean night = true, posted, leaving, asking, deletable, kids, locked, lockable, above, ready;
+    private int index, pending, generation;
     private long lastNanos;
-    private String title = "", subtitle = "", note = "";
+    private String title = "", message = "";
 
-    private float w, h, k = 1, cardH, titleY, subY, rowsY, noteY;
-    private final RectF card = new RectF(), tileRect = new RectF(), rowRect = new RectF();
+    private Bitmap blurred, lifted;
+    private final RectF anchor = new RectF(), panel = new RectF(), rowRect = new RectF(), screen = new RectF();
+    private float anchorRadius;
+    private float w, h, k = 1;
+    private final Path panelPath = new Path(), iconPath = new Path();
+    private final Paint image = new Paint(Paint.FILTER_BITMAP_FLAG), veil = new Paint();
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), rim = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint scrim = new Paint(), pill = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint tilePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Paint shadow = new Paint(Paint.ANTI_ALIAS_FLAG), pill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint tile = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG), dot = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Matrix tileMatrix = new Matrix();
-    private Paint titlePaint, subPaint, rowPaint, notePaint;
+    private Paint rowPaint, centerPaint, titlePaint, messagePaint;
 
     AppMenuView(Activity a, Listener listener) {
         super(a);
+        activity = a;
         this.listener = listener;
         setFocusable(false);
         setVisibility(GONE);
+        stroke.setStyle(Paint.Style.STROKE);
+        stroke.setStrokeCap(Paint.Cap.ROUND);
+        stroke.setStrokeJoin(Paint.Join.ROUND);
+        rim.setStyle(Paint.Style.STROKE);
     }
 
     boolean showing() {
@@ -66,48 +88,95 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
     }
 
     /**
-     * The menu for `it` (an app or a folder); `deletable` says whether Delete can run (HomeMode.mayUninstall);
-     * `watching`, its Continue Watching title, adds Hide from Continue Watching.
+     * The menu for `it` (an app or a folder), drawn from `at`, its tile on screen as focused (radius `radius`).
+     * `deletable`: Remove can run (HomeMode.mayUninstall). `lockable`: App Lock can lock it, and `locked` says it is.
+     * `kids`: Kids mode, only Hide (on a show's poster).
      */
-    /** `kids`: Kids mode, only Open (and Hide for a show): no moving, App Info or deleting. */
-    void show(HomeApps.Item it, boolean deletable, String watching, boolean kids) {
-        this.kids = kids;
+    void show(HomeApps.Item it, RectF at, float radius, boolean deletable, boolean lockable, boolean locked, boolean kids) {
         item = it;
         this.deletable = deletable;
-        this.watching = watching;
+        this.lockable = lockable;
+        this.locked = locked;
+        this.kids = kids;
+        anchor.set(at);
+        anchorRadius = radius;
         night = Wallpaper.dark(Prefs.wallpaper(), HomeData.get(getContext()).isNight(System.currentTimeMillis()));
         leaving = false;
         appear.tune(Spring.SHEET_OPEN);
         appear.snap(0);
-        appear.target = 1;
+        appear.target = 0;   // opens once the screen is copied (capture)
+        morph.snap(0);
+        menu();
         setVisibility(VISIBLE);
         bringToFront();
-        menu();
+        capture();
         Click c = Click.current();
         if (c != null) c.open();
-        announceForAccessibility(title + ". " + label(rows.get(0)));
-        wake();
+        announceForAccessibility(it.label + ". " + labels.get(index));
     }
 
-    private boolean kids;
+    /** Copies the screen as it is (the menu draws nothing yet): blurred whole, and the app's tile sharp. */
+    private void capture() {
+        final int gen = ++generation;
+        ready = false;
+        pending = 2;
+        if (blurred != null) blurred.recycle();
+        if (lifted != null) lifted.recycle();
+        blurred = lifted = null;
+        ScreenBlur.capture(activity, main, b -> {
+            if (gen != generation) { if (b != null) b.recycle(); return; }
+            blurred = b;
+            captured(gen);
+        });
+        Rect src = new Rect(Math.round(anchor.left), Math.round(anchor.top), Math.round(anchor.right), Math.round(anchor.bottom));
+        if (Rtl.on) src.set(Math.round(w - anchor.right), src.top, Math.round(w - anchor.left), src.bottom);   // the window is mirrored
+        src.intersect(0, 0, Math.round(w), Math.round(h));
+        if (src.width() < 2 || src.height() < 2) {
+            captured(gen);
+        } else {
+            final Bitmap b = Bitmap.createBitmap(src.width(), src.height(), Bitmap.Config.ARGB_8888);
+            try {
+                PixelCopy.request(activity.getWindow(), src, b, result -> {
+                    if (gen != generation || result != PixelCopy.SUCCESS) b.recycle();
+                    else lifted = b;
+                    if (gen == generation) captured(gen);
+                }, main);
+            } catch (RuntimeException e) {   // a TV that can't copy its window: the menu over a dark veil
+                b.recycle();
+                captured(gen);
+            }
+        }
+        main.postDelayed(() -> { if (gen == generation && !ready) { pending = 0; open(); } }, 400);
+    }
+
+    private void captured(int gen) {
+        if (gen == generation && --pending <= 0) open();
+    }
+
+    private void open() {
+        if (ready || leaving) return;
+        ready = true;
+        setTileShader();
+        appear.target = 1;
+        wake();
+    }
 
     private void menu() {
         asking = false;
         rows.clear();
-        rows.add(OPEN);
-        if (!kids) rows.add(MOVE);
         boolean app = item.kind == HomeApps.APP && item.pkg != null;
-        if (app && watching != null) rows.add(HIDE);
-        if (app && !kids) {
-            rows.add(INFO);
-            rows.add(DELETE);
+        if (kids) {
+            rows.add(HIDE);
+        } else {
+            rows.add(MOVE);   // nearest the app, as Edit Home Screen is
+            if (app) rows.add(INFO);
+            if (app && lockable) rows.add(LOCK);
+            if (app && deletable) rows.add(DELETE);
         }
-        title = item.label != null ? item.label : "";
-        subtitle = app && watching != null ? Ui.trf("Continue Watching: {title}", "title", watching) : "";
-        note = app && !deletable ? Ui.tr("Apps that came with the TV can't be deleted.") : "";
-        index = 0;
-        focus.snap(0);
-        measure();
+        title = message = "";
+        layout();
+        index = above ? rows.size() - 1 : 0;   // the row next to the app
+        focus.snap(index);
         invalidate();
     }
 
@@ -117,33 +186,29 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
         rows.add(DELETE);
         rows.add(CANCEL);
         title = Ui.trf("Delete “{app}”?", "app", item.label != null ? item.label : "");
-        subtitle = Ui.tr("Deleting this app also deletes its data.");
-        note = "";
+        message = Ui.tr("Deleting this app also deletes its data.");
+        layout();
         index = 1;   // Cancel first, as iOS does: a stray OK deletes nothing
         focus.snap(index);
-        measure();
-        announceForAccessibility(title + " " + subtitle);
+        morph.snap(0);
+        morph.target = 1;
+        announceForAccessibility(title + " " + message);
         invalidate();
+    }
+
+    /** Rows top to bottom: above the app the list turns over, so Edit Home Screen stays next to it. */
+    private int rowAt(int i) {
+        return asking || !above ? rows.get(i) : rows.get(rows.size() - 1 - i);
     }
 
     private String label(int row) {
         switch (row) {
-            case OPEN: return Ui.tr("Open");
-            case MOVE: return Ui.tr("Move");
+            case MOVE: return Ui.tr("Edit Home Screen");
             case INFO: return Ui.tr("App Info");
+            case LOCK: return locked ? Ui.tr("Don't Require Passcode") : Ui.tr("Require Passcode");
             case HIDE: return Ui.tr("Hide from Continue Watching");
-            case DELETE: return asking ? Ui.tr("Delete") : Ui.tr("Delete App");
+            case DELETE: return asking ? Ui.tr("Delete") : Ui.tr("Remove App");
             default: return Ui.tr("Cancel");
-        }
-    }
-
-    private static String icon(int row) {
-        switch (row) {
-            case OPEN: return "open";
-            case MOVE: return "move";
-            case INFO: return "info";
-            case DELETE: return "delete";
-            default: return null;
         }
     }
 
@@ -152,10 +217,6 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
         int g = Math.round(((a >> 8) & 255) + (((b >> 8) & 255) - ((a >> 8) & 255)) * t);
         int bl = Math.round((a & 255) + ((b & 255) - (a & 255)) * t);
         return 0xFF000000 | r << 16 | g << 8 | bl;
-    }
-
-    private boolean enabled(int row) {
-        return row != DELETE || deletable;
     }
 
     // MARK: - Keys
@@ -175,7 +236,7 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
                     } else {
                         index = next;
                         if (c != null) c.move();
-                        announceForAccessibility(label(rows.get(index)));
+                        announceForAccessibility(labels.get(index));
                     }
                 }
                 break;
@@ -197,12 +258,7 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
     }
 
     private void pick() {
-        int row = rows.get(index);
-        if (!enabled(row)) {
-            Click.boundary();
-            if (!note.isEmpty()) announceForAccessibility(note);
-            return;
-        }
+        int row = rowAt(index);
         press.snap(1);
         press.target = 0;
         Click c = Click.current();
@@ -226,6 +282,7 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
     void close() {
         if (!showing() || leaving) return;
         leaving = true;
+        ++generation;   // a copy still on its way is dropped
         appear.tune(Spring.SHEET_CLOSE);
         appear.target = 0;
         wake();
@@ -246,10 +303,14 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
         float dt = lastNanos == 0 ? 1 / 60f : Math.min(1 / 30f, (frameTimeNanos - lastNanos) / 1e9f);
         lastNanos = frameTimeNanos;
         focus.target = index;
-        boolean moving = appear.step(dt) | focus.step(dt) | press.step(dt);
+        boolean moving = appear.step(dt) | focus.step(dt) | press.step(dt) | morph.step(dt);
         invalidate();
         if (leaving && appear.settled() && appear.target == 0) {
             setVisibility(GONE);
+            tile.setShader(null);
+            if (blurred != null) blurred.recycle();
+            if (lifted != null) lifted.recycle();
+            blurred = lifted = null;
             listener.onGone();
             return;
         }
@@ -265,111 +326,190 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
         w = width;
         h = height;
         k = w / 1920f;
-        titlePaint = Ui.text(Ui.displaySemibold, 36 * k, WHITE);
+        screen.set(0, 0, w, h);
+        rowPaint = Ui.text(Ui.regular, 30 * k, WHITE);
+        centerPaint = Ui.text(Ui.regular, 30 * k, WHITE);
+        centerPaint.setTextAlign(Paint.Align.CENTER);
+        titlePaint = Ui.text(Ui.semibold, 29 * k, WHITE);
         titlePaint.setTextAlign(Paint.Align.CENTER);
-        subPaint = Ui.text(Ui.regular, 24 * k, WHITE);
-        subPaint.setTextAlign(Paint.Align.CENTER);
-        rowPaint = Ui.text(Ui.medium, 30 * k, WHITE);
-        notePaint = Ui.text(Ui.regular, 21 * k, WHITE);
-        notePaint.setTextAlign(Paint.Align.CENTER);
-        for (String s : new String[] {"open", "move", "info", "delete"}) Symbols.warm(getContext(), s, 30 * k);
-        measure();
+        messagePaint = Ui.text(Ui.regular, 23 * k, WHITE);
+        messagePaint.setTextAlign(Paint.Align.CENTER);
+        stroke.setStrokeWidth(2.6f * k);
+        rim.setStrokeWidth(1.5f * k);
+        if (item != null) layout();
     }
 
-    private void measure() {
-        if (titlePaint == null || item == null) return;
-        float y = 40 * k;
-        float tileTop = y;
-        y += TILE_H * k + 54 * k;
-        titleY = y;
-        y += subtitle.isEmpty() ? 34 * k : 40 * k;
-        subY = y;
-        y += subtitle.isEmpty() ? 0 : 42 * k;
-        rowsY = y;
-        y += rows.size() * (ROW_H + ROW_GAP) * k - ROW_GAP * k;
-        noteY = y + 46 * k;
-        cardH = (note.isEmpty() ? y : noteY) + 32 * k;
-        card.set(w / 2 - CARD_W * k / 2, h / 2 - cardH / 2, w / 2 + CARD_W * k / 2, h / 2 + cardH / 2);
-        tileRect.set(w / 2 - TILE_W * k / 2, card.top + tileTop, w / 2 + TILE_W * k / 2, card.top + tileTop + TILE_H * k);
-        Bitmap b = item.tile;
-        if (b != null) {
-            BitmapShader s = new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-            float scale = Math.max(tileRect.width() / b.getWidth(), tileRect.height() / b.getHeight());
-            tileMatrix.setScale(scale, scale);
-            tileMatrix.postTranslate(tileRect.centerX() - b.getWidth() * scale / 2, tileRect.centerY() - b.getHeight() * scale / 2);
-            s.setLocalMatrix(tileMatrix);
-            tilePaint.setShader(s);
-        } else {
-            tilePaint.setShader(null);
-        }
+    /** The panel beside the app: its leading edge lined up with the app's, above it when the app is low on screen. */
+    private void layout() {
+        above = anchor.centerY() > h * 0.45f;
+        labels.clear();
+        for (int i = 0; i < rows.size(); i++) labels.add(label(rowAt(i)));
+        if (rowPaint == null) return;
+        float text = 0;
+        for (String s : labels) text = Math.max(text, (asking ? centerPaint : rowPaint).measureText(s));
+        if (asking) text = Math.max(text, Math.max(titlePaint.measureText(title), messagePaint.measureText(message)));
+        float pw = Math.min(w - 2 * EDGE * k, Math.max(MIN_W * k, text + (asking ? 80 : 150) * k));
+        float head = asking ? 128 * k : 0;
+        float ph = head + rows.size() * ROW_H * k + 2 * PAD * k;
+        float top = above ? anchor.top - GAP * k - ph : anchor.bottom + GAP * k;
+        top = Math.max(EDGE * k, Math.min(h - EDGE * k - ph, top));
+        float left = anchor.left;
+        if (left + pw > w - EDGE * k) left = anchor.right - pw;
+        left = Math.max(EDGE * k, Math.min(w - EDGE * k - pw, left));
+        panel.set(left, top, left + pw, top + ph);
+        Corners.continuous(panelPath, pw, ph, RADIUS * k);
+        fill.setShader(null);
+        rim.setShader(new LinearGradient(0, 0, 0, ph, Ui.alpha(WHITE, night ? 0.32f : 0.75f), Ui.alpha(WHITE, night ? 0.08f : 0.3f),
+                Shader.TileMode.CLAMP));
+    }
+
+    private void setTileShader() {
+        Bitmap b = lifted;
+        if (b == null) { tile.setShader(null); return; }
+        BitmapShader s = new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        tileMatrix.setScale(anchor.width() / b.getWidth(), anchor.height() / b.getHeight());
+        tileMatrix.postTranslate(anchor.left, anchor.top);
+        s.setLocalMatrix(tileMatrix);
+        tile.setShader(s);
     }
 
     // MARK: - Drawing
 
     @Override protected void onDraw(Canvas c) {
-        if (titlePaint == null || item == null) return;
+        if (rowPaint == null || item == null || !ready && appear.value == 0) return;
         float v = Ui.clamp(appear.value);
-        scrim.setColor(Ui.alpha(0xFF000000, 0.45f * v));
-        c.drawRect(0, 0, w, h, scrim);
-        float scale = 0.92f + 0.08f * appear.value, lift = 30 * k * (1 - appear.value);
-        c.save();
-        c.translate(0, lift);
-        c.scale(scale, scale, w / 2, h / 2);
-        int ink = night ? WHITE : INK, red = night ? RED_NIGHT : RED_DAY;
-        Ui.plate(c, card, RADIUS * k, night, v, fill, rim, k);
 
-        if (tilePaint.getShader() != null) {
-            tilePaint.setAlpha(Math.round(255 * v));
-            int turned = Rtl.picture(c, tileRect.centerX());
-            c.drawRoundRect(tileRect, 16 * k, 16 * k, tilePaint);
+        // The home screen behind, blurred (a dark veil where the TV couldn't copy it).
+        Bitmap b = blurred;
+        if (b != null && !b.isRecycled()) {
+            image.setAlpha(Math.round(255 * v));
+            Rtl.bitmap(c, b, null, screen, image);
+            veil.setColor(Ui.alpha(0xFF000000, (night ? 0.22f : 0.1f) * v));
+        } else {
+            veil.setColor(Ui.alpha(0xFF000000, 0.55f * v));
+        }
+        c.drawRect(screen, veil);
+
+        // The app, sharp, lifted a little where it was.
+        if (tile.getShader() != null) {
+            float s = 1 + 0.05f * appear.value;
+            c.save();
+            c.scale(s, s, anchor.centerX(), anchor.centerY());
+            if (Build.VERSION.SDK_INT >= 28) {
+                shadow.setColor(Ui.alpha(0xFF000000, 0.01f * v));
+                shadow.setShadowLayer(34 * k, 0, 14 * k, Ui.alpha(0xFF000000, 0.45f * v));
+                c.drawRoundRect(anchor, anchorRadius, anchorRadius, shadow);
+            }
+            tile.setAlpha(Math.round(255 * v));
+            int turned = Rtl.picture(c, anchor.centerX());
+            c.drawRoundRect(anchor, anchorRadius, anchorRadius, tile);
             c.restoreToCount(turned);
-        }
-        titlePaint.setColor(Ui.alpha(ink, v));
-        Rtl.text(c, title, w / 2, card.top + titleY, titlePaint);
-        if (!subtitle.isEmpty()) {
-            subPaint.setColor(Ui.alpha(ink, 0.7f * v));
-            Rtl.text(c, subtitle, w / 2, card.top + subY, subPaint);
+            c.restore();
         }
 
-        // The focus: a white pill that glides between the rows (tvOS), pressing in on OK.
-        float left = card.left + SIDE * k, right = card.right - SIDE * k, step = (ROW_H + ROW_GAP) * k;
-        float fy = card.top + rowsY + focus.value * step;
-        float p = 1 - 0.03f * press.value;
-        rowRect.set(left, fy, right, fy + ROW_H * k);
+        // The glass panel, growing out of the corner next to the app.
+        float grow = 0.3f + 0.7f * appear.value;
+        float px = panel.left + (anchor.centerX() < panel.centerX() ? 0 : panel.width());
+        float py = above ? panel.bottom : panel.top;
+        c.save();
+        c.scale(grow, grow, px, py);
+        c.translate(panel.left, panel.top);
+        if (Build.VERSION.SDK_INT >= 28) {
+            shadow.setColor(Ui.alpha(0xFF000000, 0.01f * v));
+            shadow.setShadowLayer(60 * k, 0, 24 * k, Ui.alpha(0xFF000000, 0.35f * v));
+            c.drawPath(panelPath, shadow);
+        }
+        fill.setColor(Ui.alpha(night ? 0xFF3A3F4B : 0xFFF2F4F7, (night ? 0.62f : 0.72f) * v));
+        c.drawPath(panelPath, fill);
+        rim.setAlpha(Math.round(255 * v));
+        c.drawPath(panelPath, rim);
+        c.translate(-panel.left, -panel.top);
+
+        int ink = night ? WHITE : INK, red = night ? RED_NIGHT : RED_DAY;
+        float a = v * (asking ? Ui.clamp(morph.value) : 1);
+        float top = panel.top + PAD * k;
+        if (asking) {
+            titlePaint.setColor(Ui.alpha(ink, a));
+            Rtl.text(c, title, panel.centerX(), top + 50 * k, titlePaint);
+            messagePaint.setColor(Ui.alpha(ink, 0.7f * a));
+            Rtl.text(c, message, panel.centerX(), top + 92 * k, messagePaint);
+            top += 128 * k;
+        }
+
+        // The focus: a white platter that glides between the rows (tvOS), pressing in on OK.
+        float left = panel.left + INSET * k, right = panel.right - INSET * k, step = ROW_H * k;
+        float fy = top + focus.value * step, p = 1 - 0.03f * press.value;
+        rowRect.set(left, fy + 3 * k, right, fy + step - 3 * k);
         c.save();
         c.scale(p, p, rowRect.centerX(), rowRect.centerY());
-        pill.setColor(Ui.alpha(night ? WHITE : 0xFF1C1C1E, 0.94f * v));
-        c.drawRoundRect(rowRect, ROW_H * k / 2, ROW_H * k / 2, pill);
+        pill.setColor(Ui.alpha(night ? WHITE : INK, 0.94f * a));
+        float pr = rowRect.height() / 2;
+        c.drawRoundRect(rowRect, pr, pr, pill);
         c.restore();
 
         for (int i = 0; i < rows.size(); i++) {
-            int row = rows.get(i);
-            float top = card.top + rowsY + i * step, mid = top + ROW_H * k / 2;
+            int row = rowAt(i);
+            float mid = top + i * step + step / 2;
             float on = Ui.clamp(1 - Math.abs(focus.value - i));
             int base = row == DELETE ? red : ink;
-            int focused = row == DELETE ? red : night ? INK : WHITE;
-            int color = blend(base, focused, on);
-            float a = enabled(row) ? v : 0.35f * v;
-            rowPaint.setColor(Ui.alpha(color, a));
-            String name = label(row);
-            String sym = icon(row);
-            float textX = left + 34 * k;
-            if (sym != null && !asking) {
-                Symbols.draw(getContext(), c, sym, textX + 15 * k, mid - 2 * k, 30 * k, Ui.alpha(color, a));
-                textX += 56 * k;
-            }
+            int color = Ui.alpha(blend(base, row == DELETE ? red : night ? INK : WHITE, on), a);
             if (asking) {
-                rowPaint.setTextAlign(Paint.Align.CENTER);
-                Rtl.text(c, name, w / 2, mid + 10 * k, rowPaint);
-                rowPaint.setTextAlign(Paint.Align.LEFT);
-            } else {
-                Rtl.text(c, name, textX, mid + 10 * k, rowPaint);
+                centerPaint.setColor(color);
+                Rtl.text(c, labels.get(i), panel.centerX(), mid + 10 * k, centerPaint);
+                continue;
             }
-        }
-        if (!note.isEmpty()) {
-            notePaint.setColor(Ui.alpha(ink, 0.55f * v));
-            Rtl.text(c, note, w / 2, card.top + noteY, notePaint);
+            icon(c, row, panel.left + 46 * k, mid, color);
+            rowPaint.setColor(color);
+            Rtl.text(c, labels.get(i), panel.left + 86 * k, mid + 10 * k, rowPaint);
         }
         c.restore();
+    }
+
+    /** SF Symbols-like outlines, drawn as strokes so they stay crisp at any size: about 30 px, centred on (cx, cy). */
+    private void icon(Canvas c, int row, float cx, float cy, int color) {
+        float s = 15 * k;
+        stroke.setColor(color);
+        dot.setColor(color);
+        switch (row) {
+            case DELETE:   // minus.circle
+                c.drawCircle(cx, cy, s, stroke);
+                c.drawLine(cx - 0.5f * s, cy, cx + 0.5f * s, cy, stroke);
+                break;
+            case INFO:   // info.circle
+                c.drawCircle(cx, cy, s, stroke);
+                c.drawLine(cx, cy - 0.12f * s, cx, cy + 0.5f * s, stroke);
+                c.drawCircle(cx, cy - 0.45f * s, 0.12f * s, dot);
+                break;
+            case LOCK: {   // lock (lock.open when it's locked: the row turns it off)
+                rowRect.set(cx - 0.78f * s, cy - 0.12f * s, cx + 0.78f * s, cy + s);
+                c.drawRoundRect(rowRect, 0.22f * s, 0.22f * s, stroke);
+                float sx = locked ? cx + 0.95f * s : cx;
+                rowRect.set(sx - 0.5f * s, cy - s, sx + 0.5f * s, cy);
+                iconPath.reset();
+                iconPath.moveTo(sx - 0.5f * s, cy - 0.12f * s);
+                iconPath.arcTo(rowRect, 180, 180, false);
+                iconPath.lineTo(sx + 0.5f * s, locked ? cy - 0.4f * s : cy - 0.12f * s);
+                c.drawPath(iconPath, stroke);
+                c.drawCircle(cx, cy + 0.42f * s, 0.13f * s, dot);
+                break;
+            }
+            case HIDE: {   // eye.slash
+                rowRect.set(cx - s, cy - 0.62f * s, cx + s, cy + 0.62f * s);
+                c.drawOval(rowRect, stroke);
+                c.drawCircle(cx, cy, 0.28f * s, stroke);
+                c.drawLine(cx - 0.85f * s, cy - 0.85f * s, cx + 0.85f * s, cy + 0.85f * s, stroke);
+                break;
+            }
+            default: {   // apps.iphone: a phone with its grid of apps
+                rowRect.set(cx - 0.66f * s, cy - s, cx + 0.66f * s, cy + s);
+                c.drawRoundRect(rowRect, 0.28f * s, 0.28f * s, stroke);
+                for (int r = 0; r < 3; r++) {
+                    for (int col = 0; col < 2; col++) {
+                        c.drawCircle(cx + (col == 0 ? -0.26f : 0.26f) * s, cy + (r - 1) * 0.5f * s, 0.11f * s, dot);
+                    }
+                }
+                break;
+            }
+        }
     }
 }
