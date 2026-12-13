@@ -2044,12 +2044,21 @@ final class HomeMode {
     private static void done(Context c, String error) {
         JSONObject s = state(c);
         s.remove("busy");
-        try { s.put("error", error == null ? "" : error); } catch (JSONException ignored) {}
+        try { s.put("error", error == null ? "" : error).put("errorAt", System.currentTimeMillis()); } catch (JSONException ignored) {}
         save(c, s);
         if (error != null) {
             AppLog.w(error);
             notice(c, error);
         }
+    }
+
+    /**
+     * The last switch's error while it's news: a day, then only About's notices keep it. One saved before errorAt
+     * existed (no stamp) is old by now.
+     */
+    static String recentError(JSONObject s) {
+        long at = s.optLong("errorAt");
+        return at > 0 && System.currentTimeMillis() - at < 24 * 3600_000L ? s.optString("error") : "";
     }
 
     /** A notice for the home screen (a bubble) and the settings screen. Keeps the last 20. */
