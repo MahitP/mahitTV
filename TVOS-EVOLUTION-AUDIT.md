@@ -63,8 +63,9 @@ Xcode's tvOS Simulator.
   - Android: `DreamView.key()` and `drawPlace()`. `Screensaver` is now interactive, and lets the volume keys through.
   - Names: the scenes' (Night, Golden Hour, Waterline, Fog, Rainforest Dawn), and the stills' places (Iceland Coast,
     Yosemite Valley, New York from Above, North America Aurora).
-  - **Android difference:** ← goes on to the next still too. The Aerials there come from a prepared-next queue, so
-    "previous" would need the last one loaded again.
+  - Android's Aerials come from a prepared-next queue: → brings in the still already loaded; ← puts it away and loads
+    the one before the current one, which comes in once it's ready (`DreamView.skip`, `back`). Settings' screensaver
+    Preview takes ← → ↓ the same way (it used to close on any arrow).
 
 ### tvOS 13 to 16 (2019–22)
 
@@ -155,7 +156,7 @@ Xcode's tvOS Simulator.
    Folder, Move to…, Move to Home Screen, Cancel), saved per profile.~~ Done: Play/Pause or hold OK while moving.
 2. ~~**A Snoopy-like character screensaver**: a sleepy Welly.~~ Done: Settings → Screensaver → Sleepy Welly (`WellyNap`).
 3. ~~**Profile characters** like 27.2's, as avatar choices.~~ Done: Settings → Profiles → Picture (`Characters`).
-4. **Android ← in Aerials**, back to the previous still.
+4. ~~**Android ← in Aerials**, back to the previous still.~~ Done (and in Settings' Preview).
 5. ~~**Text Size on the web** for the remaining styles (the Top Shelf's title, the screensaver clock, toasts).~~ Done.
 
 ## Xcode tvOS Simulator side-by-side calibration checklist

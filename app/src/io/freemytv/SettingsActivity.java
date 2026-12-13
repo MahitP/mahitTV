@@ -149,9 +149,17 @@ public class SettingsActivity extends Activity {
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
         event = Rtl.key(event);
         if (preview != null) {
-            // Like the real screensaver: arrows, OK or Back close it (other keys go on to the system); with Watch from the
+            // Like the real screensaver: over Aerials and Nature Clock ← → ↓ go to another place or show its name
+            // (DreamView.key); other arrows, OK or Back close it (other keys go on to the system); with Watch from the
             // screensaver on, OK opens the title first.
-            switch (event.getKeyCode()) {
+            int code = event.getKeyCode();
+            boolean place = code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT || code == KeyEvent.KEYCODE_DPAD_DOWN;
+            if (place && event.getAction() == KeyEvent.ACTION_DOWN && preview.key(code)) {
+                previewUsed = code;
+                return true;
+            }
+            if (place && event.getAction() == KeyEvent.ACTION_UP && previewUsed == code) return true;
+            switch (code) {
                 case KeyEvent.KEYCODE_DPAD_UP:
                 case KeyEvent.KEYCODE_DPAD_DOWN:
                 case KeyEvent.KEYCODE_DPAD_LEFT:
@@ -181,7 +189,10 @@ public class SettingsActivity extends Activity {
         overridePendingTransition(0, 0);
     }
 
+    private int previewUsed;   // the arrow the preview took (its release mustn't close it)
+
     void showPreview() {
+        previewUsed = 0;
         preview = new DreamView(this);
         setContentView(Rtl.mirror(preview));
         preview.start();

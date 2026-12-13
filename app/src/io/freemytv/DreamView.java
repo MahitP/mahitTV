@@ -164,6 +164,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
     private boolean decoding;
     private int generation, slides;
     private Slide current, incoming, prepared;
+    private boolean back;   // ← over Aerials: the next one to load is the one before the current one
     private Glass glass;
     private String glassFor = "";
     private long startedAt, firstAt, lastFrame;
@@ -312,6 +313,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         for (Bitmap b : new Bitmap[] {natureShown, natureIncoming}) if (b != null) gone.add(b);
         if (!gone.isEmpty()) handler.postDelayed(() -> { for (Bitmap b : gone) b.recycle(); }, 1000);
         current = incoming = prepared = null;
+        back = false;
         natureShown = natureIncoming = null;
         rendering = false;
         natureScene = -1;
@@ -472,18 +474,18 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         List<Recs.Pick> list = photos();
         if (list.isEmpty()) return;
         Slide last = incoming != null ? incoming : current;
-        int start = 0;
+        int start = 0, dir = back ? -1 : 1, n = list.size();
         if (last != null) {
-            for (int i = 0; i < list.size(); i++) {
+            for (int i = 0; i < n; i++) {
                 if (Recs.key(list.get(i)).equals(Recs.key(last.pick))) {
-                    start = i + 1;
+                    start = i + dir;
                     break;
                 }
             }
         }
         Recs.Pick pick = null;
-        for (int i = 0; i < list.size() && pick == null; i++) {
-            Recs.Pick p = list.get((start + i) % list.size());
+        for (int i = 0; i < n && pick == null; i++) {
+            Recs.Pick p = list.get(((start + dir * i) % n + n) % n);
             if (!failed.contains(Recs.key(p))) pick = p;
         }
         if (pick == null) {
@@ -493,6 +495,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         if (last != null && Recs.key(pick).equals(Recs.key(last.pick))) {
             // Only one photo: the same one again, with a different motion.
             prepared = newSlide(pick, last.image, last.frost, last.lightCaption, last.lightClock);
+            back = false;
             return;
         }
         File file = pick.photo != null ? (pick.photo.exists() ? pick.photo : null) : recs.readyImage(pick);
@@ -503,6 +506,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         }
         decoding = true;
         final int gen = generation;
+        final boolean wasBack = back;
         final Recs.Pick chosen = pick;
         worker.execute(() -> {
             Bitmap[] images = null;
@@ -526,6 +530,12 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
                     prepareNext();
                     return;
                 }
+                if (wasBack != back) {   // ← came while the next one loaded: load the previous one instead
+                    for (Bitmap b : ready) b.recycle();
+                    prepareNext();
+                    return;
+                }
+                back = false;
                 prepared = newSlide(chosen, ready[0], ready[1], light[0], light[1]);
                 invalidate();
             });
@@ -629,7 +639,10 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         return true;
     }
 
-    /** The previous or next scene now; Aerials go on to the next still (the one already prepared). */
+    /**
+     * The previous or next scene now. Aerials: → brings in the still already prepared; ← puts that one away and loads
+     * the one before this, which comes in as soon as it's ready.
+     */
     private void skip(int dir) {
         int n = Nature.SCENES.length;
         if (mode == NATURE) {
@@ -639,6 +652,18 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             natureSceneAt = 0;
             natureStale = true;
         } else if (current != null && incoming == null) {
+            if (dir < 0 && !back) {
+                back = true;
+                Slide gone = prepared;
+                prepared = null;
+                if (gone != null && gone.image != current.image) {   // never drawn: free it once nothing can
+                    handler.postDelayed(() -> {
+                        gone.image.recycle();
+                        gone.frost.recycle();
+                    }, 1000);
+                }
+                prepareNext();
+            }
             current.startedAt = clock() - SHOW_MS;
         }
     }
