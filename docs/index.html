@@ -19,9 +19,20 @@
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="preload" href="assets/fonts/InterVariable.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="site.css">
-  <script>if (window.matchMedia && !matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) document.documentElement.className += " js";</script>
+  <!-- "js": motion is allowed, so the intro covers the page until site.js has set the scenes up. -->
+  <script>if (window.matchMedia && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.className += " js";</script>
 </head>
 <body>
+
+<div class="loader" aria-hidden="true">
+  <div class="loader-in">
+    <img src="assets/icon-512.png" alt="" width="96" height="96">
+    <div class="loader-word">Welly</div>
+    <div class="loader-bar"><i></i></div>
+  </div>
+</div>
+<div class="progress" aria-hidden="true"></div>
+<div class="cursor" aria-hidden="true"><span></span></div>
 
 <nav class="nav" aria-label="Main">
   <div class="nav-in">
@@ -30,99 +41,131 @@
       <a href="#features">Features</a>
       <a href="#install">Install</a>
       <a href="https://github.com/MahitP/wellyTV">GitHub</a>
-      <a class="pill" href="demo/">Try the demo</a>
+      <a class="pill magnetic" href="demo/">Try the demo</a>
     </div>
   </div>
 </nav>
 
 <main id="top">
   <header class="hero">
-    <img class="hero-icon" src="assets/icon-512.png" alt="" width="104" height="104">
-    <h1>Welly</h1>
-    <p class="lede">A calm, ad-free home for your TV,<br>with an assistant that runs it.</p>
-    <p class="ctas"><a class="button" href="demo/">Try the demo</a> <a class="more" href="#install">Install ›</a></p>
-    <p class="fine">For Google TV, Android TV, LG and Samsung. Free and open source.</p>
-    <div class="tv" data-settle>
-      <div class="bezel"><img src="assets/screens/home.webp" width="1920" height="1080" alt="Welly's home screen: a Clock Scene of a green valley with the time behind the hills, and a glass Dock of apps"></div>
-      <div class="stand" aria-hidden="true"></div>
+    <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="hero-copy">
+      <img class="hero-icon" src="assets/icon-512.png" alt="" width="104" height="104">
+      <h1 class="hero-title">Welly</h1>
+      <p class="lede">A calm, ad-free home for your TV,<br>with an assistant that runs it.</p>
+      <p class="ctas"><a class="button magnetic" href="demo/">Try the demo</a> <a class="more" href="#install">Install ›</a></p>
+      <p class="fine">For Google TV, Android TV, LG and Samsung. Free and open source.</p>
     </div>
+    <div class="tv-stage">
+      <div class="tv">
+        <div class="bezel"><img src="assets/screens/home.webp" width="1920" height="1080" alt="Welly's home screen: a Clock Scene of a green valley with the time behind the hills, and a glass Dock of apps"></div>
+        <div class="stand" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div class="scroll-hint" aria-hidden="true"><span></span></div>
   </header>
 
-  <section class="feature" id="features">
-    <div class="copy reveal">
-      <h2>Your apps.<br>Nothing else.</h2>
-      <p>A glass Dock with the apps you use, and no ads, no sponsored rows, no autoplaying promos. Rest on an app and its
-        Top Shelf shows what's new there, from the services you already pay for.</p>
-    </div>
-    <figure class="shot reveal"><img src="assets/screens/top-shelf.webp" loading="lazy" width="1920" height="1080" alt="The Top Shelf: a show's backdrop, its details and a Play button above the Dock"></figure>
+  <section class="manifesto">
+    <p class="manifesto-text">No ads. No sponsored rows. No autoplaying promos. Just <em>your apps</em>, the shows you
+      already pay for, and a home screen that <em>stays out of the way.</em></p>
   </section>
 
-  <section class="feature alt">
-    <div class="copy reveal">
-      <h2>Ask Welly.</h2>
-      <p>Press the remote's mic and say what you want. Welly opens apps, finds something to watch, sets the volume or a
-        sleep timer, dims the lights, catches you up on a show and reminds you of things, and answers in a sentence and a
-        few cards.</p>
+  <section class="reel" id="features">
+    <div class="reel-head">
+      <span class="eyebrow">What Welly does</span>
+      <span class="reel-count" aria-hidden="true"><b>01</b> / 04</span>
     </div>
-    <figure class="shot reveal"><img src="assets/screens/welly.webp" loading="lazy" width="1920" height="1080" alt="Welly answering 'Dim my room and pick a movie' with two light cards and a movie card"></figure>
-  </section>
-
-  <section class="feature">
-    <div class="copy reveal">
-      <h2>Your home,<br>from the couch.</h2>
-      <p>A little 3D house of your rooms and lamps: turn the lights on and off with the remote. With Home Assistant, the
-        AC and scenes join, and the doorbell camera pops up over whatever is playing.</p>
+    <div class="reel-track">
+      <article class="panel">
+        <div class="copy">
+          <span class="num" aria-hidden="true">01</span>
+          <h2 class="split">Your apps.<br>Nothing else.</h2>
+          <p>A glass Dock with the apps you use, and no ads, no sponsored rows, no autoplaying promos. Rest on an app and
+            its Top Shelf shows what's new there, from the services you already pay for.</p>
+        </div>
+        <figure class="shot"><img src="assets/screens/top-shelf.webp" width="1920" height="1080" alt="The Top Shelf: a show's backdrop, its details and a Play button above the Dock"></figure>
+      </article>
+      <article class="panel">
+        <div class="copy">
+          <span class="num" aria-hidden="true">02</span>
+          <h2 class="split">Ask Welly.</h2>
+          <p>Press the remote's mic and say what you want. Welly opens apps, finds something to watch, sets the volume or
+            a sleep timer, dims the lights, catches you up on a show and reminds you of things, and answers in a sentence
+            and a few cards.</p>
+        </div>
+        <figure class="shot"><img src="assets/screens/welly.webp" width="1920" height="1080" alt="Welly answering 'Dim my room and pick a movie' with two light cards and a movie card"></figure>
+      </article>
+      <article class="panel">
+        <div class="copy">
+          <span class="num" aria-hidden="true">03</span>
+          <h2 class="split">Your home,<br>from the couch.</h2>
+          <p>A little 3D house of your rooms and lamps: turn the lights on and off with the remote. With Home Assistant,
+            the AC and scenes join, and the doorbell camera pops up over whatever is playing.</p>
+        </div>
+        <figure class="shot"><img src="assets/screens/house.webp" width="1920" height="1080" alt="The Home tab: a 3D floor plan with two lamps lit in one bedroom"></figure>
+      </article>
+      <article class="panel">
+        <div class="copy">
+          <span class="num" aria-hidden="true">04</span>
+          <h2 class="split">Claude on the TV.</h2>
+          <p>Pair Claude Code or Claude Desktop with the TV, and Claude can change any setting by name, play and pause,
+            tidy the Dock or show you the screen in a remote card. You choose what each computer may do, and nothing
+            leaves your home network.</p>
+        </div>
+        <figure class="shot card"><img src="assets/screens/claude-remote.webp" width="1856" height="1162" alt="Claude's Remote card: the TV's screen, a round clickpad and a Find a Setting field"></figure>
+      </article>
     </div>
-    <figure class="shot reveal"><img src="assets/screens/house.webp" loading="lazy" width="1920" height="1080" alt="The Home tab: a 3D floor plan with two lamps lit in one bedroom"></figure>
+    <div class="reel-bar" aria-hidden="true"><i></i></div>
   </section>
 
   <section class="night">
-    <div class="copy reveal">
-      <h2>Light by day. Dark by night.</h2>
-      <p>Welly follows your city's real sunset. Control Center is one press away, and Settings reads like the ones on
-        your other screens.</p>
+    <div class="night-scene">
+      <div class="sky" aria-hidden="true"></div>
+      <div class="stars" aria-hidden="true"></div>
+      <div class="sun" aria-hidden="true"></div>
+      <div class="copy">
+        <h2 class="night-title">Light by day.<br>Dark by night.</h2>
+        <p>Welly follows your city's real sunset. Control Center is one press away, and Settings reads like the ones on
+          your other screens.</p>
+      </div>
     </div>
     <div class="pair">
-      <figure class="shot reveal"><img src="assets/screens/control-center-dark.webp" loading="lazy" width="1920" height="1080" alt="Control Center in dark mode: now playing, Wi-Fi, Bluetooth, Dark Mode, sleep timer and volume"></figure>
-      <figure class="shot reveal"><img src="assets/screens/settings-dark.webp" loading="lazy" width="1920" height="1080" alt="Settings in dark mode: Profiles and Passcodes, Appearance, Location and Media, Welly, System"></figure>
+      <figure class="shot"><img src="assets/screens/control-center-dark.webp" loading="lazy" width="1920" height="1080" alt="Control Center in dark mode: now playing, Wi-Fi, Bluetooth, Dark Mode, sleep timer and volume"></figure>
+      <figure class="shot"><img src="assets/screens/settings-dark.webp" loading="lazy" width="1920" height="1080" alt="Settings in dark mode: Profiles and Passcodes, Appearance, Location and Media, Welly, System"></figure>
     </div>
   </section>
 
-  <section class="feature alt">
-    <div class="copy reveal">
-      <h2>Claude on the TV.</h2>
-      <p>Pair Claude Code or Claude Desktop with the TV, and Claude can change any setting by name, play and pause,
-        tidy the Dock or show you the screen in a remote card. You choose what each computer may do, and nothing leaves
-        your home network.</p>
-    </div>
-    <figure class="shot card reveal"><img src="assets/screens/claude-remote.webp" loading="lazy" width="1856" height="1162" alt="Claude's Remote card: the TV's screen, a round clickpad and a Find a Setting field"></figure>
+  <section class="hello" aria-label="29 languages">
+    <div class="row" aria-hidden="true"><div class="belt">Hello · Hola · Olá · Bonjour · Hallo · Ciao · Hoi · Hej · Hei · Moi · Goddag · Cześć · Ahoj · Salut · Γεια σου · </div></div>
+    <div class="row rev" aria-hidden="true"><div class="belt">Привіт · Привет · Merhaba · مرحبا · שלום · नमस्ते · నమస్కారం · สวัสดี · Xin chào · Halo · こんにちは · 안녕하세요 · 你好 · 您好 · </div></div>
+    <p class="hello-line">Welly speaks <b>29 languages</b>, from Portuguese to Telugu, with Arabic and Hebrew read right to left.</p>
   </section>
 
   <section class="grid-wrap">
-    <h2 class="center reveal">And everything around it.</h2>
+    <h2 class="center split">And everything around it.</h2>
     <div class="grid">
-      <figure class="tile wide reveal"><img src="assets/screens/all-apps.webp" loading="lazy" width="1920" height="1080" alt="All Apps: a grid of app tiles and folders"><figcaption><b>All Apps</b> Folders you make, apps you move, the way tvOS does it.</figcaption></figure>
-      <figure class="tile wide reveal"><img src="assets/screens/screensaver.webp" loading="lazy" width="1920" height="1080" alt="The screensaver: a city at night with the time and date"><figcaption><b>Screensavers</b> Aerials, your own photos, Nature Clock and Sleepy Welly.</figcaption></figure>
-      <div class="tile text reveal"><b>Everyone's TV</b><p>Profiles with their own Dock and history, passcodes typed with the arrows, and App Lock.</p></div>
-      <div class="tile text reveal"><b>Kids</b><p>Only the apps you allow, their shows first, and a daily limit.</p></div>
-      <div class="tile text reveal"><b>Lyrics and Music Glow</b><p>Words lit as they're sung, and a ring of light around the picture on the beat.</p></div>
-      <div class="tile text reveal"><b>29 languages</b><p>From Portuguese to Telugu, with Arabic and Hebrew read right to left.</p></div>
+      <figure class="tile wide tilt"><img src="assets/screens/all-apps.webp" loading="lazy" width="1920" height="1080" alt="All Apps: a grid of app tiles and folders"><figcaption><b>All Apps</b> Folders you make, apps you move, the way tvOS does it.</figcaption></figure>
+      <figure class="tile wide tilt"><img src="assets/screens/screensaver.webp" loading="lazy" width="1920" height="1080" alt="The screensaver: a city at night with the time and date"><figcaption><b>Screensavers</b> Aerials, your own photos, Nature Clock and Sleepy Welly.</figcaption></figure>
+      <div class="tile text tilt"><b>Everyone's TV</b><p>Profiles with their own Dock and history, passcodes typed with the arrows, and App Lock.</p></div>
+      <div class="tile text tilt"><b>Kids</b><p>Only the apps you allow, their shows first, and a daily limit.</p></div>
+      <div class="tile text tilt"><b>Lyrics and Music Glow</b><p>Words lit as they're sung, and a ring of light around the picture on the beat.</p></div>
+      <div class="tile text tilt"><b>29 languages</b><p>From Portuguese to Telugu, with Arabic and Hebrew read right to left.</p></div>
     </div>
   </section>
 
   <section class="install" id="install">
-    <h2 class="center reveal">Install it.</h2>
+    <h2 class="center split">Install it.</h2>
     <p class="center sub reveal">About ten minutes, with a computer on the same Wi-Fi.</p>
     <div class="cards">
-      <a class="card reveal" href="https://github.com/MahitP/wellyTV/blob/main/docs/guide/install.md#google-tv-and-android-tv">
+      <a class="card tilt" href="https://github.com/MahitP/wellyTV/blob/main/docs/guide/install.md#google-tv-and-android-tv">
         <b>Google TV and Android TV</b>
         <p>Android 8 or newer: TCL, Sony, Hisense, Xiaomi, Chromecast with Google TV, onn 4K, NVIDIA Shield. Ask an AI
           coding assistant to install it, or use the APK from the release.</p><span class="more">Steps ›</span></a>
-      <a class="card reveal" href="https://github.com/MahitP/wellyTV/blob/main/docs/guide/install.md#lg-tvs-webos">
+      <a class="card tilt" href="https://github.com/MahitP/wellyTV/blob/main/docs/guide/install.md#lg-tvs-webos">
         <b>LG</b>
         <p>webOS 3 or newer, as an app through LG's Developer Mode. LG's home screen stays, and Welly is one press of a
           number key away.</p><span class="more">Steps ›</span></a>
-      <a class="card reveal" href="https://github.com/MahitP/wellyTV/blob/main/docs/guide/install.md#samsung-tvs-tizen">
+      <a class="card tilt" href="https://github.com/MahitP/wellyTV/blob/main/docs/guide/install.md#samsung-tvs-tizen">
         <b>Samsung</b>
         <p>Tizen, 2015 or newer, as an app through Samsung's Developer Mode, with TizenBrew Installer or your own
           build.</p><span class="more">Steps ›</span></a>
@@ -151,13 +194,19 @@
     <p><b>Welly</b> · <a href="https://github.com/MahitP/wellyTV">GitHub</a> · <a href="demo/">Demo</a> · <a href="https://github.com/MahitP/wellyTV/blob/main/LICENSE">MIT License</a></p>
     <p>Welly started as a fork of <a href="https://github.com/simbasjungles/free-my-tv">Free My TV</a> (MIT) and builds on
       tvOS Launcher, CleanYourTV, couch-tv and others (<a href="https://github.com/MahitP/wellyTV/blob/main/NOTICE">NOTICE</a>).
-      Built with <a href="https://claude.com/claude-code">Claude Code</a>.</p>
+      Built with <a href="https://claude.com/claude-code">Claude Code</a>. Motion by <a href="https://gsap.com">GSAP</a>
+      and <a href="https://lenis.darkroom.engineering">Lenis</a>.</p>
     <p>This product uses the TMDB API but is not endorsed or certified by TMDB. Weather by Open-Meteo.com (CC BY 4.0).
       Not affiliated with Google, Apple, TCL, LG, Samsung or any streaming service; app names and logos belong to their
       owners.</p>
   </div>
+  <div class="mega" aria-hidden="true">Welly</div>
 </footer>
 
+<script src="assets/vendor/gsap.min.js" defer></script>
+<script src="assets/vendor/ScrollTrigger.min.js" defer></script>
+<script src="assets/vendor/SplitText.min.js" defer></script>
+<script src="assets/vendor/lenis.min.js" defer></script>
 <script src="site.js" defer></script>
 </body>
 </html>
