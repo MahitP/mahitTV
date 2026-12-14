@@ -343,7 +343,7 @@ final class GlanceView extends View {
             Card c = card(l, Ui.tr("UV Index"));
             row(c, Math.round(wx.uv) + " · " + uvName(Glance.uvLevel(wx.uv)), 40, bold(), 0xFFFFFFFF, 2);
             if (!Double.isNaN(wx.uvMax)) {
-                row(c, Ui.trf("Today's highest: {n}", "n", Math.round(wx.uvMax)), 26, regular(), 0xB3FFFFFF, 6);
+                row(c, Ui.trf("Today’s highest: {n}", "n", Math.round(wx.uvMax)), 26, regular(), 0xB3FFFFFF, 6);
             }
         }
         if (Prefs.glanceAir() && data.aqi >= 0) {
@@ -754,11 +754,11 @@ final class GlanceView extends View {
 
     static String countdownName(String which) {
         switch (which) {
-            case "newyear": return Ui.tr("New Year's Day");
-            case "valentine": return Ui.tr("Valentine's Day");
+            case "newyear": return Ui.tr("New Year’s Day");
+            case "valentine": return Ui.tr("Valentine’s Day");
             case "easter": return Ui.tr("Easter");
-            case "mother": return Ui.tr("Mother's Day");
-            case "father": return Ui.tr("Father's Day");
+            case "mother": return Ui.tr("Mother’s Day");
+            case "father": return Ui.tr("Father’s Day");
             case "halloween": return Ui.tr("Halloween");
             case "thanksgiving": return Ui.tr("Thanksgiving");
             case "christmas": return Ui.tr("Christmas");

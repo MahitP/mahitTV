@@ -406,7 +406,7 @@ final class HouseView extends View implements Choreographer.FrameCallback {
         // An Apple Home accessory tile: the light's name, then its room and state.
         pillName = name(m.fixtureName[f]);
         pillState = name(m.roomName[m.fixtureRoom[f]]) + "  ·  " + (on[f] ? Ui.tr("On") : Ui.tr("Off"));
-        if (d == null && !Config.PREVIEW) pillSub = Ui.tr("Not connected: add its IP to kasa= in config.properties");
+        if (d == null && !Config.PREVIEW) pillSub = Ui.tr("Not set up");
         else if (d != null && !d.reachable && !d.problem.isEmpty()) pillSub = KasaClient.says(d.problem);
         else pillSub = "";
         if (nameP != null) {
@@ -421,7 +421,7 @@ final class HouseView extends View implements Choreographer.FrameCallback {
     /** house.json's names, translated (spelled out so tools/translate.py finds them). */
     static String name(String english) {
         switch (english) {
-            case "Parents' Room": return Ui.tr("Parents' Room");
+            case "Parents' Room": return Ui.tr("Parents’ Room");
             case "My Room": return Ui.tr("My Room");
             case "Living Room": return Ui.tr("Living Room");
             case "Lightbulb": return Ui.tr("Lightbulb");

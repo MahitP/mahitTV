@@ -124,7 +124,7 @@ final class WellyBrain {
                 }
             } catch (Exception e) {
                 AppLog.w("Welly continue watching: " + e.getMessage());
-                r = failed(Ui.tr("Nothing to pick up yet. Open something and I'll keep track."));
+                r = failed(Ui.tr("Nothing yet. Open something and I’ll keep your place."));
             }
             running = "";
             Reply out = r;
@@ -150,7 +150,7 @@ final class WellyBrain {
                 r = think(words);
             } catch (Exception e) {
                 AppLog.w("Welly: " + e.getMessage());
-                r = failed(Ui.tr("I can't reach my brain right now. Check the TV's internet and try again."));
+                r = failed(Ui.tr("I can’t reach my brain right now. Check the TV’s internet and try again."));
             }
             Reply out = r;
             main.post(() -> listener.onReply(out));
@@ -161,12 +161,12 @@ final class WellyBrain {
         WellyMemory m = memory;
         if (FORGET.matcher(words).matches()) {
             Reply r = new Reply();
-            r.text = m != null && m.forgetLast() != null ? Ui.tr("Forgotten. It never happened.") : Ui.tr("There's nothing to forget yet.");
+            r.text = m != null && m.forgetLast() != null ? Ui.tr("Forgotten. It never happened.") : Ui.tr("There’s nothing to forget yet.");
             return r;
         }
         if (!configured()) {
             Reply r = new Reply();
-            r.text = Ui.tr("I don't have a brain yet. Add a free Gemini key (gemini_key) or your Mac's Ollama (ollama_url) to config.properties, then build again.");
+            r.text = Ui.tr("I’m not set up to answer yet. The README says how.");
             r.mood = "Embarrassed";
             return r;
         }
@@ -202,8 +202,8 @@ final class WellyBrain {
             }
             return r;
         }
-        return failed(quota ? Ui.tr("I've used up my free questions for now. Try again later, or point me at Ollama on your Mac.")
-                : Ui.tr("I can't reach my brain right now. Check the TV's internet and try again."));
+        return failed(quota ? Ui.tr("I’ve used up my free questions for now. Try again later.")
+                : Ui.tr("I can’t reach my brain right now. Check the TV’s internet and try again."));
     }
 
     private static Reply failed(String text) {

@@ -181,7 +181,7 @@ final class Trakt {
                 }
                 message = Ui.tr("The code expired. Press OK for a new one.");
             } catch (Exception e) {
-                message = Ui.trf("Couldn't sign in: {error}", "error", e.getMessage());
+                message = Ui.trf("Couldn’t sign in: {error}", "error", Ui.why(e));
                 AppLog.w("trakt sign-in: " + e.getMessage());
             } finally {
                 signingIn = false;

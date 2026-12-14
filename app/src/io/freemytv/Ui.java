@@ -38,6 +38,27 @@ import java.util.function.Supplier;
  * similar weight.
  */
 final class Ui {
+    /** A failure in a few plain words for the screen ("no internet connection"); the details belong in the log. */
+    static String why(Throwable e) {
+        if (e instanceof Adb.Problem) return e.getMessage();
+        if (e instanceof java.net.UnknownHostException || e instanceof java.net.NoRouteToHostException) return tr("no internet connection");
+        if (e instanceof java.net.SocketTimeoutException) return tr("it took too long");
+        if (e instanceof SecurityException) return tr("not allowed");
+        return why(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+    }
+
+    /** The same from an error's message (a saved one, or our own "HTTP 503"). */
+    static String why(String message) {
+        String m = message == null ? "" : message.toLowerCase(Locale.ROOT);
+        if (m.contains("unable to resolve host") || m.contains("unknownhost") || m.contains("unreachable") || m.contains("no connection"))
+            return tr("no internet connection");
+        if (m.contains("timeout") || m.contains("timed out")) return tr("it took too long");
+        if (m.matches("(?s).*http 40[13]\\b.*") || m.contains("rejected")) return tr("not allowed");
+        if (m.matches("(?s).*http 5\\d\\d.*")) return tr("the server is down");
+        if (m.contains("refused") || m.matches("(?s).*http 4\\d\\d.*")) return tr("the server refused");
+        return tr("something went wrong");
+    }
+
     private Ui() {}
 
     /**

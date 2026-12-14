@@ -66,7 +66,7 @@ var Lock = (function () {
     el('div', 'hz hz-night', bg);
     Saver.wall(bg);
     el('div', 'veil', bg);
-    title = el('div', 'title', layer, tr("Who's Watching?"));
+    title = el('div', 'title', layer, tr("Who’s Watching?"));
     cards = [];
     for (var i = 0; i < list.length; i++) {
       var p = list[i], node = el('div', 'card' + (p.role === 'manager' ? ' manager' : ''), layer);
@@ -206,7 +206,7 @@ var Lock = (function () {
       else cards[i].a.set(0);
     }
     sp.title.set(0);
-    prompt.textContent = tr('Enter PIN');
+    prompt.textContent = tr('Enter Passcode');
     sp.hud.set(1);
     showWait();
     focus();
@@ -402,7 +402,7 @@ var Lock = (function () {
       digits = '';
       pad = 0;
       setClass(dotsBox, 'gold', false);
-      prompt.textContent = a.title || tr('Enter PIN');
+      prompt.textContent = a.title || tr('Enter Passcode');
       showWait();
       focus();
     },

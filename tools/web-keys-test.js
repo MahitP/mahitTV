@@ -592,7 +592,7 @@ var browser = null;
     assert.strictEqual(t, 'Top Shelf', 'OK on Top Shelf opens its page: ' + t);
   }
   await typeInSheet('#citypick', 'City');
-  await typeInSheet('#keypick', 'TMDB key', 'Top Shelf');
+  await typeInSheet('#keypick', 'TMDB Key', 'Top Shelf');
 
   assert.deepStrictEqual(errors, [], 'no page errors');
   await browser.close(); server.close();

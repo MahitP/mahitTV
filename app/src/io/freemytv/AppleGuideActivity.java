@@ -47,7 +47,7 @@ public class AppleGuideActivity extends Activity {
                 return new String[] {"Apple Music", "music", "FF2C2C2E", "FF000000",
                         Ui.tr("Play music in Apple Music on your iPhone or iPad."),
                         Ui.tr("Tap the AirPlay button and choose this TV."),
-                        Ui.tr("Or install Apple Music for Android TV from Google Play, where it's offered.")};
+                        Ui.tr("Or install Apple Music for Android TV from Google Play, where it’s offered.")};
         }
     }
 

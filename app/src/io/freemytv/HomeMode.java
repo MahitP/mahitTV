@@ -880,7 +880,7 @@ final class HomeMode {
             done(c, null);
             notice(c, service
                     ? Ui.tr("mahitTV is on: the Home button brings it back.")
-                    : Ui.tr("mahitTV is on. Turn on mahitTV in Settings > Accessibility, so the Home button brings it back."));
+                    : Ui.tr("mahitTV is on. Turn on mahitTV in TV Settings › Accessibility, so the Home button brings it back."));
             return;
         }
         if (BRICKS) {
@@ -916,15 +916,14 @@ final class HomeMode {
             if (owners == null) {
                 // Nobody can tell who saved the networks: on Wi-Fi, stop before anything changes.
                 if (!"0".equals(adb.shell("settings get global wifi_on").trim())) {
-                    throw new IOException(Ui.tr("I couldn't check which app saved the Wi-Fi, so nothing changed. Try again in a minute."));
+                    throw new Adb.Problem(Ui.tr("I couldn’t check which app saved the Wi-Fi, so nothing changed. Try again in a minute."));
                 }
                 owners = new HashSet<>();
             }
             boolean setupHome = setupIsHome(adb);
             if ((setupHome && owners.contains(GOOGLE_SETUP)) || owners.contains(packageOf(home))) {
-                throw new IOException(Ui.tr("the TV's first setup saved the Wi-Fi, and turning it off would erase those networks. "
-                        + "In Settings → Network & Internet, forget the network and connect again (networks out of range don't "
-                        + "show there: Claude Code can remove them from your computer), then try once more."));
+                throw new Adb.Problem(Ui.tr("the TV’s first setup saved the Wi-Fi, and turning it off would erase those networks. "
+                        + "In TV Settings › Network & Internet, forget the network and connect again, then try once more."));
             }
             if (metrics(latest, ORIGINAL) == null && !home.isEmpty()) {
                 putMetric(c, ORIGINAL, "at", System.currentTimeMillis());   // first: a retry after TCL's TGuard killed the job skips it (#277)
@@ -934,7 +933,7 @@ final class HomeMode {
             busy(c, Ui.tr("Switching the home screen and screensaver…"));
             Watchdog.clear(c);
             check(adb.shell("cmd package set-home-activity " + HOME_ACTIVITY), "Success",
-                    Ui.tr("Android didn't accept the new home screen"));
+                    Ui.tr("Android didn’t accept the new home screen"));
             if (Config.SCREENSAVER) adb.shell("settings put secure screensaver_components " + DREAM);
             boolean jmOurs = !jm || setJmHome(adb, PKG);
             if (!jmOurs) AppLog.w("JmLauncher keeps the Home button: " + JM_HOME + " didn't take");
@@ -1017,7 +1016,8 @@ final class HomeMode {
             homeAfter(adb);
             ModeJob.schedule(c, ModeJob.MEMORY, FREE, 120_000);
         } catch (Exception e) {
-            done(c, Ui.trf("Couldn't turn on mahitTV: {error}", "error", e.getMessage()));
+            AppLog.w("home mode: " + e);
+            done(c, Ui.trf("Couldn’t turn on mahitTV: {error}", "error", Ui.why(e)));
         }
     }
 
@@ -1038,7 +1038,7 @@ final class HomeMode {
             // back what went through it (the service, Home Settings' permissions).
             if (!s.optBoolean("adbAuthorized")) {
                 done(c, null);
-                notice(c, Ui.tr("Original mode: the Home button opens Amazon's home screen again."));
+                notice(c, Ui.tr("Original TV: the Home button opens Amazon’s home screen again."));
                 return;
             }
         }
@@ -1116,11 +1116,11 @@ final class HomeMode {
                     .put("disabled", new JSONArray(failed)).put("debloated", new JSONArray(stillDebloated)).remove("keptOff");
             save(c, s);
             if (failed.isEmpty() && homeOk) {
-                notice(c, Ui.tr("Original mode: the factory home screen, screensaver and apps are back."));
+                notice(c, Ui.tr("Original TV is back: the factory home screen, screensaver and apps."));
             } else {
                 List<String> problems = new ArrayList<>(failed);
                 if (!homeOk) problems.add(Ui.tr("the original home screen"));
-                notice(c, Ui.trf("Original mode, but I couldn't turn back on: {list}.", "list", String.join(", ", problems)));
+                notice(c, Ui.trf("Original TV is back, but I couldn’t turn these back on: {list}.", "list", String.join(", ", problems)));
             }
             busy(c, Ui.tr("Measuring the original home screen…"));
             measure(c, adb, ORIGINAL, false);
@@ -1129,7 +1129,8 @@ final class HomeMode {
             ModeJob.schedule(c, ModeJob.MEMORY, ORIGINAL, 120_000);
             if (WatchNext.allowed(c)) ModeJob.schedule(c, ModeJob.REVOKE_WATCH, null, 5_000);
         } catch (Exception e) {
-            done(c, Ui.trf("Couldn't go back to the original: {error}", "error", e.getMessage()));
+            AppLog.w("home mode: " + e);
+            done(c, Ui.trf("Couldn’t go back to the original: {error}", "error", Ui.why(e)));
         }
     }
 
@@ -1137,8 +1138,8 @@ final class HomeMode {
 
     /** Refused where the switch is: Amazon keeps its launcher, and the Kalley 43G200 didn't start without its apps. */
     private static String cleanRefusal() {
-        if (AMAZON) return Ui.tr("Clean Up isn't available on Fire TV: Amazon's apps stay as they are.");
-        if ("R3_GTV".equals(Build.DEVICE)) return Ui.tr("Clean Up isn't available on this TV model: turning apps off kept one from starting.");
+        if (AMAZON) return Ui.tr("Clean Up isn’t available on Fire TV: Amazon’s apps stay as they are.");
+        if ("R3_GTV".equals(Build.DEVICE)) return Ui.tr("Clean Up isn’t available on this TV model: turning apps off kept one from starting.");
         return null;
     }
 
@@ -1155,7 +1156,7 @@ final class HomeMode {
             return;
         }
         try (Adb adb = connect(c, s)) {
-            busy(c, Ui.tr("Reading this TV's apps…"));
+            busy(c, Ui.tr("Reading this TV’s apps…"));
             Set<String> installed = packages(adb, "");
             Set<String> enabled = packages(adb, "-e");
             Debloat.Match match = Debloat.match(Debloat.load(c), installed);
@@ -1167,14 +1168,15 @@ final class HomeMode {
             List<String> profile = Debloat.packagesFor(c, match.model);
             Set<String> candidates = new HashSet<>();
             for (String pkg : profile) if (enabled.contains(pkg) && mayTurnOff(pkg)) candidates.add(pkg);
-            busy(c, Ui.tr("Checking what the TV's inputs and Wi-Fi need…"));
+            busy(c, Ui.tr("Checking what the TV’s inputs and Wi-Fi need…"));
             Set<String> needed = neededByTv(adb, candidates);
             Set<String> owners = wifiOwners(adb);
             boolean onWifi = !"0".equals(adb.shell("settings get global wifi_on").trim());
             saveClean(c, match, Debloat.plan(profile, enabled, needed, owners, onWifi, homeOwned(adb, s)), "");
             done(c, null);
         } catch (Exception e) {
-            saveClean(c, null, null, Ui.trf("Couldn't read this TV: {error}", "error", e.getMessage()));
+            AppLog.w("home mode: " + e);
+            saveClean(c, null, null, Ui.trf("Couldn’t read this TV: {error}", "error", Ui.why(e)));
             done(c, null);
         }
     }
@@ -1207,7 +1209,7 @@ final class HomeMode {
         }
         List<String> chosen = stringList(s, "cleanChosen");
         try (Adb adb = connect(c, s)) {
-            busy(c, Ui.tr("Checking what the TV's inputs and Wi-Fi need…"));
+            busy(c, Ui.tr("Checking what the TV’s inputs and Wi-Fi need…"));
             Set<String> enabled = packages(adb, "-e");
             Set<String> check = new HashSet<>();
             for (String pkg : chosen) if (enabled.contains(pkg) && mayTurnOff(pkg)) check.add(pkg);
@@ -1246,13 +1248,14 @@ final class HomeMode {
                     .remove("cleanChosen");
             save(c, latest);
             notice(c, failed.isEmpty()
-                    ? Ui.plural("plural|one:Clean Up turned off {n} app. Original turns it back on.|other:Clean Up turned off {n} apps. Original turns them back on.", off)
-                    : Ui.plural("plural|one:Clean Up turned off {n} app, but couldn't turn off: {list}.|other:Clean Up turned off {n} apps, but couldn't turn off: {list}.", off)
+                    ? Ui.plural("plural|one:Clean Up turned off {n} app. Original TV turns it back on.|other:Clean Up turned off {n} apps. Original TV turns them back on.", off)
+                    : Ui.plural("plural|one:Clean Up turned off {n} app, but couldn’t turn off: {list}.|other:Clean Up turned off {n} apps, but couldn’t turn off: {list}.", off)
                             .replace("{list}", String.join(", ", failed)));
             done(c, null);
             scanClean(c);   // the plan again, as the TV is now (same job: scheduling "apply" now would stop this one)
         } catch (Exception e) {
-            done(c, Ui.trf("Couldn't clean up: {error}", "error", e.getMessage()));
+            AppLog.w("home mode: " + e);
+            done(c, Ui.trf("Couldn’t clean up: {error}", "error", Ui.why(e)));
         }
     }
 
@@ -1284,7 +1287,8 @@ final class HomeMode {
                             .replace("{list}", String.join(", ", failed)));
             done(c, null);
         } catch (Exception e) {
-            done(c, Ui.trf("Couldn't turn them back on: {error}", "error", e.getMessage()));
+            AppLog.w("home mode: " + e);
+            done(c, Ui.trf("Couldn’t turn them back on: {error}", "error", Ui.why(e)));
             return;
         }
         scanClean(c);
@@ -1364,7 +1368,7 @@ final class HomeMode {
                     s.put("homeReverted", true);
                 } catch (JSONException ignored) {}
                 save(app, s);
-                notice(app, Ui.tr("mahitTV's home screen crashed 3 times in a row; the Home button goes back to Amazon's home screen."));
+                notice(app, Ui.tr("mahitTV’s home screen crashed 3 times in a row; the Home button goes back to Amazon’s home screen."));
                 return;
             }
             try (Adb adb = Adb.connect(app, 10_000, null)) {
@@ -1418,7 +1422,7 @@ final class HomeMode {
                 }
                 s.put("homeReverted", true).put("disabled", kept);
                 save(app, s);
-                notice(app, Ui.tr("mahitTV's home screen crashed 3 times in a row; I switched back to the original one."));
+                notice(app, Ui.tr("mahitTV’s home screen crashed 3 times in a row; I switched back to the original one."));
                 adb.shell("am start -a android.intent.action.MAIN -c android.intent.category.HOME");
             } catch (Exception e) {
                 AppLog.w("could not give the home screen back: " + e.getMessage());
@@ -1528,7 +1532,7 @@ final class HomeMode {
                         }
                     }
                 }
-                if (!back.isEmpty()) notice(app, Ui.trf("Turned back on {list}: the TV's inputs or remote need it.", "list", String.join(", ", back)));
+                if (!back.isEmpty()) notice(app, Ui.trf("Turned back on {list}: the TV’s inputs or remote need it.", "list", String.join(", ", back)));
                 // JmLauncher: the HTC home screen goes off only while the Home button opens ours.
                 boolean jmOurs = true;
                 if (hasJm(adb)) {
@@ -1588,7 +1592,8 @@ final class HomeMode {
                 if (theirs) latest.put("keptOff", new JSONArray(keptOff));
                 save(app, latest);
             } catch (Exception e) {
-                notice(app, Ui.trf("Couldn't check mahitTV: {error}", "error", e.getMessage()));
+                AppLog.w("home mode: " + e);
+                notice(app, Ui.trf("Couldn’t check mahitTV: {error}", "error", Ui.why(e)));
                 return;
             }
             if (!fixed.isEmpty()) {

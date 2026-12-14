@@ -330,11 +330,11 @@ final class Recs {
             return null;
         } catch (IOException e) {
             if (REJECTED.equals(e.getMessage())) return Ui.tr("TMDB refused this key.");
-            return Ui.trf("Couldn't reach TMDB: {error}", "error", e.getMessage() == null ? e.toString() : e.getMessage());
+            return Ui.trf("Couldn’t reach TMDB: {error}", "error", Ui.why(e));
         } catch (org.json.JSONException e) {
-            return Ui.trf("Couldn't reach TMDB: {error}", "error", e.getMessage());
+            return Ui.trf("Couldn’t reach TMDB: {error}", "error", Ui.why(e));
         } catch (RuntimeException e) {   // never out of KeyPage's thread (the watchdog counts it); the name only: no header value
-            return Ui.trf("Couldn't reach TMDB: {error}", "error", e.getClass().getSimpleName());
+            return Ui.trf("Couldn’t reach TMDB: {error}", "error", Ui.why(e));
         }
     }
 
@@ -346,7 +346,7 @@ final class Recs {
         } catch (IOException | RuntimeException e) {
             String message = String.valueOf(e.getMessage());
             if ("Watchmode returned HTTP 401".equals(message)) return Ui.tr("Watchmode refused this key.");
-            return Ui.trf("Couldn't reach Watchmode: {error}", "error", message.startsWith("Watchmode returned") ? message : e.getClass().getSimpleName());
+            return Ui.trf("Couldn’t reach Watchmode: {error}", "error", Ui.why(e));
         }
     }
 
@@ -373,7 +373,7 @@ final class Recs {
 
     static String periodLabel() {
         int p = period(System.currentTimeMillis());
-        return p == MANHA ? Ui.tr("THIS MORNING") : p == TARDE ? Ui.tr("THIS AFTERNOON") : Ui.tr("TONIGHT");
+        return (p == MANHA ? Ui.tr("This Morning") : p == TARDE ? Ui.tr("This Afternoon") : Ui.tr("Tonight")).toUpperCase(Ui.locale());
     }
 
     private static int period(long now) {

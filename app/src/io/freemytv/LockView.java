@@ -515,7 +515,7 @@ final class LockView extends View implements Choreographer.FrameCallback {
         Corners.continuous(squircle, size, size, size * ProfileManager.CORNER);
         fill.setShader(new LinearGradient(0, 0, 0, size, 0x4DFFFFFF, 0x1AFFFFFF, Shader.TileMode.CLAMP));
         ring.setShader(new LinearGradient(0, 0, 0, size, 0xFFFFFFFF, 0x99FFFFFF, Shader.TileMode.CLAMP));
-        header = Ui.tr("Who's Watching?");
+        header = Ui.tr("Who’s Watching?");
         pinHeader = Ui.tr("Enter Passcode");
         setContentDescription(header);
     }

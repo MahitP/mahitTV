@@ -284,7 +284,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
                 break;
             }
             default: {
-                title = Ui.tr("You're All Set");
+                title = Ui.tr("You’re All Set");
                 line = Ui.tr("Your profiles and your weather are ready.");
                 for (ProfileManager.Profile p : ProfileManager.all(getContext())) {
                     faces.add(ProfileManager.avatar(getContext(), p, Math.round(104 * k)));

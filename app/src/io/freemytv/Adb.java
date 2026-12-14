@@ -75,7 +75,7 @@ final class Adb implements Closeable {
             s.connect(new InetSocketAddress("127.0.0.1", 5555), 3000);
         } catch (IOException e) {
             s.close();
-            throw new IOException(Ui.tr("debugging is off on the TV (port 5555 closed)"));
+            throw new Problem(Ui.tr("USB debugging is off on the TV"));
         }
         Adb adb;
         try {
@@ -93,14 +93,14 @@ final class Adb implements Closeable {
                 try {
                     m = adb.read();
                 } catch (EOFException | SocketTimeoutException e) {
-                    throw new IOException(offeredKey ? Ui.tr("debugging permission wasn't accepted on the TV") : Ui.tr("the TV's ADB didn't respond"));
+                    throw new Problem(offeredKey ? Ui.tr("debugging permission wasn’t accepted on the TV") : Ui.tr("the TV’s debugging didn’t answer"));
                 }
                 if (m.command == CNXN) {
                     s.setSoTimeout(20_000);
                     return adb;
                 }
-                if (m.command == STLS) throw new IOException(Ui.tr("the TV asked for TLS (wireless debugging); use USB debugging"));
-                if (m.command != AUTH || m.arg0 != AUTH_TOKEN) throw new IOException(Ui.tr("unexpected reply from ADB"));
+                if (m.command == STLS) throw new Problem(Ui.tr("turn on USB debugging: wireless debugging doesn’t work here"));
+                if (m.command != AUTH || m.arg0 != AUTH_TOKEN) throw garbled("unexpected reply");
                 if (!signed) {
                     adb.send(AUTH, AUTH_SIGNATURE, 0, sign(keys.getPrivate(), m.data));
                     signed = true;
@@ -118,7 +118,7 @@ final class Adb implements Closeable {
                         long until = SystemClock.elapsedRealtime() + approvalMs;
                         while (adb.in.available() == 0) {
                             if (SystemClock.elapsedRealtime() > until) {
-                                throw new IOException(Ui.tr("debugging permission wasn't accepted on the TV"));
+                                throw new Problem(Ui.tr("debugging permission wasn’t accepted on the TV"));
                             }
                             SystemClock.sleep(2000);
                             Adb fresh = signedIn(keys);
@@ -129,7 +129,7 @@ final class Adb implements Closeable {
                         }
                     }
                 } else {
-                    throw new IOException(Ui.tr("the TV rejected the app's key"));
+                    throw new Problem(Ui.tr("the TV didn’t accept mahitTV’s key"));
                 }
             }
         } catch (IOException | RuntimeException e) {
@@ -185,11 +185,22 @@ final class Adb implements Closeable {
                 result.write(m.data);
                 send(OKAY, local, m.arg0, null);
             } else if (m.command == CLSE) {
-                if (remote == 0 && m.arg0 == 0) throw new IOException(Ui.tr("ADB refused the command"));
+                if (remote == 0 && m.arg0 == 0) throw garbled("command refused");
                 send(CLSE, local, m.arg0, null);
                 return result.toByteArray();
             }
         }
+    }
+
+    /** A failure already in plain words for the screen (Ui.why shows it as it is). */
+    static final class Problem extends IOException {
+        Problem(String plain) { super(plain); }
+    }
+
+    /** ADB's protocol went wrong: the detail in the log, a plain line on screen. */
+    private static Problem garbled(String detail) {
+        AppLog.w("ADB: " + detail);
+        return new Problem(Ui.tr("the TV’s debugging didn’t answer"));
     }
 
     @Override public void close() {
@@ -207,8 +218,8 @@ final class Adb implements Closeable {
         int length = b.getInt();
         b.getInt(); // checksum (newer adbd doesn't check it)
         int magic = b.getInt();
-        if ((m.command ^ 0xffffffff) != magic) throw new IOException(Ui.tr("invalid ADB message"));
-        if (length < 0 || length > 1024 * 1024) throw new IOException(Ui.tr("ADB message too large"));
+        if ((m.command ^ 0xffffffff) != magic) throw garbled("invalid message");
+        if (length < 0 || length > 1024 * 1024) throw garbled("message too large");
         m.data = new byte[length];
         in.readFully(m.data);
         return m;

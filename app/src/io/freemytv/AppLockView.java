@@ -103,7 +103,7 @@ final class AppLockView extends View implements Choreographer.FrameCallback {
                 pad.start(AppLock.remoteCode(c), AppLock.codeLength(c));
                 break;
             case RECOVER:
-                title = Ui.trf("Enter {name}'s Passcode", "name", recoverer.name);
+                title = Ui.trf("Enter {name}’s Passcode", "name", recoverer.name);
                 subtitle = AppLock.usesProfile(c) ? Ui.trf("{app} is locked.", "app", app) : Ui.tr("To reset the App Passcode");
                 pad.start(ProfileManager.remotePin(c, recoverer), ProfileManager.pinLength(c, recoverer));
                 break;
@@ -217,7 +217,7 @@ final class AppLockView extends View implements Choreographer.FrameCallback {
                     right();
                 } else {
                     start(NEW);
-                    wrong(Ui.tr("The passcodes didn't match. Try again."));
+                    wrong(Ui.tr("The passcodes didn’t match. Try again."));
                 }
         }
         invalidate();

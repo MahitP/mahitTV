@@ -681,7 +681,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private int textPrefs = -1;
     private boolean clock24;
     private String textLanguage;
-    private String weatherTitle, nowTemp, highLow, platterDate, platterSky, platterHighLow, noWeather, platterCity;
+    private String weatherTitle, nowTemp, highLow, platterDate, platterSky, platterHighLow, noWeather, loadingWeather, platterCity;
     private final String[] hourText = new String[6], hourTempText = new String[6];
     private final String[] dayText = new String[5], dayMaxText = new String[5], dayMinText = new String[5];
     private boolean textDays;   // the weather card shows the next days (Home Settings → Forecast) and has them
@@ -846,7 +846,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 // The app grows out of the sheet's card as the sheet swells and fades into it.
                 int cw = Math.round(352 * k), ch = Math.round(198 * k);
                 if (!HomeApps.open(activity, it, HomeView.this, getWidth() / 2 - cw / 2, getHeight() / 2 - ch / 2, cw, ch)) {
-                    showToast(Ui.trf("Couldn't open {app}.", "app", it.label));
+                    showToast(Ui.trf("Couldn’t open {app}.", "app", it.label));
                 }
             }
 
@@ -872,7 +872,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         glance.setVisibility(GONE);
         recentsOverlay = new RecentsOverlay(a, scene, item -> {
             recentsOverlay.hide();
-            if (!HomeApps.open(a, item, null)) showToast(Ui.trf("Couldn't open {app}.", "app", item.label));
+            if (!HomeApps.open(a, item, null)) showToast(Ui.trf("Couldn’t open {app}.", "app", item.label));
         });
         volumeHud = new VolumeHud(a, scene);
         // Control Center's brightness below 100: black over everything in the home window (the lock and the intro too).
@@ -3206,7 +3206,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         int offset = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000;
         if (!TimeCheck.zoneLooksWrong(offset, Prefs.longitude())) return;
         AppLog.w("time zone " + java.util.TimeZone.getDefault().getID() + " doesn't fit the city");
-        handler.postDelayed(() -> showToast(Ui.tr("The TV's clock looks set to the wrong time zone. Fix it in Home Settings › Location & Media.")), 8000);
+        handler.postDelayed(() -> showToast(Ui.tr("The TV’s clock looks set to the wrong time zone. Check Settings › Location & Media › Date & Time.")), 8000);
     }
 
     /**
@@ -4758,7 +4758,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (platterCity != null) Rtl.text(c, platterCity, x, r.top + 34 * k, cardDim);
         HomeData.Weather wx = textWeather;
         if (Double.isNaN(wx.temp)) {
-            if (noWeather != null) Rtl.text(c, noWeather, x, r.top + 90 * k, cardDim);
+            String empty = data.weatherFailed() ? noWeather : loadingWeather;
+            if (empty != null) Rtl.text(c, empty, x, r.top + 90 * k, cardDim);
             return;
         }
         String symbol = Symbols.weather(wx.code, wx.isDay);
@@ -4803,6 +4804,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                     new TextPaint(cardDim), col, TextUtils.TruncateAt.END).toString();
             noWeather = TextUtils.ellipsize(Ui.tr("No weather data right now."), new TextPaint(cardDim), col,
                     TextUtils.TruncateAt.END).toString();
+            loadingWeather = Ui.tr("Loading…");
             textDays = Prefs.forecast().equals("days") && !wx.days.isEmpty();   // no days yet (an older forecast, offline): the hours
             for (int i = 0; textDays && i < wx.days.size() && i < 5; i++) {
                 dayText[i] = HomeData.weekday(wx.days.get(i));
@@ -6146,7 +6148,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 closeDrawer();   // the TV goes to the input; back home, the Dock
                 retarget(true);
             } else {
-                showToast(Ui.trf("Couldn't open {app}.", "app", it.label));
+                showToast(Ui.trf("Couldn’t open {app}.", "app", it.label));
             }
             return;
         } else if (zone == Z_DRAWER) {
@@ -6218,7 +6220,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (it.kind == HomeApps.VOLUME) return;   // ← → change it
         if (it.kind == HomeApps.HOME_ASSISTANT) {
             HomeAssistant.activate(getContext(), it.control, ok -> {
-                if (!ok) showToast(Ui.trf("{name} didn't answer.", "name", it.control.name));
+                if (!ok) showToast(Ui.trf("{name} didn’t answer.", "name", it.control.name));
                 homeAssistantChanged();   // at once, then again once the server has read the new state
             });
             homeAssistantChanged();
@@ -6279,7 +6281,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (!opened) {
             launch.target = 0;
             if (card) cancelLaunch();
-            showToast(Ui.trf("Couldn't open {app}.", "app", it.label));
+            showToast(Ui.trf("Couldn’t open {app}.", "app", it.label));
         }
     }
 
@@ -6666,11 +6668,11 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                             activity.startActivity(new android.content.Intent(android.content.Intent.ACTION_DELETE,
                                     android.net.Uri.fromParts("package", it.pkg, null)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
                         } catch (RuntimeException e) {
-                            showToast(Ui.trf("Couldn't delete {app}.", "app", name));
+                            showToast(Ui.trf("Couldn’t delete {app}.", "app", name));
                         }
                         break;
                     default:
-                        showToast(Ui.trf("Couldn't delete {app}.", "app", name));
+                        showToast(Ui.trf("Couldn’t delete {app}.", "app", name));
                 }
             });
         }, "uninstall").start();

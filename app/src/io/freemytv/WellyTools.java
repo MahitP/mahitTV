@@ -376,7 +376,7 @@ final class WellyTools {
     Result continueWatching() throws JSONException {
         Result r = new Result("");
         if (ProfileManager.current(context).guest()) {
-            r.say = Ui.tr("Guest Mode keeps no history, so there's nothing to pick up. Watch whatever guilty pleasure you want.");
+            r.say = Ui.tr("Guest Mode keeps no history, so there’s nothing to pick up. Watch whatever guilty pleasure you want.");
             r.json = new JSONObject().put("entries", new JSONArray())
                     .put("note", "Guest Mode: nothing is kept, so there's nothing to continue.").toString();
             return r;
@@ -421,7 +421,7 @@ final class WellyTools {
 
     /** One witty line about the newest entry (Welly's answer without a brain, and in Preview). */
     private static String sayWatching(WatchLog.Entry e) {
-        if (e == null) return Ui.tr("Nothing to pick up yet. Open something and I'll keep track.");
+        if (e == null) return Ui.tr("Nothing yet. Open something and I’ll keep your place.");
         if (e.title.isEmpty()) return Ui.trf("Last time you opened {app}. Back for more?", "app", e.app);
         if (e.duration > 0 && e.position >= 60_000 && minutesLeft(e) >= 1) {
             return Ui.trf("You were {n} minutes into {title}. Bold of you to stop there.", "n", e.position / 60_000, "title", e.title);
@@ -1168,7 +1168,7 @@ final class WellyTools {
         try {
             mc = session();
         } catch (SecurityException e) {
-            return error("Now Playing is off in Home Settings, so I can't see what's playing");
+            return error("Now Playing is off in Settings, so I can't see what's playing");
         }
         if (mc == null) return error("nothing is playing");
         String pkg = mc.getPackageName(), title = "";
@@ -1563,7 +1563,7 @@ final class WellyTools {
         try {
             mc = session();
         } catch (SecurityException e) {
-            return error("Now Playing is off in Home Settings, so I can't see what's playing");
+            return error("Now Playing is off in Settings, so I can't see what's playing");
         }
         if (mc == null) return new Result("{\"playing\":null,\"note\":\"nothing is playing\"}");
         WellyCards.Card c = musicCard(mc);
@@ -1578,7 +1578,7 @@ final class WellyTools {
         try {
             mc = session();
         } catch (SecurityException e) {
-            return error("Now Playing is off in Home Settings, so I can't control the player");
+            return error("Now Playing is off in Settings, so I can't control the player");
         }
         if (mc == null) return error("nothing is playing");
         MediaController.TransportControls t = mc.getTransportControls();
