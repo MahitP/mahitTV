@@ -19,22 +19,22 @@ import android.view.KeyEvent;
 import android.view.View;
 
 /**
- * mahitTV's startup, "Liquid Light", 5.5 s at 60 fps, in five acts (the earlier 3.1 s "Anamorphic Horizon" grown into
+ * mahitTV's startup, "Liquid Light", 4.05 s at 60 fps, in five acts (the earlier 3.1 s "Anamorphic Horizon" grown into
  * a story: light gathers, ignites, becomes the name, and the name hands over):
  * <ol>
- * <li>Act 0, the spark (0.00–1.20 s): on a calm cinema slate (#070B12), a point of light appears where the horizon will
+ * <li>Act 0, the spark (0.00–0.75 s): on a calm cinema slate (#070B12), a point of light appears where the horizon will
  * be, and 56 motes of dust drift in to it on slow spirals, accelerating as they fall in; the spark beats twice, like a
- * heart (0.38 s, 0.80 s), each beat a sub-bass thump in the sound.</li>
- * <li>Act I, ignition (1.05–1.85 s): the spark stretches into the anamorphic flare ribbon (0 → 85% of the width, 2 → 14
- * px, a pearl core in a warm-to-cyan bloom); from 1.25 s the seam opens like an aperture (spring 0.55 / 0.84) onto the
+ * heart (0.25 s, 0.52 s), each beat a sub-bass thump in the sound.</li>
+ * <li>Act I, ignition (0.68–1.45 s): the spark stretches into the anamorphic flare ribbon (0 → 85% of the width, 2 → 14
+ * px, a pearl core in a warm-to-cyan bloom); from 0.85 s the seam opens like an aperture (spring 0.55 / 0.84) onto the
  * Frosted Horizon, which breathes under slow atmospheric drift waves (Android 13+: Shaders.HORIZON_RIPPLE).</li>
- * <li>Act II, Liquid Glass (1.55–3.00 s): each glyph of "mahitTV" condenses on its own spring (0.52 / 0.80), 75 ms
+ * <li>Act II, Liquid Glass (1.10–2.50 s): each glyph of "mahitTV" condenses on its own spring (0.52 / 0.80), 75 ms
  * apart, so each lands on its own glass note: 1.14× → 1, 14 px → 0 and out of a 28 px defocus. Three layers: the
  * refractive frosted body, a slate shadow with the inner top bevel, the 1.5 px specular rim (Shaders.GLASS_WORD).</li>
- * <li>Act III, caustics (2.55–3.85 s): a −28° volumetric beam crosses the screen left to right, splitting the rim into
- * cyan, white and amber; a glass ring spreads from the word over the sky. Then the signature (3.80–4.65 s): a second,
+ * <li>Act III, caustics (2.05–3.15 s): a −28° volumetric beam crosses the screen left to right, splitting the rim into
+ * cyan, white and amber; a glass ring spreads from the word over the sky. Then the signature (2.80–3.45 s): a second,
  * quicker glint crosses back right to left as the word takes one slow breath (1 → 1.025 → 1).</li>
- * <li>Act IV, zero-cut handover (4.85–5.40 s): "Who's Watching?" appears underneath on the same Horizon at 1:1 and the
+ * <li>Act IV, zero-cut handover (3.50–4.05 s): "Who's Watching?" appears underneath on the same Horizon at 1:1 and the
  * wordmark exhales (1 → 0.95, 0 → 14 px of blur, out).</li>
  * </ol>
  * The sound (Click.chime) follows the same score: the two heartbeats, an airy riser into the ignition, a note per glyph
@@ -48,7 +48,7 @@ final class Intro extends View implements Choreographer.FrameCallback {
     // MARK: - Every parameter of the startup (seconds; px at 1080p, scaled by k = w / 1920)
 
     /** Act IV: the handover to the lock, the wordmark's exhale after it, the end, and the reduced (no motion) hold. */
-    static final float INTRO_HANDOVER = 4.85f, INTRO_WORD_OUT = 0.55f, INTRO_END = 5.40f, INTRO_REDUCED_HOLD = 0.7f;
+    static final float INTRO_HANDOVER = 3.50f, INTRO_WORD_OUT = 0.55f, INTRO_END = 4.05f, INTRO_REDUCED_HOLD = 0.7f;
     static final float INTRO_WORD_TO_OUT = 0.95f, INTRO_EXHALE_BLUR = 14f;
     /** The intro keeps drawing its own Horizon this long past the handover (the lock's is identical under it). */
     static final float INTRO_SKY_OVERLAP = 0.10f;
@@ -61,53 +61,53 @@ final class Intro extends View implements Choreographer.FrameCallback {
      * Act 0: the spark (when it appears, its two heartbeats and their length, its core and glow radii, px) and the dust
      * (how many motes, when they fall in, from how far, px).
      */
-    static final float INTRO_SPARK_IN = 0.15f, INTRO_BEAT_A = 0.38f, INTRO_BEAT_B = 0.80f, INTRO_BEAT = 0.24f;
+    static final float INTRO_SPARK_IN = 0.10f, INTRO_BEAT_A = 0.25f, INTRO_BEAT_B = 0.52f, INTRO_BEAT = 0.24f;
     static final float INTRO_SPARK_R = 16f, INTRO_SPARK_GLOW = 140f, INTRO_BEAT_GROW = 0.6f;
     static final int INTRO_DUST = 56;
-    static final float INTRO_DUST_FROM = 0.02f, INTRO_DUST_TO = 1.12f, INTRO_DUST_REACH = 820f;
+    static final float INTRO_DUST_FROM = 0.02f, INTRO_DUST_TO = 0.72f, INTRO_DUST_REACH = 820f;
     /** Act I: the ignition: when the spark stretches into the ribbon. */
-    static final float INTRO_IGNITE_AT = 1.05f;
+    static final float INTRO_IGNITE_AT = 0.68f;
     /** Act I: the flare ribbon (its line, span, thickness, ignition and fade) and its bloom. */
     static final float INTRO_SEAM_Y = 0.46f, INTRO_RIBBON_SPAN = 0.85f, INTRO_RIBBON_THIN = 2f, INTRO_RIBBON_THICK = 14f;
-    static final float INTRO_RIBBON_IGNITE = 0.32f, INTRO_RIBBON_OUT_FROM = 1.35f, INTRO_RIBBON_OUT_TO = 1.85f;
+    static final float INTRO_RIBBON_IGNITE = 0.32f, INTRO_RIBBON_OUT_FROM = 0.95f, INTRO_RIBBON_OUT_TO = 1.45f;
     static final float INTRO_BLOOM_FROM = 22f, INTRO_BLOOM_TO = 160f, INTRO_BLOOM_PEAK = 0.80f;
     static final int INTRO_RIBBON_CORE = 0xFFFFF7ED, INTRO_BLOOM_WARM = 0xFFF5EBD6, INTRO_BLOOM_COOL = 0xFF7DD3FC;
     /** The aperture: opens from here on its spring; its feathered edge is 8 px + 10% of H × open. */
-    static final float INTRO_APERTURE_AT = 1.25f, INTRO_FEATHER = 8f, INTRO_FEATHER_GROW = 0.10f;
+    static final float INTRO_APERTURE_AT = 0.85f, INTRO_FEATHER = 8f, INTRO_FEATHER_GROW = 0.10f;
     static final float[] INTRO_APERTURE = {0.55f, 0.84f};
     /** The atmospheric drift: displacement (px), spatial frequency (per px), light; in with the aperture, out by the handover. */
     static final float INTRO_DRIFT_PX = 6f, INTRO_DRIFT_FREQ = 0.0034f, INTRO_DRIFT_LIGHT = 0.035f;
-    static final float INTRO_DRIFT_IN_TO = 1.85f, INTRO_DRIFT_OUT_FROM = 3.95f;
+    static final float INTRO_DRIFT_IN_TO = 1.45f, INTRO_DRIFT_OUT_FROM = 2.75f;
 
     /** Act II: the wordmark (a name, not translated), size, tracking; the glyphs' start, stagger and spring. */
     static final String INTRO_WORDMARK = "mahitTV";
     static final float INTRO_WORDMARK_SIZE = 168f, INTRO_WORDMARK_TRACKING = -0.03f;   // big: a name to see from the couch
-    static final float INTRO_WORD_AT = 1.55f, INTRO_GLYPH_STAGGER = 0.075f;
+    static final float INTRO_WORD_AT = 1.10f, INTRO_GLYPH_STAGGER = 0.075f;
     static final float[] INTRO_GLYPH = {0.52f, 0.80f};
     /** Each glyph condenses from this scale, this far below, out of this defocus (px). */
     static final float INTRO_GLYPH_FROM = 1.14f, INTRO_GLYPH_RISE = 14f, INTRO_DEFOCUS = 28f;
-    /** Layer 1: the frosted body (white, by day and at night), the refraction and its R/B split. */
-    static final float INTRO_BODY_DAY_A = 0.40f, INTRO_BODY_NIGHT_A = 0.26f, INTRO_REFRACTION = 10f, INTRO_FRINGE = 1.5f;
+    /** Layer 1: the frosted body (white, by day and at night: bright at night, like tvOS's own glass), the refraction and its R/B split. */
+    static final float INTRO_BODY_DAY_A = 0.40f, INTRO_BODY_NIGHT_A = 0.60f, INTRO_REFRACTION = 10f, INTRO_FRINGE = 1.5f;
     /** Layer 2: the elevation shadow (0 18 px 44 px, slate 0.22) and the inner top bevel's light. */
     static final int INTRO_SHADOW = 0x5C0F172A;   // slate 0.36: the glass stands off a light sky
     static final float INTRO_SHADOW_Y = 18f, INTRO_SHADOW_BLUR = 44f, INTRO_BEVEL = 0.82f;
     /** The inner optical shadow: how much the glass's thickness darkens it toward its edges (by day, at night). */
-    static final float INTRO_DEPTH_DAY = 0.30f, INTRO_DEPTH_NIGHT = 0.22f;
+    static final float INTRO_DEPTH_DAY = 0.30f, INTRO_DEPTH_NIGHT = 0.10f;
     /** Layer 3: the specular rim's width (px). */
     static final float INTRO_RIM = 1.5f;
 
     /** Act III: the caustic beam (when, angle, its width over the word and over the sky, its light on the sky). */
-    static final float INTRO_SWEEP_FROM = 2.55f, INTRO_SWEEP_TO = 3.35f, INTRO_SWEEP_ANGLE = -28f;
-    /** The signature: a second, quicker glint back across the word (its light ×0.6), and the word's one breath. */
-    static final float INTRO_GLINT_FROM = 3.80f, INTRO_GLINT_TO = 4.30f, INTRO_GLINT_LIGHT = 0.6f;
-    static final float INTRO_BREATH_FROM = 3.85f, INTRO_BREATH_TO = 4.65f, INTRO_BREATH = 0.025f;
-    static final float INTRO_SWEEP_WIDTH = 300f, INTRO_BEAM_WIDTH = 0.09f, INTRO_BEAM_LIGHT = 0.07f, INTRO_SWEEP_LIGHT = 0.42f;
+    static final float INTRO_SWEEP_FROM = 2.05f, INTRO_SWEEP_TO = 2.75f, INTRO_SWEEP_ANGLE = -28f;
+    /** The signature: a second, quicker glint back across the word (its light ×0.9), and the word's one breath. */
+    static final float INTRO_GLINT_FROM = 2.80f, INTRO_GLINT_TO = 3.20f, INTRO_GLINT_LIGHT = 0.9f;
+    static final float INTRO_BREATH_FROM = 2.85f, INTRO_BREATH_TO = 3.45f, INTRO_BREATH = 0.025f;
+    static final float INTRO_SWEEP_WIDTH = 300f, INTRO_BEAM_WIDTH = 0.09f, INTRO_BEAM_LIGHT = 0.14f, INTRO_SWEEP_LIGHT = 0.60f;
     /** The prism: cyan leading, diamond white, amber trailing, this far apart (px). */
     static final int INTRO_PRISM_A = 0xFF38BDF8, INTRO_PRISM_B = 0xFFFFFFFF, INTRO_PRISM_C = 0xFFFDE68A;
     static final float INTRO_PRISM_PX = 1.8f;
     /** The glass resonance ring: when, its radius (px), ring width and bend (px), peak light. */
-    static final float INTRO_RIPPLE_FROM = 2.85f, INTRO_RIPPLE_TO = 3.85f, INTRO_RIPPLE_R0 = 80f, INTRO_RIPPLE_R1 = 980f;
-    static final float INTRO_RIPPLE_WIDTH = 36f, INTRO_RIPPLE_AMP = 5f, INTRO_RIPPLE_LIGHT = 0.28f;
+    static final float INTRO_RIPPLE_FROM = 2.25f, INTRO_RIPPLE_TO = 3.15f, INTRO_RIPPLE_R0 = 80f, INTRO_RIPPLE_R1 = 980f;
+    static final float INTRO_RIPPLE_WIDTH = 48f, INTRO_RIPPLE_AMP = 5f, INTRO_RIPPLE_LIGHT = 0.50f;
 
     private static final int GLYPHS = 7;
 

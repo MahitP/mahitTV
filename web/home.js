@@ -5566,6 +5566,7 @@
     closeSheets();
     if (st.zone === Z.DRAWER) closeDrawer();
     Profiles.lock();
+    if ($('webhint')) setClass($('webhint'), 'on', false);   // never over the startup
     Intro.play($('intro'), function () { showLock({from: 'intro'}); }, true);
   }
 
@@ -5833,7 +5834,7 @@
     var hint = el('div', '', body);
     hint.id = 'webhint';
     hint.innerHTML = '<b>← ↑ → ↓</b> and <b>Enter</b> to move, or just click · <b>Esc</b> goes back · apps open their real websites';
-    setTimeout(function () { setClass(hint, 'on', true); }, 6500);
+    setTimeout(function () { if (!Intro.showing()) setClass(hint, 'on', true); }, 6500);
     setTimeout(function () { setClass(hint, 'on', false); }, 15500);
   }
   document.addEventListener('webOSRelaunch', reopened);   // LG: opened again while running

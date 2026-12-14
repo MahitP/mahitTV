@@ -1,14 +1,14 @@
 /*
- * The "Liquid Light" startup (Intro.java on Android), 5.4 s, in five acts:
- *  0   (0.00–1.20 s) on a calm cinema slate, a spark of light appears where the horizon will be, dust drifts in to it
+ * The "Liquid Light" startup (Intro.java on Android), 4.05 s, in five acts:
+ *  0   (0.00–0.75 s) on a calm cinema slate, a spark of light appears where the horizon will be, dust drifts in to it
  *      on slow spirals, and it beats twice like a heart;
- *  I   (1.05–1.85 s) the spark stretches into the anamorphic flare ribbon on the horizon line (0.46·H) and the seam
+ *  I   (0.68–1.45 s) the spark stretches into the anamorphic flare ribbon on the horizon line (0.46·H) and the seam
  *      opens like an aperture onto the Frosted Horizon (day or night), which breathes under slow drift waves;
- *  II  (1.55–3.00 s) "mahitTV" condenses glyph by glyph (75 ms apart, a glass note each) out of depth and defocus into
+ *  II  (1.10–2.50 s) "mahitTV" condenses glyph by glyph (75 ms apart, a glass note each) out of depth and defocus into
  *      Liquid Glass: the refractive frosted body, a slate elevation shadow with the inner top bevel, the specular rim;
- *  III (2.55–4.65 s) a −28° volumetric beam crosses the screen left to right, splitting the rim into cyan, white and
+ *  III (2.05–3.45 s) a −28° volumetric beam crosses the screen left to right, splitting the rim into cyan, white and
  *      amber, a gossamer glass ring spreads over the sky, then a quicker glint crosses back as the word takes a breath;
- *  IV  (4.85–5.40 s) the wordmark exhales while "Who's Watching?" springs in over the same, uninterrupted Horizon.
+ *  IV  (3.50–4.05 s) the wordmark exhales while "Who's Watching?" springs in over the same, uninterrupted Horizon.
  * The sound (Web Audio, Click.java's score): two sub heartbeats, an airy riser into the ignition, the C2 + G2 sub swell,
  * a note per glyph, the Cmaj9(#11) glass bloom in a room, the shimmer with the beam and two glints with the second. OK
  * or Back jumps to the hand-off; I (home.js) or Settings → Preview Startup Animation plays it again. Reduce motion or
@@ -25,43 +25,43 @@ var Intro = (function () {
     W: 1920, H: 1080,
     midnight: '#070B12',
     // Act 0: the spark (in, its two heartbeats and their length, core and glow radii) and the dust falling in to it.
-    sparkIn: 0.15, beats: [0.38, 0.80], beat: 0.24, sparkR: 16, sparkGlow: 140, beatGrow: 0.6,
-    dust: 56, dustAt: [0.02, 1.12], dustReach: 820,
+    sparkIn: 0.10, beats: [0.25, 0.52], beat: 0.24, sparkR: 16, sparkGlow: 140, beatGrow: 0.6,
+    dust: 56, dustAt: [0.02, 0.72], dustReach: 820,
     // Act I: the anamorphic ignition, from the spark.
-    igniteAt: 1.05,
+    igniteAt: 0.68,
     horizonY: 0.46,                // the ribbon's line, of the height
-    ribbonSpan: 0.85, ribbonThin: 2, ribbonThick: 14, ribbonIgnite: 0.32, ribbonOut: [1.35, 1.85],
+    ribbonSpan: 0.85, ribbonThin: 2, ribbonThick: 14, ribbonIgnite: 0.32, ribbonOut: [0.95, 1.45],
     ribbonCore: [255, 247, 237], bloomWarm: [245, 235, 214], bloomCool: [125, 211, 252],
     bloomFrom: 22, bloomTo: 160, bloomPeak: 0.8,
-    apertureAt: 1.25, aperture: [0.55, 0.84],
+    apertureAt: 0.85, aperture: [0.55, 0.84],
     featherBase: 8, featherGrow: 0.10,
-    drift: [1.25, 1.85, 3.95, 4.85], driftLight: 0.07,   // in, in, out, out; the waves' peak light
+    drift: [0.85, 1.45, 2.75, 3.50], driftLight: 0.07,   // in, in, out, out; the waves' peak light
     // Act II: the Liquid Glass wordmark.
     word: 'mahitTV', font: 168, weight: 700, tracking: -0.03,
-    wordAt: 1.55, stagger: 0.075, glyph: [0.52, 0.80],   // each glyph's spring
+    wordAt: 1.10, stagger: 0.075, glyph: [0.52, 0.80],   // each glyph's spring
     glyphFrom: 1.14, glyphRise: 14,
     box: [1200, 300],                                     // the word's canvas
     refract: 1.15,                                        // the sky through the letters, magnified
-    bodyDay: 0.40, bodyNight: 0.26,                       // white frost
+    bodyDay: 0.40, bodyNight: 0.60,                       // white frost (bright at night, like tvOS's own glass)
     shadow: 'rgba(15, 23, 42, 0.36)', shadowY: 18, shadowBlur: 44,
     bevel: 0.82, rim: 1.5, rimLo: 0.25,
     // Act III: the caustic beam and the glass ring.
-    sweep: [2.55, 3.35], glint: [3.80, 4.30], glintLight: 0.6, breath: [3.85, 4.65], breathBy: 0.025, sweepAngle: -28, sweepWidth: 300, sweepLift: 0.26, beamWidth: 0.09, beamLight: 0.07,
+    sweep: [2.05, 2.75], glint: [2.80, 3.20], glintLight: 0.9, breath: [2.85, 3.45], breathBy: 0.025, sweepAngle: -28, sweepWidth: 300, sweepLift: 0.40, beamWidth: 0.09, beamLight: 0.14,
     prism: ['#38BDF8', '#FFFFFF', '#FDE68A'], prismPx: 1.8,
-    ripple: [2.85, 3.85], rippleFrom: 80, rippleTo: 980, ripplePeak: 0.28,
+    ripple: [2.25, 3.15], rippleFrom: 80, rippleTo: 980, ripplePeak: 0.50,
     // Act IV: the hand-off.
-    handoff: 4.85, wordOut: 0.55, wordTo: 0.95, exhaleBlur: 0.5,   // 14 px of the 28 px defocus
+    handoff: 3.50, wordOut: 0.55, wordTo: 0.95, exhaleBlur: 0.5,   // 14 px of the 28 px defocus
     stillHold: 0.7,
     // The sound (Click.java's, in Web Audio).
     sound: {
-      heartbeats: [[0.38, 0.42], [0.80, 0.50]], riser: [0.55, 1.05], riserLevel: 0.10,
-      sub: [[65.41, 0.30], [98.00, 0.22]], subAt: 1.05, subAttack: 0.22, subRelease: [4.05, 4.90],
-      steps: [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66], stepAt: 1.62, stepLevel: 0.07,
-      glints: [[1975.53, 3.90, 0.04], [2637.02, 4.05, 0.035]],
+      heartbeats: [[0.25, 0.42], [0.52, 0.50]], riser: [0.35, 0.68], riserLevel: 0.10,
+      sub: [[65.41, 0.30], [98.00, 0.22]], subAt: 0.68, subAttack: 0.22, subRelease: [2.70, 3.55],
+      steps: [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66], stepAt: 1.17, stepLevel: 0.07,
+      glints: [[1975.53, 2.90, 0.04], [2637.02, 3.05, 0.035]],
       chord: [261.63, 329.63, 392.00, 493.88, 587.33, 739.99], chordLevel: [0.11, 0.10, 0.10, 0.085, 0.075, 0.05],
-      chordAt: 2.15, roll: 0.045, bloom: 0.035, tau: 1.1, cents: 1.8, fm: 0.12,
-      shimmer: [659.25, 783.99, 987.77, 1174.66], shimmerAt: [2.62, 2.82, 3.02, 3.22], shimmerLevel: 0.055,
-      reverb: 2.4, wet: 0.45, fadeAt: 5.0, length: 5.8, master: 0.5
+      chordAt: 1.70, roll: 0.045, bloom: 0.035, tau: 1.1, cents: 1.8, fm: 0.12,
+      shimmer: [659.25, 783.99, 987.77, 1174.66], shimmerAt: [2.12, 2.30, 2.48, 2.66], shimmerLevel: 0.055,
+      reverb: 2.4, wet: 0.45, fadeAt: 3.65, length: 4.45, master: 0.5
     }
   };
 
@@ -212,7 +212,7 @@ var Intro = (function () {
     // A slightly darker far side inside the glass (its depth), lighter toward the top.
     var depth = bg.createLinearGradient(0, y0 - cap, 0, y0);
     depth.addColorStop(0, 'rgba(255, 255, 255, 0.10)');
-    depth.addColorStop(1, 'rgba(15, 23, 42, ' + (dark ? 0.10 : 0.06) + ')');
+    depth.addColorStop(1, 'rgba(15, 23, 42, ' + (dark ? 0.05 : 0.06) + ')');
     bg.fillStyle = depth;
     bg.fillRect(0, 0, bw, bh);
     // Layer 2's inner optical shadow: the glass's thickness darkening its lower inner edges.
@@ -220,7 +220,7 @@ var Intro = (function () {
     og.fillRect(0, 0, bw, bh);
     og.globalCompositeOperation = 'destination-out';
     og.drawImage(cover, 0, 0);
-    bg.shadowColor = dark ? 'rgba(0, 0, 0, 0.55)' : 'rgba(15, 23, 42, 0.55)';
+    bg.shadowColor = dark ? 'rgba(0, 0, 0, 0.25)' : 'rgba(15, 23, 42, 0.55)';
     bg.shadowBlur = 12;
     bg.shadowOffsetX = 4000;
     bg.shadowOffsetY = -4;
@@ -758,10 +758,10 @@ var Intro = (function () {
       ctx.beginPath();
       ctx.arc(W / 2, H / 2, R, 0, 2 * Math.PI);
       ctx.globalAlpha = a * 0.35;
-      ctx.lineWidth = 14;
+      ctx.lineWidth = 20;
       ctx.stroke();
       ctx.globalAlpha = a;
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 2;
       ctx.stroke();
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
