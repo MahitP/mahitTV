@@ -81,3 +81,14 @@
 - [x] **For You** (audit 9.14, owner said 2026-12-14 to build the remaining ideas): a For You tile in All Apps, after Search, opens the Welly tab with this hour's picks (the Top Shelf's, only on this TV's apps) as cards, no LLM call; web too.
   Done 2026-12-14: `HomeApps.FOR_YOU`, `WellyTools` `for_you` (not in the schema), `WellyView.forYou`; web `guideApp('foryou')`, `Welly.forYou`; `web-keys-test` checks it. Seen in the web preview; not yet on the TV.
 - [ ] **Live TV guide grid** (audit 9.13): only if the TCL's tuner fills `TvContract.Programs`. Check first, read-only, with the TV on: `adb shell content query --uri content://android.media.tv/program --projection title:start_time_utc_millis` (empty or refused: keep the link to TCL's guide and close this item).
+
+### 9. Phase 8 — Claude on the TV (CLAUDE-MCP-PLAN.md, planned 2026-12-14)
+- [ ] **Phase 0: check and fix what's there** — today's bridge with Claude Code 2.1.29x (dual-era `server/discover` if it shows zero tools), Origin check and header auth on ToolServer, TCL measurements (does `:home` answer with Netflix in front, screencap time), SettingsRows extraction spike.
+- [ ] **Phase 1: MCP on the TV** — `Mcp.java` at `POST /mcp` (2026-07-28 + legacy), `tv_` tools with titles, annotations, structured output and icons; `tv_mcp.py` becomes a pipe.
+- [ ] **Phase 2: Connect Claude** — pairing code, per-computer tokens in the Keychain, read-only/full, activity log, the Claude dynamic-dot activity with Pause.
+- [ ] **Phase 3a: Settings catalog** — `SettingsRows` out of `SettingsView`, stable keys, `apply`, tiers, `SettingsCatalogTest`.
+- [ ] **Phase 3b: find, show, undo, Welly** — `tv_find_setting` + synonyms, `tv_show_setting` with the beacon, Undo toasts, Welly gets the same tools.
+- [ ] **Phase 4: agent tools** — `tv_screen` (structure + picture), `tv_press`, `tv_type`, `tv_apps`, `tv_dock`, `tv_logs`, `tv_perf`, behind Developer Tools.
+- [ ] **Phase 5: TV Remote card** — MCP Apps card in Claude Desktop (mirror, d-pad, volume, now playing, setting search), icons, `.mcpb` bundle.
+- [ ] **Phase 6: resources, prompts, live updates** — `mahittv://` resources, `/mahittv:diagnose` and friends, `subscriptions/listen`.
+- [ ] **Phase 7: docs and TCL checks** — README, CLAUDE.md, `mcp_smoke.py`, the plan's §9 checklist on the TV.
