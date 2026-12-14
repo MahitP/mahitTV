@@ -237,7 +237,13 @@ TizenBrew Installer takes the first `.wgt` of the latest GitHub release, so ever
 `Welly-tizen.wgt`: built with `--generic` (no config.properties: no key, the city from the time zone) and signed
 with a Tizen certificate (`--sign`), which 2017-2022 TVs install as it is; on 2023+ TVs the installer signs it again
 with the person's Samsung certificate. Sign every release with the same author certificate: older TVs refuse an
-update signed by another. `python3 webos/build.py --generic` makes the LG `.ipk` that goes along.
+update signed by another. That certificate is Welly's own (made 2026-12-14 with Samsung's certificate-generator 0.1.6,
+on the Tizen Developers CA): profile `welly` in `~/tizen-studio-data` (`~/tizen-studio`, Tizen CLI 2.5.25, runs on
+the Mac's JDK 25), a copy at `~/.welly/tizen-author.p12`, its password in the login Keychain as `welly-tizen-author`
+(never print it): `python3 tizen/build.py --generic --sign welly`. The generator writes a fixed expiry, 2027-01-01,
+into every certificate it makes: before a Samsung release after that date, check that `tizen package` still signs
+with it and what a TV makes of it (docs/notes/TODO.md section 11); a new certificate means people uninstall first.
+`python3 webos/build.py --generic` makes the LG `.ipk` that goes along.
 The release's `Welly.apk` updates itself (`Updates`: a weekly job, and Settings > Updates): it reads
 `releases/latest`, so keep the asset named `Welly.apk`, sign it with the project's key, and raise `versionName`
 (compared number by number with the tag, `v2.0.1` > `2.0`) and `versionCode` (Android refuses a lower one). Before
