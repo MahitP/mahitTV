@@ -1142,6 +1142,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             drawer.snap(0);
             full.snap(0);
         }
+        retargetGrid(!animated);
         updatePicks();
         selectTab(TAB_TV);
         if (!animated) {
@@ -5147,7 +5148,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         float target = scroll.target;
         if (r < target) target = r;
         else if (r > target + visible - 1) target = r - visible + 1;
-        scroll.target = Math.max(0, Math.min(rows - visible, target));
+        // Closed, the grid scrolls back to its top: a scroll left over kept the whole TV tab raised (the Dock high, the
+        // title logo off the top) and drew the grid's rows over the Dock.
+        scroll.target = sheetOpen ? Math.max(0, Math.min(rows - visible, target)) : 0;
         if (snap) scroll.snap(scroll.target);
         spoken.focusMoved();
     }
