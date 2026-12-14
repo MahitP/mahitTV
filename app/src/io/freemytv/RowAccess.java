@@ -6,7 +6,7 @@ final class RowAccess {
 
     static boolean mayOpen(String row, boolean manager, boolean guest) {
         switch (row) {
-            case "tmdb": case "watchmode": case "picksFrom": case "cartoons": case "trakt": case "photoSource": case "powerOn":
+            case "tmdb": case "watchmode": case "picksFrom": case "cartoons": case "trakt": case "photoSource": case "powerOn": case "claude":
                 return manager;
             case "clock":
                 return !guest;

@@ -78,7 +78,64 @@ def main():
     assert failed['isError'] is True
     assert tv_mcp.reply({'jsonrpc': '2.0', 'id': 5, 'method': 'resources/list'}, tv)['error']['code'] == -32601
     server.shutdown()
+    paired()
     print('tv_mcp: passed')
+
+
+TOKEN = 'ab' * 32
+seen = []
+
+
+class FakeMcp(BaseHTTPRequestHandler):
+    """The TV's /mcp: checks the token, echoes what it got, 202 for notifications."""
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        seen.append((self.headers, body))
+        if self.headers.get('Authorization') != 'Bearer ' + TOKEN:
+            self.send_response(401)
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
+        if 'id' not in body:
+            self.send_response(202)
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
+        out = json.dumps({'jsonrpc': '2.0', 'id': body['id'], 'result': {'resultType': 'complete', 'got': body.get('method')}}).encode()
+        self.send_response(200)
+        self.send_header('Content-Length', str(len(out)))
+        self.end_headers()
+        self.wfile.write(out)
+
+
+def paired():
+    server = HTTPServer(('127.0.0.1', 0), FakeMcp)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    link = tv_mcp.Paired({'tv': 'x', 'host': '127.0.0.1', 'port': server.server_address[1]}, TOKEN)
+    modern = {'_meta': {'io.modelcontextprotocol/protocolVersion': '2026-07-28'}}
+    answer = link.post({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list', 'params': modern})
+    assert answer['result']['got'] == 'tools/list'
+    headers = seen[-1][0]
+    assert headers['MCP-Protocol-Version'] == '2026-07-28' and headers['Mcp-Method'] == 'tools/list'
+    assert link.post({'jsonrpc': '2.0', 'method': 'notifications/initialized'}) is None   # 202: nothing to write
+    # The older kind: initialize's capabilities go with each later request, so the stateless TV knows them.
+    link.post({'jsonrpc': '2.0', 'id': 2, 'method': 'initialize', 'params': {'protocolVersion': '2025-06-18',
+                                                                             'capabilities': {'elicitation': {}}}})
+    link.post({'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call', 'params': {'name': 'tv_status'}})
+    assert seen[-1][1]['params']['_meta']['io.modelcontextprotocol/clientCapabilities'] == {'elicitation': {}}
+    link.post({'jsonrpc': '2.0', 'id': 4, 'method': 'tools/list', 'params': modern})
+    assert 'io.modelcontextprotocol/clientCapabilities' not in seen[-1][1]['params']['_meta']   # a modern one says its own
+    try:
+        tv_mcp.Paired(link.entry, 'cd' * 32).post({'jsonrpc': '2.0', 'id': 5, 'method': 'ping'})
+        raise AssertionError('a wrong token went through')
+    except RuntimeError as e:
+        assert 'pair again' in str(e)
+    server.shutdown()
+    assert tv_mcp.pick([{'tv': 'a', 'name': 'Bedroom'}, {'tv': 'b', 'name': 'Living Room'}], 'living room')['tv'] == 'b'
+    assert not tv_mcp.private('8.8.8.8') and tv_mcp.private('192.168.1.5') and not tv_mcp.private('tv.local')
 
 
 if __name__ == '__main__':

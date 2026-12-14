@@ -9,7 +9,40 @@ public class JSONArray {
 
     public JSONArray() {}
 
+    public JSONArray(String json) throws JSONException {
+        Object v = new JSONObject.Parser(json).value();
+        if (!(v instanceof JSONArray)) throw new JSONException("not an array");
+        values.addAll(((JSONArray) v).values);
+    }
+
+    public String optString(int i) { return optString(i, ""); }
+
+    public String optString(int i, String fallback) {
+        Object v = opt(i);
+        return v == null || v == JSONObject.NULL ? fallback : String.valueOf(v);
+    }
+
+    public boolean optBoolean(int i) { return Boolean.TRUE.equals(opt(i)); }
+
+    public JSONArray optJSONArray(int i) {
+        Object v = opt(i);
+        return v instanceof JSONArray ? (JSONArray) v : null;
+    }
+
+    @Override public String toString() {
+        StringBuilder b = new StringBuilder("[");
+        for (int i = 0; i < values.size(); i++) {
+            if (i > 0) b.append(',');
+            JSONObject.write(b, values.get(i));
+        }
+        return b.append(']').toString();
+    }
+
     public JSONArray put(Object value) { values.add(value); return this; }
+    public JSONArray put(boolean value) { return put((Object) value); }
+    public JSONArray put(int value) { return put((Object) value); }
+    public JSONArray put(long value) { return put((Object) value); }
+    public JSONArray put(double value) { return put((Object) value); }
 
     public int length() { return values.size(); }
 

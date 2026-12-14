@@ -40,6 +40,8 @@ public class HomeActivity extends Activity {
     private AerialCache aerialCache;
     private final AerialRequest aerialRequest = new AerialRequest();
     private int prefsVersion = Prefs.version;   // settings changed while we were away: start over
+    /** The home screen while it's in front (UI thread), for what a computer changes meanwhile (McpTools). */
+    private static HomeActivity front;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -129,6 +131,23 @@ public class HomeActivity extends Activity {
         if (home != null) home.showToast(text);
     }
 
+    /** A setting changed from a computer while the home screen shows: drawn again now, as coming back would. UI thread. */
+    static void refreshIfFront() {
+        HomeActivity a = front;
+        if (a == null || a.prefsVersion == Prefs.version) return;
+        a.prefsVersion = Prefs.version;
+        HomeData.get(a).settingsChanged();
+        a.recreate();
+    }
+
+    /** A notice in the pill when the home screen is in front; false when another app is. UI thread. */
+    static boolean toastIfFront(String text) {
+        HomeActivity a = front;
+        if (a == null || a.home == null) return false;
+        a.home.showToast(text);
+        return true;
+    }
+
     @Override protected void onResume() {
         super.onResume();
         if (Performance.changedSinceStart()) {
@@ -145,6 +164,7 @@ public class HomeActivity extends Activity {
             trailer.setScaleX(Rtl.on ? -1 : 1);
         }
         resumed = true;
+        front = this;
         // TCL's Android 11 records the home activity as translucent (occludesParent=false) whatever its theme says:
         // Android then keeps the app just left visible, and home tasks are layered under all others, so that app stays
         // on screen over ours. Opaque again on every resume (setTranslucent is public from Android 11).
@@ -166,6 +186,7 @@ public class HomeActivity extends Activity {
 
     @Override protected void onPause() {
         resumed = false;
+        if (front == this) front = null;
         aerialRequest.hide();
         if (wallpaperVideo != null) wallpaperVideo.hide();
         if (home != null) home.pause();

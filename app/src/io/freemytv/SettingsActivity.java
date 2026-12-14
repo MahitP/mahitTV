@@ -62,6 +62,8 @@ public class SettingsActivity extends Activity {
 
     /** Opens straight on the Sleep Timer (the home screen's Control Center). */
     static final String EXTRA_SLEEP = "sleep";
+    /** Claude's tv_show_setting: open on this row (a Catalog key), its page pushed as the remote would. */
+    static final String EXTRA_SETTING = "io.freemytv.SETTING";
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -124,6 +126,11 @@ public class SettingsActivity extends Activity {
         if (getIntent().getBooleanExtra(EXTRA_SLEEP, false)) {
             getIntent().removeExtra(EXTRA_SLEEP);
             view.openSleepTimer();
+        }
+        String key = getIntent().getStringExtra(EXTRA_SETTING);
+        if (key != null) {
+            getIntent().removeExtra(EXTRA_SETTING);
+            view.showSetting(key);
         }
         // From ADB: am start -n io.freemytv/.SettingsActivity --ez screensaver true (straight to the preview).
         if (preview == null && getIntent().getBooleanExtra("screensaver", false)) {
@@ -582,6 +589,22 @@ public class SettingsActivity extends Activity {
             return focusBox;
         }
 
+        /** Pair a Computer: a new 6-digit code, for 2 minutes; the computer types it with tools/tv_mcp.py pair. */
+        private void pairComputer() {
+            String code = ClaudeLink.at(getContext().getFilesDir()).startPairing(System.currentTimeMillis());
+            Sheet.tell(activity, dark, Ui.trf("Code: {code}", "code", code.substring(0, 3) + " " + code.substring(3)),
+                    Ui.tr("On the computer, run python3 tools/tv_mcp.py pair and type this code. It works for 2 minutes."));
+        }
+
+        /** A row by its Catalog key, focused on its page (Claude's tv_show_setting). */
+        void showSetting(String key) {
+            SettingsView.Catalog.Entry x = SettingsView.Catalog.entry(key);
+            if (x == null) return;
+            openSection(SettingsView.Catalog.section(x), x.row);
+            invalidate();
+            spoken.focusMoved();
+        }
+
         /** The Sleep Timer screen, focused on its first row. */
         void openSleepTimer() {
             section = P_REMOTE;   // its row's page: the left pane shows it, Back goes there
@@ -921,6 +944,7 @@ public class SettingsActivity extends Activity {
                 case P_TV_MENU: return "tv";
                 case P_ABOUT_TV: return "info";
                 case P_TIPS: return "lightbulb";
+                case P_CLAUDE: return "sparkles";
                 default: return "settings";
             }
         }
@@ -2006,13 +2030,13 @@ public class SettingsActivity extends Activity {
         // A page is a section number past SECTIONS; its row in the parent is R_PAGE + page.
         private static final int P_APP_LOCK = 10, P_SCREEN_TIME = 11, P_PINS = 12, P_WIDGETS = 13, P_SAVER = 14,
                 P_AMBIENCE = 15, P_GLOW = 16, P_PHOTOS = 17, P_STARTUP = 18, P_NOW = 19, P_PICKS = 20, P_REMOTE = 21,
-                P_TV_MENU = 22, P_ABOUT_TV = 23, P_TIPS = 24, P_FIRST = 10, P_LAST = 24;
+                P_TV_MENU = 22, P_ABOUT_TV = 23, P_TIPS = 24, P_CLAUDE = 25, P_FIRST = 10, P_LAST = 25;
 
         private static int pageParent(int p) {
             switch (p) {
                 case P_APP_LOCK: case P_SCREEN_TIME: case P_PINS: return S_PROFILES;
                 case P_NOW: case P_PICKS: return S_LOCATION;
-                case P_REMOTE: case P_TV_MENU: case P_ABOUT_TV: case P_TIPS: return S_SYSTEM;
+                case P_REMOTE: case P_TV_MENU: case P_ABOUT_TV: case P_TIPS: case P_CLAUDE: return S_SYSTEM;
                 default: return S_APPEARANCE;
             }
         }
@@ -2056,6 +2080,8 @@ public class SettingsActivity extends Activity {
                 // About This TV (a page in System): the name to edit, then what the TV is, read only. Tips: R_TIP + i.
                 R_TV_NAME = 425, R_TV_MODEL = 426, R_TV_ANDROID = 427, R_TV_VERSION = 428, R_TV_IP = 429, R_TV_STORAGE = 430,
                 R_TV_UPTIME = 431, R_KIDS_LIMIT = 432, R_TIP = 440, TIP_MAX = 20,
+                // Connect Claude (ClaudeLink): Allow Claude, Pair a Computer, the activity, Pause, and each computer (R_CLAUDE_PC + i).
+                R_CLAUDE = 460, R_CLAUDE_PAIR = 461, R_CLAUDE_ACTIVITY = 462, R_CLAUDE_PAUSE = 463, R_CLAUDE_PC = 464,
                 R_GLANCE_HOURLY = 411, R_GLANCE_WEEK = 412, R_GLANCE_DATE = 413, R_GLANCE_ANALOG = 414, R_GLANCE_REMINDERS = 415, R_GLANCE_PHOTO = 416, R_GLANCE_UPNEXT = 417, R_WIDGETS = 418, R_CLOCK_COLOR = 419, R_GLANCE_COMMUTE = 420, R_GLANCE_CUSTOM = 421, R_PERFORMANCE = 422, R_CHARACTER = 423, R_UPDATES = 424,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300, R_MORE = 400, R_PAGE = 500;
         /** The four Kasa lights (house.json fixtures). */
@@ -2090,29 +2116,7 @@ public class SettingsActivity extends Activity {
         }
 
         private String sectionName(int s) {
-            switch (s) {
-                case S_PROFILES: return Ui.tr("Profiles & Passcodes");
-                case S_APPEARANCE: return Ui.tr("Appearance & Startup");
-                case S_LOCATION: return Ui.tr("Location & Media");
-                case S_SMART_HOME: return Ui.tr("Smart Home");
-                case S_WELLY: return "Welly";
-                case S_SYSTEM: return Ui.tr("System");
-                case P_APP_LOCK: return AppLock.kids(getContext()) ? Ui.tr("Kids Mode") : Ui.tr("App Lock");
-                case P_SCREEN_TIME: return Ui.tr("Screen Time");
-                case P_PINS: return Ui.tr("Family Passcodes");
-                case P_WIDGETS: case P_NOW: return Ui.tr("Widgets");
-                case P_SAVER: return Ui.tr("Screensaver");
-                case P_AMBIENCE: return Ui.tr("Holidays & Weather");
-                case P_GLOW: return Ui.tr("Music Glow");
-                case P_PHOTOS: return Ui.tr("My Photos");
-                case P_STARTUP: return Ui.tr("Startup & Accessibility");
-                case P_PICKS: return Ui.tr("Top Shelf");
-                case P_REMOTE: return Ui.tr("Remote & Power");
-                case P_TV_MENU: return Ui.tr("Google TV Settings");
-                case P_ABOUT_TV: return Ui.tr("About This TV");
-                case P_TIPS: return Ui.tr("Tips");
-                default: return Ui.tr("Reset & Restore");
-            }
+            return Catalog.sectionName(getContext(), s);
         }
 
         /** What a section's row on the main list says before it opens: who's here, which home screen. */
@@ -2138,7 +2142,7 @@ public class SettingsActivity extends Activity {
         private static final int G_YOU = 0, G_PINS = 1, G_LOOK = 2, G_SAVER = 3, G_STARTUP = 4, G_WEATHER = 5, G_WIDGETS = 6,
                 G_MEDIA = 7, G_LIGHTS = 8, G_BRAIN = 9, G_MEMORY = 10, G_HOME = 11, G_REMOTE = 12, G_TV = 13, G_RESET = 14,
                 G_RESTORE = 15, G_TV_MENU = 16, G_APP_LOCK = 17, G_GLOW = 18, G_DEBUG = 19, G_SCREEN_TIME = 20, G_AMBIENCE = 21, G_GLANCE = 22,
-                G_PAGES = 23, G_PAGES2 = 24, G_PHOTOS = 25, G_ABOUT_TV = 26, G_TIPS = 27;
+                G_PAGES = 23, G_PAGES2 = 24, G_PHOTOS = 25, G_ABOUT_TV = 26, G_TIPS = 27, G_CLAUDE = 28, G_COMPUTERS = 29;
         private final List<Integer> buildRows = new ArrayList<>(), buildGroups = new ArrayList<>();
 
         private void group(int kind) {
@@ -2281,6 +2285,7 @@ public class SettingsActivity extends Activity {
                     if (may("powerOn")) add(R_POWER_ON);
                     group(G_PAGES);
                     add(R_PAGE + P_REMOTE, R_PAGE + P_TV_MENU, R_PAGE + P_ABOUT_TV, R_PAGE + P_TIPS);
+                    if (may("claude")) add(R_PAGE + P_CLAUDE);
                     group(G_TV);
                     add(R_LANGUAGE, R_SYSTEM_APPS, R_APP_COUNT, R_TV_SETTINGS);
                     if (android.os.Build.VERSION.SDK_INT >= 31) add(R_PERFORMANCE);   // Android 8 to 11 always draw the light way
@@ -2298,6 +2303,18 @@ public class SettingsActivity extends Activity {
                     group(G_ABOUT_TV);
                     add(R_TV_NAME, R_TV_MODEL, R_TV_ANDROID, R_TV_VERSION, R_TV_IP, R_TV_STORAGE, R_TV_UPTIME);
                     break;
+                case P_CLAUDE: {
+                    ClaudeLink link = ClaudeLink.at(c.getFilesDir());
+                    group(G_CLAUDE);
+                    add(R_CLAUDE);
+                    if (link.allowed()) {
+                        add(R_CLAUDE_PAIR, R_CLAUDE_PAUSE, R_CLAUDE_ACTIVITY);
+                        List<ClaudeLink.Computer> pcs = link.computers();
+                        if (!pcs.isEmpty()) group(G_COMPUTERS);
+                        for (int i = 0; i < pcs.size() && i < ClaudeLink.MAX_COMPUTERS; i++) add(R_CLAUDE_PC + i);
+                    }
+                    break;
+                }
                 case P_TIPS:
                     group(G_TIPS);
                     for (int i = 0; i < Tips.all().length && i < TIP_MAX; i++) add(R_TIP + i);
@@ -2346,6 +2363,8 @@ public class SettingsActivity extends Activity {
                 case G_TV_MENU: return Ui.tr("Google TV Settings");
                 case G_ABOUT_TV: return Ui.tr("About This TV");
                 case G_TIPS: return Ui.tr("Tips");
+                case G_CLAUDE: return Ui.tr("Claude");
+                case G_COMPUTERS: return Ui.tr("Computers");
                 case G_APP_LOCK: return AppLock.kids(getContext()) ? Ui.tr("Kids Mode") : Ui.tr("App Lock");
                 case G_GLOW: return Ui.tr("Music Glow");
                 case G_SCREEN_TIME: return Ui.tr("Screen Time");
@@ -2359,6 +2378,8 @@ public class SettingsActivity extends Activity {
         private String groupFooter(int g) {
             Context c = getContext();
             switch (g) {
+                case G_CLAUDE: return Ui.tr("Claude on a computer at home can find and change settings, open apps and control what’s playing. Passcodes and keys stay at the TV.");
+                case G_COMPUTERS: return Ui.tr("Full Access changes things; Read Only only looks. Developer Tools add screenshots and key presses.");
                 case G_YOU: return ProfileManager.current(c).guest()
                         ? Ui.tr("Guest’s Dock, theme and Welly chats are forgotten when the TV locks.") : null;
                 case G_PINS: return Ui.tr("Changing a passcode asks for the manager’s passcode.");
@@ -2620,135 +2641,7 @@ public class SettingsActivity extends Activity {
                 int i = id - R_USAGE;
                 return usage != null && i < usage.size() ? usage.get(i).label : "";
             }
-            switch (id) {
-                case R_SCREEN_TIME: return Ui.tr("Turn On Screen Time");
-                case R_SCREEN_TODAY: return Ui.tr("Today");
-                case R_KIDS_LIMIT: return Ui.tr("Daily Limit");
-                case R_PROFILE: return ProfileManager.current(c).name;
-                case R_GUEST: return Ui.tr("Guest Mode: nothing is saved");
-                case R_SWITCH: return Ui.tr("Switch Profile");
-                case R_CHARACTER: return Ui.tr("Picture");
-                case R_CHANGE_PIN: return Ui.tr("Change Passcode");
-                case R_DOCK: return Ui.tr("Dock");
-                case R_LOCKED_APPS: return AppLock.kids(getContext()) ? Ui.tr("Allowed Apps") : Ui.tr("Locked Apps");
-                case R_GLOW: return Ui.tr("Music Glow");
-                case R_SAVER_LYRICS: return Ui.tr("Lyrics While Music Plays");
-                case R_KEEP_DEBUG: return Ui.tr("Keep Debugging On");
-                case R_GLOW_STYLE: return Ui.tr("Glow Style");
-                case R_HOLIDAY: return Ui.tr("Holiday Look");
-                case R_HOLIDAY_LIGHTS: return Ui.tr("Fairy Lights");
-                case R_HOLIDAY_GREETING: return Ui.tr("Holiday Greeting");
-                case R_HOLIDAY_SNOW: return Ui.tr("Holiday Snow");
-                case R_WEATHER_FX: return Ui.tr("Weather Effects");
-                case R_SUN_TINT: return Ui.tr("Sunrise & Sunset Tint");
-                case R_GLANCE_GREETING: return Ui.tr("Greeting");
-                case R_GLANCE_FORECAST: return Ui.tr("Weather");
-                case R_GLANCE_HOURLY: return Ui.tr("Hourly Forecast");
-                case R_GLANCE_WEEK: return Ui.tr("7-Day Forecast");
-                case R_GLANCE_DATE: return Ui.tr("Date");
-                case R_GLANCE_ANALOG: return Ui.tr("Analog Clock");
-                case R_GLANCE_REMINDERS: return Ui.tr("Reminders");
-                case R_GLANCE_PHOTO: return Ui.tr("Photo Frame");
-                case R_WIDGETS: return Ui.tr("Show Widgets");
-                case R_GLANCE_UPNEXT: return Ui.tr("Up Next");
-                case R_GLANCE_RAIN: return Ui.tr("Rain Soon");
-                case R_GLANCE_UV: return Ui.tr("UV Index");
-                case R_GLANCE_AIR: return Ui.tr("Air Quality");
-                case R_GLANCE_CLOCK1: case R_GLANCE_CLOCK2: case R_GLANCE_CLOCK3:
-                    return Ui.trf("World Clock {n}", "n", id - R_GLANCE_CLOCK1 + 1);
-                case R_GLANCE_WORD: return Ui.tr("Word of the Day");
-                case R_GLANCE_QUOTE: return Ui.tr("Quote of the Day");
-                case R_GLANCE_BINS: return Ui.tr("Bin Night");
-                case R_GLANCE_RECYCLE: return Ui.tr("Recycling Every Other Week");
-                case R_GLANCE_COUNTDOWN: return Ui.tr("Countdown");
-                case R_GLANCE_MOON: return Ui.tr("Moon Phase");
-                case R_GLANCE_MONTH: return Ui.tr("Month Calendar");
-                case R_GLANCE_SUN: return Ui.tr("Sunrise & Sunset");
-                case R_GLANCE_SHABBAT: return Ui.tr("Shabbat Times");
-                case R_GLANCE_BATTERY: return Ui.tr("Batteries");
-                case R_GLANCE_NEWS: return Ui.tr("Headlines");
-                case R_GLANCE_CALENDAR: return Ui.tr("Calendar");
-                case R_GLANCE_COMMUTE: return Ui.tr("Commute");
-                case R_GLANCE_CUSTOM: return Ui.tr("Your Cards");
-                case R_GLANCE_SCORES: return Ui.tr("Scores");
-                case R_WRAP: return Ui.tr("Wrap Around the Dock");
-                case R_HIDE_IDLE: return Ui.tr("Hide Rows When Idle");
-                case R_BEDTIME: return Ui.tr("Bedtime Warm Tint");
-                case R_LOCK_WITH: return Ui.tr("Unlock With");
-                case R_APP_CODE: return AppLock.hasAppCode(c) ? Ui.tr("Change App Passcode") : Ui.tr("Set App Passcode");
-                case R_THEME: return Ui.tr("Theme");
-                case R_TEXT_SIZE: return Ui.tr("Text Size");
-                case R_WALLPAPER: return Ui.tr("Wallpaper");
-                case R_GLASS: return Ui.tr("Glass");
-                case R_SETTINGS_STYLE: return Ui.tr("Settings Style");
-                case R_SHELF_MODE: return Ui.tr("Top Shelf");
-                case R_SETUP: return Ui.tr("Run Setup Again");
-                case R_INTRO_PREVIEW: return Ui.tr("Preview Startup Animation");
-                case R_PHOTOS: return Ui.tr("My Photos");
-                case R_INTRO: return Ui.tr("Startup Animation & Chime");
-                case R_SOUNDS: return Ui.tr("Navigation Sounds");
-                case R_MOTION: return Ui.tr("Reduce Motion");
-                case R_TRANSPARENCY: return Ui.tr("Reduce Transparency");
-                case R_CITY: return Ui.tr("City");
-                case R_DATE_TIME: return Ui.tr("Date & Time");
-                case R_TEMPERATURE: return Ui.tr("Temperature");
-                case R_WEATHER: return Ui.tr("Weather Widget");
-                case R_FORECAST: return Ui.tr("Forecast");
-                case R_PLAYING: return Ui.tr("Now Playing Widget");
-                case R_UP_NEXT: return Ui.tr("Up Next in Control Center");
-                case R_QUOTES: return Ui.tr("Quotes Widget");
-                case R_SAVER: return Ui.tr("Watch from the Screensaver");
-                case R_TMDB: return Ui.tr("TMDB Key");
-                case R_WATCHMODE: return Ui.tr("Watchmode Key");
-                case R_PICKS_FROM: return Ui.tr("Picks from");
-                case R_CARTOONS: return Ui.tr("Cartoons and Anime");
-                case R_TRAKT: return "Trakt";
-                case R_PHOTO_SOURCE: return Ui.tr("My Photos");
-                case R_CLOCK: return Ui.tr("Clock");
-                case R_POWER_ON: return Ui.tr("At Power-On");
-                case R_TOP_SHELF: return Ui.tr("Top Shelf Auto-Advance");
-                case R_CHECK: return Ui.tr("Check Again");
-                case R_GEMINI: return "Gemini";
-                case R_OLLAMA: return Ui.tr("Ollama Fallback");
-                case R_FORGET: return Ui.trf("Clear Welly’s memory for {name}", "name", ProfileManager.current(c).name);
-                case R_HOME: return Ui.tr("Home Screen");
-                case R_SCREENSAVER: return Ui.tr("Preview");
-                case R_TOP_BUTTONS: return Ui.tr("Top Buttons");
-                case R_REMOTE: return Ui.tr("Remote Buttons");
-                case R_PHONE_REMOTE: return Ui.tr("Phone Remote");
-                case R_SLEEP: return Ui.tr("Sleep Timer");
-                case R_TV_SETTINGS: return Ui.tr("TV Settings");
-                case R_TV_CHANNELS: return Ui.tr("Channels & Inputs");
-                case R_TV_DISPLAY: return Ui.tr("Display & Sound");
-                case R_TV_NETWORK: return Ui.tr("Network & Internet");
-                case R_TV_ACCOUNTS: return Ui.tr("Accounts & Profiles");
-                case R_TV_PRIVACY: return Ui.tr("Privacy");
-                case R_TV_APPS: return Ui.tr("Apps");
-                case R_TV_SYSTEM: return Ui.tr("tv|System");
-                case R_TV_ACCESSIBILITY: return Ui.tr("Accessibility");
-                case R_TV_REMOTES: return Ui.tr("Remotes & Accessories");
-                case R_LANGUAGE: return Ui.tr("Language");
-                case R_SYSTEM_APPS: return Ui.tr("Show System Apps");
-                case R_APP_COUNT: return Ui.tr("Apps Found");
-                case R_SAVER_STYLE: return Ui.tr("saver|Type");   // Screensaver › Type, as tvOS
-                case R_SAVER_SCENE: return Ui.tr("Screensaver Scene");
-                case R_SAVER_CLOCK: return Ui.tr("Clock Style");
-                case R_CLOCK_COLOR: return Ui.tr("Clock Colour");
-                case R_PERFORMANCE: return Ui.tr("Performance");
-                case R_UPDATES: return Ui.tr("Updates");
-                case R_TV_NAME: return Ui.tr("Name");
-                case R_TV_MODEL: return Ui.tr("Model");
-                case R_TV_ANDROID: return Ui.tr("Android");
-                case R_TV_VERSION: return "mahitTV";
-                case R_TV_IP: return Ui.tr("IP Address");
-                case R_TV_STORAGE: return Ui.tr("Storage");
-                case R_TV_UPTIME: return Ui.tr("Up Time");
-                case R_PHOTOS_REMOVE: return Ui.tr("Remove My Photos");
-                case R_CLEAN: return Ui.tr("Clean Up This TV");
-                case R_RESET: return Ui.tr("Reset mahitTV Data");
-                case R_RESTORE: return Ui.tr("Restore Original TV");
-                default: return "";
-            }
+            return Catalog.rowName(c, id);
         }
 
         private String rowState(int id) {
@@ -2762,6 +2655,15 @@ public class SettingsActivity extends Activity {
                 return d.host + "  ·  " + now;
             }
             if (id >= R_COIN && id < R_LIGHT) return onOff(Prefs.quotes() && Prefs.coin(id - R_COIN));
+            if (id >= R_CLAUDE_PC && id < R_CLAUDE_PC + ClaudeLink.MAX_COMPUTERS) return Catalog.optionName(c, id, Catalog.now(c, id));
+            if (id == R_CLAUDE_PAUSE) {
+                long left = ClaudeLink.at(c.getFilesDir()).pausedUntil() - System.currentTimeMillis();
+                return left > 0 ? Ui.trf("{n} min left", "n", (left + 59_999) / 60_000) : "";
+            }
+            if (id == R_CLAUDE_ACTIVITY) {
+                List<ClaudeLink.Action> a = ClaudeLink.at(c.getFilesDir()).activity();
+                return a.isEmpty() ? Ui.tr("Nothing yet") : a.get(0).what;
+            }
             if (id >= R_OTHER && id < R_COIN) {
                 return ProfileManager.needsPin(c, other(id)) ? Ui.tr("Set") : Ui.tr("No Passcode");
             }
@@ -2903,6 +2805,7 @@ public class SettingsActivity extends Activity {
         private String pageValue(int p) {
             Context c = getContext();
             switch (p) {
+                case P_CLAUDE: return onOff(ClaudeLink.at(c.getFilesDir()).allowed());
                 case P_APP_LOCK: return rowState(R_LOCKED_APPS);
                 case P_SCREEN_TIME: return ScreenTime.allowed(c) ? rowState(R_SCREEN_TODAY) : onOff(false);
                 case P_WIDGETS: return onOff(Prefs.widgets());
@@ -2925,6 +2828,7 @@ public class SettingsActivity extends Activity {
                 case R_CLEAN: case R_CITY: case R_TV_NAME: case R_DATE_TIME: case R_SCREENSAVER: case R_SETUP: case R_PICKS_FROM: case R_TRAKT: case R_INTRO_PREVIEW:
                 case R_TV_CHANNELS: case R_TV_DISPLAY: case R_TV_NETWORK: case R_TV_ACCOUNTS: case R_TV_PRIVACY: case R_TV_APPS:
                 case R_TV_SYSTEM: case R_TV_ACCESSIBILITY: case R_TV_REMOTES:
+                case R_CLAUDE_PAIR: case R_CLAUDE_ACTIVITY:
                     return true;
                 default:
                     return id >= R_OTHER && id < R_COIN;
@@ -2933,73 +2837,11 @@ public class SettingsActivity extends Activity {
 
         /** Rows that turn something on or off: a tvOS switch, and OK flips it. */
         private boolean isSwitch(int id) {
-            if (id >= R_COIN && id < R_LIGHT) return true;
-            switch (id) {
-                case R_PHOTOS: return !Photos.files(getContext()).isEmpty();   // with none, it only says so
-                case R_CARTOONS: return true;
-                case R_INTRO: case R_SOUNDS: case R_MOTION: case R_WEATHER: case R_PLAYING: case R_QUOTES: case R_SAVER: case R_SYSTEM_APPS:
-                case R_GLOW: case R_SAVER_LYRICS: case R_KEEP_DEBUG: case R_HOLIDAY_LIGHTS: case R_HOLIDAY_GREETING: case R_HOLIDAY_SNOW:
-                case R_SUN_TINT: case R_GLANCE_GREETING: case R_GLANCE_WORD: case R_GLANCE_QUOTE: case R_GLANCE_MOON:
-                case R_GLANCE_RECYCLE: case R_GLANCE_FORECAST: case R_GLANCE_RAIN: case R_GLANCE_UV: case R_GLANCE_AIR:
-                case R_GLANCE_HOURLY: case R_GLANCE_WEEK: case R_GLANCE_DATE: case R_GLANCE_ANALOG: case R_GLANCE_REMINDERS:
-                case R_GLANCE_PHOTO: case R_GLANCE_UPNEXT: case R_WIDGETS:
-                case R_GLANCE_MONTH: case R_WRAP: case R_GLANCE_SUN: case R_GLANCE_SHABBAT: case R_HIDE_IDLE: case R_GLANCE_BATTERY: case R_UP_NEXT: case R_GLANCE_CALENDAR:
-                case R_GLANCE_COMMUTE: case R_GLANCE_CUSTOM:
-                    return true;
-                default:
-                    return false;
-            }
+            return Catalog.isSwitch(getContext(), id);
         }
 
         private boolean switchOn(int id) {
-            if (id >= R_COIN && id < R_LIGHT) return Prefs.quotes() && Prefs.coin(id - R_COIN);
-            switch (id) {
-                case R_PHOTOS: return Prefs.photos();
-                case R_CARTOONS: return !Prefs.hideAnimation();
-                case R_INTRO: return Prefs.intro();
-                case R_SOUNDS: return Prefs.sounds();
-                case R_MOTION: return Prefs.reduceMotion() || reduceMotion;
-                case R_WEATHER: return Prefs.weather();
-                case R_PLAYING: return Prefs.nowPlaying();
-                case R_QUOTES: return Prefs.quotes();
-                case R_SAVER: return Prefs.saverWatch();
-                case R_SYSTEM_APPS: return Prefs.systemApps();
-                case R_GLOW: return Prefs.glowOn();
-                case R_SAVER_LYRICS: return Prefs.saverLyrics();
-                case R_HOLIDAY_LIGHTS: return Prefs.holidayLights();
-                case R_HOLIDAY_GREETING: return Prefs.holidayGreeting();
-                case R_HOLIDAY_SNOW: return Prefs.holidaySnow();
-                case R_SUN_TINT: return Prefs.sunTint();
-                case R_GLANCE_GREETING: return Prefs.glanceGreeting();
-                case R_GLANCE_WORD: return Prefs.glanceWord();
-                case R_GLANCE_QUOTE: return Prefs.glanceQuote();
-                case R_GLANCE_MOON: return Prefs.glanceMoon();
-                case R_GLANCE_MONTH: return Prefs.glanceMonth();
-                case R_GLANCE_SUN: return Prefs.glanceSun();
-                case R_GLANCE_SHABBAT: return Prefs.glanceShabbat();
-                case R_GLANCE_BATTERY: return Prefs.glanceBattery();
-                case R_UP_NEXT: return Prefs.upNext();
-                case R_GLANCE_CALENDAR: return Prefs.glanceCalendar();
-                case R_GLANCE_COMMUTE: return Prefs.glanceCommute();
-                case R_GLANCE_CUSTOM: return Prefs.glanceCustom();
-                case R_WRAP: return Prefs.wrapAround();
-                case R_HIDE_IDLE: return Prefs.hideIdle();
-                case R_GLANCE_RECYCLE: return Prefs.glanceRecycle();
-                case R_GLANCE_FORECAST: return Prefs.glanceForecast();
-                case R_GLANCE_HOURLY: return Prefs.glanceHourly();
-                case R_GLANCE_WEEK: return Prefs.glanceWeek();
-                case R_GLANCE_DATE: return Prefs.glanceDate();
-                case R_GLANCE_ANALOG: return Prefs.glanceAnalog();
-                case R_GLANCE_REMINDERS: return Prefs.glanceReminders();
-                case R_GLANCE_PHOTO: return Prefs.glancePhoto();
-                case R_WIDGETS: return Prefs.widgets();
-                case R_GLANCE_UPNEXT: return Prefs.glanceUpNext();
-                case R_GLANCE_RAIN: return Prefs.glanceRain();
-                case R_GLANCE_UV: return Prefs.glanceUv();
-                case R_GLANCE_AIR: return Prefs.glanceAir();
-                case R_KEEP_DEBUG: return KeepDebugging.wanted(getContext());
-                default: return false;
-            }
+            return id == R_MOTION ? Prefs.reduceMotion() || reduceMotion : Catalog.switchOn(getContext(), id);
         }
 
         private static String binsName(String v) {
@@ -3025,6 +2867,7 @@ public class SettingsActivity extends Activity {
 
         /** Rows whose value is one of a few: OK opens their list, with a check on the one in use. */
         private static boolean isEnum(int id) {
+            if (id >= R_CLAUDE_PC && id < R_CLAUDE_PC + ClaudeLink.MAX_COMPUTERS) return true;
             switch (id) {
                 case R_THEME: case R_TEMPERATURE: case R_FORECAST: case R_SAVER_STYLE: case R_SAVER_SCENE: case R_SAVER_CLOCK: case R_CLOCK_COLOR:
                 case R_PERFORMANCE: case R_CHARACTER:
@@ -3146,8 +2989,12 @@ public class SettingsActivity extends Activity {
 
         /** The Picture row's choice: a character's name, or the profile's own photo (else its default). */
         private String characterName(String v) {
+            return characterName(getContext(), v);
+        }
+
+        static String characterName(Context c, String v) {
             if (Characters.index(v) >= 0) return Characters.name(v);
-            return ProfileManager.hasPhoto(getContext(), ProfileManager.current(getContext())) ? Ui.tr("Your Photo") : Ui.tr("picture|Default");
+            return ProfileManager.hasPhoto(c, ProfileManager.current(c)) ? Ui.tr("Your Photo") : Ui.tr("picture|Default");
         }
 
         private static String inkName(String v) {
@@ -3167,139 +3014,11 @@ public class SettingsActivity extends Activity {
 
         /** An enum row's choices as {value, name}: settings, or what to do with another profile's PIN. */
         private List<String[]> enumChoices(int id) {
-            List<String[]> l = new ArrayList<>();
-            switch (id) {
-                case R_CLOCK:
-                    l.add(new String[] {"auto", Ui.tr("Automatic")});
-                    l.add(new String[] {"24", Ui.tr("24 hours")});
-                    l.add(new String[] {"12", Ui.tr("12 hours")});
-                    break;
-                case R_POWER_ON:
-                    l.add(new String[] {"tv", Ui.tr("TV’s choice")});
-                    l.add(new String[] {"home", Ui.tr("power|Home screen")});
-                    l.add(new String[] {"live", Ui.tr("Live TV")});
-                    break;
-                case R_PHOTO_SOURCE:
-                    l.add(new String[] {"default", Ui.tr("photos|Default")});
-                    l.add(new String[] {"immich", Ui.tr("Immich: all photos")});
-                    l.add(new String[] {"memories", Ui.tr("Immich: On This Day")});
-                    for (ImmichPhotos.Album a : ImmichPhotos.albums) l.add(new String[] {"album:" + a.id, a.name});
-                    break;
-                case R_TEXT_SIZE:
-                    for (String v : new String[] {"small", "default", "large", "xlarge"}) l.add(new String[] {v, textSizeName(v)});
-                    break;
-                case R_THEME:
-                    l.add(new String[] {"auto", Ui.tr("Automatic")});
-                    l.add(new String[] {"light", Ui.tr("Light")});
-                    l.add(new String[] {"dark", Ui.tr("Dark")});
-                    for (int h = 19; h <= 22; h++) l.add(new String[] {"h" + h, darkHours(h)});
-                    break;
-                case R_TEMPERATURE:
-                    l.add(new String[] {"auto", Ui.tr("unit|Automatic")});
-                    l.add(new String[] {"C", "°C"});
-                    l.add(new String[] {"F", "°F"});
-                    break;
-                case R_FORECAST:
-                    l.add(new String[] {"hours", Ui.tr("Next hours")});
-                    l.add(new String[] {"days", Ui.tr("Next days")});
-                    break;
-                case R_SAVER_STYLE:
-                    for (String v : SAVER_STYLES) l.add(new String[] {v, saverName(v)});
-                    break;
-                case R_SAVER_SCENE:
-                    for (String v : SAVER_SCENES) l.add(new String[] {v, sceneName(v)});
-                    break;
-                case R_SAVER_CLOCK:
-                    for (String v : SAVER_CLOCKS) l.add(new String[] {v, clockName(v)});
-                    break;
-                case R_CLOCK_COLOR:
-                    for (String v : ClockInk.IDS) l.add(new String[] {v, inkName(v)});
-                    break;
-                case R_CHARACTER:
-                    l.add(new String[] {"", characterName("")});
-                    for (String v : Characters.IDS) l.add(new String[] {v, Characters.name(v)});
-                    break;
-                case R_PERFORMANCE:
-                    for (String v : Performance.SETTINGS) l.add(new String[] {v, performanceName(v)});
-                    break;
-                case R_GLASS:
-                    for (String v : GLASSES) l.add(new String[] {v, glassName(v)});
-                    break;
-                case R_SETTINGS_STYLE:
-                    for (String v : STYLES) l.add(new String[] {v, styleName(v)});
-                    break;
-                case R_SHELF_MODE:
-                    for (String v : SHELF_MODES) l.add(new String[] {v, shelfModeName(v)});
-                    break;
-                case R_GLOW_STYLE:
-                    for (int i = 0; i < 3; i++) l.add(new String[] {Integer.toString(i), glowName(i)});
-                    break;
-                case R_BEDTIME:
-                    for (int h : new int[] {0, 20, 21, 22, 23}) l.add(new String[] {Integer.toString(h), bedtimeName(h)});
-                    break;
-                case R_HOLIDAY:
-                    for (String v : new String[] {Holiday.OFF, Holiday.AUTO, Holiday.ON}) l.add(new String[] {v, Holiday.name(v)});
-                    break;
-                case R_WEATHER_FX:
-                    for (String v : new String[] {"off", "live", "rain", "snow"}) l.add(new String[] {v, weatherFxName(v)});
-                    break;
-                case R_GLANCE_COUNTDOWN:
-                    l.add(new String[] {"off", Ui.tr("state|Off")});
-                    for (String v : Glance.COUNTDOWNS) l.add(new String[] {v, GlanceView.countdownName(v)});
-                    break;
-                case R_GLANCE_NEWS: case R_GLANCE_SCORES:
-                    l.add(new String[] {"off", Ui.tr("state|Off")});
-                    for (String[] c : id == R_GLANCE_NEWS ? Glance.NEWS : Glance.LEAGUES) l.add(new String[] {c[0], c[1]});
-                    break;
-                case R_GLANCE_BINS:
-                    l.add(new String[] {"off", Ui.tr("state|Off")});
-                    for (int d = 1; d <= 7; d++) l.add(new String[] {Integer.toString(d), binsName(Integer.toString(d))});
-                    break;
-                case R_GLANCE_CLOCK1: case R_GLANCE_CLOCK2: case R_GLANCE_CLOCK3:
-                    l.add(new String[] {"off", Ui.tr("state|Off")});
-                    for (String z : Glance.ZONES) l.add(new String[] {z, cityName(z)});
-                    break;
-                case R_LOCK_WITH:
-                    l.add(new String[] {AppLock.WITH_PROFILE, Ui.tr("Profile Passcode")});
-                    l.add(new String[] {AppLock.WITH_APP, Ui.tr("App Passcode")});
-                    break;
-                default:   // another profile's PIN
-                    l.add(new String[] {"set", Ui.tr("Set Passcode")});
-                    l.add(new String[] {"remove", Ui.tr("Remove Passcode")});
-            }
-            return l;
+            return Catalog.choices(getContext(), id);
         }
 
         private String enumNow(int id) {
-            switch (id) {
-                case R_LOCK_WITH: return AppLock.with(getContext());
-                case R_GLOW_STYLE: return Integer.toString(Prefs.glowStyle());
-                case R_BEDTIME: return Integer.toString(Prefs.bedtime());
-                case R_HOLIDAY: return Prefs.holiday();
-                case R_WEATHER_FX: return Prefs.weatherFx();
-                case R_GLANCE_COUNTDOWN: return Prefs.glanceCountdown();
-                case R_GLANCE_NEWS: return Prefs.glanceNews();
-                case R_GLANCE_SCORES: return Prefs.glanceScores();
-                case R_GLANCE_BINS: return Prefs.glanceBins();
-                case R_GLANCE_CLOCK1: case R_GLANCE_CLOCK2: case R_GLANCE_CLOCK3: return Prefs.glanceClock(id - R_GLANCE_CLOCK1 + 1);
-                case R_CLOCK: return Prefs.clockFormat();
-                case R_POWER_ON: return Prefs.powerOn();
-                case R_PHOTO_SOURCE: return "album".equals(Prefs.photoSource()) ? "album:" + Prefs.photoAlbum() : Prefs.photoSource();
-                case R_THEME: return Prefs.theme();
-                case R_TEXT_SIZE: return Prefs.textSize();
-                case R_TEMPERATURE: return Prefs.temperature();
-                case R_FORECAST: return Prefs.forecast();
-                case R_SAVER_STYLE: return Prefs.saverStyle();
-                case R_SAVER_SCENE: return Prefs.saverScene();
-                case R_SAVER_CLOCK: return Prefs.saverClock();
-                case R_CLOCK_COLOR: return Prefs.clockColor();
-                case R_CHARACTER: return ProfileManager.character(getContext(), ProfileManager.current(getContext()));
-                case R_PERFORMANCE: return Performance.setting();
-                case R_GLASS: return Prefs.glass();
-                case R_SETTINGS_STYLE: return Prefs.settingsStyle();
-                case R_SHELF_MODE: return Prefs.topShelf();
-                default: return "";
-            }
+            return Catalog.now(getContext(), id);
         }
 
         /** OK on an enum row: its list (PICK_ENUM), focused on the value in use. */
@@ -3360,62 +3079,14 @@ public class SettingsActivity extends Activity {
                 }
                 return;
             }
-            switch (id) {
-                case R_CLOCK: Prefs.setClockFormat(v); break;
-                case R_POWER_ON: Prefs.setPowerOn(v); break;   // read at the next full start (HomeMode.bootCheck, HomeActivity)
-                case R_PHOTO_SOURCE: {
-                    boolean album = v.startsWith("album:");
-                    String source = album ? "album" : v, albumId = album ? v.substring(6) : "";
-                    if (!source.equals(Prefs.photoSource()) || !albumId.equals(Prefs.photoAlbum())) {
-                        Prefs.setPhotoSource(source, albumId, album ? choices.get(pickScroll + focus)[1] : "");
-                        ImmichPhotos.sourceChanged(c);
-                    }
-                    // Also when it's the same choice: My Photos turned off earlier (before the key came) is on again
-                    Prefs.setPhotos(!"default".equals(source));
-                    break;
-                }
-                case R_TEXT_SIZE:
-                    Prefs.setTextSize(v);
-                    onSizeChanged(w, h, w, h);   // this screen's text at the new size at once; the home screen on return
-                    break;
-                case R_THEME:
-                    Prefs.setTheme(v);
-                    SleepOverlay.update(c);   // the pill's glass follows
-                    HomeData.get(c).settingsChanged();
-                    break;
-                case R_TEMPERATURE:
-                    Prefs.setTemperature(v);
-                    HomeData.get(c).settingsChanged();
-                    break;
-                case R_FORECAST: Prefs.setForecast(v); break;   // both are in memory: nothing to fetch
-                case R_SAVER_STYLE: Prefs.setSaverStyle(v); break;   // Scene and Clock Style come and go with it
-                case R_SAVER_SCENE: Prefs.setSaverScene(v); break;
-                case R_SAVER_CLOCK: Prefs.setSaverClock(v); break;
-                case R_CLOCK_COLOR: Prefs.setClockColor(v); break;
-                case R_CHARACTER:
-                    ProfileManager.setCharacter(c, v);
-                    loadAvatar();   // this screen's row; the home screen makes its own again when it comes back
-                    break;
-                case R_PERFORMANCE: Performance.setSetting(v); break;   // the home screen starts again with it (HomeActivity)
-                case R_GLASS:
-                    Prefs.setGlass(v);
-                    Scene.frosted = "frosted".equals(v);
-                    break;
-                case R_SETTINGS_STYLE:
-                    Prefs.setSettingsStyle(v);
-                    activity.restyle();   // Settings opens again in its new style, on this row
-                    return;
-                case R_SHELF_MODE: Prefs.setTopShelf(v); break;
-                case R_GLOW_STYLE: Prefs.setGlow(Prefs.glowOn(), Integer.parseInt(v)); break;
-                case R_BEDTIME: Prefs.setBedtime(Integer.parseInt(v)); break;
-                case R_HOLIDAY: Prefs.setHoliday(v); break;
-                case R_WEATHER_FX: Prefs.setWeatherFx(v); break;
-                case R_GLANCE_COUNTDOWN: Prefs.setGlanceCountdown(v); break;
-                case R_GLANCE_NEWS: Prefs.setGlanceNews(v); break;
-                case R_GLANCE_SCORES: Prefs.setGlanceScores(v); break;
-                case R_GLANCE_BINS: Prefs.setGlanceBins(v); break;   // Recycling comes and goes with it
-                case R_GLANCE_CLOCK1: case R_GLANCE_CLOCK2: case R_GLANCE_CLOCK3: Prefs.setGlanceClock(id - R_GLANCE_CLOCK1 + 1, v); break;
-                default: break;
+            Catalog.setEnum(c, id, v, choices.get(pickScroll + focus)[1]);
+            if (id == R_TEXT_SIZE) {
+                onSizeChanged(w, h, w, h);   // this screen's text at the new size at once; the home screen on return
+            } else if (id == R_CHARACTER) {
+                loadAvatar();   // this screen's row; the home screen makes its own again when it comes back
+            } else if (id == R_SETTINGS_STYLE) {
+                activity.restyle();   // Settings opens again in its new style, on this row
+                return;
             }
             openSection(section, id);
         }
@@ -3431,6 +3102,28 @@ public class SettingsActivity extends Activity {
                 return true;
             }
             if (id >= R_LIGHT && id < R_MORE) return false;   // read only
+            if (id == R_CLAUDE_PAIR) {
+                pairComputer();
+                return false;
+            }
+            if (id == R_CLAUDE_ACTIVITY) {
+                StringBuilder lines = new StringBuilder();
+                java.text.DateFormat when = android.text.format.DateFormat.getTimeFormat(c);
+                for (ClaudeLink.Action a : ClaudeLink.at(c.getFilesDir()).activity()) {
+                    if (lines.length() > 0) lines.append('\n');
+                    lines.append(when.format(new java.util.Date(a.at))).append("  ").append(a.computer).append(" · ").append(a.what);
+                    if (lines.length() > 900) break;
+                }
+                Sheet.tell(activity, dark, Ui.tr("Claude’s Activity"), lines.length() == 0 ? Ui.tr("Nothing yet.") : lines.toString());
+                return false;
+            }
+            if (id == R_CLAUDE_PAUSE) {
+                ClaudeLink link = ClaudeLink.at(c.getFilesDir());
+                if (link.pausedUntil() > System.currentTimeMillis()) link.resume();
+                else link.pause(System.currentTimeMillis());
+                invalidate();
+                return false;
+            }
             if (id >= R_USAGE && id < R_USAGE + ScreenTime.TOP) return false;
             if (id >= R_OTHER && id < R_COIN) {
                 // With a PIN: a list (Set PIN, Remove PIN); without one, straight to setting it. Both ask the manager.
@@ -4220,10 +3913,7 @@ public class SettingsActivity extends Activity {
         private String need(int i) {
             switch (screen) {
                 case SECTION: {
-                    int id = rows[pickScroll + i];
-                    return id == R_HOME ? Capabilities.NEED_SWITCH : id == R_POWER_ON ? Capabilities.NEED_LIVE_TV
-                            : id == R_REMOTE ? Capabilities.NEED_REMOTE_BUTTONS : id == R_PHONE_REMOTE ? Capabilities.NEED_PHONE_REMOTE : id == R_SLEEP || id == R_CLEAN || id == R_SCREEN_TIME ? Capabilities.NEED_ADB
-                            : id == R_PLAYING || id == R_UP_NEXT ? Capabilities.NEED_LISTENER : null;
+                    return Catalog.need(rows[pickScroll + i]);
                 }
                 case POWER: {
                     int id = powerRows()[i];
@@ -4573,128 +4263,41 @@ public class SettingsActivity extends Activity {
                 Click k = Click.current();
                 if (k != null) k.toggle(!switchOn(id));
             }
-            if (id >= R_COIN && id < R_LIGHT) {
-                if (!Prefs.quotes()) return;
-                Prefs.setCoin(id - R_COIN, !Prefs.coin(id - R_COIN));
-                HomeData.get(getContext()).settingsChanged();
+            if (id == R_KIDS_LIMIT) {   // Off, 30 min … 3 h, and round
+                int i = java.util.Arrays.binarySearch(KIDS_LIMITS, AppLock.dailyLimit(getContext()));
+                int n = KIDS_LIMITS.length;
+                AppLock.setDailyLimit(getContext(), KIDS_LIMITS[((i < 0 ? 0 : i) + dir + n) % n]);
                 return;
             }
+            Context c = getContext();
+            Catalog.flip(c, id);
             switch (id) {
-                case R_KIDS_LIMIT: {   // Off, 30 min … 3 h, and round
-                    int i = java.util.Arrays.binarySearch(KIDS_LIMITS, AppLock.dailyLimit(getContext()));
-                    int n = KIDS_LIMITS.length;
-                    AppLock.setDailyLimit(getContext(), KIDS_LIMITS[((i < 0 ? 0 : i) + dir + n) % n]);
-                    return;
-                }
-                case R_PHOTOS:
-                    if (Photos.files(getContext()).isEmpty()) return;
-                    Prefs.setPhotos(!Prefs.photos());
-                    return;
-                case R_INTRO: Prefs.setIntro(!Prefs.intro()); return;
-                case R_CARTOONS: Prefs.setHideAnimation(!Prefs.hideAnimation()); return;
-                case R_SOUNDS: Prefs.setSounds(!Prefs.sounds()); break;
-                case R_MOTION:
-                    Prefs.setReduceMotion(!Prefs.reduceMotion());
-                    Spring.instant = Spring.reduced(getContext());   // this process's springs, now
-                    break;
-                case R_SAVER: Prefs.setSaverWatch(!Prefs.saverWatch()); break;
-                case R_WEATHER: Prefs.setWeather(!Prefs.weather()); break;
-                case R_PLAYING:   // the listener follows the widget: allowed while it's on, taken back when it goes off
-                    Prefs.setNowPlaying(!Prefs.nowPlaying());
-                    HomeMode.nowPlayingAccess(getContext());
-                    break;
                 case R_QUOTES:
-                    Prefs.setQuotes(!Prefs.quotes());
                     layoutSection();   // the coins' footer comes or goes
                     break;
                 case R_SYSTEM_APPS:
-                    Prefs.setSystemApps(!Prefs.systemApps());
                     appCount = -1;
                     countApps();
-                    return;
-                case R_SAVER_LYRICS: Prefs.setSaverLyrics(!Prefs.saverLyrics()); return;
-                case R_HOLIDAY_LIGHTS: Prefs.setHolidayLights(!Prefs.holidayLights()); return;
-                case R_HOLIDAY_GREETING: Prefs.setHolidayGreeting(!Prefs.holidayGreeting()); return;
-                case R_HOLIDAY_SNOW: Prefs.setHolidaySnow(!Prefs.holidaySnow()); return;
-                case R_SUN_TINT: Prefs.setSunTint(!Prefs.sunTint()); return;
-                case R_GLANCE_GREETING: Prefs.setGlanceGreeting(!Prefs.glanceGreeting()); return;
-                case R_GLANCE_WORD: Prefs.setGlanceWord(!Prefs.glanceWord()); return;
-                case R_GLANCE_QUOTE: Prefs.setGlanceQuote(!Prefs.glanceQuote()); return;
-                case R_GLANCE_MOON: Prefs.setGlanceMoon(!Prefs.glanceMoon()); return;
-                case R_GLANCE_MONTH: Prefs.setGlanceMonth(!Prefs.glanceMonth()); return;
-                case R_GLANCE_SUN: Prefs.setGlanceSun(!Prefs.glanceSun()); return;
-                case R_GLANCE_SHABBAT: Prefs.setGlanceShabbat(!Prefs.glanceShabbat()); return;
-                case R_UP_NEXT: Prefs.setUpNext(!Prefs.upNext()); return;
-                case R_GLANCE_CALENDAR: {
-                    Prefs.setGlanceCalendar(!Prefs.glanceCalendar());
-                    Context c = getContext();
-                    // The link is sent from a computer (it opens the calendar, so it's never typed into Settings or kept in Prefs).
-                    if (Prefs.glanceCalendar()) new Thread(() -> {
-                        if (Secrets.get(c, Secrets.ICAL_URL).isEmpty()) post(() -> Pill.show(activity, Ui.tr(
-                                "Send your calendar’s iCal link from a computer: python3 tools/send_key.py ical_url")));
+                    break;
+                case R_GLOW: case R_CLAUDE:
+                    openSection(section, id);   // Glow Style, or Connect Claude's rows, come and go with it
+                    break;
+                case R_GLANCE_CALENDAR: case R_GLANCE_CUSTOM: case R_GLANCE_COMMUTE:
+                    if (Catalog.switchOn(c, id)) new Thread(() -> {   // what to send from a computer, if it isn't there yet
+                        String hint = Catalog.hint(c, id);
+                        if (hint != null) post(() -> Pill.show(activity, hint));
                     }).start();
-                    return;
-                }
-                case R_GLANCE_CUSTOM: {
-                    Prefs.setGlanceCustom(!Prefs.glanceCustom());
-                    Context c = getContext();
-                    if (Prefs.glanceCustom()) new Thread(() -> {
-                        if (!new java.io.File(Photos.cardsDir(c), "cards.json").isFile()) post(() -> Pill.show(activity, Ui.tr(
-                                "Send your cards from a computer: python3 tools/card.py cards.json")));
-                    }).start();
-                    return;
-                }
-                case R_GLANCE_COMMUTE: {
-                    Prefs.setGlanceCommute(!Prefs.glanceCommute());
-                    Context c = getContext();
-                    // The key and the addresses come from a computer (where you live is never typed into Settings or kept in Prefs).
-                    if (Prefs.glanceCommute()) new Thread(() -> {
-                        if (Secrets.get(c, Secrets.TOMTOM_KEY).isEmpty() || Secrets.get(c, Secrets.COMMUTE_FROM).isEmpty()
-                                || Secrets.get(c, Secrets.COMMUTE_TO).isEmpty()) post(() -> Pill.show(activity, Ui.tr(
-                                "Send a TomTom key and your two addresses from a computer: python3 tools/send_key.py tomtom_key")));
-                    }).start();
-                    return;
-                }
+                    break;
                 case R_GLANCE_BATTERY:
-                    Prefs.setGlanceBattery(!Prefs.glanceBattery());
                     // Android 12+: the paired devices need Nearby devices, asked once here as it's turned on.
-                    if (Prefs.glanceBattery() && android.os.Build.VERSION.SDK_INT >= 31 && getContext() instanceof android.app.Activity
-                            && getContext().checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                        ((android.app.Activity) getContext()).requestPermissions(new String[] {android.Manifest.permission.BLUETOOTH_CONNECT}, 41);
+                    if (Prefs.glanceBattery() && android.os.Build.VERSION.SDK_INT >= 31 && c instanceof android.app.Activity
+                            && c.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        ((android.app.Activity) c).requestPermissions(new String[] {android.Manifest.permission.BLUETOOTH_CONNECT}, 41);
                     }
-                    return;
-                case R_WRAP: Prefs.setWrapAround(!Prefs.wrapAround()); return;
-                case R_HIDE_IDLE: Prefs.setHideIdle(!Prefs.hideIdle()); return;
-                case R_GLANCE_FORECAST: Prefs.setGlanceForecast(!Prefs.glanceForecast()); return;
-                case R_GLANCE_HOURLY: Prefs.setGlanceHourly(!Prefs.glanceHourly()); return;
-                case R_GLANCE_WEEK: Prefs.setGlanceWeek(!Prefs.glanceWeek()); return;
-                case R_GLANCE_DATE: Prefs.setGlanceDate(!Prefs.glanceDate()); return;
-                case R_GLANCE_ANALOG: Prefs.setGlanceAnalog(!Prefs.glanceAnalog()); return;
-                case R_GLANCE_REMINDERS: Prefs.setGlanceReminders(!Prefs.glanceReminders()); return;
-                case R_GLANCE_PHOTO: Prefs.setGlancePhoto(!Prefs.glancePhoto()); return;
-                case R_WIDGETS: Prefs.setWidgets(!Prefs.widgets()); return;
-                case R_GLANCE_UPNEXT:
-                    Prefs.setGlanceUpNext(!Prefs.glanceUpNext());
-                    if (Prefs.glanceUpNext()) HomeMode.requestWatchGrant(getContext());
-                    return;
-                case R_GLANCE_RAIN: Prefs.setGlanceRain(!Prefs.glanceRain()); return;
-                case R_GLANCE_UV: Prefs.setGlanceUv(!Prefs.glanceUv()); return;
-                case R_GLANCE_AIR: Prefs.setGlanceAir(!Prefs.glanceAir()); return;
-                case R_GLANCE_RECYCLE: {
-                    java.util.Calendar n = java.util.Calendar.getInstance();
-                    long today = Glance.epochDay(n.get(java.util.Calendar.YEAR), n.get(java.util.Calendar.MONTH) + 1, n.get(java.util.Calendar.DAY_OF_MONTH));
-                    Prefs.setGlanceRecycle(!Prefs.glanceRecycle(), Glance.week(today));
-                    return;
-                }
-                case R_KEEP_DEBUG: KeepDebugging.setWanted(getContext(), !KeepDebugging.wanted(getContext())); return;
-                case R_GLOW:
-                    Prefs.setGlow(!Prefs.glowOn(), Prefs.glowStyle());
-                    openSection(section, R_GLOW);   // Glow Style comes and goes with it
-                    return;
+                    break;
                 default:
-                    return;   // OK opens it, or it only reads
+                    break;
             }
-            HomeData.get(getContext()).settingsChanged();
         }
 
         private void askCity() {
@@ -5461,5 +5064,940 @@ public class SettingsActivity extends Activity {
             invalidate();
             spoken.focusMoved();
         }
+
+        // MARK: - The catalog: Settings without the screen
+
+        /**
+         * Settings without the screen (CLAUDE-MCP-PLAN.md Phase 3): each row's name, value and choices, and the same
+         * changes OK makes, for this screen and for Claude (McpTools) alike, so the two can't drift apart. Every row
+         * Claude can find has a stable key here (appearance.clock_colour); tools/SettingsCatalogTest checks that every
+         * row the screen shows has one and that none is renamed by accident. Rows behind a passcode, keys and the
+         * switch to the original TV are only found and shown, never changed from here (KIND NEVER).
+         */
+        static final class Catalog {
+            static final int SWITCH = 0, CHOICE = 1, TEXT = 2, OPENS = 3, READS = 4, NEVER = 5;
+
+            static final class Entry {
+                final String key, words;
+                final int row, page, kind;
+
+                Entry(String key, int row, int page, int kind, String words) {
+                    this.key = key;
+                    this.row = row;
+                    this.page = page;
+                    this.kind = kind;
+                    this.words = words;
+                }
+            }
+
+            private static final int S = SWITCH, C = CHOICE, O = OPENS, RD = READS, N = NEVER;
+
+            /** Every row, in Settings' order, with the section or page it lives on and words people use for it. */
+            static final Entry[] ALL = {
+                    e("profiles.current", R_PROFILE, S_PROFILES, RD, "profile who is watching user"),
+                    e("profiles.picture", R_CHARACTER, S_PROFILES, C, "avatar character face icon memoji"),
+                    e("profiles.switch", R_SWITCH, S_PROFILES, O, "change profile who's watching log out"),
+                    e("profiles.passcode", R_CHANGE_PIN, S_PROFILES, N, "pin password code"),
+                    e("profiles.dock", R_DOCK, S_PROFILES, O, "dock apps favourites favorites order shelf"),
+                    e("app_lock.locked_apps", R_LOCKED_APPS, P_APP_LOCK, N, "app lock locked apps allowed apps kids parental"),
+                    e("app_lock.unlock_with", R_LOCK_WITH, P_APP_LOCK, N, "app lock unlock passcode"),
+                    e("app_lock.app_passcode", R_APP_CODE, P_APP_LOCK, N, "app lock pin passcode"),
+                    e("screen_time.turn_on", R_SCREEN_TIME, P_SCREEN_TIME, O, "screen time usage how long"),
+                    e("screen_time.daily_limit", R_KIDS_LIMIT, P_SCREEN_TIME, N, "kids limit time limit parental"),
+                    e("screen_time.today", R_SCREEN_TODAY, P_SCREEN_TIME, RD, "screen time usage today"),
+                    e("appearance.theme", R_THEME, S_APPEARANCE, C, "dark mode light mode night appearance"),
+                    e("appearance.text_size", R_TEXT_SIZE, S_APPEARANCE, C, "font size bigger text larger text"),
+                    e("appearance.clock", R_CLOCK, S_APPEARANCE, C, "24 hour 12 hour time format am pm military"),
+                    e("appearance.wallpaper", R_WALLPAPER, S_APPEARANCE, O, "background aerial picture wallpaper"),
+                    e("appearance.clock_colour", R_CLOCK_COLOR, S_APPEARANCE, C, "clock color colour lock screen clock"),
+                    e("appearance.glass", R_GLASS, S_APPEARANCE, C, "liquid glass frosted transparency"),
+                    e("appearance.settings_style", R_SETTINGS_STYLE, S_APPEARANCE, C, "settings sidebar full screen"),
+                    e("widgets.show", R_WIDGETS, P_WIDGETS, S, "widgets glance cards show widgets"),
+                    e("widgets.weather", R_GLANCE_FORECAST, P_WIDGETS, S, "weather widget temperature"),
+                    e("widgets.hourly", R_GLANCE_HOURLY, P_WIDGETS, S, "hourly forecast"),
+                    e("widgets.week", R_GLANCE_WEEK, P_WIDGETS, S, "7 day forecast week weekly"),
+                    e("widgets.date", R_GLANCE_DATE, P_WIDGETS, S, "date calendar day"),
+                    e("widgets.analog_clock", R_GLANCE_ANALOG, P_WIDGETS, S, "analog analogue clock"),
+                    e("widgets.photo_frame", R_GLANCE_PHOTO, P_WIDGETS, S, "photo frame pictures"),
+                    e("widgets.up_next", R_GLANCE_UPNEXT, P_WIDGETS, S, "up next continue watching"),
+                    e("widgets.reminders", R_GLANCE_REMINDERS, P_WIDGETS, S, "reminders"),
+                    e("widgets.greeting", R_GLANCE_GREETING, P_WIDGETS, S, "greeting good morning hello"),
+                    e("widgets.rain", R_GLANCE_RAIN, P_WIDGETS, S, "rain soon umbrella precipitation"),
+                    e("widgets.uv", R_GLANCE_UV, P_WIDGETS, S, "uv index sun"),
+                    e("widgets.air_quality", R_GLANCE_AIR, P_WIDGETS, S, "air quality aqi pollution"),
+                    e("widgets.sunrise_sunset", R_GLANCE_SUN, P_WIDGETS, S, "sunrise sunset"),
+                    e("widgets.world_clock_1", R_GLANCE_CLOCK1, P_WIDGETS, C, "world clock time zone"),
+                    e("widgets.world_clock_2", R_GLANCE_CLOCK2, P_WIDGETS, C, "world clock time zone"),
+                    e("widgets.world_clock_3", R_GLANCE_CLOCK3, P_WIDGETS, C, "world clock time zone"),
+                    e("widgets.word", R_GLANCE_WORD, P_WIDGETS, S, "word of the day vocabulary"),
+                    e("widgets.quote", R_GLANCE_QUOTE, P_WIDGETS, S, "quote of the day"),
+                    e("widgets.bin_night", R_GLANCE_BINS, P_WIDGETS, C, "bin night trash day garbage rubbish collection"),
+                    e("widgets.recycling", R_GLANCE_RECYCLE, P_WIDGETS, S, "recycling every other week"),
+                    e("widgets.countdown", R_GLANCE_COUNTDOWN, P_WIDGETS, C, "countdown days until christmas"),
+                    e("widgets.month", R_GLANCE_MONTH, P_WIDGETS, S, "month calendar"),
+                    e("widgets.moon", R_GLANCE_MOON, P_WIDGETS, S, "moon phase"),
+                    e("widgets.shabbat", R_GLANCE_SHABBAT, P_WIDGETS, S, "shabbat candle lighting"),
+                    e("widgets.batteries", R_GLANCE_BATTERY, P_WIDGETS, S, "battery batteries remote headphones"),
+                    e("widgets.calendar", R_GLANCE_CALENDAR, P_WIDGETS, S, "calendar events ical agenda"),
+                    e("widgets.commute", R_GLANCE_COMMUTE, P_WIDGETS, S, "commute traffic drive work"),
+                    e("widgets.headlines", R_GLANCE_NEWS, P_WIDGETS, C, "news headlines bbc npr guardian"),
+                    e("widgets.scores", R_GLANCE_SCORES, P_WIDGETS, C, "scores sports nfl nba league"),
+                    e("widgets.your_cards", R_GLANCE_CUSTOM, P_WIDGETS, S, "your cards custom cards"),
+                    e("screensaver.type", R_SAVER_STYLE, P_SAVER, C, "screensaver screen saver look aerials nature clock sleepy welly"),
+                    e("screensaver.lyrics", R_SAVER_LYRICS, P_SAVER, S, "lyrics screensaver music"),
+                    e("screensaver.scene", R_SAVER_SCENE, P_SAVER, C, "screensaver scene nature clock"),
+                    e("screensaver.clock_style", R_SAVER_CLOCK, P_SAVER, C, "screensaver clock style font"),
+                    e("screensaver.preview", R_SCREENSAVER, P_SAVER, O, "screensaver preview start"),
+                    e("ambience.holiday_look", R_HOLIDAY, P_AMBIENCE, C, "holiday christmas festive look"),
+                    e("ambience.fairy_lights", R_HOLIDAY_LIGHTS, P_AMBIENCE, S, "fairy lights christmas lights"),
+                    e("ambience.holiday_greeting", R_HOLIDAY_GREETING, P_AMBIENCE, S, "holiday greeting"),
+                    e("ambience.holiday_snow", R_HOLIDAY_SNOW, P_AMBIENCE, S, "snow holiday"),
+                    e("ambience.weather_effects", R_WEATHER_FX, P_AMBIENCE, C, "weather effects rain snow animation"),
+                    e("ambience.sun_tint", R_SUN_TINT, P_AMBIENCE, S, "sunrise sunset tint colour color"),
+                    e("music_glow.on", R_GLOW, P_GLOW, S, "music glow ambilight ring light beat"),
+                    e("music_glow.style", R_GLOW_STYLE, P_GLOW, C, "music glow style"),
+                    e("photos.on", R_PHOTOS, P_PHOTOS, S, "my photos pictures"),
+                    e("photos.remove", R_PHOTOS_REMOVE, P_PHOTOS, N, "remove delete photos"),
+                    e("startup.intro", R_INTRO, P_STARTUP, S, "startup animation chime intro boot sound"),
+                    e("startup.preview_intro", R_INTRO_PREVIEW, P_STARTUP, O, "preview startup animation intro"),
+                    e("startup.sounds", R_SOUNDS, P_STARTUP, S, "navigation sounds clicks sound effects ticks"),
+                    e("startup.reduce_motion", R_MOTION, P_STARTUP, S, "reduce motion animations accessibility"),
+                    e("startup.reduce_transparency", R_TRANSPARENCY, P_STARTUP, O, "reduce transparency contrast accessibility"),
+                    e("startup.wrap_dock", R_WRAP, P_STARTUP, S, "wrap around dock loop"),
+                    e("startup.hide_idle_rows", R_HIDE_IDLE, P_STARTUP, S, "hide rows idle"),
+                    e("startup.bedtime_tint", R_BEDTIME, P_STARTUP, C, "bedtime warm tint night shift blue light"),
+                    e("location.city", R_CITY, S_LOCATION, O, "city location place weather town"),
+                    e("location.temperature", R_TEMPERATURE, S_LOCATION, C, "celsius fahrenheit units temperature"),
+                    e("location.date_time", R_DATE_TIME, S_LOCATION, O, "date time timezone"),
+                    e("location.weather_widget", R_WEATHER, S_LOCATION, S, "weather widget"),
+                    e("location.forecast", R_FORECAST, S_LOCATION, C, "forecast hours days"),
+                    e("now.now_playing", R_PLAYING, P_NOW, S, "now playing widget music"),
+                    e("now.up_next", R_UP_NEXT, P_NOW, S, "up next control center"),
+                    e("now.quotes", R_QUOTES, P_NOW, S, "quotes stocks crypto prices"),
+                    e("now.bitcoin", R_COIN, P_NOW, S, "bitcoin btc crypto"),
+                    e("now.ethereum", R_COIN + 1, P_NOW, S, "ethereum eth crypto"),
+                    e("now.solana", R_COIN + 2, P_NOW, S, "solana sol crypto"),
+                    e("now.dollar", R_COIN + 3, P_NOW, S, "dollar usd brl"),
+                    e("picks.top_shelf", R_SHELF_MODE, P_PICKS, C, "top shelf picks recommendations"),
+                    e("picks.screensaver_watch", R_SAVER, P_PICKS, S, "watch from the screensaver"),
+                    e("picks.tmdb_key", R_TMDB, P_PICKS, N, "tmdb key api"),
+                    e("picks.watchmode_key", R_WATCHMODE, P_PICKS, N, "watchmode key api"),
+                    e("picks.auto_advance", R_TOP_SHELF, P_PICKS, RD, "top shelf auto advance"),
+                    e("picks.from", R_PICKS_FROM, P_PICKS, O, "picks from streaming services netflix"),
+                    e("picks.cartoons", R_CARTOONS, P_PICKS, S, "cartoons anime animation"),
+                    e("picks.trakt", R_TRAKT, P_PICKS, O, "trakt sign in watchlist"),
+                    e("picks.photo_source", R_PHOTO_SOURCE, P_PICKS, C, "immich photos album on this day"),
+                    e("smart_home.check", R_CHECK, S_SMART_HOME, O, "lights kasa check again"),
+                    e("welly.gemini", R_GEMINI, S_WELLY, RD, "gemini brain ai"),
+                    e("welly.ollama", R_OLLAMA, S_WELLY, RD, "ollama fallback"),
+                    e("welly.forget", R_FORGET, S_WELLY, N, "clear welly memory forget history"),
+                    e("system.home_screen", R_HOME, S_SYSTEM, N, "home screen original tv mahittv mode switch launcher"),
+                    e("system.top_buttons", R_TOP_BUTTONS, S_SYSTEM, O, "top buttons control center live tv inputs"),
+                    e("system.run_setup", R_SETUP, S_SYSTEM, O, "setup welcome again"),
+                    e("system.power_on", R_POWER_ON, S_SYSTEM, C, "at power on startup live tv when turned on"),
+                    e("remote.buttons", R_REMOTE, P_REMOTE, O, "remote buttons netflix button youtube button keys"),
+                    e("remote.phone_remote", R_PHONE_REMOTE, P_REMOTE, O, "phone remote qr iphone"),
+                    e("remote.sleep_timer", R_SLEEP, P_REMOTE, O, "sleep timer turn off later"),
+                    e("remote.clean_up", R_CLEAN, P_REMOTE, N, "clean up debloat bloatware"),
+                    e("tv.channels", R_TV_CHANNELS, P_TV_MENU, O, "channels inputs hdmi tuner"),
+                    e("tv.display_sound", R_TV_DISPLAY, P_TV_MENU, O, "picture display sound audio brightness"),
+                    e("tv.network", R_TV_NETWORK, P_TV_MENU, O, "wifi network internet ethernet"),
+                    e("tv.accounts", R_TV_ACCOUNTS, P_TV_MENU, O, "google account profiles"),
+                    e("tv.privacy", R_TV_PRIVACY, P_TV_MENU, O, "privacy permissions"),
+                    e("tv.apps", R_TV_APPS, P_TV_MENU, O, "apps storage permissions"),
+                    e("tv.system", R_TV_SYSTEM, P_TV_MENU, O, "system about update restart"),
+                    e("tv.accessibility", R_TV_ACCESSIBILITY, P_TV_MENU, O, "accessibility talkback captions"),
+                    e("tv.remotes", R_TV_REMOTES, P_TV_MENU, O, "bluetooth remotes accessories pair headphones"),
+                    e("claude.allow", R_CLAUDE, P_CLAUDE, N, "claude mcp ai computer allow connect"),
+                    e("claude.pair", R_CLAUDE_PAIR, P_CLAUDE, N, "pair computer claude code mac"),
+                    e("claude.pause", R_CLAUDE_PAUSE, P_CLAUDE, N, "pause claude stop"),
+                    e("claude.activity", R_CLAUDE_ACTIVITY, P_CLAUDE, RD, "claude activity history log what did claude do"),
+                    e("about.name", R_TV_NAME, P_ABOUT_TV, TEXT, "tv name living room"),
+                    e("about.model", R_TV_MODEL, P_ABOUT_TV, RD, "model"),
+                    e("about.android", R_TV_ANDROID, P_ABOUT_TV, RD, "android version"),
+                    e("about.version", R_TV_VERSION, P_ABOUT_TV, RD, "mahittv version"),
+                    e("about.ip_address", R_TV_IP, P_ABOUT_TV, RD, "ip address network"),
+                    e("about.storage", R_TV_STORAGE, P_ABOUT_TV, RD, "storage space free"),
+                    e("about.uptime", R_TV_UPTIME, P_ABOUT_TV, RD, "up time uptime"),
+                    e("system.language", R_LANGUAGE, S_SYSTEM, C, "language english spanish translate"),
+                    e("system.show_system_apps", R_SYSTEM_APPS, S_SYSTEM, S, "system apps hidden apps"),
+                    e("system.apps_found", R_APP_COUNT, S_SYSTEM, RD, "apps found count"),
+                    e("tv.settings", R_TV_SETTINGS, S_SYSTEM, O, "tv settings android settings"),
+                    e("system.performance", R_PERFORMANCE, S_SYSTEM, C, "performance lite full motion smooth"),
+                    e("system.updates", R_UPDATES, S_SYSTEM, O, "updates update version new"),
+                    e("system.keep_debugging", R_KEEP_DEBUG, S_SYSTEM, S, "keep debugging adb usb debugging"),
+                    e("reset.reset", R_RESET, S_RESET, N, "reset erase data"),
+                    e("reset.restore", R_RESTORE, S_RESET, N, "restore original tv"),
+            };
+
+            private static Entry e(String key, int row, int page, int kind, String words) {
+                return new Entry(key, row, page, kind, words);
+            }
+
+            /** The paired computer a Connect Claude row stands for, or null. */
+            static ClaudeLink.Computer computer(Context c, int id) {
+                List<ClaudeLink.Computer> pcs = ClaudeLink.at(c.getFilesDir()).computers();
+                int i = id - R_CLAUDE_PC;
+                return i >= 0 && i < pcs.size() ? pcs.get(i) : null;
+            }
+
+            /** A choice row's value as its name (or the value). */
+            static String optionName(Context c, int id, String value) {
+                for (String[] o : choices(c, id)) if (o[0].equals(value)) return o[1];
+                return value;
+            }
+
+            static Entry entry(String key) {
+                for (Entry x : ALL) if (x.key.equals(key)) return x;
+                return null;
+            }
+
+            static Entry forRow(int row) {
+                for (Entry x : ALL) if (x.row == row) return x;
+                return null;
+            }
+
+            /** "Settings › Appearance & Startup › Widgets › Rain Soon". */
+            static String path(Context c, Entry x) {
+                String top = sectionName(c, isPage(x.page) ? pageParent(x.page) : x.page);
+                String page = isPage(x.page) ? " › " + sectionName(c, x.page) : "";
+                return Ui.tr("Settings") + " › " + top + page + " › " + rowName(c, x.row);
+            }
+
+            /** The top section openSection takes for a row (it finds the page under it itself). */
+            static int section(Entry x) {
+                return isPage(x.page) ? pageParent(x.page) : x.page;
+            }
+
+            /** What a row needs from the TV (Capabilities.NEED_…), or null; the screen's `need` asks this too. */
+            static String need(int id) {
+                return id == R_HOME ? Capabilities.NEED_SWITCH : id == R_POWER_ON ? Capabilities.NEED_LIVE_TV
+                        : id == R_REMOTE ? Capabilities.NEED_REMOTE_BUTTONS : id == R_PHONE_REMOTE ? Capabilities.NEED_PHONE_REMOTE
+                        : id == R_SLEEP || id == R_CLEAN || id == R_SCREEN_TIME ? Capabilities.NEED_ADB
+                        : id == R_PLAYING || id == R_UP_NEXT ? Capabilities.NEED_LISTENER : null;
+            }
+
+            /** Rows only the manager changes (RowAccess), by RowAccess's name. */
+            static String access(int id) {
+                switch (id) {
+                    case R_CLOCK: return "clock";
+                    case R_PICKS_FROM: return "picksFrom";
+                    case R_CARTOONS: return "cartoons";
+                    case R_TRAKT: return "trakt";
+                    case R_PHOTO_SOURCE: return "photoSource";
+                    case R_POWER_ON: return "powerOn";
+                    default: return null;
+                }
+            }
+
+            /** What to send from a computer for a card that needs it, if it isn't there yet (off the UI thread), else null. */
+            static String hint(Context c, int id) {
+                switch (id) {
+                    case R_GLANCE_CALENDAR:
+                        return Secrets.get(c, Secrets.ICAL_URL).isEmpty()
+                                ? Ui.tr("Send your calendar’s iCal link from a computer: python3 tools/send_key.py ical_url") : null;
+                    case R_GLANCE_CUSTOM:
+                        return !new java.io.File(Photos.cardsDir(c), "cards.json").isFile()
+                                ? Ui.tr("Send your cards from a computer: python3 tools/card.py cards.json") : null;
+                    case R_GLANCE_COMMUTE:
+                        return Secrets.get(c, Secrets.TOMTOM_KEY).isEmpty() || Secrets.get(c, Secrets.COMMUTE_FROM).isEmpty()
+                                || Secrets.get(c, Secrets.COMMUTE_TO).isEmpty()
+                                ? Ui.tr("Send a TomTom key and your two addresses from a computer: python3 tools/send_key.py tomtom_key") : null;
+                    default:
+                        return null;
+                }
+            }
+
+            /** The kind Claude sees: a switch or a choice by what the screen does with the row. */
+            static int kind(Context c, Entry x) {
+                if (x.kind != SWITCH && x.kind != CHOICE) return x.kind;
+                if (x.row == R_LANGUAGE) return CHOICE;
+                return isEnum(x.row) ? CHOICE : isSwitch(c, x.row) || (x.row >= R_COIN && x.row < R_LIGHT) ? SWITCH : READS;
+            }
+
+            /** A choice row's {value, name} list (Language's included). */
+            static List<String[]> options(Context c, Entry x) {
+                if (x.row != R_LANGUAGE) return choices(c, x.row);
+                List<String[]> l = new ArrayList<>();
+                for (String code : languageChoices()) l.add(new String[] {code, code.equals("auto") ? Ui.tr("Automatic") : Ui.languageName(code)});
+                return l;
+            }
+
+            /** A row's value as Claude reads it: "on"/"off", a choice's value, the TV's name; "" where it has none here. */
+            static String value(Context c, Entry x) {
+                switch (kind(c, x)) {
+                    case SWITCH: return switchOn(c, x.row) ? "on" : "off";
+                    case CHOICE: return x.row == R_LANGUAGE ? Prefs.language() : now(c, x.row);
+                    case TEXT: return x.row == R_TV_NAME ? Prefs.tvName() : "";
+                    default: return "";
+                }
+            }
+
+            /** Why a row can't be changed from a computer now, for Claude (in English; the TV's own reasons come translated); null where it can. */
+            static String refusal(Context c, Entry x) {
+                int kind = kind(c, x);
+                if (kind == NEVER) return "Only at the TV: it takes a passcode, holds a key or changes the whole TV. Show it on the TV instead.";
+                if (kind == OPENS) return "This one opens a screen of its own: show it on the TV, or use the tool made for it.";
+                if (kind == READS) return "This one only shows information.";
+                ProfileManager.Profile me = ProfileManager.current(c);
+                if (AppLock.kids(c)) return "A Kids profile is on: Settings takes the manager’s passcode, at the TV.";
+                String row = access(x.row);
+                if (row != null && !RowAccess.mayOpen(row, me.manager(), me.guest())) {
+                    return "Only the manager’s profile changes this one.";
+                }
+                if (x.row >= R_COIN && x.row < R_LIGHT && !Prefs.quotes()) return Ui.tr("Turn on the Quotes widget to pick its coins.");
+                if (x.row == R_PHOTOS && Photos.files(c).isEmpty()) return "There are no photos yet: send some first.";
+                String need = need(x.row);
+                return need == null ? null : Capabilities.missing(c, need);
+            }
+
+            /**
+             * Changes a row to `value` as the remote would (main thread: the same code OK runs, side effects and all).
+             * Returns null when done, else why not.
+             */
+            static String set(Context c, Entry x, String value) {
+                String why = refusal(c, x);
+                if (why != null) return why;
+                int kind = kind(c, x);
+                if (kind == SWITCH) {
+                    String v = value.trim().toLowerCase(java.util.Locale.ROOT);
+                    boolean on = v.equals("on") || v.equals("true") || v.equals("1") || v.equals("yes");
+                    if (!on && !(v.equals("off") || v.equals("false") || v.equals("0") || v.equals("no"))) return "Say on or off.";
+                    if (switchOn(c, x.row) != on) flip(c, x.row);
+                    return null;
+                }
+                if (kind == TEXT) {
+                    String name = value.trim();
+                    if (name.isEmpty() || name.length() > 40) return "A name of 1 to 40 characters.";
+                    Prefs.setTvName(name);
+                    return null;
+                }
+                for (String[] o : options(c, x)) {
+                    if (!o[0].equalsIgnoreCase(value.trim()) && !o[1].equalsIgnoreCase(value.trim())) continue;
+                    if (x.row == R_LANGUAGE) {
+                        Prefs.setLanguage(o[0]);
+                        SleepOverlay.update(c);
+                    } else {
+                        setEnum(c, x.row, o[0], o[1]);
+                    }
+                    return null;
+                }
+                return "That isn't one of its choices.";
+            }
+
+            /** The name of a choice's value, or the value itself. */
+            static String optionName(Context c, Entry x, String value) {
+                if (kind(c, x) == SWITCH) return value.equals("on") ? Ui.tr("state|On") : Ui.tr("state|Off");
+                if (kind(c, x) != CHOICE) return value;
+                for (String[] o : options(c, x)) if (o[0].equals(value)) return o[1];
+                return value;
+            }
+
+            // MARK: - Finding a row from what someone calls it
+
+            /** The best matches for words someone used ("clock color", "dark mode"), best first, at most `limit`. */
+            static List<Entry> find(Context c, String query, int limit) {
+                String q = norm(query);
+                List<Entry> out = new ArrayList<>();
+                if (q.isEmpty()) return out;
+                final java.util.Map<Entry, Integer> score = new java.util.HashMap<>();
+                for (Entry x : ALL) {
+                    int s = score(q, norm(x.key.replace('.', ' ').replace('_', ' ')), norm(rowName(c, x.row)), norm(x.words),
+                            norm(path(c, x)));
+                    if (s > 0) {
+                        score.put(x, s);
+                        out.add(x);
+                    }
+                }
+                java.util.Collections.sort(out, (a, b) -> score.get(b) - score.get(a));
+                return out.size() > limit ? new ArrayList<>(out.subList(0, limit)) : out;
+            }
+
+            /**
+             * How well the query matches a row: its whole name best, then every word found (as a word, a word's start, or
+             * one letter off), weighted name > key > words > path. 0: not at all. Pure, for tests.
+             */
+            static int score(String q, String key, String title, String words, String path) {
+                if (q.equals(title) || q.equals(key)) return 1000;
+                String[] tokens = q.split(" ");
+                int total = 0;
+                for (String t : tokens) {
+                    if (STOP.contains(t)) continue;
+                    int best = Math.max(Math.max(word(t, title) * 4, word(t, key) * 3), Math.max(word(t, words) * 2, word(t, path)));
+                    if (best == 0) return 0;   // every real word has to be there somewhere
+                    total += best;
+                }
+                if (total > 0 && title.contains(q)) total += 20;
+                return total;
+            }
+
+            private static final java.util.Set<String> STOP = new java.util.HashSet<>(java.util.Arrays.asList(
+                    "the", "a", "an", "my", "of", "to", "on", "off", "in", "for", "setting", "settings", "where", "is", "turn", "set",
+                    "change", "show", "me", "it", "and", "tv", "please", "make"));
+
+            /** 10 a whole word, 6 a word's start (3 letters or more), 3 one letter off (5 letters or more), else 0. */
+            static int word(String t, String in) {
+                int best = 0;
+                for (String w : in.split(" ")) {
+                    if (w.equals(t)) return 10;
+                    if (t.length() >= 3 && w.startsWith(t)) best = Math.max(best, 6);
+                    else if (t.length() >= 5 && Math.abs(w.length() - t.length()) <= 1 && oneOff(t, w)) best = Math.max(best, 3);
+                }
+                return best;
+            }
+
+            private static boolean oneOff(String a, String b) {
+                int i = 0, j = 0, edits = 0;
+                while (i < a.length() && j < b.length()) {
+                    if (a.charAt(i) == b.charAt(j)) { i++; j++; continue; }
+                    if (++edits > 1) return false;
+                    if (a.length() > b.length()) i++;
+                    else if (b.length() > a.length()) j++;
+                    else { i++; j++; }
+                }
+                return edits + (a.length() - i) + (b.length() - j) <= 1;
+            }
+
+            /** Lower case, letters and digits only, British and American spellings the same. Pure, for tests. */
+            static String norm(String s) {
+                String t = s.toLowerCase(java.util.Locale.ROOT).replace("colour", "color").replace("favourite", "favorite")
+                        .replace("analogue", "analog").replace("&", " and ");
+                return t.replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
+            }
+
+
+            static String sectionName(Context c, int s) {
+                switch (s) {
+                    case P_CLAUDE: return Ui.tr("Connect Claude");
+                    case S_PROFILES: return Ui.tr("Profiles & Passcodes");
+                    case S_APPEARANCE: return Ui.tr("Appearance & Startup");
+                    case S_LOCATION: return Ui.tr("Location & Media");
+                    case S_SMART_HOME: return Ui.tr("Smart Home");
+                    case S_WELLY: return "Welly";
+                    case S_SYSTEM: return Ui.tr("System");
+                    case P_APP_LOCK: return AppLock.kids(c) ? Ui.tr("Kids Mode") : Ui.tr("App Lock");
+                    case P_SCREEN_TIME: return Ui.tr("Screen Time");
+                    case P_PINS: return Ui.tr("Family Passcodes");
+                    case P_WIDGETS: case P_NOW: return Ui.tr("Widgets");
+                    case P_SAVER: return Ui.tr("Screensaver");
+                    case P_AMBIENCE: return Ui.tr("Holidays & Weather");
+                    case P_GLOW: return Ui.tr("Music Glow");
+                    case P_PHOTOS: return Ui.tr("My Photos");
+                    case P_STARTUP: return Ui.tr("Startup & Accessibility");
+                    case P_PICKS: return Ui.tr("Top Shelf");
+                    case P_REMOTE: return Ui.tr("Remote & Power");
+                    case P_TV_MENU: return Ui.tr("Google TV Settings");
+                    case P_ABOUT_TV: return Ui.tr("About This TV");
+                    case P_TIPS: return Ui.tr("Tips");
+                    default: return Ui.tr("Reset & Restore");
+                }
+            }
+
+            static String rowName(Context c, int id) {
+                if (id >= R_PAGE) return sectionName(c, id - R_PAGE);
+                if (id >= R_CLAUDE_PC && id < R_CLAUDE_PC + ClaudeLink.MAX_COMPUTERS) {
+                    ClaudeLink.Computer pc = computer(c, id);
+                    return pc == null ? "" : pc.name;
+                }
+                switch (id) {
+                    case R_CLAUDE: return Ui.tr("Allow Claude");
+                    case R_CLAUDE_PAIR: return Ui.tr("Pair a Computer");
+                    case R_CLAUDE_ACTIVITY: return Ui.tr("Activity");
+                    case R_CLAUDE_PAUSE: return Ui.tr("Pause for 10 Minutes");
+                    case R_SCREEN_TIME: return Ui.tr("Turn On Screen Time");
+                    case R_SCREEN_TODAY: return Ui.tr("Today");
+                    case R_KIDS_LIMIT: return Ui.tr("Daily Limit");
+                    case R_PROFILE: return ProfileManager.current(c).name;
+                    case R_GUEST: return Ui.tr("Guest Mode: nothing is saved");
+                    case R_SWITCH: return Ui.tr("Switch Profile");
+                    case R_CHARACTER: return Ui.tr("Picture");
+                    case R_CHANGE_PIN: return Ui.tr("Change Passcode");
+                    case R_DOCK: return Ui.tr("Dock");
+                    case R_LOCKED_APPS: return AppLock.kids(c) ? Ui.tr("Allowed Apps") : Ui.tr("Locked Apps");
+                    case R_GLOW: return Ui.tr("Music Glow");
+                    case R_SAVER_LYRICS: return Ui.tr("Lyrics While Music Plays");
+                    case R_KEEP_DEBUG: return Ui.tr("Keep Debugging On");
+                    case R_GLOW_STYLE: return Ui.tr("Glow Style");
+                    case R_HOLIDAY: return Ui.tr("Holiday Look");
+                    case R_HOLIDAY_LIGHTS: return Ui.tr("Fairy Lights");
+                    case R_HOLIDAY_GREETING: return Ui.tr("Holiday Greeting");
+                    case R_HOLIDAY_SNOW: return Ui.tr("Holiday Snow");
+                    case R_WEATHER_FX: return Ui.tr("Weather Effects");
+                    case R_SUN_TINT: return Ui.tr("Sunrise & Sunset Tint");
+                    case R_GLANCE_GREETING: return Ui.tr("Greeting");
+                    case R_GLANCE_FORECAST: return Ui.tr("Weather");
+                    case R_GLANCE_HOURLY: return Ui.tr("Hourly Forecast");
+                    case R_GLANCE_WEEK: return Ui.tr("7-Day Forecast");
+                    case R_GLANCE_DATE: return Ui.tr("Date");
+                    case R_GLANCE_ANALOG: return Ui.tr("Analog Clock");
+                    case R_GLANCE_REMINDERS: return Ui.tr("Reminders");
+                    case R_GLANCE_PHOTO: return Ui.tr("Photo Frame");
+                    case R_WIDGETS: return Ui.tr("Show Widgets");
+                    case R_GLANCE_UPNEXT: return Ui.tr("Up Next");
+                    case R_GLANCE_RAIN: return Ui.tr("Rain Soon");
+                    case R_GLANCE_UV: return Ui.tr("UV Index");
+                    case R_GLANCE_AIR: return Ui.tr("Air Quality");
+                    case R_GLANCE_CLOCK1: case R_GLANCE_CLOCK2: case R_GLANCE_CLOCK3:
+                        return Ui.trf("World Clock {n}", "n", id - R_GLANCE_CLOCK1 + 1);
+                    case R_GLANCE_WORD: return Ui.tr("Word of the Day");
+                    case R_GLANCE_QUOTE: return Ui.tr("Quote of the Day");
+                    case R_GLANCE_BINS: return Ui.tr("Bin Night");
+                    case R_GLANCE_RECYCLE: return Ui.tr("Recycling Every Other Week");
+                    case R_GLANCE_COUNTDOWN: return Ui.tr("Countdown");
+                    case R_GLANCE_MOON: return Ui.tr("Moon Phase");
+                    case R_GLANCE_MONTH: return Ui.tr("Month Calendar");
+                    case R_GLANCE_SUN: return Ui.tr("Sunrise & Sunset");
+                    case R_GLANCE_SHABBAT: return Ui.tr("Shabbat Times");
+                    case R_GLANCE_BATTERY: return Ui.tr("Batteries");
+                    case R_GLANCE_NEWS: return Ui.tr("Headlines");
+                    case R_GLANCE_CALENDAR: return Ui.tr("Calendar");
+                    case R_GLANCE_COMMUTE: return Ui.tr("Commute");
+                    case R_GLANCE_CUSTOM: return Ui.tr("Your Cards");
+                    case R_GLANCE_SCORES: return Ui.tr("Scores");
+                    case R_WRAP: return Ui.tr("Wrap Around the Dock");
+                    case R_HIDE_IDLE: return Ui.tr("Hide Rows When Idle");
+                    case R_BEDTIME: return Ui.tr("Bedtime Warm Tint");
+                    case R_LOCK_WITH: return Ui.tr("Unlock With");
+                    case R_APP_CODE: return AppLock.hasAppCode(c) ? Ui.tr("Change App Passcode") : Ui.tr("Set App Passcode");
+                    case R_THEME: return Ui.tr("Theme");
+                    case R_TEXT_SIZE: return Ui.tr("Text Size");
+                    case R_WALLPAPER: return Ui.tr("Wallpaper");
+                    case R_GLASS: return Ui.tr("Glass");
+                    case R_SETTINGS_STYLE: return Ui.tr("Settings Style");
+                    case R_SHELF_MODE: return Ui.tr("Top Shelf");
+                    case R_SETUP: return Ui.tr("Run Setup Again");
+                    case R_INTRO_PREVIEW: return Ui.tr("Preview Startup Animation");
+                    case R_PHOTOS: return Ui.tr("My Photos");
+                    case R_INTRO: return Ui.tr("Startup Animation & Chime");
+                    case R_SOUNDS: return Ui.tr("Navigation Sounds");
+                    case R_MOTION: return Ui.tr("Reduce Motion");
+                    case R_TRANSPARENCY: return Ui.tr("Reduce Transparency");
+                    case R_CITY: return Ui.tr("City");
+                    case R_DATE_TIME: return Ui.tr("Date & Time");
+                    case R_TEMPERATURE: return Ui.tr("Temperature");
+                    case R_WEATHER: return Ui.tr("Weather Widget");
+                    case R_FORECAST: return Ui.tr("Forecast");
+                    case R_PLAYING: return Ui.tr("Now Playing Widget");
+                    case R_UP_NEXT: return Ui.tr("Up Next in Control Center");
+                    case R_QUOTES: return Ui.tr("Quotes Widget");
+                    case R_SAVER: return Ui.tr("Watch from the Screensaver");
+                    case R_TMDB: return Ui.tr("TMDB Key");
+                    case R_WATCHMODE: return Ui.tr("Watchmode Key");
+                    case R_PICKS_FROM: return Ui.tr("Picks from");
+                    case R_CARTOONS: return Ui.tr("Cartoons and Anime");
+                    case R_TRAKT: return "Trakt";
+                    case R_PHOTO_SOURCE: return Ui.tr("My Photos");
+                    case R_CLOCK: return Ui.tr("Clock");
+                    case R_POWER_ON: return Ui.tr("At Power-On");
+                    case R_TOP_SHELF: return Ui.tr("Top Shelf Auto-Advance");
+                    case R_CHECK: return Ui.tr("Check Again");
+                    case R_GEMINI: return "Gemini";
+                    case R_OLLAMA: return Ui.tr("Ollama Fallback");
+                    case R_FORGET: return Ui.trf("Clear Welly’s memory for {name}", "name", ProfileManager.current(c).name);
+                    case R_HOME: return Ui.tr("Home Screen");
+                    case R_SCREENSAVER: return Ui.tr("Preview");
+                    case R_TOP_BUTTONS: return Ui.tr("Top Buttons");
+                    case R_REMOTE: return Ui.tr("Remote Buttons");
+                    case R_PHONE_REMOTE: return Ui.tr("Phone Remote");
+                    case R_SLEEP: return Ui.tr("Sleep Timer");
+                    case R_TV_SETTINGS: return Ui.tr("TV Settings");
+                    case R_TV_CHANNELS: return Ui.tr("Channels & Inputs");
+                    case R_TV_DISPLAY: return Ui.tr("Display & Sound");
+                    case R_TV_NETWORK: return Ui.tr("Network & Internet");
+                    case R_TV_ACCOUNTS: return Ui.tr("Accounts & Profiles");
+                    case R_TV_PRIVACY: return Ui.tr("Privacy");
+                    case R_TV_APPS: return Ui.tr("Apps");
+                    case R_TV_SYSTEM: return Ui.tr("tv|System");
+                    case R_TV_ACCESSIBILITY: return Ui.tr("Accessibility");
+                    case R_TV_REMOTES: return Ui.tr("Remotes & Accessories");
+                    case R_LANGUAGE: return Ui.tr("Language");
+                    case R_SYSTEM_APPS: return Ui.tr("Show System Apps");
+                    case R_APP_COUNT: return Ui.tr("Apps Found");
+                    case R_SAVER_STYLE: return Ui.tr("saver|Type");   // Screensaver › Type, as tvOS
+                    case R_SAVER_SCENE: return Ui.tr("Screensaver Scene");
+                    case R_SAVER_CLOCK: return Ui.tr("Clock Style");
+                    case R_CLOCK_COLOR: return Ui.tr("Clock Colour");
+                    case R_PERFORMANCE: return Ui.tr("Performance");
+                    case R_UPDATES: return Ui.tr("Updates");
+                    case R_TV_NAME: return Ui.tr("Name");
+                    case R_TV_MODEL: return Ui.tr("Model");
+                    case R_TV_ANDROID: return Ui.tr("Android");
+                    case R_TV_VERSION: return "mahitTV";
+                    case R_TV_IP: return Ui.tr("IP Address");
+                    case R_TV_STORAGE: return Ui.tr("Storage");
+                    case R_TV_UPTIME: return Ui.tr("Up Time");
+                    case R_PHOTOS_REMOVE: return Ui.tr("Remove My Photos");
+                    case R_CLEAN: return Ui.tr("Clean Up This TV");
+                    case R_RESET: return Ui.tr("Reset mahitTV Data");
+                    case R_RESTORE: return Ui.tr("Restore Original TV");
+                    default: return "";
+                }
+            }
+
+            static boolean isSwitch(Context c, int id) {
+                if (id >= R_COIN && id < R_LIGHT) return true;
+                switch (id) {
+                    case R_CLAUDE: return true;
+                    case R_PHOTOS: return !Photos.files(c).isEmpty();   // with none, it only says so
+                    case R_CARTOONS: return true;
+                    case R_INTRO: case R_SOUNDS: case R_MOTION: case R_WEATHER: case R_PLAYING: case R_QUOTES: case R_SAVER: case R_SYSTEM_APPS:
+                    case R_GLOW: case R_SAVER_LYRICS: case R_KEEP_DEBUG: case R_HOLIDAY_LIGHTS: case R_HOLIDAY_GREETING: case R_HOLIDAY_SNOW:
+                    case R_SUN_TINT: case R_GLANCE_GREETING: case R_GLANCE_WORD: case R_GLANCE_QUOTE: case R_GLANCE_MOON:
+                    case R_GLANCE_RECYCLE: case R_GLANCE_FORECAST: case R_GLANCE_RAIN: case R_GLANCE_UV: case R_GLANCE_AIR:
+                    case R_GLANCE_HOURLY: case R_GLANCE_WEEK: case R_GLANCE_DATE: case R_GLANCE_ANALOG: case R_GLANCE_REMINDERS:
+                    case R_GLANCE_PHOTO: case R_GLANCE_UPNEXT: case R_WIDGETS:
+                    case R_GLANCE_MONTH: case R_WRAP: case R_GLANCE_SUN: case R_GLANCE_SHABBAT: case R_HIDE_IDLE: case R_GLANCE_BATTERY: case R_UP_NEXT: case R_GLANCE_CALENDAR:
+                    case R_GLANCE_COMMUTE: case R_GLANCE_CUSTOM:
+                        return true;
+                    default:
+                        return false;
+                }
+            }
+
+            static boolean switchOn(Context c, int id) {
+                if (id >= R_COIN && id < R_LIGHT) return Prefs.quotes() && Prefs.coin(id - R_COIN);
+                switch (id) {
+                    case R_CLAUDE: return ClaudeLink.at(c.getFilesDir()).allowed();
+                    case R_PHOTOS: return Prefs.photos();
+                    case R_CARTOONS: return !Prefs.hideAnimation();
+                    case R_INTRO: return Prefs.intro();
+                    case R_SOUNDS: return Prefs.sounds();
+                    case R_MOTION: return Prefs.reduceMotion();
+                    case R_WEATHER: return Prefs.weather();
+                    case R_PLAYING: return Prefs.nowPlaying();
+                    case R_QUOTES: return Prefs.quotes();
+                    case R_SAVER: return Prefs.saverWatch();
+                    case R_SYSTEM_APPS: return Prefs.systemApps();
+                    case R_GLOW: return Prefs.glowOn();
+                    case R_SAVER_LYRICS: return Prefs.saverLyrics();
+                    case R_HOLIDAY_LIGHTS: return Prefs.holidayLights();
+                    case R_HOLIDAY_GREETING: return Prefs.holidayGreeting();
+                    case R_HOLIDAY_SNOW: return Prefs.holidaySnow();
+                    case R_SUN_TINT: return Prefs.sunTint();
+                    case R_GLANCE_GREETING: return Prefs.glanceGreeting();
+                    case R_GLANCE_WORD: return Prefs.glanceWord();
+                    case R_GLANCE_QUOTE: return Prefs.glanceQuote();
+                    case R_GLANCE_MOON: return Prefs.glanceMoon();
+                    case R_GLANCE_MONTH: return Prefs.glanceMonth();
+                    case R_GLANCE_SUN: return Prefs.glanceSun();
+                    case R_GLANCE_SHABBAT: return Prefs.glanceShabbat();
+                    case R_GLANCE_BATTERY: return Prefs.glanceBattery();
+                    case R_UP_NEXT: return Prefs.upNext();
+                    case R_GLANCE_CALENDAR: return Prefs.glanceCalendar();
+                    case R_GLANCE_COMMUTE: return Prefs.glanceCommute();
+                    case R_GLANCE_CUSTOM: return Prefs.glanceCustom();
+                    case R_WRAP: return Prefs.wrapAround();
+                    case R_HIDE_IDLE: return Prefs.hideIdle();
+                    case R_GLANCE_RECYCLE: return Prefs.glanceRecycle();
+                    case R_GLANCE_FORECAST: return Prefs.glanceForecast();
+                    case R_GLANCE_HOURLY: return Prefs.glanceHourly();
+                    case R_GLANCE_WEEK: return Prefs.glanceWeek();
+                    case R_GLANCE_DATE: return Prefs.glanceDate();
+                    case R_GLANCE_ANALOG: return Prefs.glanceAnalog();
+                    case R_GLANCE_REMINDERS: return Prefs.glanceReminders();
+                    case R_GLANCE_PHOTO: return Prefs.glancePhoto();
+                    case R_WIDGETS: return Prefs.widgets();
+                    case R_GLANCE_UPNEXT: return Prefs.glanceUpNext();
+                    case R_GLANCE_RAIN: return Prefs.glanceRain();
+                    case R_GLANCE_UV: return Prefs.glanceUv();
+                    case R_GLANCE_AIR: return Prefs.glanceAir();
+                    case R_KEEP_DEBUG: return KeepDebugging.wanted(c);
+                    default: return false;
+                }
+            }
+
+            static List<String[]> choices(Context c, int id) {
+                List<String[]> l = new ArrayList<>();
+                if (id >= R_CLAUDE_PC && id < R_CLAUDE_PC + ClaudeLink.MAX_COMPUTERS) {
+                    l.add(new String[] {"full", Ui.tr("Full Access")});
+                    l.add(new String[] {"developer", Ui.tr("Full Access and Developer Tools")});
+                    l.add(new String[] {"read", Ui.tr("Read Only")});
+                    l.add(new String[] {"forget", Ui.tr("Forget This Computer")});
+                    return l;
+                }
+                switch (id) {
+                    case R_CLOCK:
+                        l.add(new String[] {"auto", Ui.tr("Automatic")});
+                        l.add(new String[] {"24", Ui.tr("24 hours")});
+                        l.add(new String[] {"12", Ui.tr("12 hours")});
+                        break;
+                    case R_POWER_ON:
+                        l.add(new String[] {"tv", Ui.tr("TV’s choice")});
+                        l.add(new String[] {"home", Ui.tr("power|Home screen")});
+                        l.add(new String[] {"live", Ui.tr("Live TV")});
+                        break;
+                    case R_PHOTO_SOURCE:
+                        l.add(new String[] {"default", Ui.tr("photos|Default")});
+                        l.add(new String[] {"immich", Ui.tr("Immich: all photos")});
+                        l.add(new String[] {"memories", Ui.tr("Immich: On This Day")});
+                        for (ImmichPhotos.Album a : ImmichPhotos.albums) l.add(new String[] {"album:" + a.id, a.name});
+                        break;
+                    case R_TEXT_SIZE:
+                        for (String v : new String[] {"small", "default", "large", "xlarge"}) l.add(new String[] {v, textSizeName(v)});
+                        break;
+                    case R_THEME:
+                        l.add(new String[] {"auto", Ui.tr("Automatic")});
+                        l.add(new String[] {"light", Ui.tr("Light")});
+                        l.add(new String[] {"dark", Ui.tr("Dark")});
+                        for (int h = 19; h <= 22; h++) l.add(new String[] {"h" + h, darkHours(h)});
+                        break;
+                    case R_TEMPERATURE:
+                        l.add(new String[] {"auto", Ui.tr("unit|Automatic")});
+                        l.add(new String[] {"C", "°C"});
+                        l.add(new String[] {"F", "°F"});
+                        break;
+                    case R_FORECAST:
+                        l.add(new String[] {"hours", Ui.tr("Next hours")});
+                        l.add(new String[] {"days", Ui.tr("Next days")});
+                        break;
+                    case R_SAVER_STYLE:
+                        for (String v : SAVER_STYLES) l.add(new String[] {v, saverName(v)});
+                        break;
+                    case R_SAVER_SCENE:
+                        for (String v : SAVER_SCENES) l.add(new String[] {v, sceneName(v)});
+                        break;
+                    case R_SAVER_CLOCK:
+                        for (String v : SAVER_CLOCKS) l.add(new String[] {v, clockName(v)});
+                        break;
+                    case R_CLOCK_COLOR:
+                        for (String v : ClockInk.IDS) l.add(new String[] {v, inkName(v)});
+                        break;
+                    case R_CHARACTER:
+                        l.add(new String[] {"", characterName(c, "")});
+                        for (String v : Characters.IDS) l.add(new String[] {v, Characters.name(v)});
+                        break;
+                    case R_PERFORMANCE:
+                        for (String v : Performance.SETTINGS) l.add(new String[] {v, performanceName(v)});
+                        break;
+                    case R_GLASS:
+                        for (String v : GLASSES) l.add(new String[] {v, glassName(v)});
+                        break;
+                    case R_SETTINGS_STYLE:
+                        for (String v : STYLES) l.add(new String[] {v, styleName(v)});
+                        break;
+                    case R_SHELF_MODE:
+                        for (String v : SHELF_MODES) l.add(new String[] {v, shelfModeName(v)});
+                        break;
+                    case R_GLOW_STYLE:
+                        for (int i = 0; i < 3; i++) l.add(new String[] {Integer.toString(i), glowName(i)});
+                        break;
+                    case R_BEDTIME:
+                        for (int h : new int[] {0, 20, 21, 22, 23}) l.add(new String[] {Integer.toString(h), bedtimeName(h)});
+                        break;
+                    case R_HOLIDAY:
+                        for (String v : new String[] {Holiday.OFF, Holiday.AUTO, Holiday.ON}) l.add(new String[] {v, Holiday.name(v)});
+                        break;
+                    case R_WEATHER_FX:
+                        for (String v : new String[] {"off", "live", "rain", "snow"}) l.add(new String[] {v, weatherFxName(v)});
+                        break;
+                    case R_GLANCE_COUNTDOWN:
+                        l.add(new String[] {"off", Ui.tr("state|Off")});
+                        for (String v : Glance.COUNTDOWNS) l.add(new String[] {v, GlanceView.countdownName(v)});
+                        break;
+                    case R_GLANCE_NEWS: case R_GLANCE_SCORES:
+                        l.add(new String[] {"off", Ui.tr("state|Off")});
+                        for (String[] g : id == R_GLANCE_NEWS ? Glance.NEWS : Glance.LEAGUES) l.add(new String[] {g[0], g[1]});
+                        break;
+                    case R_GLANCE_BINS:
+                        l.add(new String[] {"off", Ui.tr("state|Off")});
+                        for (int d = 1; d <= 7; d++) l.add(new String[] {Integer.toString(d), binsName(Integer.toString(d))});
+                        break;
+                    case R_GLANCE_CLOCK1: case R_GLANCE_CLOCK2: case R_GLANCE_CLOCK3:
+                        l.add(new String[] {"off", Ui.tr("state|Off")});
+                        for (String z : Glance.ZONES) l.add(new String[] {z, cityName(z)});
+                        break;
+                    case R_LOCK_WITH:
+                        l.add(new String[] {AppLock.WITH_PROFILE, Ui.tr("Profile Passcode")});
+                        l.add(new String[] {AppLock.WITH_APP, Ui.tr("App Passcode")});
+                        break;
+                    default:   // another profile's PIN
+                        l.add(new String[] {"set", Ui.tr("Set Passcode")});
+                        l.add(new String[] {"remove", Ui.tr("Remove Passcode")});
+                }
+                return l;
+            }
+
+            static String now(Context c, int id) {
+                if (id >= R_CLAUDE_PC && id < R_CLAUDE_PC + ClaudeLink.MAX_COMPUTERS) {
+                    ClaudeLink.Computer pc = computer(c, id);
+                    return pc == null ? "" : !pc.full ? "read" : pc.developer ? "developer" : "full";
+                }
+                switch (id) {
+                    case R_LOCK_WITH: return AppLock.with(c);
+                    case R_GLOW_STYLE: return Integer.toString(Prefs.glowStyle());
+                    case R_BEDTIME: return Integer.toString(Prefs.bedtime());
+                    case R_HOLIDAY: return Prefs.holiday();
+                    case R_WEATHER_FX: return Prefs.weatherFx();
+                    case R_GLANCE_COUNTDOWN: return Prefs.glanceCountdown();
+                    case R_GLANCE_NEWS: return Prefs.glanceNews();
+                    case R_GLANCE_SCORES: return Prefs.glanceScores();
+                    case R_GLANCE_BINS: return Prefs.glanceBins();
+                    case R_GLANCE_CLOCK1: case R_GLANCE_CLOCK2: case R_GLANCE_CLOCK3: return Prefs.glanceClock(id - R_GLANCE_CLOCK1 + 1);
+                    case R_CLOCK: return Prefs.clockFormat();
+                    case R_POWER_ON: return Prefs.powerOn();
+                    case R_PHOTO_SOURCE: return "album".equals(Prefs.photoSource()) ? "album:" + Prefs.photoAlbum() : Prefs.photoSource();
+                    case R_THEME: return Prefs.theme();
+                    case R_TEXT_SIZE: return Prefs.textSize();
+                    case R_TEMPERATURE: return Prefs.temperature();
+                    case R_FORECAST: return Prefs.forecast();
+                    case R_SAVER_STYLE: return Prefs.saverStyle();
+                    case R_SAVER_SCENE: return Prefs.saverScene();
+                    case R_SAVER_CLOCK: return Prefs.saverClock();
+                    case R_CLOCK_COLOR: return Prefs.clockColor();
+                    case R_CHARACTER: return ProfileManager.character(c, ProfileManager.current(c));
+                    case R_PERFORMANCE: return Performance.setting();
+                    case R_GLASS: return Prefs.glass();
+                    case R_SETTINGS_STYLE: return Prefs.settingsStyle();
+                    case R_SHELF_MODE: return Prefs.topShelf();
+                    default: return "";
+                }
+            }
+
+            /** A choice row's new value, as OK in its list sets it (what the screen redraws stays with the screen). */
+            static void setEnum(Context c, int id, String v, String label) {
+                if (id >= R_CLAUDE_PC && id < R_CLAUDE_PC + ClaudeLink.MAX_COMPUTERS) {
+                    ClaudeLink link = ClaudeLink.at(c.getFilesDir());
+                    ClaudeLink.Computer pc = computer(c, id);
+                    if (pc == null) return;
+                    if (v.equals("forget")) link.forget(pc.id);
+                    else {
+                        link.set(pc.id, "full", !v.equals("read"));
+                        link.set(pc.id, "developer", v.equals("developer"));
+                    }
+                    return;
+                }
+                switch (id) {
+                    case R_CLOCK: Prefs.setClockFormat(v); break;
+                    case R_POWER_ON: Prefs.setPowerOn(v); break;   // read at the next full start (HomeMode.bootCheck, HomeActivity)
+                    case R_PHOTO_SOURCE: {
+                        boolean album = v.startsWith("album:");
+                        String source = album ? "album" : v, albumId = album ? v.substring(6) : "";
+                        if (!source.equals(Prefs.photoSource()) || !albumId.equals(Prefs.photoAlbum())) {
+                            Prefs.setPhotoSource(source, albumId, album ? label : "");
+                            ImmichPhotos.sourceChanged(c);
+                        }
+                        // Also when it's the same choice: My Photos turned off earlier (before the key came) is on again
+                        Prefs.setPhotos(!"default".equals(source));
+                        break;
+                    }
+                    case R_TEXT_SIZE: Prefs.setTextSize(v); break;
+                    case R_THEME:
+                        Prefs.setTheme(v);
+                        SleepOverlay.update(c);   // the pill's glass follows
+                        HomeData.get(c).settingsChanged();
+                        break;
+                    case R_TEMPERATURE:
+                        Prefs.setTemperature(v);
+                        HomeData.get(c).settingsChanged();
+                        break;
+                    case R_FORECAST: Prefs.setForecast(v); break;   // both are in memory: nothing to fetch
+                    case R_SAVER_STYLE: Prefs.setSaverStyle(v); break;   // Scene and Clock Style come and go with it
+                    case R_SAVER_SCENE: Prefs.setSaverScene(v); break;
+                    case R_SAVER_CLOCK: Prefs.setSaverClock(v); break;
+                    case R_CLOCK_COLOR: Prefs.setClockColor(v); break;
+                    case R_CHARACTER: ProfileManager.setCharacter(c, v); break;
+                    case R_PERFORMANCE: Performance.setSetting(v); break;   // the home screen starts again with it (HomeActivity)
+                    case R_GLASS:
+                        Prefs.setGlass(v);
+                        Scene.frosted = "frosted".equals(v);
+                        break;
+                    case R_SETTINGS_STYLE: Prefs.setSettingsStyle(v); break;
+                    case R_SHELF_MODE: Prefs.setTopShelf(v); break;
+                    case R_GLOW_STYLE: Prefs.setGlow(Prefs.glowOn(), Integer.parseInt(v)); break;
+                    case R_BEDTIME: Prefs.setBedtime(Integer.parseInt(v)); break;
+                    case R_HOLIDAY: Prefs.setHoliday(v); break;
+                    case R_WEATHER_FX: Prefs.setWeatherFx(v); break;
+                    case R_GLANCE_COUNTDOWN: Prefs.setGlanceCountdown(v); break;
+                    case R_GLANCE_NEWS: Prefs.setGlanceNews(v); break;
+                    case R_GLANCE_SCORES: Prefs.setGlanceScores(v); break;
+                    case R_GLANCE_BINS: Prefs.setGlanceBins(v); break;   // Recycling comes and goes with it
+                    case R_GLANCE_CLOCK1: case R_GLANCE_CLOCK2: case R_GLANCE_CLOCK3: Prefs.setGlanceClock(id - R_GLANCE_CLOCK1 + 1, v); break;
+                    default: break;
+                }
+            }
+
+            /** A switch row (or a coin) flipped, as OK flips it; the screen's own redraws and hints stay with the screen. */
+            static void flip(Context c, int id) {
+                if (id == R_CLAUDE) {   // ToolServer and the discovery open or close with it
+                    ClaudeLink link = ClaudeLink.at(c.getFilesDir());
+                    link.setAllowed(!link.allowed());
+                    c.sendBroadcast(new Intent(ClaudeLink.ACTION).setPackage(c.getPackageName()));
+                    return;
+                }
+                if (id >= R_COIN && id < R_LIGHT) {
+                    if (!Prefs.quotes()) return;
+                    Prefs.setCoin(id - R_COIN, !Prefs.coin(id - R_COIN));
+                    HomeData.get(c).settingsChanged();
+                    return;
+                }
+                switch (id) {
+                    case R_PHOTOS:
+                        if (Photos.files(c).isEmpty()) return;
+                        Prefs.setPhotos(!Prefs.photos());
+                        return;
+                    case R_INTRO: Prefs.setIntro(!Prefs.intro()); return;
+                    case R_CARTOONS: Prefs.setHideAnimation(!Prefs.hideAnimation()); return;
+                    case R_SOUNDS: Prefs.setSounds(!Prefs.sounds()); break;
+                    case R_MOTION:
+                        Prefs.setReduceMotion(!Prefs.reduceMotion());
+                        Spring.instant = Spring.reduced(c);   // this process's springs, now
+                        break;
+                    case R_SAVER: Prefs.setSaverWatch(!Prefs.saverWatch()); break;
+                    case R_WEATHER: Prefs.setWeather(!Prefs.weather()); break;
+                    case R_PLAYING:   // the listener follows the widget: allowed while it's on, taken back when it goes off
+                        Prefs.setNowPlaying(!Prefs.nowPlaying());
+                        HomeMode.nowPlayingAccess(c);
+                        break;
+                    case R_QUOTES: Prefs.setQuotes(!Prefs.quotes()); break;
+                    case R_SYSTEM_APPS: Prefs.setSystemApps(!Prefs.systemApps()); return;
+                    case R_SAVER_LYRICS: Prefs.setSaverLyrics(!Prefs.saverLyrics()); return;
+                    case R_HOLIDAY_LIGHTS: Prefs.setHolidayLights(!Prefs.holidayLights()); return;
+                    case R_HOLIDAY_GREETING: Prefs.setHolidayGreeting(!Prefs.holidayGreeting()); return;
+                    case R_HOLIDAY_SNOW: Prefs.setHolidaySnow(!Prefs.holidaySnow()); return;
+                    case R_SUN_TINT: Prefs.setSunTint(!Prefs.sunTint()); return;
+                    case R_GLANCE_GREETING: Prefs.setGlanceGreeting(!Prefs.glanceGreeting()); return;
+                    case R_GLANCE_WORD: Prefs.setGlanceWord(!Prefs.glanceWord()); return;
+                    case R_GLANCE_QUOTE: Prefs.setGlanceQuote(!Prefs.glanceQuote()); return;
+                    case R_GLANCE_MOON: Prefs.setGlanceMoon(!Prefs.glanceMoon()); return;
+                    case R_GLANCE_MONTH: Prefs.setGlanceMonth(!Prefs.glanceMonth()); return;
+                    case R_GLANCE_SUN: Prefs.setGlanceSun(!Prefs.glanceSun()); return;
+                    case R_GLANCE_SHABBAT: Prefs.setGlanceShabbat(!Prefs.glanceShabbat()); return;
+                    case R_UP_NEXT: Prefs.setUpNext(!Prefs.upNext()); return;
+                    case R_GLANCE_CALENDAR: Prefs.setGlanceCalendar(!Prefs.glanceCalendar()); return;
+                    case R_GLANCE_CUSTOM: Prefs.setGlanceCustom(!Prefs.glanceCustom()); return;
+                    case R_GLANCE_COMMUTE: Prefs.setGlanceCommute(!Prefs.glanceCommute()); return;
+                    case R_GLANCE_BATTERY: Prefs.setGlanceBattery(!Prefs.glanceBattery()); return;
+                    case R_WRAP: Prefs.setWrapAround(!Prefs.wrapAround()); return;
+                    case R_HIDE_IDLE: Prefs.setHideIdle(!Prefs.hideIdle()); return;
+                    case R_GLANCE_FORECAST: Prefs.setGlanceForecast(!Prefs.glanceForecast()); return;
+                    case R_GLANCE_HOURLY: Prefs.setGlanceHourly(!Prefs.glanceHourly()); return;
+                    case R_GLANCE_WEEK: Prefs.setGlanceWeek(!Prefs.glanceWeek()); return;
+                    case R_GLANCE_DATE: Prefs.setGlanceDate(!Prefs.glanceDate()); return;
+                    case R_GLANCE_ANALOG: Prefs.setGlanceAnalog(!Prefs.glanceAnalog()); return;
+                    case R_GLANCE_REMINDERS: Prefs.setGlanceReminders(!Prefs.glanceReminders()); return;
+                    case R_GLANCE_PHOTO: Prefs.setGlancePhoto(!Prefs.glancePhoto()); return;
+                    case R_WIDGETS: Prefs.setWidgets(!Prefs.widgets()); return;
+                    case R_GLANCE_UPNEXT:
+                        Prefs.setGlanceUpNext(!Prefs.glanceUpNext());
+                        if (Prefs.glanceUpNext()) HomeMode.requestWatchGrant(c);
+                        return;
+                    case R_GLANCE_RAIN: Prefs.setGlanceRain(!Prefs.glanceRain()); return;
+                    case R_GLANCE_UV: Prefs.setGlanceUv(!Prefs.glanceUv()); return;
+                    case R_GLANCE_AIR: Prefs.setGlanceAir(!Prefs.glanceAir()); return;
+                    case R_GLANCE_RECYCLE: {
+                        java.util.Calendar n = java.util.Calendar.getInstance();
+                        long today = Glance.epochDay(n.get(java.util.Calendar.YEAR), n.get(java.util.Calendar.MONTH) + 1, n.get(java.util.Calendar.DAY_OF_MONTH));
+                        Prefs.setGlanceRecycle(!Prefs.glanceRecycle(), Glance.week(today));
+                        return;
+                    }
+                    case R_KEEP_DEBUG: KeepDebugging.setWanted(c, !KeepDebugging.wanted(c)); return;
+                    case R_GLOW: Prefs.setGlow(!Prefs.glowOn(), Prefs.glowStyle()); return;
+                    default:
+                        return;   // OK opens it, or it only reads
+                }
+                HomeData.get(c).settingsChanged();
+            }
+        }
+
     }
 }

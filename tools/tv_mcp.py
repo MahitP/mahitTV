@@ -1,21 +1,32 @@
 #!/usr/bin/env python3
-"""mahitTV as an MCP server: Claude (Claude Code, Claude Desktop) runs the TV with Welly's own tools.
+"""mahitTV as an MCP server for Claude (Claude Code, Claude Desktop): the bridge between stdio and the TV.
 
-The TV serves them while Phone Remote is on (ToolServer, port 7080), behind the Phone Remote's secret. This script
-speaks MCP over stdio (2026-07-28 and the older initialize kind) and passes each call on. Only the Python standard
-library.
+Paired (the way to use it): turn on Settings > System > Connect Claude > Allow Claude on the TV, then
+
+    python3 tools/tv_mcp.py pair            # finds the TV, asks for the code Pair a Computer shows
+    claude mcp add mahittv -- python3 /path/to/tools/tv_mcp.py
+    python3 tools/tv_mcp.py --check         # what the TV offers this computer
+
+Pairing gives this computer its own token, kept in the macOS Keychain (elsewhere a file only you can read), never in
+a config file or a chat; the TV keeps only its hash, and Forget on the TV cuts it off. Each MCP message goes to the
+TV's /mcp as it is (the TV speaks MCP itself, both the 2026-07-28 kind and the older initialize kind), and when the TV
+moves to another address the bridge finds it again by its id. Several TVs: MAHITTV_TV=<name> picks one;
+`python3 tools/tv_mcp.py forget <name>` removes one here.
+
+The older way (Phone Remote's secret, Welly's own tools) still works when MAHITTV_URL is set:
 
     MAHITTV_URL=<the Phone Remote address from Settings > System > Phone Remote> python3 tools/tv_mcp.py --check
 
-The address holds the secret: put it in your MCP config yourself, never in a chat. Forget Phones on the TV makes a new
-one (and cuts this off too). Claude Code:
-
-    claude mcp add mahittv --env MAHITTV_URL=http://192.168.1.x:7070/<secret> -- python3 /path/to/tools/tv_mcp.py
+That address holds the secret: put it in your MCP config yourself, never in a chat. Only the Python standard library.
 """
+import getpass
 import ipaddress
 import json
 import os
+import socket
+import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -118,7 +129,248 @@ def reply(message, tv):
     return {'jsonrpc': '2.0', 'id': mid, 'result': result}
 
 
+# MARK: - Paired (Connect Claude)
+
+DISCOVERY_PORT = 7081
+CONFIG = os.path.join(os.path.expanduser('~'), '.config', 'mahittv')
+KEYCHAIN_SERVICE = 'mahittv-claude'
+
+
+def private(host):
+    try:
+        return ipaddress.ip_address(host).is_private
+    except ValueError:
+        return False
+
+
+def discover(host=None, wait=2.0):
+    """The mahitTVs that answer "mahittv?" on the home network (or at one address): [{tv, name, port, host}]."""
+    found = {}
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        s.settimeout(0.3)
+        targets = [host] if host else ['255.255.255.255']
+        for _ in range(3):
+            for t in targets:
+                try:
+                    s.sendto(b'mahittv?', (t, DISCOVERY_PORT))
+                except OSError:
+                    pass
+            end = time.time() + wait / 3
+            while time.time() < end:
+                try:
+                    data, (addr, _port) = s.recvfrom(512)
+                except (socket.timeout, OSError):
+                    continue
+                try:
+                    o = json.loads(data.decode('utf-8'))
+                except ValueError:
+                    continue
+                if private(addr) and isinstance(o, dict) and o.get('tv') and isinstance(o.get('port'), int):
+                    o['host'] = addr
+                    found[o['tv']] = o
+    finally:
+        s.close()
+    return list(found.values())
+
+
+def load_tvs():
+    try:
+        with open(os.path.join(CONFIG, 'tvs.json'), encoding='utf-8') as f:
+            tvs = json.load(f)
+        return [t for t in tvs if isinstance(t, dict) and t.get('tv')]
+    except (OSError, ValueError):
+        return []
+
+
+def save_tvs(tvs):
+    os.makedirs(CONFIG, mode=0o700, exist_ok=True)
+    path = os.path.join(CONFIG, 'tvs.json')
+    with open(path + '.tmp', 'w', encoding='utf-8') as f:
+        json.dump(tvs, f, indent=1)
+    os.replace(path + '.tmp', path)
+
+
+def token_file(tv):
+    return os.path.join(CONFIG, 'tokens', tv)
+
+
+def keep_token(tv, token):
+    """The token in the macOS Keychain (sent on stdin, never in a command line), else a file only you can read."""
+    if sys.platform == 'darwin':
+        cmd = 'add-generic-password -U -a "%s" -s "%s" -w "%s"\n' % (tv, KEYCHAIN_SERVICE, token)
+        r = subprocess.run(['security', '-i'], input=cmd.encode(), capture_output=True)
+        if r.returncode == 0:
+            return
+    os.makedirs(os.path.dirname(token_file(tv)), mode=0o700, exist_ok=True)
+    fd = os.open(token_file(tv), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'w') as f:
+        f.write(token)
+
+
+def read_token(tv):
+    if sys.platform == 'darwin':
+        r = subprocess.run(['security', 'find-generic-password', '-a', tv, '-s', KEYCHAIN_SERVICE, '-w'], capture_output=True)
+        if r.returncode == 0 and r.stdout.strip():
+            return r.stdout.decode().strip()
+    try:
+        with open(token_file(tv), encoding='utf-8') as f:
+            return f.read().strip()
+    except OSError:
+        return None
+
+
+def drop_token(tv):
+    if sys.platform == 'darwin':
+        subprocess.run(['security', 'delete-generic-password', '-a', tv, '-s', KEYCHAIN_SERVICE], capture_output=True)
+    try:
+        os.remove(token_file(tv))
+    except OSError:
+        pass
+
+
+def pick(tvs, want):
+    if not tvs:
+        return None
+    if want:
+        for t in tvs:
+            if want.lower() in (t['tv'], str(t.get('name', '')).lower()):
+                return t
+        return None
+    return tvs[0]
+
+
+def pair(host=None):
+    if host and not private(host):
+        sys.exit('tv_mcp: the TV must be on your home network (a private address)')
+    print('Looking for mahitTV…')
+    tvs = discover(host)
+    if not tvs:
+        sys.exit('tv_mcp: no TV answered. On the TV: Settings > System > Connect Claude > Allow Claude on, '
+                 'then try again (or give its address: tv_mcp.py pair 192.168.1.x).')
+    tv = tvs[0]
+    if len(tvs) > 1:
+        for i, t in enumerate(tvs):
+            print('  %d. %s (%s)' % (i + 1, t.get('name'), t['host']))
+        tv = tvs[int(input('Which TV? ') or '1') - 1]
+    code = getpass.getpass('The 6-digit code on %s (Pair a Computer): ' % tv.get('name')).replace(' ', '')
+    body = json.dumps({'code': code, 'name': socket.gethostname().split('.')[0][:40]}).encode()
+    req = urllib.request.Request('http://%s:%d/pair' % (tv['host'], tv['port']), data=body,
+                                 headers={'Content-Type': 'application/json'}, method='POST')
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            answer = json.loads(r.read().decode('utf-8'))
+    except urllib.error.HTTPError as e:
+        sys.exit('tv_mcp: %s' % json.loads(e.read().decode('utf-8') or '{}').get('error', 'the TV said no'))
+    except OSError as e:
+        sys.exit("tv_mcp: couldn't reach the TV: %s" % e)
+    keep_token(answer['tv'], answer['token'])
+    tvs_saved = [t for t in load_tvs() if t['tv'] != answer['tv']]
+    tvs_saved.insert(0, {'tv': answer['tv'], 'name': answer.get('name') or tv.get('name'), 'host': tv['host'], 'port': tv['port']})
+    save_tvs(tvs_saved)
+    print('Paired with %s. Add it to Claude Code:  claude mcp add mahittv -- python3 %s' % (
+        answer.get('name') or 'the TV', os.path.abspath(__file__)))
+
+
+class Paired:
+    """One paired TV's /mcp: MCP messages passed on as they are, with this computer's token."""
+
+    def __init__(self, entry, token):
+        self.entry, self.token, self.caps = entry, token, None
+
+    def post(self, message, retry=True):
+        headers = {'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream',
+                   'Authorization': 'Bearer ' + self.token}
+        params = message.get('params') if isinstance(message.get('params'), dict) else None
+        meta = params.get('_meta') if params and isinstance(params.get('_meta'), dict) else None
+        if message.get('method') == 'initialize' and params:
+            self.caps = params.get('capabilities')   # the older kind says what it can do once: the TV is told each time
+        elif self.caps is not None and params is not None and (meta is None or META_VERSION not in meta):
+            params.setdefault('_meta', {}).setdefault('io.modelcontextprotocol/clientCapabilities', self.caps)
+        if meta and meta.get(META_VERSION):
+            headers['MCP-Protocol-Version'] = meta[META_VERSION]
+        if message.get('method'):
+            headers['Mcp-Method'] = message['method']
+        url = 'http://%s:%d/mcp' % (self.entry['host'], self.entry['port'])
+        req = urllib.request.Request(url, data=json.dumps(message).encode('utf-8'), headers=headers, method='POST')
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                text = r.read().decode('utf-8')
+                return json.loads(text) if text.strip() else None
+        except urllib.error.HTTPError as e:
+            text = e.read().decode('utf-8', 'replace')
+            if e.code == 401:
+                raise RuntimeError('the TV no longer knows this computer (Forget, or Allow Claude off): pair again')
+            if e.code == 404 and not text.strip():
+                raise RuntimeError('Allow Claude is off on the TV (Settings > System > Connect Claude)')
+            try:
+                return json.loads(text)
+            except ValueError:
+                raise RuntimeError('the TV answered %d' % e.code)
+        except OSError:
+            if not retry:
+                raise RuntimeError("can't reach the TV: is it on, with Allow Claude on?")
+            moved = [t for t in discover() if t['tv'] == self.entry['tv']]
+            if not moved:
+                raise RuntimeError("can't reach the TV: is it on, with Allow Claude on?")
+            self.entry.update(host=moved[0]['host'], port=moved[0]['port'])
+            save_tvs([self.entry] + [t for t in load_tvs() if t['tv'] != self.entry['tv']])
+            return self.post(message, retry=False)
+
+
+def serve_paired(link):
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            message = json.loads(line)
+        except ValueError:
+            continue
+        try:
+            answer = link.post(message)
+        except RuntimeError as e:
+            answer = None if message.get('id') is None else {
+                'jsonrpc': '2.0', 'id': message.get('id'), 'error': {'code': -32000, 'message': str(e)}}
+        if answer is not None:
+            sys.stdout.write(json.dumps(answer, ensure_ascii=False) + '\n')
+            sys.stdout.flush()
+
+
+def check_paired(link):
+    meta = {META_VERSION: MODERN[0], 'io.modelcontextprotocol/clientInfo': {'name': 'tv_mcp --check', 'version': '1'},
+            'io.modelcontextprotocol/clientCapabilities': {}}
+    d = link.post({'jsonrpc': '2.0', 'id': 1, 'method': 'server/discover', 'params': {'_meta': meta}})
+    t = link.post({'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list', 'params': {'_meta': meta}})
+    if 'error' in (d or {}) or 'error' in (t or {}):
+        sys.exit('tv_mcp: %s' % ((d or {}).get('error') or (t or {}).get('error')))
+    info = d['result']['_meta']['io.modelcontextprotocol/serverInfo']
+    names = [x['name'] for x in t['result']['tools']]
+    print('Connected to %s (mahitTV %s) at %s: %d tools (%s)' % (
+        info.get('title'), info.get('version'), link.entry['host'], len(names), ', '.join(names)))
+
+
 def main():
+    args = sys.argv[1:]
+    if args[:1] == ['pair']:
+        return pair(args[1] if len(args) > 1 else None)
+    if args[:1] == ['forget']:
+        tvs = load_tvs()
+        t = pick(tvs, args[1] if len(args) > 1 else os.environ.get('MAHITTV_TV'))
+        if not t:
+            sys.exit('tv_mcp: no such paired TV')
+        drop_token(t['tv'])
+        save_tvs([x for x in tvs if x['tv'] != t['tv']])
+        print('Forgot %s here. On the TV, Connect Claude > this computer > Forget cuts it off there too.' % t.get('name'))
+        return
+    if not os.environ.get('MAHITTV_URL'):
+        t = pick(load_tvs(), os.environ.get('MAHITTV_TV'))
+        token = t and read_token(t['tv'])
+        if not token:
+            sys.exit('tv_mcp: not paired yet: python3 tools/tv_mcp.py pair')
+        link = Paired(t, token)
+        return check_paired(link) if '--check' in args else serve_paired(link)
     try:
         tv = TV(*parse(os.environ.get('MAHITTV_URL', '')))
     except ValueError as e:

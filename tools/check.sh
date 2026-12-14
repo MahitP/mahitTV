@@ -113,6 +113,9 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" io.freemytv.HomeAssistantTest   # Home Assistant: what's offered, names, the AC, the doorbell
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" io.freemytv.HistoryTest   # imported watch history
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" io.freemytv.InsightTest   # InSight: the music credits
+  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/McpTest.java
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" io.freemytv.McpTest   # Claude's MCP: eras, tiers, pairing, finding settings
+  python3 tools/test_settings_catalog.py   # every Settings row has a key Claude can use
   bash tools/test-remote.sh
   bash tools/test-order.sh
 fi

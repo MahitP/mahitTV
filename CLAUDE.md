@@ -494,6 +494,19 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   `WellyTools`, from port 7080, `GET /<secret>/tools` and `POST /<secret>/tool/<name>`, behind Phone Remote's secret and
   only while it's on, only private addresses; `tools/tv_mcp.py` (stdlib, `MAHITTV_URL` = the Phone Remote address) is the
   MCP server over stdio. The address is a key: it goes only in the person's own MCP config, never in the chat.
+  Connect Claude (CLAUDE-MCP-PLAN.md, owner's wish 2026-12-14): Settings > System > Connect Claude > Allow Claude (off by
+  default, manager only) opens ToolServer's `POST /mcp` (MCP itself on the TV, `Mcp`: 2026-07-28 and the older
+  initialize kind) and `POST /pair`, and answers UDP `mahittv?` on 7081 (`Discovery`) with the TV's random id. Pair a
+  Computer shows a 6-digit code (2 minutes, 3 tries); `python3 tools/tv_mcp.py pair` sends it and keeps the computer's
+  own 256-bit token in the Keychain; the TV keeps its SHA-256 only (`ClaudeLink`, files/claude). Each computer is Full
+  Access, Full Access and Developer Tools, or Read Only, and Forget cuts it off; Pause holds every call 10 minutes; the
+  Activity row lists the last changes. The tools are `McpTools` (Welly's tools by MCP names, tiers: Read, Act, and
+  Careful ones that ask first) and Settings by key: `SettingsActivity.SettingsView.Catalog` is the one table of rows
+  (key, page, kind, words) and the code OK runs (`flip`, `setEnum`), shared by the screen and Claude, so they can't drift.
+  A new Settings row gets a Catalog entry and its key in `tools/settings-keys.txt` (`test_settings_catalog.py` fails
+  otherwise); a key is never renamed. Passcodes, keys, the switch back to Original and Allow Claude itself are NEVER
+  rows: Claude can only show them on the TV (`tv_show_setting`, `SettingsActivity.EXTRA_SETTING`). Tokens and codes
+  never go in the chat, a URL or a log; only a tool's name is logged.
   Move to another TV (`MoveTv`, couch-tv #10, owner's wish 2026-12-10): Welly's `move_to_tv` ("move this to the
   bedroom") pauses the playing session and sends its app, title, position and its Watch Next resume link (only into that
   app: `MoveTv.resume`) to the other mahitTV's ToolServer as `play_here` (run by `WellyTools`, kept out of `schema()`),
