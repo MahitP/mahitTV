@@ -1,7 +1,7 @@
 /*
  * "Who's Watching?" (MAHITTV-PROFILES-SPEC.md §3): the profiles' cards over the Frosted Horizon, and the PIN HUD (four
  * dots, a glass 0–9 row, the remote's number keys). Guest and profiles without a PIN go straight in; a right PIN pulses
- * the dots gold and the avatar flies into the status pill. Back does nothing on the cards (it's the gate), unless the
+ * the dots pulse and the avatar flies into the status pill. Back does nothing on the cards (it's the gate), unless the
  * lock was opened only to switch profile. Lock.ask() puts the same PIN pad over Settings (change a PIN, the manager's).
  */
 var Lock = (function () {
@@ -277,7 +277,7 @@ var Lock = (function () {
     setTimeout(function () { busy = false; digits = ''; focus(); showWait(); }, 260);
   }
 
-  /** The right PIN: the dots pulse gold, then the avatar flies to the pill. */
+  /** The right PIN: the dots pulse, then the avatar flies to the pill. */
   function right() {
     setClass(dotsBox, 'gold', true);
     sp.gold.impulse(26);

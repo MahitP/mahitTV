@@ -60,7 +60,7 @@ public class HomeActivity extends Activity {
             android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
             TextView t = new TextView(this);
             t.setText(Ui.tr("mahitTV’s home screen ran into a problem.\nGoing back to the TV’s original home screen…"));
-            t.setTextColor(dark ? Color.WHITE : 0xFF1D1D1F);
+            t.setTextColor(dark ? Color.WHITE : 0xFF1C1C1E);
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
             t.setGravity(Gravity.CENTER);
             try {   // the app's own type, as everywhere; the system's if even that fails here

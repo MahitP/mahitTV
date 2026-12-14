@@ -27,7 +27,7 @@ public final class WallpaperVeilTest {
     }
 
     public static void main(String[] args) {
-        int white = 0xFFFFFFFF, black = 0xFF000000, ink = 0xFF1D1D1F;
+        int white = 0xFFFFFFFF, black = 0xFF000000, ink = 0xFF1C1C1E;
         for (int wall : new int[] {0xFFEEF2F6, 0xFFB9C0C4, 0xFF7A8288, 0xFF3A4048, 0xFF101418}) {
             float[] v = ClockInk.veils(fill(wall));
             check(contrast(white, under(wall, black, v[1])) >= 4.5f, "white ink reads over " + Integer.toHexString(wall));

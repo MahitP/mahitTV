@@ -104,7 +104,7 @@ public class SleepOverlay extends Service {
             view.setText(Ui.trf("Off in {time}", "time", SleepTimer.duration((int) ((endsAt - now + 59_999) / 60_000))));
             // The home screen's glass: white with dark ink by day, smoked with light ink at night (Settings > Theme).
             boolean night = HomeData.isNight(theme, now, sunrise, sunset);
-            int ink = night ? 0xEBFFFFFF : 0xFF1D1D1F;
+            int ink = night ? 0xEBFFFFFF : 0xFF1C1C1E;
             view.setTextColor(ink);
             moon.setTint(ink);
             pill.setColor(night ? 0xCC1C1C1E : 0xE6F5F5F7);

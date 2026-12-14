@@ -30,7 +30,7 @@ final class AppLockView extends View implements Choreographer.FrameCallback {
     }
 
     private static final int VERIFY = 0, RECOVER = 1, NEW = 2, CONFIRM = 3;
-    private static final float CARD_W = 700, RADIUS = 46, TILE_W = 176, TILE_H = 99;
+    private static final float CARD_W = 700, RADIUS = Ui.PANEL_R, TILE_W = 176, TILE_H = 99;
     private static final int INK = 0xFF1C1C1E, WHITE = 0xFFFFFFFF, GREEN = 0xFF30D158;
     private static final long OPEN_DELAY_MS = 240;
 
@@ -335,7 +335,7 @@ final class AppLockView extends View implements Choreographer.FrameCallback {
         titlePaint.setTextAlign(Paint.Align.CENTER);
         subPaint = Ui.text(Ui.regular, 25 * k, WHITE);
         subPaint.setTextAlign(Paint.Align.CENTER);
-        hintPaint = Ui.text(Ui.regular, 22 * k, WHITE);
+        hintPaint = Ui.text(Ui.regular, Ui.MIN_TEXT * k, WHITE);
         hintPaint.setTextAlign(Paint.Align.CENTER);
         linkPaint = Ui.text(Ui.medium, 26 * k, WHITE);
         linkPaint.setTextAlign(Paint.Align.CENTER);

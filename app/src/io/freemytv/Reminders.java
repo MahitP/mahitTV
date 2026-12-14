@@ -310,7 +310,7 @@ public final class Reminders {
                         | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                         PixelFormat.TRANSLUCENT);
                 p.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-                p.y = Math.round(48 * k);
+                p.y = Math.round(Ui.SAFE_Y * k);
                 wm.addView(Rtl.mirror(c), p);
                 card = c;
                 return true;
@@ -352,9 +352,9 @@ public final class Reminders {
             super(c);
             this.k = k;
             setVisibility(GONE);
-            label = Ui.text(Ui.semibold, 22 * k, 0xB3FFFFFF);
+            label = Ui.text(Ui.semibold, Ui.MIN_TEXT * k, 0xB3FFFFFF);
             title = Ui.text(Ui.displaySemibold, 38 * k, 0xFFFFFFFF);
-            hint = Ui.text(Ui.medium, 20 * k, 0x99FFFFFF);
+            hint = Ui.text(Ui.medium, Ui.MIN_TEXT * k, 0x99FFFFFF);
             rim.setStyle(Paint.Style.STROKE);
             rim.setStrokeWidth(1.5f * k);
             Symbols.warm(c, "bell", 40 * k);

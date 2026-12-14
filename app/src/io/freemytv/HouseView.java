@@ -118,7 +118,7 @@ final class HouseView extends View implements Choreographer.FrameCallback {
     private boolean focused, pillPlaced, running, bumped, oldLit;
     private String pillName = "", pillState = "", pillSub = "", oldName = "", oldState = "", oldSub = "";
     /** The light's tile (Apple Home's accessory tile), in 1920×1080 units. */
-    private static final float TILE_H = 80, TILE_R = 22, TILE_PAD = 15, TILE_ICON = 50, TILE_GAP = 16, TILE_END = 28, TILE_SUB = 34;
+    private static final float TILE_H = 80, TILE_R = Ui.TILE_R, TILE_PAD = 15, TILE_ICON = 50, TILE_GAP = 16, TILE_END = 28, TILE_SUB = 34;
     private float stateCap;
     private float pillNameW, pillStateW, pillSubW, oldNameW, oldStateW, oldSubW, pillAge = 1;
     private long lastNanos, lastKey;
@@ -744,8 +744,8 @@ final class HouseView extends View implements Choreographer.FrameCallback {
         h = height;
         k = width / 1920f;
         nameP = Ui.text(Ui.semibold, 26 * k, 0xFFFFFFFF);
-        stateP = Ui.text(Ui.regular, 21 * k, 0xB3FFFFFF);
-        subP = Ui.text(Ui.regular, 22 * k, 0xB3FFFFFF);
+        stateP = Ui.text(Ui.regular, Ui.MIN_TEXT * k, 0xB3FFFFFF);
+        subP = Ui.text(Ui.regular, Ui.MIN_TEXT * k, 0xB3FFFFFF);
         nameCap = Ui.halfCap(nameP);
         subCap = Ui.halfCap(subP);
         stateCap = Ui.halfCap(stateP);

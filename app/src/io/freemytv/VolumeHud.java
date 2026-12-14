@@ -179,7 +179,7 @@ final class VolumeHud extends View implements Choreographer.FrameCallback {
 
     @Override protected void onSizeChanged(int width, int height, int ow, int oh) {
         k = width / VIEW_W;
-        numberP = Ui.numbers(Ui.semibold, 18 * k, WHITE);
+        numberP = Ui.numbers(Ui.semibold, Ui.MIN_TEXT * k, WHITE);
         numberP.setTextAlign(Paint.Align.CENTER);
     }
 

@@ -44,7 +44,7 @@ final class RecentsOverlay extends View implements Choreographer.FrameCallback {
     private static final int MAX = 12, INK = 0xFF1C1C1E, WHITE = 0xFFFFFFFF;
     private static final int VEIL_DAY = 0x1AFFFFFF, VEIL_NIGHT = 0x24000000;
     /** The focused card, in 1080p px (tvOS's switcher, 16:9), centred on the screen; the empty state's title. */
-    private static final float CARD_W = 845, CARD_H = 475, CARD_R = 40, ROW_Y = 590, TITLE_Y = 250;
+    private static final float CARD_W = 845, CARD_H = 475, CARD_R = Ui.PANEL_R, ROW_Y = 590, TITLE_Y = 250;
     /** A card d places behind the focused one is BACK·d smaller (up to 2) and dimmed up to DIM. */
     private static final float BACK = 0.08f, DIM = 0.42f;
     /** The icon (5:3, like the Dock's tiles) and name above each card, LABEL_UP above it; names ellipsized to NAME_W. */

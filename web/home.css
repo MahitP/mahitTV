@@ -31,7 +31,7 @@ html, body {
 
 body {
   font-family: 'Inter', 'LG Smart UI', 'Helvetica Neue', Arial, sans-serif;
-  color: #1D1D1F;
+  color: #1C1C1E;
   -webkit-font-smoothing: antialiased;
   cursor: default;
 }
@@ -297,7 +297,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
   margin-left: 8px;
   border-radius: 7px;
   border: 1.5px solid rgba(255, 255, 255, 0.55);
-  font-size: 19px;
+  font-size: 23px;
   font-weight: 650;
   line-height: 27px;
   letter-spacing: 0.02em;
@@ -366,7 +366,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
   position: absolute;
   top: 63px;
   height: 28px;
-  font-size: 21px;
+  font-size: 23px;
   line-height: 28px;
   color: rgba(255, 255, 255, 0.85);
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.4);
@@ -390,7 +390,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
   box-shadow: inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.34), inset -1px -1px 0 rgba(255, 255, 255, 0.08);
 }
 .round .sym { position: absolute; left: 16px; top: 16px; width: 28px; height: 28px; }
-.round.focus { background: #FFF; color: #1D1D1F; }
+.round.focus { background: #FFF; color: #1C1C1E; }
 .round .tip { display: none; }
 
 /* MARK: - Dock: one Liquid Glass bar of 6 tiles, 244 × 146 (5:3), 57 apart; focused, a tile grows 1.23× in place */
@@ -453,7 +453,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
   background: linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.34));
   box-shadow: inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.7), inset -1px -1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
-.has-photo.art-bright #drawer { color: #1D1D1F; }
+.has-photo.art-bright #drawer { color: #1C1C1E; }
 /* Control Center sits over the page (Welly's chips, the Dock), not only the wallpaper, and old TVs can't blur what's
  * behind it: without a photo it gets a solid base under its glass (as Reduce Transparency does), so nothing under it
  * reads through; over a photo its bleed (the art) is that base. */
@@ -569,7 +569,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 #drawer .bleed { left: -1300px; top: -124px; }
 #drawer .body { position: absolute; left: 28px; top: 28px; right: 28px; bottom: 28px; }
 /* Over the bright day Frosted Horizon the panel's glass is light: dark text; over a photo or at night, white. */
-.no-picks #drawer, .profile-background #drawer { color: #1D1D1F; }
+.no-picks #drawer, .profile-background #drawer { color: #1C1C1E; }
 .night #drawer, .has-photo #drawer { color: #FFF; }
 /* Its rows (home.js places them): the profiles, the weather platter, the bento, the volume, the round buttons. */
 #drawer .ccrow, #drawer .ccgroup, #drawer .ccinputs { position: absolute; left: 0; right: 0; }
@@ -579,7 +579,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 #pill .avatar.roundface, #drawer .who .face.roundface, #setup .who .face.roundface { background-size: 142%; }
 #drawer .who.on .face { box-shadow: 0 0 0 3px #FFF, 0 6px 16px rgba(0, 0, 0, 0.22); }
 #drawer .who.focus .face { box-shadow: 0 0 0 4px #FFF, 0 14px 30px rgba(0, 0, 0, 0.36); }
-#drawer .who .name { display: block; margin-top: 8px; font-size: 19px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#drawer .who .name { display: block; margin-top: 8px; font-size: 23px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* The tiles inside the panels (the weather, the pills, the cluster, the inputs, the round buttons): flat, quiet fills.
    The panel is the glass; a rim or highlight on each tile too would be glass on glass. */
@@ -604,18 +604,18 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 
 /* The weather: city, temperature and sky in the left 220 px; four hours (or days) in their own columns to its right. */
 #weather { left: 0; top: 0; width: 504px; height: 152px; border-radius: 26px; }
-#weather .head { position: absolute; left: 22px; top: 16px; width: 200px; font-size: 19px; font-weight: 600; opacity: 0.62; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#weather .head { position: absolute; left: 22px; top: 16px; width: 200px; font-size: 23px; font-weight: 600; opacity: 0.62; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #weather .now { position: absolute; left: 20px; top: 40px; height: 58px; white-space: nowrap; }
 #weather .now .sym { width: 36px; height: 36px; vertical-align: 6px; margin-right: 10px; }
 #weather .now .temp { font-size: 52px; font-weight: 300; line-height: 58px; letter-spacing: -0.02em; -webkit-font-feature-settings: 'tnum'; font-feature-settings: 'tnum'; }
-#weather .cond { position: absolute; left: 22px; top: 100px; width: 200px; font-size: 19px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#weather .range { position: absolute; left: 22px; top: 124px; font-size: 18px; font-weight: 500; opacity: 0.62; white-space: nowrap; -webkit-font-feature-settings: 'tnum'; font-feature-settings: 'tnum'; }
+#weather .cond { position: absolute; left: 22px; top: 100px; width: 200px; font-size: 23px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#weather .range { position: absolute; left: 22px; top: 124px; font-size: 23px; font-weight: 500; opacity: 0.62; white-space: nowrap; -webkit-font-feature-settings: 'tnum'; font-feature-settings: 'tnum'; }
 #weather { overflow: hidden; }
 #weather .hours { position: absolute; left: 240px; top: 22px; width: 252px; height: 110px; }
 #weather .hour { position: absolute; top: 0; text-align: center; -webkit-font-feature-settings: 'tnum'; font-feature-settings: 'tnum'; }
-#weather .hour .t { font-size: 17px; font-weight: 600; opacity: 0.62; white-space: nowrap; }
+#weather .hour .t { font-size: 23px; font-weight: 600; opacity: 0.62; white-space: nowrap; }
 #weather .hour .sym { display: block; width: 28px; height: 28px; margin: 14px auto 12px; }
-#weather .hour .d { font-size: 21px; font-weight: 500; }
+#weather .hour .d { font-size: 23px; font-weight: 500; }
 
 /* The bento's capsule tiles: a round glyph (blue when the thing is on), the name, its state under it. */
 .cctile { top: 0; width: 244px; height: 72px; border-radius: 36px; }
@@ -627,8 +627,8 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 @-webkit-keyframes moonin { 0% { -webkit-transform: rotate(-40deg) scale(0.55); } 100% { -webkit-transform: none; } }
 @keyframes moonin { 0% { transform: rotate(-40deg) scale(0.55); } 100% { transform: none; } }
 .cctile.wide { width: 504px; }
-.cctile .label { position: absolute; left: 74px; right: 14px; top: 11px; font-size: 21px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cctile .detail { position: absolute; left: 74px; right: 14px; top: 37px; font-size: 19px; font-weight: 500; opacity: 0.62; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cctile .label { position: absolute; left: 74px; right: 14px; top: 8px; font-size: 25px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cctile .detail { position: absolute; left: 74px; right: 14px; top: 35px; font-size: 23px; font-weight: 500; opacity: 0.62; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cctile.solo .label { top: 23px; }
 .cctile.solo .detail { display: none; }
 
@@ -638,15 +638,15 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 .cccell .icon .sym { position: absolute; left: 22px; top: 4px; width: 28px; height: 28px; }
 #drawer .cccell .icon .glyph-lock { position: absolute; left: 25px; top: 16px; width: 22px; height: 17px; margin: 0; opacity: 1; }
 #drawer .cccell .icon .glyph-lock::before { left: 2.5px; top: -12px; width: 11px; height: 13px; border-width: 3px; }
-.cccell .label { position: absolute; left: 8px; right: 8px; top: 56px; text-align: center; font-size: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cccell .label { position: absolute; left: 8px; right: 8px; top: 56px; text-align: center; font-size: 23px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* The volume under Control Center's grid: speaker, track and level in one capsule; ← → change it, OK mutes. */
 .ccvolume { left: 0; top: 0; width: 504px; height: 72px; border-radius: 36px; }
 .ccmedia { position: absolute; left: 0; top: 0; width: 504px; height: 96px; border-radius: 32px; }
 .ccmedia .song { position: absolute; left: 24px; top: 20px; width: 290px; }
 .ccmedia .line, .ccmedia .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ccmedia .line { font-size: 22px; font-weight: 600; line-height: 30px; }
-.ccmedia .sub { font-size: 17px; line-height: 24px; opacity: 0.65; }
+.ccmedia .line { font-size: 23px; font-weight: 600; line-height: 30px; }
+.ccmedia .sub { font-size: 23px; line-height: 24px; opacity: 0.65; }
 .ccmedia .mediabtns { position: absolute; right: 16px; top: 24px; width: 156px; height: 48px; }
 .ccmedia .mb { position: absolute; top: 0; width: 52px; height: 48px; }
 .ccmedia .mb.prev { left: 0; } .ccmedia .mb.play { left: 52px; } .ccmedia .mb.next { left: 104px; }
@@ -662,7 +662,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 .ccvolume > .sym { position: absolute; left: 22px; top: 22px; width: 28px; height: 28px; }
 .ccvolume .track { position: absolute; left: 66px; right: 96px; top: 32px; height: 8px; border-radius: 4px; background: rgba(120, 120, 128, 0.24); overflow: hidden; }
 .ccvolume .fill { width: 100%; height: 8px; border-radius: 4px; background: currentColor; -webkit-transform-origin: 0 50%; transform-origin: 0 50%; }
-.ccvolume .num { position: absolute; right: 22px; top: 22px; width: 70px; text-align: right; font-size: 21px; font-weight: 600; line-height: 28px; white-space: nowrap; -webkit-font-feature-settings: 'tnum'; font-feature-settings: 'tnum'; }
+.ccvolume .num { position: absolute; right: 22px; top: 22px; width: 70px; text-align: right; font-size: 23px; font-weight: 600; line-height: 28px; white-space: nowrap; -webkit-font-feature-settings: 'tnum'; font-feature-settings: 'tnum'; }
 
 /* Drawn glyphs: the lock (lock.css), power and a timer, at the symbols' size. */
 #drawer .dot .glyph-lock, #drawer .disc .glyph-lock { position: absolute; left: 25px; top: 32px; width: 22px; height: 17px; margin: 0; opacity: 1; }
@@ -677,8 +677,8 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 .cchead .sym.back { position: absolute; left: 0; top: 10px; width: 20px; height: 20px; opacity: 0.6; -webkit-transform: scaleX(-1); transform: scaleX(-1); }
 .cchead .title { position: absolute; left: 30px; white-space: nowrap; }
 .inrow { left: 0; width: 504px; height: 72px; border-radius: 36px; }
-.inrow .name { position: absolute; left: 76px; right: 64px; top: 12px; font-size: 22px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.inrow .status { position: absolute; left: 76px; top: 40px; font-size: 17px; font-weight: 500; opacity: 0.62; white-space: nowrap; }
+.inrow .name { position: absolute; left: 76px; right: 64px; top: 10px; font-size: 25px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.inrow .status { position: absolute; left: 76px; top: 40px; font-size: 23px; font-weight: 500; opacity: 0.62; white-space: nowrap; }
 .inrow.solo .name { top: 22px; }
 .inrow.off .dot, .inrow.off .name { opacity: 0.6; }
 .inrow .sym.check { position: absolute; right: 24px; top: 24px; width: 24px; height: 24px; color: #007AFF; }
@@ -695,10 +695,10 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 .night #volhud .glass { background: rgba(30, 30, 35, 0.62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.22); }
 #volhud .fill { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; background: #FFF; -webkit-transform-origin: 50% 100%; transform-origin: 50% 100%; }
 /* The level just above the glyph at the pill's foot: white on the glass, ink once the fill reaches it. */
-#volhud .num { position: absolute; left: 0; right: 0; bottom: 45px; text-align: center; font-size: 18px; font-weight: 600; line-height: 22px; -webkit-font-feature-settings: 'tnum'; font-feature-settings: 'tnum'; }
-#volhud.numlit .num { color: #1D1D1F; }
+#volhud .num { position: absolute; left: 0; right: 0; bottom: 45px; text-align: center; font-size: 23px; font-weight: 600; line-height: 22px; -webkit-font-feature-settings: 'tnum'; font-feature-settings: 'tnum'; }
+#volhud.numlit .num { color: #1C1C1E; }
 #volhud .spk { position: absolute; left: 11px; bottom: 14px; width: 34px; height: 28px; }
-#volhud.lit .spk { color: #1D1D1F; }
+#volhud.lit .spk { color: #1C1C1E; }
 #volhud .cone { position: absolute; left: 2px; top: 9px; width: 6px; height: 10px; border-radius: 1px; background: currentColor; }
 #volhud .cone::after { content: ''; position: absolute; left: 4px; top: -6px; width: 0; height: 0; border-style: solid; border-width: 11px 9px 11px 0; border-color: transparent currentColor transparent transparent; }
 #volhud .arc { position: absolute; top: 50%; border: 2.5px solid currentColor; border-left-color: transparent; border-top-color: transparent; border-bottom-color: transparent; border-radius: 50%; -webkit-transition: opacity 0.15s cubic-bezier(0.22, 1, 0.36, 1); transition: opacity 0.15s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -712,7 +712,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 #volhud .sunglyph { position: absolute; left: 13px; bottom: 14px; width: 26px; height: 26px; display: none; }
 #volhud.bright .spk { display: none; }
 #volhud.bright .sunglyph { display: block; }
-#volhud.bright.lit .sunglyph { background-color: #1D1D1F; }
+#volhud.bright.lit .sunglyph { background-color: #1C1C1E; }
 
 /* The brightness: black over everything (pointer-events none), up to 0.65 at 0 % (home.js). */
 #bright { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #000; opacity: 0; visibility: hidden; pointer-events: none; z-index: 100; }
@@ -753,7 +753,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 .live .txt { position: absolute; left: 80px; top: 0; opacity: 0; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.25); }
 .live .txt .t, .live .txt .s { position: absolute; left: 0; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .live .txt .t { top: 0; font-size: 24px; font-weight: 600; line-height: 30px; }
-.live .txt .s { top: 30px; font-size: 19px; font-weight: 500; line-height: 24px; color: rgba(255, 255, 255, 0.7); }
+.live .txt .s { top: 30px; font-size: 23px; font-weight: 500; line-height: 24px; color: rgba(255, 255, 255, 0.7); }
 .live .ctrl, .live .ctrls { position: absolute; left: 0; top: 6.5px; height: 44px; opacity: 0; }
 .live .ctrl { width: 44px; margin-left: -6px; }
 .live .ctrls { width: 144px; }
@@ -821,7 +821,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 #apps .grid { position: absolute; left: 0; top: 0; width: 1920px; }
 .cell { position: absolute; width: 244px; height: 146px; }
 .cell .face { top: 0; left: 0; }
-.cell .label { position: absolute; left: -40px; right: -40px; top: 182px; text-align: center; font-size: 25px; font-weight: 600; color: #1D1D1F; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; }
+.cell .label { position: absolute; left: -40px; right: -40px; top: 182px; text-align: center; font-size: 25px; font-weight: 600; color: #1C1C1E; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; }
 .night .cell .label, .has-photo .cell .label { color: #FFF; }
 
 #settings .box, #shelfedit .box, #langpick .box, #citypick .box, #keypick .box, #wallpaperpick .box, #about .box {
@@ -829,7 +829,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
   left: 560px;
   top: 150px;
   width: 800px;
-  border-radius: 40px;
+  border-radius: 44px;
   padding: 30px 30px 26px;
   box-sizing: border-box;
   background: -webkit-linear-gradient(top, rgba(34, 36, 44, 0.96), rgba(18, 20, 26, 0.97));
@@ -847,10 +847,10 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 .box .row.dim { color: rgba(255, 255, 255, 0.4); }
 #about .row .value { font-feature-settings: 'tnum'; }
 #about .row .value.cut { overflow: hidden; text-overflow: ellipsis; }
-.box .hint { padding: 14px 18px 0; font-size: 22px; font-weight: 500; color: rgba(255, 255, 255, 0.5); }
+.box .hint { padding: 14px 18px 0; font-size: 23px; font-weight: 500; color: rgba(255, 255, 255, 0.5); }
 .toggle { position: absolute; right: 24px; top: 13px; width: 78px; height: 44px; border-radius: 22px; background: #3A3D45; -webkit-transition: background-color 0.14s cubic-bezier(0.22, 1, 0.36, 1); transition: background-color 0.14s cubic-bezier(0.22, 1, 0.36, 1); }
 .toggle::after { content: ''; position: absolute; left: 4px; top: 4px; width: 36px; height: 36px; border-radius: 18px; background: #FFF; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); -webkit-transition: -webkit-transform 0.32s cubic-bezier(0.3, 1.35, 0.5, 1); transition: transform 0.32s cubic-bezier(0.3, 1.35, 0.5, 1); }
-.toggle.on { background: #3FD69B; }
+.toggle.on { background: #34C759; }
 .toggle.on::after { -webkit-transform: translateX(34px); transform: translateX(34px); }
 
 #wallpaperpick .box { left: 280px; top: 110px; width: 1360px; min-height: 790px; }
@@ -858,16 +858,16 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
  * glass at night, and the white platter for focus, as Settings (audit 2.1). They sit over the Dock and old TVs can't
  * blur, so a solid base under the glass keeps the tiles from reading through (as Control Center's). */
 #shelfedit .box, #langpick .box, #citypick .box, #keypick .box, #wallpaperpick .box, #about .box {
-  color: #1D1D1F;
+  color: #1C1C1E;
   background: #EEF1F5 -webkit-linear-gradient(top, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.2));
   background: #EEF1F5 linear-gradient(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.2));
   box-shadow: 0 40px 90px rgba(22, 33, 45, 0.22), inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.4);
 }
-#shelfedit .box .title .sym, #langpick .box .title .sym, #citypick .box .title .sym, #keypick .box .title .sym, #wallpaperpick .box .title .sym, #about .box .title .sym { color: rgba(29, 29, 31, 0.8); }
-#shelfedit .box .row .value, #langpick .box .row .value, #citypick .box .row .value, #keypick .box .row .value, #wallpaperpick .box .row .value, #about .box .row .value { color: rgba(29, 29, 31, 0.72); }
-#shelfedit .box .row .value .chev, #langpick .box .row .value .chev, #citypick .box .row .value .chev, #keypick .box .row .value .chev, #wallpaperpick .box .row .value .chev, #about .box .row .value .chev { color: rgba(29, 29, 31, 0.3); }
-#shelfedit .box .row.dim, #langpick .box .row.dim, #citypick .box .row.dim, #keypick .box .row.dim, #wallpaperpick .box .row.dim, #about .box .row.dim { color: rgba(29, 29, 31, 0.4); }
-#shelfedit .box .hint, #langpick .box .hint, #citypick .box .hint, #keypick .box .hint, #wallpaperpick .box .hint, #about .box .hint { color: rgba(29, 29, 31, 0.55); }
+#shelfedit .box .title .sym, #langpick .box .title .sym, #citypick .box .title .sym, #keypick .box .title .sym, #wallpaperpick .box .title .sym, #about .box .title .sym { color: rgba(28, 28, 30, 0.8); }
+#shelfedit .box .row .value, #langpick .box .row .value, #citypick .box .row .value, #keypick .box .row .value, #wallpaperpick .box .row .value, #about .box .row .value { color: rgba(28, 28, 30, 0.72); }
+#shelfedit .box .row .value .chev, #langpick .box .row .value .chev, #citypick .box .row .value .chev, #keypick .box .row .value .chev, #wallpaperpick .box .row .value .chev, #about .box .row .value .chev { color: rgba(28, 28, 30, 0.3); }
+#shelfedit .box .row.dim, #langpick .box .row.dim, #citypick .box .row.dim, #keypick .box .row.dim, #wallpaperpick .box .row.dim, #about .box .row.dim { color: rgba(28, 28, 30, 0.4); }
+#shelfedit .box .hint, #langpick .box .hint, #citypick .box .hint, #keypick .box .hint, #wallpaperpick .box .hint, #about .box .hint { color: rgba(28, 28, 30, 0.55); }
 #shelfedit .box .hint.warn, #langpick .box .hint.warn, #citypick .box .hint.warn, #keypick .box .hint.warn, #wallpaperpick .box .hint.warn, #about .box .hint.warn { color: #C45500; }
 #shelfedit .box .toggle, #langpick .box .toggle, #citypick .box .toggle, #keypick .box .toggle, #wallpaperpick .box .toggle, #about .box .toggle { background: rgba(120, 120, 128, 0.32); }
 #shelfedit .box .toggle.on, #langpick .box .toggle.on, #citypick .box .toggle.on, #keypick .box .toggle.on, #wallpaperpick .box .toggle.on, #about .box .toggle.on { background: #34C759; }
@@ -884,7 +884,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 .night #shelfedit .box .hint, .night #langpick .box .hint, .night #citypick .box .hint, .night #keypick .box .hint, .night #wallpaperpick .box .hint, .night #about .box .hint { color: rgba(255, 255, 255, 0.5); }
 .night #shelfedit .box .hint.warn, .night #langpick .box .hint.warn, .night #citypick .box .hint.warn, .night #keypick .box .hint.warn, .night #wallpaperpick .box .hint.warn, .night #about .box .hint.warn { color: #FFC266; }
 .night #shelfedit .box .toggle, .night #langpick .box .toggle, .night #citypick .box .toggle, .night #keypick .box .toggle, .night #wallpaperpick .box .toggle, .night #about .box .toggle { background: #3A3D45; }
-.night #shelfedit .box .toggle.on, .night #langpick .box .toggle.on, .night #citypick .box .toggle.on, .night #keypick .box .toggle.on, .night #wallpaperpick .box .toggle.on, .night #about .box .toggle.on { background: #3FD69B; }
+.night #shelfedit .box .toggle.on, .night #langpick .box .toggle.on, .night #citypick .box .toggle.on, .night #keypick .box .toggle.on, .night #wallpaperpick .box .toggle.on, .night #about .box .toggle.on { background: #34C759; }
 #shelfedit .box .row.focus, #langpick .box .row.focus, #citypick .box .row.focus, #keypick .box .row.focus, #wallpaperpick .box .row.focus, #about .box .row.focus, .night #shelfedit .box .row.focus, .night #langpick .box .row.focus, .night #citypick .box .row.focus, .night #keypick .box .row.focus, .night #wallpaperpick .box .row.focus, .night #about .box .row.focus { background: #FFF; color: #1C1C1E; box-shadow: 0 8px 20px rgba(22, 33, 45, 0.16); }
 #shelfedit .box .row.focus .value, #langpick .box .row.focus .value, #citypick .box .row.focus .value, #keypick .box .row.focus .value, #wallpaperpick .box .row.focus .value, #about .box .row.focus .value, .night #shelfedit .box .row.focus .value, .night #langpick .box .row.focus .value, .night #citypick .box .row.focus .value, .night #keypick .box .row.focus .value, .night #wallpaperpick .box .row.focus .value, .night #about .box .row.focus .value { color: rgba(28, 28, 30, 0.72); }
 #shelfedit .box .row.focus .value .chev, #langpick .box .row.focus .value .chev, #citypick .box .row.focus .value .chev, #keypick .box .row.focus .value .chev, #wallpaperpick .box .row.focus .value .chev, #about .box .row.focus .value .chev, .night #shelfedit .box .row.focus .value .chev, .night #langpick .box .row.focus .value .chev, .night #citypick .box .row.focus .value .chev, .night #keypick .box .row.focus .value .chev, .night #wallpaperpick .box .row.focus .value .chev, .night #about .box .row.focus .value .chev { color: rgba(28, 28, 30, 0.3); }
@@ -892,7 +892,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 #wallpaperpick .categories, #wallpaperpick .options { position: absolute; top: 0; width: 410px; }
 #wallpaperpick .categories { left: 0; } #wallpaperpick .options { left: 440px; }
 #wallpaperpick .preview { position: absolute; left: 870px; top: 0; width: 410px; height: 231px; border-radius: 24px; background: #B8C7D6; background-size: cover; background-position: center; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
-#wallpaperpick .preview .status { position: absolute; left: 20px; right: 20px; bottom: 16px; font-size: 19px; line-height: 1.25; color: rgba(255,255,255,.78); text-shadow: 0 1px 3px #000; }
+#wallpaperpick .preview .status { position: absolute; left: 20px; right: 20px; bottom: 16px; font-size: 23px; line-height: 1.25; color: rgba(255,255,255,.78); text-shadow: 0 1px 3px #000; }
 
 /* MARK: - Screensaver: the picks' photos, slowly moving, and a clock */
 
@@ -910,7 +910,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 #saver .place.on { opacity: 1; }
 #saver .clock { -webkit-transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1); transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
 #saver.placing .clock { opacity: 0; }
-#saver .font-probe { position: absolute; left: -2000px; top: 0; font-size: 20px; opacity: 0; }
+#saver .font-probe { position: absolute; left: -2000px; top: 0; font-size: 23px; opacity: 0; }
 #saver .shade { position: absolute; left: 0; right: 0; bottom: 0; height: 520px; background: -webkit-linear-gradient(top, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.35)); background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.35)); }
 #saver .clock {
   position: absolute;
@@ -927,11 +927,11 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 #saver .clock .time { font-size: 150px; font-weight: 300; line-height: 1; letter-spacing: -0.02em; -webkit-font-feature-settings: 'tnum'; font-feature-settings: 'tnum'; }
 #saver .clock .date { margin-top: 10px; font-size: 34px; font-weight: 500; color: rgba(255, 255, 255, 0.82); }
 #saver .clock .title { margin-top: 18px; font-size: 26px; font-weight: 500; color: rgba(255, 255, 255, 0.65); }
-#saver .clock .hint { margin-top: 8px; font-size: 22px; color: rgba(255, 255, 255, 0.55); }
+#saver .clock .hint { margin-top: 8px; font-size: 23px; color: rgba(255, 255, 255, 0.55); }
 /* Over the bright day Horizon (no photos): dark ink and lighter glass, as the lock; white again at night. */
-#saver.bare .clock { color: #1D1D1F; background: rgba(255, 255, 255, 0.42); box-shadow: 0 30px 70px rgba(22, 33, 45, 0.18), inset 0 1.5px 0 rgba(255, 255, 255, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.5); }
-#saver.bare .clock .date { color: rgba(29, 29, 31, 0.78); }
-#saver.bare .clock .title, #saver.bare .clock .hint { color: rgba(29, 29, 31, 0.6); }
+#saver.bare .clock { color: #1C1C1E; background: rgba(255, 255, 255, 0.42); box-shadow: 0 30px 70px rgba(22, 33, 45, 0.18), inset 0 1.5px 0 rgba(255, 255, 255, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.5); }
+#saver.bare .clock .date { color: rgba(28, 28, 30, 0.78); }
+#saver.bare .clock .title, #saver.bare .clock .hint { color: rgba(28, 28, 30, 0.6); }
 .night #saver.bare .clock { color: #FFF; background: rgba(255, 255, 255, 0.14); box-shadow: 0 30px 70px rgba(0, 0, 0, 0.35), inset 0 1.5px 0 rgba(255, 255, 255, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.18); }
 .night #saver.bare .clock .date { color: rgba(255, 255, 255, 0.82); }
 .night #saver.bare .clock .title, .night #saver.bare .clock .hint { color: rgba(255, 255, 255, 0.6); }
@@ -1069,13 +1069,13 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 .folderface .mini { position: absolute; width: 98px; height: 54px; border-radius: 12px; overflow: hidden; }
 .folderface .mini .word { margin-top: -9px; height: 18px; line-height: 18px; }
 .folderface .mini .sym.big { width: 30px; height: 30px; margin: -15px 0 0 -15px; }
-#folder { z-index: 5; opacity: 0; visibility: hidden; color: #1D1D1F; }
+#folder { z-index: 5; opacity: 0; visibility: hidden; color: #1C1C1E; }
 .night #folder { color: #FFF; }
 #folder .veil { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: rgba(22, 33, 45, 0.5); }
 .night #folder .veil { background: rgba(0, 0, 0, 0.5); }
 #folder .card {
   position: absolute;
-  border-radius: 40px;
+  border-radius: 44px;
   background: rgba(246, 247, 250, 0.985);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), inset 0 1.5px 0 rgba(255, 255, 255, 0.85), 0 40px 90px rgba(0, 0, 0, 0.32);
 }
@@ -1089,7 +1089,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
   padding: 0 30px;
   border-radius: 26px;
   background: #FFF;
-  color: #1D1D1F;
+  color: #1C1C1E;
   font-size: 24px;
   font-weight: 600;
   line-height: 52px;
@@ -1105,21 +1105,21 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 
 
 /* Text Size (Settings → Appearance, tvOS 27): the text at 90 % or 115 % (no CSS variables on old TVs). */
-.text-small .cctile .label { font-size: 19px; }
-.text-small .cctile .detail { font-size: 17px; }
-.text-small .cccell .label { font-size: 16px; }
-.text-small #drawer .who .name { font-size: 17px; }
-.text-small .inrow .name { font-size: 20px; }
-.text-small .inrow .status { font-size: 15px; }
-.text-small .cchead { font-size: 22px; }
-.text-small .cell .label { font-size: 22px; }
+.text-small .cctile .label { font-size: 23px; }
+.text-small .cctile .detail { font-size: 23px; }
+.text-small .cccell .label { font-size: 23px; }
+.text-small #drawer .who .name { font-size: 23px; }
+.text-small .inrow .name { font-size: 23px; }
+.text-small .inrow .status { font-size: 23px; }
+.text-small .cchead { font-size: 23px; }
+.text-small .cell .label { font-size: 23px; }
 .text-small #tabs .tab { font-size: 23px; }
 .text-large .cctile .label { font-size: 24px; }
-.text-large .cctile .detail { font-size: 22px; }
-.text-large .cccell .label { font-size: 21px; }
-.text-large #drawer .who .name { font-size: 22px; }
+.text-large .cctile .detail { font-size: 23px; }
+.text-large .cccell .label { font-size: 23px; }
+.text-large #drawer .who .name { font-size: 23px; }
 .text-large .inrow .name { font-size: 25px; }
-.text-large .inrow .status { font-size: 20px; }
+.text-large .inrow .status { font-size: 23px; }
 .text-large .cchead { font-size: 28px; }
 .text-large .cell .label { font-size: 29px; }
 .text-large #tabs .tab { font-size: 30px; }
@@ -1132,7 +1132,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 .text-small #saver .clock .time { font-size: 135px; }
 .text-small #saver .clock .date { font-size: 31px; }
 .text-small #saver .clock .title { font-size: 23px; }
-.text-small #saver .clock .hint { font-size: 20px; }
+.text-small #saver .clock .hint { font-size: 23px; }
 .text-large #hero h1 { font-size: 87px; max-height: 179px; }
 .text-large #toast { font-size: 30px; }
 .text-large #saver .place { font-size: 34px; }
@@ -1145,7 +1145,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 #airglyph { position: absolute; right: 360px; top: 59px; width: 40px; height: 34px; background-color: #FFF; opacity: 0; -webkit-mask-image: url(symbols/airpods.png); -webkit-mask-size: 36px 23px; -webkit-mask-repeat: no-repeat; -webkit-mask-position: center; -webkit-transition: opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1); transition: opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
 #airglyph.on { opacity: 0.92; }
 #volhud .airglyph { position: absolute; left: 13px; bottom: 14px; width: 26px; height: 26px; display: none; }
-#volhud.lit .airglyph, #volhud.lit .sunglyph { color: #1D1D1F; }
+#volhud.lit .airglyph, #volhud.lit .sunglyph { color: #1C1C1E; }
 #volhud.air .spk { display: none; }
 #volhud.air .airglyph { display: block; }
 #volhud.bright .airglyph { display: none; }
@@ -1167,7 +1167,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 #guide .qr { position: absolute; left: 1020px; top: 110px; width: 300px; height: 300px; padding: 20px; border-radius: 28px; background: #FFF; }
 #guide .qr img { display: block; width: 300px; height: 300px; image-rendering: pixelated; }
 #guide .scan { position: absolute; left: 1020px; top: 470px; width: 340px; text-align: center; font-size: 24px; font-weight: 500; opacity: 0.7; }
-#guide .foot { position: absolute; left: 80px; right: 80px; bottom: 50px; text-align: center; font-size: 22px; opacity: 0.6; }
+#guide .foot { position: absolute; left: 80px; right: 80px; bottom: 50px; text-align: center; font-size: 23px; opacity: 0.6; }
 
 /* The text fields of the city and TMDB key sheets. */
 #citypick .row.field input, #keypick .row.field input {
@@ -1182,10 +1182,10 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
   font: inherit;
   line-height: 70px;
 }
-#citypick .row.field, #keypick .row.field { box-shadow: inset 0 0 0 2px rgba(29, 29, 31, 0.18); }
+#citypick .row.field, #keypick .row.field { box-shadow: inset 0 0 0 2px rgba(28, 28, 30, 0.18); }
 .night #citypick .row.field, .night #keypick .row.field { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.18); }
-#citypick .row.field input::-webkit-input-placeholder, #keypick .row.field input::-webkit-input-placeholder { color: rgba(29, 29, 31, 0.4); }
-#citypick .row.field input::placeholder, #keypick .row.field input::placeholder { color: rgba(29, 29, 31, 0.4); }
+#citypick .row.field input::-webkit-input-placeholder, #keypick .row.field input::-webkit-input-placeholder { color: rgba(28, 28, 30, 0.4); }
+#citypick .row.field input::placeholder, #keypick .row.field input::placeholder { color: rgba(28, 28, 30, 0.4); }
 .night #citypick .row.field input::-webkit-input-placeholder, .night #keypick .row.field input::-webkit-input-placeholder { color: rgba(255, 255, 255, 0.4); }
 .night #citypick .row.field input::placeholder, .night #keypick .row.field input::placeholder { color: rgba(255, 255, 255, 0.4); }
 #citypick .row { overflow: hidden; text-overflow: ellipsis; }
@@ -1280,7 +1280,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
   padding: 0 10px;
   border: 1.6px solid rgba(255, 255, 255, 0.7);
   border-radius: 9px;
-  font-size: 17px;
+  font-size: 23px;
   font-weight: 600;
   line-height: 29px;
   text-align: center;
@@ -1295,11 +1295,11 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
   -webkit-transition: -webkit-transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
-#folder .badge.focus { background: #1D1D1F; color: #FFF; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.3); -webkit-transform: translateX(-50%) scale(1.12); transform: translateX(-50%) scale(1.12); }
-.night #folder .badge.focus { background: #FFF; color: #1D1D1F; }
+#folder .badge.focus { background: #1C1C1E; color: #FFF; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.3); -webkit-transform: translateX(-50%) scale(1.12); transform: translateX(-50%) scale(1.12); }
+.night #folder .badge.focus { background: #FFF; color: #1C1C1E; }
 
 /* Naming a folder: the folder-to-be, its name big, the suggestions as pills (focused: inverted, as tvOS's buttons). */
-#namecard { z-index: 8; opacity: 0; visibility: hidden; color: #1D1D1F; }
+#namecard { z-index: 8; opacity: 0; visibility: hidden; color: #1C1C1E; }
 .night #namecard { color: #FFF; }
 #namecard .veil { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: rgba(22, 33, 45, 0.4); }
 .night #namecard .veil { background: rgba(0, 0, 0, 0.5); }
@@ -1314,14 +1314,14 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
   margin-top: -300px;
   padding: 56px 64px 60px;
   box-sizing: border-box;
-  border-radius: 40px;
+  border-radius: 44px;
   text-align: center;
   background: rgba(246, 247, 250, 0.985);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), 0 40px 90px rgba(0, 0, 0, 0.32);
 }
 .night #namecard .card { background: rgba(40, 44, 54, 0.985); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 40px 90px rgba(0, 0, 0, 0.45); }
 #namecard .preview { position: relative; display: inline-block; vertical-align: top; }
-#namecard .title { margin-top: 36px; font-size: 22px; font-weight: 600; letter-spacing: 0.04em; opacity: 0.6; }
+#namecard .title { margin-top: 36px; font-size: 23px; font-weight: 600; letter-spacing: 0.04em; opacity: 0.6; }
 #namecard .big { margin-top: 18px; height: 70px; font-size: 58px; font-weight: 600; line-height: 70px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #namecard .caption { margin-top: 6px; font-size: 25px; font-weight: 500; opacity: 0.6; }
 #namecard .pills { margin-top: 44px; }
@@ -1339,8 +1339,8 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .night #namecard .pill { background: rgba(255, 255, 255, 0.14); }
-#namecard .pill.focus { background: #1D1D1F; color: #FFF; box-shadow: 0 12px 26px rgba(0, 0, 0, 0.28); -webkit-transform: scale(1.06); transform: scale(1.06); }
-.night #namecard .pill.focus { background: #FFF; color: #1D1D1F; }
+#namecard .pill.focus { background: #1C1C1E; color: #FFF; box-shadow: 0 12px 26px rgba(0, 0, 0, 0.28); -webkit-transform: scale(1.06); transform: scale(1.06); }
+.night #namecard .pill.focus { background: #FFF; color: #1C1C1E; }
 #namecard .field {
   display: none;
   position: absolute;
@@ -1400,7 +1400,7 @@ body.glowing #glow { opacity: 0.62; }
 #websheet .btns { margin-top: 46px; }
 #websheet button { display: inline-block; min-width: 280px; margin: 0 10px; padding: 20px 36px; border-radius: 40px; font-size: 29px; font-weight: 600; color: #fff; background: rgba(255, 255, 255, 0.12); cursor: pointer;
   -webkit-transition: -webkit-transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s, color 0.2s; transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s, color 0.2s; }
-#websheet button.focus { background: #fff; color: #1D1D1F; -webkit-transform: scale(1.07); transform: scale(1.07); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35); }
+#websheet button.focus { background: #fff; color: #1C1C1E; -webkit-transform: scale(1.07); transform: scale(1.07); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35); }
 
 /* The first visit's hint, under the screen. */
 #webhint { position: fixed; left: 50%; bottom: 24px; padding: 11px 22px; border-radius: 30px; white-space: nowrap; pointer-events: none; opacity: 0;
@@ -1422,10 +1422,10 @@ body.holiday #holiday { opacity: 1; }
   -webkit-transition: opacity 0.7s ease; transition: opacity 0.7s ease; }
 .media-background #glance { opacity: 0; }
 #glance .gcol { position: absolute; top: 196px; width: 440px; -webkit-transition: opacity 0.25s ease; transition: opacity 0.25s ease; }
-#glance .gcol.l { left: 64px; }
-#glance .gcol.r { right: 64px; }
+#glance .gcol.l { left: 80px; }   /* tvOS's safe area (Ui.SAFE_X) */
+#glance .gcol.r { right: 80px; }
 #glance .grow { margin-bottom: 20px; height: auto; overflow: hidden; }
-#glance .gtile { position: relative; box-sizing: border-box; padding: 26px 28px 28px; border-radius: 36px; overflow: hidden;
+#glance .gtile { position: relative; box-sizing: border-box; padding: 26px 28px 28px; border-radius: 44px; overflow: hidden;
   background: rgba(17, 17, 19, 0.38); border: 1.5px solid rgba(255, 255, 255, 0.14);
   background-image: -webkit-linear-gradient(top, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 55%);
   background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 55%); }
@@ -1438,7 +1438,7 @@ body.holiday #holiday { opacity: 1; }
 #glance .g-cond { font-size: 26px; font-weight: 600; }
 #glance .g-hours { margin-top: 8px; overflow: hidden; }
 #glance .g-hour { float: left; text-align: center; }
-#glance .g-hl { font-size: 19px; font-weight: 600; color: rgba(255, 255, 255, 0.7); white-space: nowrap; }
+#glance .g-hl { font-size: 23px; font-weight: 600; color: rgba(255, 255, 255, 0.7); white-space: nowrap; }
 #glance .g-hour .g-sym { margin: 8px 0 4px; }
 #glance .g-ht { font-size: 28px; font-weight: 600; }
 #glance .g-day { position: relative; height: 42px; margin-top: 2px; font-size: 25px; }
@@ -1452,7 +1452,7 @@ body.holiday #holiday { opacity: 1; }
 #glance .g-wd { font-size: 23px; font-weight: 600; color: #ff453a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #glance .g-dnum { font-size: 104px; line-height: 1.05; }
 #glance .g-analog { position: absolute; left: 28px; top: 34px; }
-#glance .g-title { font-size: 22px; font-weight: 600; color: rgba(255, 255, 255, 0.55); margin-bottom: 4px; }
+#glance .g-title { font-size: 23px; font-weight: 600; color: rgba(255, 255, 255, 0.55); margin-bottom: 4px; }
 #glance .g-big { font-size: 42px; font-weight: 700; line-height: 1.15; }
 #glance .g-greet { font-size: 38px; }
 #glance .g-mid { font-size: 40px; }
@@ -1463,15 +1463,15 @@ body.resting #buttons, body.resting #island, body.resting #apps { opacity: 0 !im
 #bedtime { position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: #ff8a1f; opacity: 0; pointer-events: none; z-index: 1000; transition: opacity 3s; }
 body.bedtime #bedtime { opacity: 0.2; }
 #glance .g-month { width: 100%; border-collapse: collapse; margin-top: 6px; }
-#glance .g-month th { font-size: 17px; font-weight: 600; color: rgba(255,255,255,0.55); text-align: left; padding-bottom: 4px; }
-#glance .g-month td { font-size: 22px; padding: 1px 0; }
+#glance .g-month th { font-size: 23px; font-weight: 600; color: rgba(255,255,255,0.55); text-align: left; padding-bottom: 4px; }
+#glance .g-month td { font-size: 23px; padding: 1px 0; }
 #glance .g-month td.today { color: #0a84ff; font-weight: 700; }
 #glance .g-bins i.recycle, #glance .g-bins i.trash { vertical-align: 2px; }
 #glance .g-mid i { width: 18px; height: 18px; border-radius: 9px; margin-right: 12px; vertical-align: 6px; }
 #glance .g-moonname { font-size: 34px; margin-right: 72px; }
 #glance .g-line { font-size: 25px; line-height: 1.3; color: rgba(255, 255, 255, 0.72); margin-top: 6px; }
 #glance .g-score { font-size: 28px; font-weight: 600; margin-top: 12px; }
-#glance .g-score + .g-line { font-size: 22px; margin-top: 2px; }
+#glance .g-score + .g-line { font-size: 23px; margin-top: 2px; }
 #glance .g-live { color: #ff453a; }
 #glance .g-dim { font-size: 23px; color: rgba(255, 255, 255, 0.6); margin-top: 10px; }
 #glance .g-quote { font-size: 29px; font-weight: 500; line-height: 1.3; }
@@ -1492,7 +1492,7 @@ body.bedtime #bedtime { opacity: 0.2; }
 /* Holding OK on an app (openAppMenu): the iPad's context menu. The home screen blurs behind it (not on lite TVs). */
 #stage.menuopen > div { -webkit-filter: blur(26px) saturate(1.3); filter: blur(26px) saturate(1.3); }
 #stage.menuopen > #appmenu, .lite #stage.menuopen > div { -webkit-filter: none; filter: none; }
-#appmenu { z-index: 60; opacity: 0; color: #1D1D1F; -webkit-transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1); transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+#appmenu { z-index: 60; opacity: 0; color: #1C1C1E; -webkit-transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1); transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
 #appmenu.open { opacity: 1; }
 #appmenu .veil { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: rgba(0, 0, 0, 0.22); }
 .lite #appmenu .veil { background: rgba(0, 0, 0, 0.55); }
@@ -1501,7 +1501,7 @@ body.bedtime #bedtime { opacity: 0.2; }
 #appmenu .lift img { position: absolute; left: 50%; top: 50%; max-width: 76%; max-height: 62%; -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); }
 #appmenu .lift img.logo { width: 66%; height: 46%; max-width: none; max-height: none; object-fit: contain; }
 #appmenu .lift .word { position: absolute; left: 0; right: 0; top: 50%; margin-top: -20px; height: 40px; line-height: 40px; text-align: center; font-weight: 700; }
-#appmenu .card { position: absolute; width: 440px; padding: 12px 10px; box-sizing: border-box; border-radius: 34px; background: rgba(246, 247, 250, 0.985); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), inset 0 1.5px 0 rgba(255, 255, 255, 0.85), 0 24px 60px rgba(0, 0, 0, 0.3); -webkit-transform: scale(0.3); transform: scale(0.3); -webkit-transition: -webkit-transform 0.42s cubic-bezier(0.34, 1.25, 0.64, 1); transition: transform 0.42s cubic-bezier(0.34, 1.25, 0.64, 1); }
+#appmenu .card { position: absolute; width: 440px; padding: 12px 10px; box-sizing: border-box; border-radius: 44px; background: rgba(246, 247, 250, 0.985); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), inset 0 1.5px 0 rgba(255, 255, 255, 0.85), 0 24px 60px rgba(0, 0, 0, 0.3); -webkit-transform: scale(0.3); transform: scale(0.3); -webkit-transition: -webkit-transform 0.42s cubic-bezier(0.34, 1.25, 0.64, 1); transition: transform 0.42s cubic-bezier(0.34, 1.25, 0.64, 1); }
 .night #appmenu { color: #FFF; }
 .night #appmenu .card { background: rgba(40, 44, 54, 0.985); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), inset 0 1.5px 0 rgba(255, 255, 255, 0.22), 0 24px 60px rgba(0, 0, 0, 0.4); }
 #appmenu.open .card { -webkit-transform: none; transform: none; }
@@ -1521,7 +1521,7 @@ body.bedtime #bedtime { opacity: 0.2; }
 #scenes canvas.on { opacity: 1; }
 
 /* The one confirmation (confirmChoice; Sheet.java on Android): the open folder's dim and card, Cancel focused, the action in red. */
-#sheet { z-index: 90; opacity: 0; color: #1D1D1F; -webkit-transition: opacity 0.22s; transition: opacity 0.22s; }
+#sheet { z-index: 90; opacity: 0; color: #1C1C1E; -webkit-transition: opacity 0.22s; transition: opacity 0.22s; }
 #sheet.open { opacity: 1; }
 .night #sheet { color: #FFF; }
 #sheet .veil { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: rgba(22, 33, 45, 0.4); }

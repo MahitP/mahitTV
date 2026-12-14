@@ -32,7 +32,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
     private static final int INK = 0xFF1C1C1E, WHITE = 0xFFFFFFFF, BLUE = 0xFF007AFF;
     private static final int STEPS = 4;
     /** Layout, in 1080p px. */
-    private static final float CARD_L = 300, CARD_T = 120, CARD_R = 1620, CARD_B = 960, CARD_RADIUS = 48;
+    private static final float CARD_L = 300, CARD_T = 120, CARD_R = 1620, CARD_B = 960, CARD_RADIUS = Ui.PANEL_R;
     private static final float OPTION_W = 232, OPTION_H = 168, OPTION_GAP = 28, SMALL_W = 150, SMALL_H = 84;
     private static final float ITEM_W = 1080, ITEM_H = 84, ITEM_GAP = 10, BUTTON_H = 76, BUTTON_BOTTOM = 56;
     private static final int OPTIONS = 0, LIST = 1, BUTTON = 2;
@@ -392,16 +392,16 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
         titleP.setTextAlign(Paint.Align.CENTER);
         lineP = Ui.text(Ui.regular, 26 * k, WHITE);
         lineP.setTextAlign(Paint.Align.CENTER);
-        headP = Ui.text(Ui.semibold, 19 * k, WHITE);
+        headP = Ui.text(Ui.semibold, Ui.MIN_TEXT * k, WHITE);
         headP.setLetterSpacing(0.06f);
         headP.setTextAlign(Paint.Align.CENTER);
         optionP = Ui.text(Ui.semibold, 24 * k, WHITE);
         optionP.setTextAlign(Paint.Align.CENTER);
         itemP = Ui.text(Ui.semibold, 26 * k, WHITE);
-        descP = Ui.text(Ui.regular, 19 * k, WHITE);
+        descP = Ui.text(Ui.regular, Ui.MIN_TEXT * k, WHITE);
         buttonP = Ui.text(Ui.semibold, 28 * k, WHITE);
         buttonP.setTextAlign(Paint.Align.CENTER);
-        nameP = Ui.text(Ui.semibold, 22 * k, WHITE);
+        nameP = Ui.text(Ui.semibold, Ui.MIN_TEXT * k, WHITE);
         nameP.setTextAlign(Paint.Align.CENTER);
         cityP = Ui.text(Ui.semibold, 26 * k, WHITE);
         theme();

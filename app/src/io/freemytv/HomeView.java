@@ -76,14 +76,14 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     // banners, so those are never stretched: up to 224 × 126, 178 × 100 with eight apps, 133 × 75 with ten
     // (HomeApps.shelfVisible; past that the shelf scrolls).
     private static final float SHELF_PAD = 40, TILE_GAP = 48;
-    private static final float TILE_RADIUS = 22;
+    private static final float TILE_RADIUS = Ui.TILE_R;
     // Tile focus (Apple TV style): it grows from the centre, as measured on Apple's photo (×1.23, DESIGN-TVOS.md §0),
     // with no lift.
     private static final float FOCUS_GROW = 0.23f, TV_FOCUS_HALF = FOCUS_GROW / 2, TV_FOCUS_LIFT = 0;
     // The Dock: 6 tiles of 244 × 146 (5:3; TV_TILE_H sets the shape), 57.4 apart, the same 1751 px span as Apple's
     // photo (x 85–1835), top 822; the glass 48 past them on the sides and 40 above and below (x 37–1883, y 782–1008),
     // radius 64.
-    private static final float TV_MARGIN = 85, TV_TILE_W = 244, TV_TILE_H = 146, TV_TILE_GAP = 57.4f, TV_TILE_RADIUS = 24;
+    private static final float TV_MARGIN = 85, TV_TILE_W = 244, TV_TILE_H = 146, TV_TILE_GAP = 57.4f, TV_TILE_RADIUS = Ui.TILE_R;
     private static final float TV_DOCK_PAD_X = 48, TV_DOCK_PAD = 40, TV_DOCK_TOP = 782, TV_DOCK_SHOWN = 6, TV_DOCK_RADIUS = 64;
     /** The thin ⌃ above the Dock (only when the focused app's pick shows): its centre's y. */
     private static final float TV_CHEVRON_Y = 718;
@@ -104,7 +104,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     // The two panels under the top-right cluster (tvOS's): floating glass on the right, 504 wide inside. Control Center
     // (the bubble) holds the controls; the profile panel (the pill) the profiles, the weather, Inputs and the rest
     // (layoutDrawer). Capsule cards are 244 × 64, 16 apart across.
-    private static final float CC_LEFT = 1300, CC_RIGHT = 1860, CC_TOP = 128, CC_BOTTOM = 1020, CC_RADIUS = 44, CC_PAD = 28;
+    private static final float CC_LEFT = 1300, CC_RIGHT = 1860, CC_TOP = 128, CC_BOTTOM = 1020, CC_RADIUS = Ui.PANEL_R, CC_PAD = 28;
     private static final float CC_CARD_W = 244, CC_CARD_H = 64, CC_GAP = 16, CC_ROW_GAP = 12, CC_CARD_RADIUS = 32;
     private static final float CC_WEATHER_H = 150, CC_SECTION = 14;
     /** Cards never shrink below this (the rest scroll); the volume capsule's height, at the bottom. */
@@ -136,7 +136,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private static final float L_TALL_W = 320, L_CARD_GAP = 40, L_BUTTON = 60, L_BUTTON_GAP = 16, L_BUTTON_CY = 90;
     private static final float L_PLATTER_TOP = 814, L_TILE_H = 126;
     private static final float L_DATE_BASE = 330, L_CLOCK_BASE = 540, L_WEATHER_BASE = 626, L_QUOTES_BASE = 694;
-    private static final int L_INK = 0xFF1D1D1F, L_DIM = 0xFF6E6E73, L_FAINT = 0xFF8E8E93;
+    private static final int L_INK = 0xFF1C1C1E, L_DIM = 0xFF6E6E73, L_FAINT = 0xFF8E8E93;
     private static String[] tabs;
     private static int tabsGeneration = -1;
     private static final String[] TAB_KIND = {null, "movie", "tv"};
@@ -1318,7 +1318,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         lCardTitle = Ui.text(Ui.semibold, 31 * k, L_INK);
         lCardTitle.setLetterSpacing(0.012f);
         lCardMeta = Ui.text(Ui.medium, 25 * k, L_DIM);
-        lQuote = Ui.numbers(Ui.regular, 21 * k, L_FAINT);
+        lQuote = Ui.numbers(Ui.regular, Ui.MIN_TEXT * k, L_FAINT);
         lTip = Ui.text(Ui.semibold, 25 * k, L_INK);
         lTip.setTextAlign(Paint.Align.CENTER);
         lDate = Ui.text(Ui.semibold, 34 * k, L_DIM);
@@ -1334,9 +1334,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         tipPaint.setTextAlign(Paint.Align.CENTER);
         tipPaint.setShadowLayer(16 * k, 0, 1 * k, 0x99000000);
         // Quotes: a subtle detail, smaller and dimmer than the rest.
-        quotePaint = Ui.numbers(Ui.regular, 21 * k, 0xB8FFFFFF);
+        quotePaint = Ui.numbers(Ui.regular, Ui.MIN_TEXT * k, 0xB8FFFFFF);
         quotePaint.setShadowLayer(14 * k, 0, 1 * k, 0x99000000);
-        staleQuote = Ui.text(Ui.medium, 21 * k, 0x99FFFFFF);
+        staleQuote = Ui.text(Ui.medium, Ui.MIN_TEXT * k, 0x99FFFFFF);
         staleQuote.setTextAlign(Paint.Align.RIGHT);
         rowTitle = Ui.text(Ui.semibold, 25 * k, 0xB3FFFFFF);
         drawerLabel = Ui.text(Ui.medium, 23 * k, 0xEBFFFFFF);
@@ -1344,55 +1344,55 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         cardTitle = Ui.text(Ui.semibold, 25 * k, 0xB3FFFFFF);
         cardText = Ui.text(Ui.medium, 29 * k, 0xF2FFFFFF);
         cardDim = Ui.numbers(Ui.medium, 23 * k, 0xADFFFFFF);
-        cardDimRight = Ui.text(Ui.medium, 21 * k, 0x99FFFFFF);
+        cardDimRight = Ui.text(Ui.medium, Ui.MIN_TEXT * k, 0x99FFFFFF);
         cardDimRight.setTextAlign(Paint.Align.RIGHT);
         bigTemp = Ui.numbers(Ui.light, 100 * k, 0xFFFFFFFF);
-        hourPaint = Ui.numbers(Ui.medium, 22 * k, 0xADFFFFFF);
+        hourPaint = Ui.numbers(Ui.medium, Ui.MIN_TEXT * k, 0xADFFFFFF);
         hourPaint.setTextAlign(Paint.Align.CENTER);
         hourTemp = Ui.numbers(Ui.medium, 26 * k, 0xF2FFFFFF);
         hourTemp.setTextAlign(Paint.Align.CENTER);
-        dayLow = Ui.numbers(Ui.medium, 22 * k, 0xADFFFFFF);
+        dayLow = Ui.numbers(Ui.medium, Ui.MIN_TEXT * k, 0xADFFFFFF);
         dayLow.setTextAlign(Paint.Align.CENTER);
         pricePaint = Ui.numbers(Ui.medium, 26 * k, 0xF2FFFFFF);
         pricePaint.setTextAlign(Paint.Align.RIGHT);
-        changePaint = Ui.numbers(Ui.semibold, 21 * k, 0xFFFFFFFF);
+        changePaint = Ui.numbers(Ui.semibold, Ui.MIN_TEXT * k, 0xFFFFFFFF);
         changePaint.setTextAlign(Paint.Align.CENTER);
         sheetTitle = Ui.text(Ui.displaySemibold, 40 * k, 0xFFFFFFFF);
         sheetTitle.setTextAlign(Paint.Align.CENTER);
         gridLabel = new TextPaint(Ui.text(Ui.semibold, 26 * k, 0xFFFFFFFF));
         gridLabel.setTextAlign(Paint.Align.CENTER);
         toastPaint = new TextPaint(Ui.text(Ui.medium, 26 * k, 0xF2FFFFFF));
-        tvLabel = Ui.text(Ui.semibold, 22 * k, 0xB3FFFFFF);
+        tvLabel = Ui.text(Ui.semibold, Ui.MIN_TEXT * k, 0xB3FFFFFF);
         tvLabel.setLetterSpacing(0.12f);
         tvTitle = new TextPaint(Ui.text(Ui.displaySemibold, 76 * k, 0xFFFFFFFF));
         tvTitle.setLetterSpacing(-0.015f);
         tvMeta = Ui.text(Ui.medium, 29 * k, 0xCCFFFFFF);
-        tvBadge = Ui.numbers(Ui.semibold, 21 * k, 0xD9FFFFFF);
+        tvBadge = Ui.numbers(Ui.semibold, Ui.MIN_TEXT * k, 0xD9FFFFFF);
         tvOverview = new TextPaint(Ui.text(Ui.regular, 26 * k, 0xB8FFFFFF));
         tvButton = Ui.text(Ui.semibold, 28 * k, INK);
         for (Paint p : new Paint[] {tvLabel, tvTitle, tvMeta, tvOverview}) p.setShadowLayer(22 * k, 0, 2 * k, 0x59000000);
         tvPill = Ui.numbers(Ui.semibold, 28 * k, 0xFFFFFFFF);
         islandTitlePaint = Ui.text(Ui.semibold, 24 * k, 0xFFFFFFFF);   // Apple: medium weight or heavier, large
-        islandSubPaint = Ui.text(Ui.medium, 19 * k, 0xB3FFFFFF);
+        islandSubPaint = Ui.text(Ui.medium, Ui.MIN_TEXT * k, 0xB3FFFFFF);
         for (Paint p : new Paint[] {islandTitlePaint, islandSubPaint}) p.setShadowLayer(8 * k, 0, 1 * k, 0x40000000);
         tabText = Ui.text(Ui.semibold, 28 * k, 0xFFFFFFFF);
         tabText.setTextAlign(Paint.Align.CENTER);
         tabLayoutGeneration = -1;
-        ccName = Ui.text(Ui.semibold, 21 * k, L_INK);
+        ccName = Ui.text(Ui.semibold, Ui.CAPTION * k, L_INK);
         ccName.setTextAlign(Paint.Align.CENTER);
-        ccSmall = Ui.text(Ui.semibold, 15 * k, L_INK);
+        ccSmall = Ui.text(Ui.semibold, Ui.MIN_TEXT * k, L_INK);
         ccSmall.setTextAlign(Paint.Align.CENTER);
-        ccCell = Ui.text(Ui.semibold, 18 * k, L_INK);   // the profile panel's cells' names
+        ccCell = Ui.text(Ui.semibold, Ui.MIN_TEXT * k, L_INK);   // the profile panel's cells' names
         ccCell.setTextAlign(Paint.Align.CENTER);
-        ccNum = Ui.numbers(Ui.semibold, 19 * k, L_INK);   // the sliders' levels, the weather's hours
+        ccNum = Ui.numbers(Ui.semibold, Ui.MIN_TEXT * k, L_INK);   // the sliders' levels, the weather's hours
         ccNum.setTextAlign(Paint.Align.CENTER);
         fullScrim = fullScrimBright = null;
         tvName = Ui.text(Ui.semibold, 26 * k, 0xFFFFFFFF);
         ccTime = Ui.numbers(Ui.light, 57 * k, L_INK);
         ccTime.setLetterSpacing(-0.01f);
         ccDate = Ui.text(Ui.medium, 25 * k, L_DIM);
-        ccLabel = Ui.text(Ui.semibold, 21 * k, L_INK);
-        ccDetail = Ui.text(Ui.medium, 17 * k, L_DIM);
+        ccLabel = Ui.text(Ui.semibold, Ui.CAPTION * k, L_INK);
+        ccDetail = Ui.text(Ui.medium, Ui.MIN_TEXT * k, L_DIM);
         ccTitle = Ui.text(Ui.displaySemibold, 34 * k, L_INK);
         ccTitle.setLetterSpacing(-0.01f);
         ccTemp = Ui.numbers(Ui.light, 64 * k, L_INK);
@@ -4630,7 +4630,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
         if (detail) {
             ccDetail.setColor(blend(tone(L_DIM, 0xADFFFFFF), 0x991C1C1E, f));
-            Rtl.text(c, drawerDetails[i], tx, cy + 20 * k, ccDetail);
+            Rtl.text(c, drawerDetails[i], tx, cy + 22 * k, ccDetail);
         }
         c.restore();
     }
@@ -5131,7 +5131,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private int FOLDER_COLUMNS = 3;
     private final Spring folderScroll = new Spring(Spring.SPATIAL_SCROLL, 0).px();
     private int folderTop;
-    private static final float FOLDER_GAP = 40, FOLDER_PAD = 60, FOLDER_RADIUS = 40;
+    private static final float FOLDER_GAP = 40, FOLDER_PAD = 60, FOLDER_RADIUS = Ui.PANEL_R;
     private static final float FOLDER_ROW = GRID_H + 84;   // room for a focused app's name above the next row
     private final Paint folderRim = new Paint(Paint.ANTI_ALIAS_FLAG);
     private HomeApps.Item folderOpen;
@@ -7476,7 +7476,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (hintBold == null) {
             hintBold = Ui.text(Ui.semibold, 25 * k, 0xFFFFFFFF);
             hintText = Ui.text(Ui.medium, 25 * k, 0xC7FFFFFF);
-            hintKey = Ui.text(Ui.semibold, 17 * k, 0xFFFFFFFF);
+            hintKey = Ui.text(Ui.semibold, Ui.MIN_TEXT * k, 0xFFFFFFFF);
             hintKey.setTextAlign(Paint.Align.CENTER);
         }
         hintName = TextUtils.ellipsize(hintName, new TextPaint(hintBold), 260 * k, TextUtils.TruncateAt.END).toString();
@@ -7687,7 +7687,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (nameBig == null) {
             nameBig = Ui.text(Ui.displaySemibold, 58 * k, 0xFFFFFFFF);
             nameBig.setTextAlign(Paint.Align.CENTER);
-            nameTitle = Ui.text(Ui.semibold, 22 * k, 0xFFFFFFFF);
+            nameTitle = Ui.text(Ui.semibold, Ui.MIN_TEXT * k, 0xFFFFFFFF);
             nameTitle.setTextAlign(Paint.Align.CENTER);
             nameTitle.setLetterSpacing(0.04f);
             nameCaption = Ui.text(Ui.medium, 25 * k, 0xFFFFFFFF);

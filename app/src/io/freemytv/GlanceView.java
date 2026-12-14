@@ -40,7 +40,7 @@ import java.util.concurrent.Executors;
  * allocates nothing.
  */
 final class GlanceView extends View {
-    private static final float CARD_W = 440, TOP = 196, SIDE = 64, PAD = 28, RADIUS = 36, MOON = 30, GAP = 20;
+    private static final float CARD_W = 440, TOP = 196, SIDE = Ui.SAFE_X, PAD = 28, RADIUS = Ui.PANEL_R, MOON = 30, GAP = 20;
     private static final float BOTTOM = 754;   // above the Dock (HomeView.TV_DOCK_TOP 782)
     private static final long ROTATE_MS = 6_000, FADE_MS = 500;
     private static final int TRASH = 0xFF8E8E93, RECYCLE = 0xFF0A84FF;
@@ -236,7 +236,7 @@ final class GlanceView extends View {
             Card c = new Card();
             c.w = CARD_W * s;
             c.reserve = 100 * s;
-            c.icon = WeatherIcons.get(wx.code, wx.isDay, Math.round(92 * s));
+            c.icon = WeatherIcons.get(getContext(), wx.code, wx.isDay, Math.round(92 * s));
             l.add(c);
             row(c, city.isEmpty() ? Ui.tr("Weather") : city, 24, semibold(), 0xFFFFFFFF, 0, 1);
             row(c, HomeData.degrees(wx.temp), 80, regular(), 0xFFFFFFFF, -4);
@@ -269,7 +269,7 @@ final class GlanceView extends View {
             for (int i = 0; i < n; i++) {
                 c.labels[i] = i == 0 ? Ui.tr("Now") : Ui.hour(wx.hours.get(i - 1));
                 c.temps[i] = HomeData.degrees(i == 0 ? wx.temp : wx.hourTemp.get(i - 1));
-                c.icons[i] = i == 0 ? WeatherIcons.get(wx.code, wx.isDay, icon) : WeatherIcons.get(wx.hourCode.get(i - 1), wx.hourDay.get(i - 1), icon);
+                c.icons[i] = i == 0 ? WeatherIcons.get(getContext(), wx.code, wx.isDay, icon) : WeatherIcons.get(getContext(), wx.hourCode.get(i - 1), wx.hourDay.get(i - 1), icon);
             }
             c.extra = 126 * s;
         }
@@ -295,7 +295,7 @@ final class GlanceView extends View {
                 c.labels[i] = i == 0 ? Ui.tr("Today") : day.format(wx.week.get(i));
                 c.lows[i] = HomeData.degrees(wx.weekMin.get(i));
                 c.temps[i] = HomeData.degrees(wx.weekMax.get(i));
-                c.icons[i] = WeatherIcons.get(wx.weekCode.get(i), true, icon);
+                c.icons[i] = WeatherIcons.get(getContext(), wx.weekCode.get(i), true, icon);
                 c.lo[i] = (float) ((wx.weekMin.get(i) - lowest) / span);
                 c.hi[i] = (float) ((wx.weekMax.get(i) - lowest) / span);
             }

@@ -13,7 +13,7 @@
 .night #intro .veil { background: rgba(0, 0, 0, 0.14); }
 
 /* Over the Frosted Horizon: dark text by day, white at night. */
-#lock { z-index: 6; color: #1D1D1F; visibility: hidden; opacity: 0; -webkit-transform-origin: 50% 50%; transform-origin: 50% 50%; }
+#lock { z-index: 6; color: #1C1C1E; visibility: hidden; opacity: 0; -webkit-transform-origin: 50% 50%; transform-origin: 50% 50%; }
 .night #lock { color: #FFF; }
 /* The Frosted Horizon behind the cards and the PIN pad (over Settings too), a faint frost over it. */
 #lock .bg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #DCE6EF; }
@@ -116,14 +116,14 @@
   margin: 0 14px;
   border-radius: 13px;
   box-sizing: border-box;
-  border: 2.5px solid rgba(29, 29, 31, 0.6);
+  border: 2.5px solid rgba(28, 28, 30, 0.6);
   -webkit-transition: background-color 0.12s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.12s cubic-bezier(0.22, 1, 0.36, 1);
   transition: background-color 0.12s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.12s cubic-bezier(0.22, 1, 0.36, 1);
 }
-#lock .dot.on { background: #1D1D1F; border-color: #1D1D1F; }
+#lock .dot.on { background: #1C1C1E; border-color: #1C1C1E; }
 .night #lock .dot { border-color: rgba(255, 255, 255, 0.72); }
 .night #lock .dot.on { background: #FFF; border-color: #FFF; }
-#lock .dots.gold .dot.on { background: #F5D061; border-color: #F5D061; box-shadow: 0 0 18px rgba(245, 208, 97, 0.75); }
+#lock .dots.gold .dot.on { background: #FFF; border-color: #FFF; }   /* the right passcode: a white pulse, no extra accent */
 #lock .pad {
   position: relative;
   margin: 48px auto 0;
