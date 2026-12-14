@@ -368,14 +368,44 @@
   }, { x: 0, y: 0, z: 0, rotationX: 0, rotationY: 0, rotationZ: 0, opacity: 1, ease: 'power3.out', stagger: 0.07,
     scrollTrigger: { trigger: '.grid', start: 'top bottom', end: 'top 30%', scrub: 1 } });
   flipIn('.install .card');
-  // Everything it does: each group's heading decodes itself, then its lines slide in one after another.
-  $$('.every-group').forEach(function (g) {
-    var h = $('h3', g), items = $$('li', g);
-    gsap.set(items, { opacity: 0, x: -40, rotateY: 24, transformPerspective: 800, transformOrigin: '0% 50%' });
-    ScrollTrigger.create({ trigger: g, start: 'top 85%', once: true, onEnter: function () {
-      scramble(h, 0.7);
-      gsap.to(items, { opacity: 1, x: 0, rotateY: 0, duration: 1, ease: 'expo.out', stagger: 0.07, delay: 0.15 });
+  // ---- Everything it does: six chapters, each one built as you scroll into it ---------------------------------------
+  $$('.every-chapter').forEach(function (ch, n) {
+    var num = $('.every-num', ch), h = $('h3', ch), intro = $('.every-head p', ch), cards = $$('.every-card', ch);
+    var letters = SplitText.create(h, { type: 'chars,words', charsClass: 'ch' }).chars;
+    var words = SplitText.create(intro, { type: 'words', wordsClass: 'w' }).words;
+    var head = { trigger: ch, start: 'top 85%', end: 'top 30%', scrub: 1 };
+    // The number turns up out of the floor and decodes; the name's letters tumble in; the line arrives word by word.
+    gsap.fromTo(num, { yPercent: 70, rotateX: -95, scale: 0.6, opacity: 0, transformPerspective: 700, transformOrigin: '50% 100%' },
+      { yPercent: 0, rotateX: 0, scale: 1, opacity: 1, ease: 'power3.out', scrollTrigger: head });
+    ScrollTrigger.create({ trigger: ch, start: 'top 70%', once: true, onEnter: function () {
+      scramble(num, 0.8);
+      [0, 2, 4].forEach(function (k, i) { setTimeout(tone, i * 90, NOTES[(k + n) % NOTES.length], 0.4, 0.035); });
     } });
+    gsap.fromTo(letters, { yPercent: 130, rotateX: -100, rotateY: function () { return gsap.utils.random(-40, 40); }, opacity: 0,
+      transformPerspective: 600, transformOrigin: '50% 100%' },
+      { yPercent: 0, rotateX: 0, rotateY: 0, opacity: 1, ease: 'back.out(1.6)', stagger: 0.025, scrollTrigger: head });
+    gsap.fromTo(words, { y: 26, opacity: 0 }, { y: 0, opacity: 1, ease: 'power2.out', stagger: 0.04,
+      scrollTrigger: { trigger: ch, start: 'top 70%', end: 'top 25%', scrub: 1 } });
+    // The bar fills while the chapter passes; its colour glows up behind it and fades as it leaves.
+    gsap.fromTo($('.every-bar b', ch), { scaleX: 0 }, { scaleX: 1, ease: 'none',
+      scrollTrigger: { trigger: ch, start: 'top 40%', end: 'bottom 60%', scrub: true } });
+    gsap.timeline({ scrollTrigger: { trigger: ch, start: 'top bottom', end: 'bottom top', scrub: 1 } })
+      .fromTo($('.every-glow', ch), { opacity: 0, scale: 0.5, xPercent: -20, yPercent: 20 },
+        { opacity: 1, scale: 1.25, xPercent: 0, yPercent: 0, ease: 'power1.out', duration: 0.5 })
+      .to($('.every-glow', ch), { opacity: 0, scale: 1.6, xPercent: 25, yPercent: -10, ease: 'power1.in', duration: 0.5 });
+    // Each card flies up out of the depth, turning, from its own side; it lands with a glint and a note.
+    cards.forEach(function (card, k) {
+      var side = k % 2 ? 1 : -1;
+      gsap.fromTo(card, { y: 180, z: -520, x: side * 90, rotateX: -60, rotateY: side * -22, rotateZ: side * 7, opacity: 0, transformOrigin: '50% 100%' },
+        { y: 0, z: 0, x: 0, rotateX: 0, rotateY: 0, rotateZ: 0, opacity: 1, ease: 'power3.out',
+          scrollTrigger: { trigger: card, start: 'top bottom', end: 'top 62%', scrub: 0.8 } });
+      gsap.from($$('.every-i, b, p', card), { y: 22, opacity: 0, ease: 'power2.out', stagger: 0.12,
+        scrollTrigger: { trigger: card, start: 'top 90%', end: 'top 60%', scrub: 0.8 } });
+      ScrollTrigger.create({ trigger: card, start: 'top 64%', onEnter: function () {
+        glint(card);
+        tone(NOTES[(k + n * 2) % NOTES.length] * 2, 0.12, 0.02, 'triangle');
+      } });
+    });
   });
   $$('.reveal').forEach(function (el) {
     gsap.to(el, { opacity: 1, y: 0, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 90%' } });
