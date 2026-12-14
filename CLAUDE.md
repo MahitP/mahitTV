@@ -4,12 +4,12 @@ A home screen for Google TV and Android TV that replaces the stock one, plus a s
 Welly and the TV's original home screen. A plain Android app in Java, built without Gradle by `build.sh`.
 LG TVs (webOS) and Samsung TVs (Tizen) get the same home screen as a web app: `web/`, packed by `webos/` and `tizen/`
 (see below).
-The website (tv.mahit.dev) is in `docs/`: static HTML, CSS and JS, no build step. Welly's GitHub Pages no longer publishes it:
-`.github/workflows/pages.yml` builds the web app (`webos/build.py --preview --generic`) and publishes it at
-https://tv.mahit.dev (a DNS-only CNAME `tv` → `mahitp.github.io` in Cloudflare). In a browser, apps open their own
-websites (`SITES` in `web/tv.js`) and Settings explains how to open the browser's settings (`webSettings` in `web/home.js`). `docs/index.html` (English) and `docs/pt/index.html`
-(Brazilian Portuguese) are the same page in two languages, so change both; visitors from Brazil land on the
-Portuguese one by themselves, and the PT/EN switch in the menu is remembered.
+The website (https://tv.mahit.dev) is Welly's page, `docs/index.html` with `site.css` and `site.js`: plain HTML, CSS and
+JS, light first with a dark look, no build step; its pictures are `docs/assets/screens/` (the README uses them too).
+`.github/workflows/pages.yml` publishes it at the root, the webOS Homebrew repository at `/webos/`, and the web app
+(`webos/build.py --preview --generic`) at `/demo/` (a DNS-only CNAME `tv` → `mahitp.github.io` in Cloudflare);
+`docs/guide/` and `docs/notes/` stay out of the site. In a browser, apps open their own
+websites (`SITES` in `web/tv.js`) and Settings explains how to open the browser's settings (`webSettings` in `web/home.js`).
 Before you push, run `tools/check.sh`: the Google TV build, `translate.py --check`, the LG and Samsung packages, ES5 in
 `web/` (syntax and the newer calls old TVs lack) and the CSS they can't use. Every pull request runs it too
 (`.github/workflows/check.yml`), with JDK 17, build-tools 34.0.0 and android-34: a newer SDK here can let through a
@@ -240,8 +240,8 @@ The release's `Welly.apk` updates itself (`Updates`: a weekly job, and Settings 
 uploading, `apksigner verify --print-certs Welly.apk` must show the release certificate
 (`50ad2a3f12b3e89476981d1ba9158d3c18a9332c4d0138689e00d51f2539af7d`, `Updates.RELEASE_CERT`): TVs refuse any other. Then
 `python3 tools/homebrew_repo.py <the uploaded Welly-webos.ipk>` writes `docs/webos/apps.json`, the webOS Homebrew
-Channel repository (https://freemytv.io/webos/apps.json, with that file's SHA-256), and a copy of the `.ipk` beside it:
-commit both with the release. The Channel installs from freemytv.io, not from the GitHub release, because GitHub's
+Channel repository (https://tv.mahit.dev/webos/apps.json, with that file's SHA-256), and a copy of the `.ipk` beside it:
+commit both with the release. The Channel installs from tv.mahit.dev, not from the GitHub release, because GitHub's
 download redirect carries more headers than the TV's Node accepts ("Parse Error: Header overflow").
 
 ## Adapting it to another TV

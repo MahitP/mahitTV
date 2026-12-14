@@ -1,0 +1,123 @@
+/* Welly's page: light first, one accent (Welly's teal), Apple's rhythm. Plain CSS, no build step. */
+@font-face { font-family: Inter; src: url(assets/fonts/InterVariable.ttf) format("truetype"); font-weight: 100 900; font-display: swap; }
+
+:root {
+  --ink: #1d1d1f; --dim: #6e6e73; --bg: #fff; --soft: #f5f5f7; --line: rgba(0, 0, 0, .08);
+  --accent: #1f9e85; --accent-ink: #0b7a64; --max: 1080px;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
+  --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+body { margin: 0; font: 17px/1.47 var(--font); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: var(--accent-ink); text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1, h2, h3 { font-family: var(--display); letter-spacing: -0.02em; margin: 0; }
+h2 { font-size: clamp(32px, 5vw, 56px); line-height: 1.07; font-weight: 700; }
+h3 { font-size: 24px; line-height: 1.17; font-weight: 600; }
+p { margin: 0; }
+.center { text-align: center; }
+
+/* The nav: slim, translucent, over everything. */
+.nav { position: sticky; top: 0; z-index: 10; background: rgba(251, 251, 253, .8); border-bottom: 1px solid var(--line);
+  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+.nav-in { max-width: var(--max); margin: 0 auto; padding: 0 22px; height: 48px; display: flex; align-items: center; justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 600; font-size: 17px; }
+.brand img { border-radius: 6px; }
+.brand:hover { text-decoration: none; }
+.links { display: flex; align-items: center; gap: 22px; font-size: 13px; }
+.links a { color: var(--ink); opacity: .8; }
+.links a:hover { opacity: 1; text-decoration: none; }
+.links .pill { opacity: 1; background: var(--ink); color: #fff; padding: 5px 12px; border-radius: 980px; }
+
+/* The hero: the icon, the name, one line, the TV. */
+.hero { text-align: center; padding: 72px 22px 0; background: linear-gradient(#fff 0%, var(--soft) 100%); overflow: hidden; }
+.hero-icon { margin: 0 auto 18px; border-radius: 23%; box-shadow: 0 10px 30px rgba(20, 90, 75, .18); }
+.hero h1 { font-size: clamp(56px, 10vw, 96px); font-weight: 700; letter-spacing: -0.035em; line-height: 1; }
+.lede { margin-top: 14px; font-size: clamp(21px, 2.8vw, 28px); line-height: 1.25; color: var(--ink); font-weight: 500; letter-spacing: -0.01em; }
+.ctas { margin-top: 28px; display: flex; justify-content: center; align-items: center; gap: 24px; }
+.button { background: var(--accent); color: #fff; padding: 12px 22px; border-radius: 980px; font-weight: 500; }
+.button:hover { background: var(--accent-ink); text-decoration: none; }
+.more { font-weight: 500; }
+.fine { margin-top: 16px; color: var(--dim); font-size: 14px; }
+.tv { max-width: 1000px; margin: 56px auto 0; transform-origin: 50% 100%; will-change: transform; }
+.bezel { background: #111; padding: 1.1%; border-radius: 14px; box-shadow: 0 30px 80px rgba(0, 0, 0, .22), inset 0 0 0 1px #2a2a2c; }
+.bezel img { border-radius: 4px; }
+.stand { width: 26%; height: 18px; margin: 0 auto; background: linear-gradient(#c9c9ce, #a9a9ae); border-radius: 0 0 10px 10px; }
+
+/* One idea a section, the words beside their picture. */
+.feature { max-width: var(--max); margin: 0 auto; padding: 120px 22px; display: grid; grid-template-columns: 5fr 7fr; gap: 56px; align-items: center; }
+.feature.alt { grid-template-columns: 7fr 5fr; }
+.feature.alt .copy { order: 2; }
+.copy p, .night p { margin-top: 18px; color: var(--dim); font-size: 19px; line-height: 1.42; }
+.shot { margin: 0; }
+.shot img { border-radius: 12px; box-shadow: 0 20px 50px rgba(0, 0, 0, .14), 0 0 0 1px var(--line); }
+.shot.card img { border-radius: 22px; }
+
+/* The one dark moment: the night look. */
+.night { background: #000; color: #f5f5f7; padding: 120px 22px; text-align: center; }
+.night .copy { max-width: 720px; margin: 0 auto; }
+.night p { color: #a1a1a6; }
+.pair { max-width: var(--max); margin: 56px auto 0; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.night .shot img { box-shadow: 0 20px 60px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .08); }
+
+/* Everything around it: a bento of pictures and lines. */
+.grid-wrap { background: var(--soft); padding: 120px 22px; }
+.grid { max-width: var(--max); margin: 56px auto 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.tile { margin: 0; background: #fff; border-radius: 22px; overflow: hidden; }
+.tile.wide { grid-column: span 2; }
+.tile figcaption, .tile.text { padding: 22px 24px 26px; font-size: 15px; color: var(--dim); }
+.tile b { display: block; color: var(--ink); font-size: 19px; font-weight: 600; margin-bottom: 6px; }
+
+/* Install: three ways. */
+.install { max-width: var(--max); margin: 0 auto; padding: 120px 22px; }
+.sub { margin-top: 12px; color: var(--dim); font-size: 19px; }
+.cards { margin-top: 48px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.install .card { display: flex; flex-direction: column; background: var(--soft); border-radius: 22px; padding: 28px; color: var(--dim); font-size: 15px; transition: transform .3s; }
+.install .card:hover { text-decoration: none; transform: translateY(-3px); }
+.install .card b { color: var(--ink); font-size: 21px; font-weight: 600; margin-bottom: 10px; }
+.install .card p { flex: 1; }
+.install .card .more { margin-top: 18px; color: var(--accent-ink); }
+.other { margin-top: 32px; color: var(--dim); }
+
+.promise { max-width: var(--max); margin: 0 auto; padding: 0 22px 120px; display: grid; grid-template-columns: 1fr 1fr; gap: 56px; }
+.promise p { margin-top: 12px; color: var(--dim); }
+
+.foot { background: var(--soft); border-top: 1px solid var(--line); }
+.foot-in { max-width: var(--max); margin: 0 auto; padding: 28px 22px 40px; font-size: 12px; color: var(--dim); }
+.foot-in p + p { margin-top: 10px; }
+.foot-in b { color: var(--ink); }
+
+/* Dark, when the visitor's system is: the same page at night. */
+@media (prefers-color-scheme: dark) {
+  :root { --ink: #f5f5f7; --dim: #a1a1a6; --bg: #000; --soft: #161617; --line: rgba(255, 255, 255, .1); --accent-ink: #4fd1b3; }
+  .nav { background: rgba(22, 22, 23, .8); }
+  .links .pill { background: #f5f5f7; color: #000; }
+  .hero { background: linear-gradient(#000 0%, var(--soft) 100%); }
+  .stand { background: linear-gradient(#3a3a3c, #2c2c2e); }
+  .shot img { box-shadow: 0 20px 50px rgba(0, 0, 0, .6), 0 0 0 1px var(--line); }
+  .night { background: var(--soft); }
+  .tile, .install .card { background: #1d1d1f; }
+  .grid-wrap { background: #000; }
+}
+
+/* Things rise into place once, as they come on screen (site.js); without script or motion, they're simply there. */
+.js .reveal { opacity: 0; transform: translateY(24px); transition: opacity .9s cubic-bezier(.2, .7, .2, 1), transform .9s cubic-bezier(.2, .7, .2, 1); }
+.js .reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .js .reveal { opacity: 1; transform: none; transition: none; }
+  .tv { transform: none !important; }
+}
+
+@media (max-width: 860px) {
+  .feature, .feature.alt { grid-template-columns: 1fr; gap: 32px; padding: 80px 22px; }
+  .feature.alt .copy { order: 0; }
+  .pair, .cards, .promise { grid-template-columns: 1fr; }
+  .grid { grid-template-columns: 1fr; }
+  .tile.wide { grid-column: auto; }
+  .night, .grid-wrap, .install { padding-top: 80px; padding-bottom: 80px; }
+  .links a:not(.pill) { display: none; }
+  .hero { padding-top: 48px; }
+}
