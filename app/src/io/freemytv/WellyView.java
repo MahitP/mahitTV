@@ -498,7 +498,26 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         });
     }
 
+    /** TalkBack: the pill, card or field that has the focus, once per change. */
+    private String spokenFocus = "";
+    private void speakFocus() {
+        if (!focused) {
+            spokenFocus = "";
+            return;
+        }
+        String t = "";
+        if (row == ROW_PILLS && col[ROW_PILLS] < pills.length) t = pills[col[ROW_PILLS]];
+        else if (row == ROW_CARDS && col[ROW_CARDS] < shown.size()) {
+            WellyCards.Card c = shown.get(col[ROW_CARDS]);
+            t = c.meta.isEmpty() ? c.title : c.title + ", " + c.meta;
+        } else if (row == ROW_INPUT) t = col[ROW_INPUT] == 0 ? Ui.tr("Microphone") : placeholder;
+        if (t == null || t.equals(spokenFocus)) return;
+        spokenFocus = t;
+        Spoken.say(this, t);
+    }
+
     private void showReply(String text, String mood, List<WellyCards.Card> cards, boolean error) {
+        Spoken.say(this, text);   // TalkBack reads Welly's answer as it comes
         thinking(false);
         this.mood = mood;
         replyError = error;
@@ -938,6 +957,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         for (int i = 0; i < cardFocus.length; i++) cardFocus[i].target = focused && row == ROW_CARDS && col[ROW_CARDS] == i ? 1 : 0;
         for (int i = 0; i < pillFocus.length; i++) pillFocus[i].target = focused && row == ROW_PILLS && col[ROW_PILLS] == i ? 1 : 0;
         for (int i = 0; i < inputFocus.length; i++) inputFocus[i].target = focused && row == ROW_INPUT && col[ROW_INPUT] == i ? 1 : 0;
+        speakFocus();
         // Scroll a row only as far as it takes to show the focused item whole.
         float x = 0, total = 0;
         for (int i = 0; i < shown.size(); i++) {

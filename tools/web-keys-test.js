@@ -504,7 +504,7 @@ var browser = null;
   assert.strictEqual(s.zone, 'apps', 'Back closes the folder onto All Apps');
   await page.evaluate(function () { FreeMyTV.home(); });
 
-  // The welcome setup: four steps, the theme shown as it's picked, then home (and it doesn't come back).
+  // The welcome setup: five steps, the theme shown as it's picked, then home (and it doesn't come back).
   await page.evaluate(function () { Prefs.set('theme', 'light'); FreeMyTV.setup(); });
   await page.waitForTimeout(600);
   await page.keyboard.press('Enter');   // Get Started
@@ -521,6 +521,12 @@ var browser = null;
   for (e = 0; e < 4; e++) { await page.keyboard.press('ArrowDown'); await page.waitForTimeout(80); }
   await page.keyboard.press('Enter');   // Continue
   await page.waitForTimeout(300);
+  var said = await page.evaluate(function () { return document.querySelector('#setup .sr').textContent; });
+  assert.ok(said.indexOf('Widgets') >= 0, 'the privacy step tells a screen reader its title and focus: ' + said);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');   // Privacy & Features: Continue
+  await page.waitForTimeout(300);
+  await page.keyboard.press('ArrowDown');   // City, then Temperature
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');   // Go to Home Screen
   await page.waitForTimeout(700);

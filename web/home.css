@@ -1140,6 +1140,23 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 .text-large #saver .clock .date { font-size: 39px; }
 .text-large #saver .clock .title { font-size: 30px; }
 .text-large #saver .clock .hint { font-size: 25px; }
+/* Extra Large (130 %, couch distance): the Large sizes × 1.3/1.15. */
+.text-xlarge .cctile .label { font-size: 27px; }
+.text-xlarge .cctile .detail { font-size: 26px; }
+.text-xlarge .cccell .label { font-size: 26px; }
+.text-xlarge #drawer .who .name { font-size: 26px; }
+.text-xlarge .inrow .name { font-size: 28px; }
+.text-xlarge .inrow .status { font-size: 26px; }
+.text-xlarge .cchead { font-size: 32px; }
+.text-xlarge .cell .label { font-size: 33px; }
+.text-xlarge #tabs .tab { font-size: 34px; }
+.text-xlarge #hero h1 { font-size: 98px; max-height: 202px; }
+.text-xlarge #toast { font-size: 34px; }
+.text-xlarge #saver .place { font-size: 38px; }
+.text-xlarge #saver .clock .time { font-size: 194px; }
+.text-xlarge #saver .clock .date { font-size: 44px; }
+.text-xlarge #saver .clock .title { font-size: 34px; }
+.text-xlarge #saver .clock .hint { font-size: 28px; }
 
 /* AirPods (an AirPods or Beats output joined): the glyph left of Control Center's bubble, the card at the top right. */
 #airglyph { position: absolute; right: 360px; top: 59px; width: 40px; height: 34px; background-color: #FFF; opacity: 0; -webkit-mask-image: url(symbols/airpods.png); -webkit-mask-size: 36px 23px; -webkit-mask-repeat: no-repeat; -webkit-mask-position: center; -webkit-transition: opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1); transition: opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -1544,3 +1561,6 @@ body.bedtime #bedtime { opacity: 0.2; }
 #sheet .b.focus { background: #FFF; color: #1C1C1E; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28); -webkit-transform: scale(1.06); transform: scale(1.06); }
 #sheet .b.red.focus { color: #FF3B30; }
 .lite #sheet, .lite #sheet .card, .lite #sheet .b { -webkit-transition: none; transition: none; }
+
+/* What a screen reader hears (home.js speakFocus): out of sight. */
+.sr { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

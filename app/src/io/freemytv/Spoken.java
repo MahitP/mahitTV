@@ -63,6 +63,13 @@ final class Spoken extends AccessibilityNodeProvider {
         manager = (AccessibilityManager) host.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
     }
 
+    /** A view drawn by hand without virtual nodes (the house, Welly, the setup) says what it focused, only with a reader on. */
+    static void say(View v, String text) {
+        if (text == null || text.isEmpty()) return;
+        AccessibilityManager am = (AccessibilityManager) v.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
+        if (am != null && am.isEnabled()) v.announceForAccessibility(text);
+    }
+
     /** After every focus move (or change on screen): TalkBack reads the focused item if it changed. */
     void focusMoved() {
         if (!manager.isEnabled()) return;

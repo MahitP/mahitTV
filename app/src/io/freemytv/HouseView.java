@@ -415,6 +415,7 @@ final class HouseView extends View implements Choreographer.FrameCallback {
             pillSubW = pillSub.isEmpty() ? 0 : subP.measureText(pillSub);
         }
         shown.target = focused ? 1 : 0;
+        if (focused) Spoken.say(this, pillName + ", " + pillState + (pillSub.isEmpty() ? "" : ", " + pillSub));   // TalkBack: the focused light
         kick();
     }
 

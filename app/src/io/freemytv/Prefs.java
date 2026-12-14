@@ -287,10 +287,10 @@ final class Prefs {
 
     static void setTheme(String v) { putOwn("theme", v); }
 
-    /** Text Size (tvOS 27's, for the whole TV): "small", "default" or "large". */
+    /** Text Size (tvOS 27's, for the whole TV): "small", "default", "large" or "xlarge" (couch distance). */
     static String textSize() {
         String v = sp().getString("textSize", "default");
-        return v.equals("small") || v.equals("large") ? v : "default";
+        return v.equals("small") || v.equals("large") || v.equals("xlarge") ? v : "default";
     }
 
     static void setTextSize(String v) {
@@ -298,10 +298,10 @@ final class Prefs {
         Ui.textScale = textScale();
     }
 
-    /** What Text Size scales text by: 90 %, 100 % or 115 %. */
+    /** What Text Size scales text by: 90 %, 100 %, 115 % or 130 %. */
     static float textScale() {
         String v = textSize();
-        return v.equals("small") ? 0.9f : v.equals("large") ? 1.15f : 1f;
+        return v.equals("small") ? 0.9f : v.equals("large") ? 1.15f : v.equals("xlarge") ? 1.3f : 1f;
     }
 
     /** Wi-Fi/Ethernet, Bluetooth and USB icons at the top-left of the home screen. */

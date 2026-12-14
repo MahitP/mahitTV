@@ -1162,7 +1162,37 @@
     if (window.Welly) { Welly.show(st.tab === TAB.WELLY); Welly.focus(st.zone === Z.WELLY); }
     refreshBackground();
     syncAerialVideo();
+    speakFocus();
     Motion.kick();
+  }
+
+  // LG Audio Guidance and Samsung Voice Guide read a live region: it says what has the focus, once per change.
+  var spoken = null, spokenText = '';
+  function speakFocus() {
+    if (!spoken) {
+      spoken = el('div', 'sr', body);
+      spoken.setAttribute('role', 'status');
+      spoken.setAttribute('aria-live', 'polite');
+    }
+    var t = focusText().replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    if (t === spokenText) return;
+    spokenText = t;
+    spoken.textContent = t;
+  }
+
+  function focusText() {
+    var row = document.querySelector('.sheet.open .row.focus');
+    if (row) return row.getAttribute('aria-label') || row.textContent;
+    var tabs = $('tabs').querySelectorAll('.tab');
+    switch (st.zone) {
+      case Z.SHELF: return shelf[st.shelf] ? shelf[st.shelf].title : '';
+      case Z.APPS: return others[st.grid] ? others[st.grid].title : '';
+      case Z.FOLDER: return folderOpen && folderOpen.apps[st.folder] ? folderOpen.apps[st.folder].title : '';
+      case Z.TABS: return tabs[st.tab] ? tabs[st.tab].textContent : '';
+      case Z.TOP: if (st.top === 3) return tr('Control Center'); if (st.top === 4) return person().name; break;
+    }
+    var f = document.querySelector('.focus');   // Control Center's tiles, Welly's pills and the rest
+    return f ? f.getAttribute('aria-label') || f.textContent : '';
   }
 
   /** The sheets (Home Settings, Shelf, Language, Wallpaper, About) open on SHEET_OPEN and close on SHEET_CLOSE. */
@@ -3964,7 +3994,7 @@
   function lookRows() {
     var theme = Prefs.theme(), auto = tr('Automatic'), wall = Prefs.wallpaper(), style = Prefs.saverStyle();
     var size = Prefs.textSize();
-    var sizes = [['small', tr('size|Small')], ['default', tr('size|Default')], ['large', tr('size|Large')]];
+    var sizes = [['small', tr('size|Small')], ['default', tr('size|Default')], ['large', tr('size|Large')], ['xlarge', tr('size|Extra Large')]];
     var saver = [
       {label: tr('saver|Type'), choice: {title: tr('Screensaver'), current: style, set: function (v) { Prefs.set('saverStyle', v); },
         options: [['shuffle', tr('saver|Shuffle')], ['photos', tr('saver|Photos')], ['nature', tr('Nature Clock')], ['aurora', tr('Aurora')],
@@ -5537,6 +5567,7 @@
   function applyTextSize() {
     setClass(body, 'text-small', Prefs.textSize() === 'small');
     setClass(body, 'text-large', Prefs.textSize() === 'large');
+    setClass(body, 'text-xlarge', Prefs.textSize() === 'xlarge');
   }
 
   function checkNight() {
@@ -5633,6 +5664,25 @@
       glass: function (v) { Prefs.set('glass', v); checkNight(); },
       topShelf: function (v) { Prefs.set('topShelf', v); follow(); },
       temperature: function (v) { Prefs.set('temperature', v); renderPanels(); },
+      languages: function () {
+        return languageChoices().map(function (c) { return [c, c === 'auto' ? tr('Automatic') : I18N.languageName(c)]; });
+      },
+      language: function () { return pickedLanguage(); },
+      setLanguage: function (v) {
+        if (v === pickedLanguage()) return;
+        Prefs.set('language', v);
+        I18N.set(Prefs.language());
+        renderAll();
+        Data.refresh();
+      },
+      widgets: function (v) { Prefs.set('widgets', v === 'on'); checkNight(); },
+      findCity: function (name, done) {
+        Data.findCity(name, function (err, found) {
+          var place = !err && found && found[0];
+          if (place) { Prefs.setCity(place.city, place.lat, place.lon); Data.cityChanged(); }
+          done(err ? trf("Couldn’t search now: {error}", {error: why(err)}) : place ? '' : tr('No city with that name.'));
+        });
+      },
       people: function () { return people().map(function (p) { return {name: p.name, avatar: avatarUrl(p), profile: p}; }); },
       city: function () { return Data.city; },
       done: function () { Prefs.set('setupDone', true); done(); }
@@ -5728,7 +5778,7 @@
     if (k === 73 && !typing && !e.repeat && !inField(e.target) && !Setup.showing()) { e.preventDefault(); replayIntro(); return; }
     // The intro and the lock take every other key while they show.
     if (Intro.showing()) { Intro.key(k); e.preventDefault(); return; }
-    if (Setup.showing()) { Setup.key(k, TV.keys); e.preventDefault(); return; }
+    if (Setup.showing()) { if (Setup.key(k, TV.keys)) e.preventDefault(); return; }   // false: typed into its City field
     if (Lock.showing()) { idleAt = now; if (Lock.key(e)) e.preventDefault(); return; }
     // Away longer than the grace: the lock first (the screensaver goes with it).
     if (Profiles.needsLock()) { e.preventDefault(); showLock({from: 'idle'}); return; }
