@@ -13,7 +13,6 @@ import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.os.Build;
 import android.os.PersistableBundle;
-import android.widget.Toast;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -179,7 +178,7 @@ final class Updates {
             out.write(v.getBytes(StandardCharsets.UTF_8));
         } catch (IOException ignored) {
         }
-        Toast.makeText(a, Ui.trf("mahitTV {version} is ready: Settings › System › Updates.", "version", v), Toast.LENGTH_LONG).show();
+        Pill.show(a, Ui.trf("mahitTV {version} is ready: Settings › System › Updates.", "version", v));
     }
 
     // MARK: - Check and download

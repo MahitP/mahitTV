@@ -17,7 +17,6 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 /** A small remote-friendly panel: no images, network requests, blur or continuously running animations. */
 public final class QuickSettingsActivity extends Activity {
@@ -95,7 +94,7 @@ public final class QuickSettingsActivity extends Activity {
             startActivity(intent);
             finish();
         } catch (ActivityNotFoundException | SecurityException e) {
-            Toast.makeText(this, Ui.tr("Unavailable"), Toast.LENGTH_SHORT).show();
+            Pill.show(this, Ui.tr("This TV doesn’t have that screen."));
             AppLog.w("quick settings target unavailable: " + intent.getAction());
         }
     }

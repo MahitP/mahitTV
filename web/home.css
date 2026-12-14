@@ -1477,7 +1477,7 @@ body.bedtime #bedtime { opacity: 0.2; }
 /* Holding OK on an app (openAppMenu): the iPad's context menu. The home screen blurs behind it (not on lite TVs). */
 #stage.menuopen > div { -webkit-filter: blur(26px) saturate(1.3); filter: blur(26px) saturate(1.3); }
 #stage.menuopen > #appmenu, .lite #stage.menuopen > div { -webkit-filter: none; filter: none; }
-#appmenu { z-index: 60; opacity: 0; color: #FFF; -webkit-transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1); transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+#appmenu { z-index: 60; opacity: 0; color: #1D1D1F; -webkit-transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1); transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
 #appmenu.open { opacity: 1; }
 #appmenu .veil { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: rgba(0, 0, 0, 0.22); }
 .lite #appmenu .veil { background: rgba(0, 0, 0, 0.55); }
@@ -1486,11 +1486,12 @@ body.bedtime #bedtime { opacity: 0.2; }
 #appmenu .lift img { position: absolute; left: 50%; top: 50%; max-width: 76%; max-height: 62%; -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); }
 #appmenu .lift img.logo { width: 66%; height: 46%; max-width: none; max-height: none; object-fit: contain; }
 #appmenu .lift .word { position: absolute; left: 0; right: 0; top: 50%; margin-top: -20px; height: 40px; line-height: 40px; text-align: center; font-weight: 700; }
-#appmenu .card { position: absolute; width: 440px; padding: 12px 10px; box-sizing: border-box; border-radius: 34px; background: rgba(58, 63, 75, 0.62); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1.5px rgba(255, 255, 255, 0.12), 0 24px 60px rgba(0, 0, 0, 0.35); -webkit-transform: scale(0.3); transform: scale(0.3); -webkit-transition: -webkit-transform 0.42s cubic-bezier(0.34, 1.25, 0.64, 1); transition: transform 0.42s cubic-bezier(0.34, 1.25, 0.64, 1); }
-.lite #appmenu .card { background: rgba(44, 48, 58, 0.96); }
+#appmenu .card { position: absolute; width: 440px; padding: 12px 10px; box-sizing: border-box; border-radius: 34px; background: rgba(246, 247, 250, 0.985); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), inset 0 1.5px 0 rgba(255, 255, 255, 0.85), 0 24px 60px rgba(0, 0, 0, 0.3); -webkit-transform: scale(0.3); transform: scale(0.3); -webkit-transition: -webkit-transform 0.42s cubic-bezier(0.34, 1.25, 0.64, 1); transition: transform 0.42s cubic-bezier(0.34, 1.25, 0.64, 1); }
+.night #appmenu { color: #FFF; }
+.night #appmenu .card { background: rgba(40, 44, 54, 0.985); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), inset 0 1.5px 0 rgba(255, 255, 255, 0.22), 0 24px 60px rgba(0, 0, 0, 0.4); }
 #appmenu.open .card { -webkit-transform: none; transform: none; }
 #appmenu .rows { position: relative; }
-#appmenu .pill { position: absolute; left: 0; top: 3px; width: 100%; height: 66px; border-radius: 33px; background: rgba(255, 255, 255, 0.94); -webkit-transition: -webkit-transform 0.32s cubic-bezier(0.34, 1.2, 0.64, 1); transition: transform 0.32s cubic-bezier(0.34, 1.2, 0.64, 1); }
+#appmenu .pill { position: absolute; left: 0; top: 3px; width: 100%; height: 66px; border-radius: 33px; background: #FFF; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16); -webkit-transition: -webkit-transform 0.32s cubic-bezier(0.34, 1.2, 0.64, 1); transition: transform 0.32s cubic-bezier(0.34, 1.2, 0.64, 1); }
 #appmenu .row { position: relative; height: 72px; line-height: 72px; padding-left: 76px; font-size: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-transition: color 0.2s; transition: color 0.2s; }
 #appmenu .row .ico { position: absolute; left: 20px; top: 20px; width: 32px; height: 32px; line-height: 0; }
 #appmenu .row.on { color: #1C1C1E; }
@@ -1503,3 +1504,28 @@ body.bedtime #bedtime { opacity: 0.2; }
 .clock-scenes.profile-background.grid-open #scenes { opacity: 0; }
 #scenes canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; opacity: 0; -webkit-transition: opacity 1.6s ease-in-out; transition: opacity 1.6s ease-in-out; }
 #scenes canvas.on { opacity: 1; }
+
+/* The one confirmation (confirmChoice; Sheet.java on Android): the open folder's dim and card, Cancel focused, the action in red. */
+#sheet { z-index: 90; opacity: 0; color: #1D1D1F; -webkit-transition: opacity 0.22s; transition: opacity 0.22s; }
+#sheet.open { opacity: 1; }
+.night #sheet { color: #FFF; }
+#sheet .veil { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: rgba(22, 33, 45, 0.4); }
+.night #sheet .veil { background: rgba(0, 0, 0, 0.5); }
+#sheet .card { position: absolute; left: 530px; top: 50%; width: 860px; padding: 56px; box-sizing: border-box; border-radius: 44px; text-align: center;
+  background: rgba(246, 247, 250, 0.985); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), inset 0 1.5px 0 rgba(255, 255, 255, 0.85), 0 40px 90px rgba(0, 0, 0, 0.32);
+  -webkit-transform: translateY(-50%) scale(0.94); transform: translateY(-50%) scale(0.94); -webkit-transition: -webkit-transform 0.3s cubic-bezier(0.34, 1.2, 0.64, 1); transition: transform 0.3s cubic-bezier(0.34, 1.2, 0.64, 1); }
+#sheet.open .card { -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.night #sheet .card { background: rgba(40, 44, 54, 0.985); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), inset 0 1.5px 0 rgba(255, 255, 255, 0.22), 0 40px 90px rgba(0, 0, 0, 0.45); }
+#sheet .title { font-size: 38px; font-weight: 600; line-height: 48px; }
+#sheet .line { margin-top: 18px; font-size: 28px; line-height: 38px; color: #6E6E73; }
+.night #sheet .line { color: #AEAEB2; }
+#sheet .buttons { margin-top: 48px; height: 84px; }
+#sheet .b { float: left; width: 362px; height: 84px; line-height: 84px; border-radius: 42px; font-size: 30px; font-weight: 500; background: rgba(28, 28, 30, 0.08);
+  -webkit-transition: -webkit-transform 0.2s, background 0.2s; transition: transform 0.2s, background 0.2s; }
+#sheet .b + .b { float: right; }
+.night #sheet .b { background: rgba(255, 255, 255, 0.12); }
+#sheet .b.red { color: #FF3B30; }
+.night #sheet .b.red { color: #FF453A; }
+#sheet .b.focus { background: #FFF; color: #1C1C1E; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28); -webkit-transform: scale(1.06); transform: scale(1.06); }
+#sheet .b.red.focus { color: #FF3B30; }
+.lite #sheet, .lite #sheet .card, .lite #sheet .b { -webkit-transition: none; transition: none; }

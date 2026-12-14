@@ -115,6 +115,11 @@ public class HomeActivity extends Activity {
         HomeApps.open(this, HomeApps.action(HomeApps.LIVE_TV, HomeApps.TOP_LIVE, Ui.tr("Live TV"), "live_tv"), null);
     };
 
+    /** A notice in the home screen's pill (Pill.show sends it here). */
+    void toast(String text) {
+        if (home != null) home.showToast(text);
+    }
+
     @Override protected void onResume() {
         super.onResume();
         if (Performance.changedSinceStart()) {

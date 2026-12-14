@@ -41,6 +41,8 @@ final class PasscodePad {
     private final Spring[] keyFocus = new Spring[KEYS];
     private final Spring keyPress = new Spring(Spring.MICRO_PRESS, 0);
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** On a sheet's light card (App Lock) by day: grey keys, and the white focus lifted by a shadow. */
+    boolean onCard;
     private final RectF r = new RectF();
     private final Path deleteGlyph = new Path();
     private Paint keyText;
@@ -274,13 +276,16 @@ final class PasscodePad {
         }
         float key = 64 * k, step = key + 12 * k, kx0 = cx - step * (KEYS - 1) / 2, half = Ui.cap(keyText) / 2;
         float bump = Spring.rubber(nudge.value) * k;
-        int focusInk = night ? 0xFF1C1C1E : 0xFFFFFFFF;
+        int focusInk = 0xFF1C1C1E;   // the white platter with ink, as everywhere
         for (int i = 0; i < KEYS; i++) {
             float f = Ui.clamp(keyFocus[i].value), x = kx0 + i * step + (i == keyIndex ? bump : 0);
             float rad = key / 2 * (1 + 0.18f * keyFocus[i].value - 0.06f * keyPress.value * f);
-            fill.setColor(blend(night ? 0x26FFFFFF : 0x40FFFFFF, night ? 0xFFFFFFFF : 0xFF1C1C1E, f));
+            boolean card = onCard && !night;
+            fill.setColor(blend(card ? 0x141C1C1E : night ? 0x26FFFFFF : 0x40FFFFFF, 0xFFFFFFFF, f));
             fill.setAlpha(Math.round((fill.getColor() >>> 24) * alpha));
+            if (card && f > 0.01f && android.os.Build.VERSION.SDK_INT >= 28) fill.setShadowLayer(14 * k, 0, 5 * k, Ui.alpha(0xFF000000, 0.18f * f * alpha));
             c.drawCircle(x, ky, rad, fill);
+            fill.clearShadowLayer();
             int keyInk = blend(ink, focusInk, f);
             if (i == DELETE) {
                 fill.setColor(keyInk);

@@ -1,7 +1,6 @@
 package io.freemytv;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -30,7 +29,6 @@ import android.view.accessibility.AccessibilityNodeProvider;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
-import android.widget.Toast;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -282,7 +280,6 @@ public class SettingsActivity extends Activity {
         private String[] wallpaperCategoryLabels = new String[0], wallpaperOptionLabels = new String[0];
         private boolean running, okDown, backDown, wasBusy;
         private StaticLayout errorLayout;   // the last error, wrapped (rebuilt only when it changes)
-        private Toast whyToast;   // why the focused option is unavailable
         private String[] whyRows;  // each row's reason, worked out once per screen (null: again on the next frame)
         private int whyScreen = -1, whyScroll = -1;
         private int sleepLeft;     // the sleep timer's minutes left, read with the state, not on every frame
@@ -1526,7 +1523,6 @@ public class SettingsActivity extends Activity {
                             cellKind[i] = opens(id) || (id == R_TMDB && may("tmdb")) || (id == R_WATCHMODE && may("watchmode"))
                                     ? KIND_PUSH : KIND_VALUE;
                         }
-                        cellWarn[i] = armed == id;
                         cellSpin[i] = id == R_HOME && busy();
                     }
                     pushedTitle = sectionName(section);
@@ -1684,7 +1680,6 @@ public class SettingsActivity extends Activity {
                         cellKind[i] = KIND_CHECK;
                         cellOn[i] = id >= 0 && cleanOff.contains(cleanItem(id).optString("p"));
                         cellDim[i] = !safe || waiting;
-                        cellWarn[i] = armed == ARM_CLEAN && id == CLEAN_APPLY;
                     }
                     // What the focused row means (why one stays on), and whose list it is.
                     int pos = pickScroll + focus;
@@ -1778,7 +1773,6 @@ public class SettingsActivity extends Activity {
                     if (down && screen == WALLPAPER_PICKER) { moveWallpaper(-1); return true; }
                     if (down && focus > 0) focus--;
                     else if (down && scrolling() && pickScroll > 0) pickScroll--;
-                    if (down) armed = 0;   // a second OK must be on the same row, right after the first
                     invalidate();
                     spoken.focusMoved();
                     return true;
@@ -1786,7 +1780,6 @@ public class SettingsActivity extends Activity {
                     if (down && screen == WALLPAPER_PICKER) { moveWallpaper(1); return true; }
                     if (down && focus < rowCount() - 1) focus++;
                     else if (down && scrolling() && pickScroll + rowCount() < listSize()) pickScroll++;
-                    if (down) armed = 0;
                     invalidate();
                     spoken.focusMoved();
                     return true;
@@ -1833,7 +1826,6 @@ public class SettingsActivity extends Activity {
                         if (e.getRepeatCount() == 0) backDown = true;
                     } else {
                         if (backDown && !e.isCanceled()) {
-                            armed = 0;
                             if (screen == WALLPAPER_PICKER) {
                                 wallpaperPicker.back();
                                 openSection(S_APPEARANCE, R_WALLPAPER);
@@ -1900,7 +1892,6 @@ public class SettingsActivity extends Activity {
             }
             if (screen == WALLPAPER_PICKER) wallpaperPicker.close();
             if (screen == TMDB_KEY) stopKeyPage();   // as Back: the phone's page answers only while its code shows
-            armed = 0;
             pickScroll = 0;
             focus = isPage(section) ? pageParent(section) : section;
             screen = MAIN;
@@ -1975,7 +1966,6 @@ public class SettingsActivity extends Activity {
         private int section;
         private int[] rows = new int[0];
         private int shelfSection = S_PROFILES;   // where the Dock editor was opened from, for Back
-        private int armed;                       // a row waiting for its second OK
         private int appCount = -1;               // apps found (HomeApps.launchable), counted off the UI thread
         // Google TV Settings' values, read off the UI thread when System opens: the Wi-Fi network, and the Bluetooth
         // headphones playing (else Bluetooth's state).
@@ -2276,15 +2266,12 @@ public class SettingsActivity extends Activity {
                 case G_MEDIA: return Ui.tr("Keys are kept only on this TV and are never shown.");
                 case G_LIGHTS: return Ui.tr("Read only: the Home tab turns the lights on and off.");
                 case G_BRAIN: return WellyBrain.configured() ? null : Ui.tr("Not set up yet. The README says how.");
-                case G_MEMORY: return armed == R_FORGET ? Ui.tr("OK again clears it. Any other key keeps it.")
-                        : Ui.tr("Clears Welly’s chats, what it learned and this profile’s watch history.");
+                case G_MEMORY: return Ui.tr("Clears Welly’s chats, what it learned and this profile’s watch history.");
                 case G_REMOTE: return Ui.tr("Turns off the promo and tracking apps CleanYourTV lists for this TV. Nothing is uninstalled, and Original TV turns them back on. Asks for the manager’s passcode.");
                 case G_TV: return Ui.tr("Also lists system apps that only have a phone-style entry.");
                 case G_DEBUG: return Ui.tr("Some TVs turn USB debugging off after an update or a restart, and Close, Welly’s TV controls and Original TV stop working. This turns it back on within a minute.");
-                case G_RESET: return armed == R_RESET ? Ui.tr("OK again resets it. Any other key keeps it.")
-                        : Ui.tr("Clears every profile’s Dock, theme, passcode changes, Welly memory and history. Language, city and remote buttons stay. Asks for the manager’s passcode.");
-                case G_RESTORE: return armed == R_RESTORE ? Ui.tr("OK again restores it. Any other key keeps mahitTV.")
-                        : Ui.tr("Turns mahitTV mode off and brings back the TV’s own home screen; mahitTV stays installed. Asks for the manager’s passcode.");
+                case G_RESET: return Ui.tr("Clears every profile’s Dock, theme, passcode changes, Welly memory and history. Language, city and remote buttons stay. Asks for the manager’s passcode.");
+                case G_RESTORE: return Ui.tr("Turns mahitTV mode off and brings back the TV’s own home screen; mahitTV stays installed. Asks for the manager’s passcode.");
                 default: return null;
             }
         }
@@ -2314,7 +2301,6 @@ public class SettingsActivity extends Activity {
             s = section;
             rowsVersion++;
             screen = SECTION;
-            armed = 0;
             whyRows = null;
             pickScroll = 0;   // a section scrolls by pixels (scroll), its focus is the row itself
             int at = 0;
@@ -2415,7 +2401,7 @@ public class SettingsActivity extends Activity {
                 handler.post(() -> {
                     usageGranting = false;
                     if (ok) loadUsage();
-                    else Toast.makeText(c, Ui.tr("Couldn’t turn on Screen Time."), Toast.LENGTH_LONG).show();
+                    else Pill.show(activity, Ui.tr("Couldn’t turn on Screen Time."));
                     cellsDirty = true;
                     invalidate();
                 });
@@ -2652,7 +2638,6 @@ public class SettingsActivity extends Activity {
             if (id >= R_OTHER && id < R_COIN) {
                 return ProfileManager.needsPin(c, other(id)) ? Ui.tr("Set") : Ui.tr("No Passcode");
             }
-            if (armed == id) return Ui.tr("Press OK again");
             if (id >= R_USAGE && id < R_USAGE + ScreenTime.TOP) {
                 int i = id - R_USAGE;
                 return usage != null && i < usage.size() ? ScreenTime.duration(usage.get(i).ms) : "";
@@ -3383,17 +3368,16 @@ public class SettingsActivity extends Activity {
                 case R_UPDATES:
                     updateNow();
                     return false;
-                case R_FORGET:
-                    if (armed != R_FORGET) {
-                        armed = R_FORGET;
-                        return false;
-                    }
-                    armed = 0;
+                case R_FORGET: {
                     ProfileManager.Profile me = ProfileManager.current(c);
-                    WellyMemory.clear(c, me);
-                    WatchLog.clear(c);
-                    say(Ui.trf("Welly’s memory for {name} is cleared.", "name", me.name));
+                    Sheet.confirm(activity, dark, Ui.trf("Clear Welly’s memory for {name}", "name", me.name),
+                            Ui.tr("Clears Welly’s chats, what it learned and this profile’s watch history."), Ui.tr("Clear"), () -> {
+                                WellyMemory.clear(c, me);
+                                WatchLog.clear(c);
+                                say(Ui.trf("Welly’s memory for {name} is cleared.", "name", me.name));
+                            });
                     return false;
+                }
                 case R_HOME:
                     if (busy()) return false;
                     screen = HOME_CHOICE;
@@ -3447,14 +3431,12 @@ public class SettingsActivity extends Activity {
                         return false;
                     }
                     if (id == R_RESTORE && busy()) return false;
-                    // Without a manager PIN to ask, a second OK stands in for it.
-                    if (!ProfileManager.needsPin(c, ProfileManager.manager(c)) && armed != id) {
-                        armed = id;
-                        return false;
-                    }
-                    armed = 0;
-                    askPin(PIN_MANAGER, id == R_RESET ? THEN_RESET : THEN_RESTORE, ProfileManager.manager(c), id);
-                    return true;
+                    Runnable go = () -> askPin(PIN_MANAGER, id == R_RESET ? THEN_RESET : THEN_RESTORE, ProfileManager.manager(c), id);
+                    if (ProfileManager.needsPin(c, ProfileManager.manager(c))) { go.run(); return true; }
+                    // Without a manager passcode to ask, the sheet stands in for it.
+                    String title = id == R_RESET ? Ui.tr("Reset mahitTV Data") : Ui.tr("Restore Original TV");
+                    Sheet.confirm(activity, dark, title, groupFooter(id == R_RESET ? G_RESET : G_RESTORE), title, go);
+                    return false;
                 }
                 case R_PROFILE: case R_GUEST: case R_TOP_SHELF: case R_GEMINI:
                 case R_OLLAMA: case R_APP_COUNT: case R_SCREEN_TODAY:
@@ -3505,9 +3487,7 @@ public class SettingsActivity extends Activity {
         }
 
         private void say(String text) {
-            if (whyToast != null) whyToast.cancel();
-            whyToast = Toast.makeText(getContext(), text, Toast.LENGTH_LONG);
-            whyToast.show();
+            Pill.show(activity, text);
         }
 
         /** Asks the main process for the original home screen (as Home Screen → Original always did), then shows it. */
@@ -3523,7 +3503,7 @@ public class SettingsActivity extends Activity {
         // MARK: - Clean Up This TV (TVOS-LAUNCHER-MERGE-SPEC.md S1)
 
         /** Clean Up's rows: these two, then the plan's packages by index. */
-        private static final int CLEAN_APPLY = -1, CLEAN_UNDO = -2, ARM_CLEAN = 1000;
+        private static final int CLEAN_APPLY = -1, CLEAN_UNDO = -2;
         private final Set<String> cleanOff = new HashSet<>();   // the safe packages ticked to go off
         private long cleanAskedAt, cleanPlanAt = -1;
         private int[] cleanRowIds = new int[0];
@@ -3531,9 +3511,9 @@ public class SettingsActivity extends Activity {
         private String cleanError = "", cleanModel = "", cleanFrom = "";
         private int cleanKind;
         private TextPaint cleanMeasure;   // made once, for long package names
-        // What the rows show, made again only when the plan, a tick, the armed row or the language changes (not per frame).
+        // What the rows show, made again only when the plan, a tick or the language changes (not per frame).
         private String[] cleanLabels = new String[0], cleanValues = new String[0];
-        private int cleanTicks, cleanUndo, cleanCacheTicks = -1, cleanCacheArmed = -1, cleanCacheGen = -1;
+        private int cleanTicks, cleanUndo, cleanCacheTicks = -1, cleanCacheGen = -1;
         private long cleanCachePlan = -2;
 
         /** After the manager's PIN: the screen, and this TV read again (the plan comes back through the state). */
@@ -3541,7 +3521,6 @@ public class SettingsActivity extends Activity {
             screen = CLEAN;
             focus = 0;
             pickScroll = 0;
-            armed = 0;
             cleanPlanAt = -1;
             cleanRowIds = new int[0];
             if (busy()) {   // another job is running (a new one would stop it): the last plan, if there is one
@@ -3610,7 +3589,7 @@ public class SettingsActivity extends Activity {
         }
 
         private String cleanValue(int id) {
-            if (id == CLEAN_APPLY) return armed == ARM_CLEAN ? Ui.tr("Press OK again") : "";
+            if (id == CLEAN_APPLY) return "";
             if (id == CLEAN_UNDO) return "";
             JSONObject o = cleanItem(id);
             switch (o.optInt("w")) {
@@ -3625,8 +3604,7 @@ public class SettingsActivity extends Activity {
 
         private String cleanHint(int id) {
             if (id == CLEAN_APPLY) {
-                return armed == ARM_CLEAN ? Ui.tr("OK again turns them off. Any other key keeps them.")
-                        : Ui.tr("Nothing is uninstalled: they’re only turned off, and Original TV turns them back on.");
+                return Ui.tr("Nothing is uninstalled: they’re only turned off, and Original TV turns them back on.");
             }
             if (id == CLEAN_UNDO) return Ui.tr("Turns back on only what Clean Up turned off.");
             switch (cleanItem(id).optInt("w")) {
@@ -3644,18 +3622,19 @@ public class SettingsActivity extends Activity {
             if (busy() || cleanRowIds.length == 0) return;
             int id = cleanRowIds[pickScroll + focus];
             if (id == CLEAN_APPLY) {
-                if (armed != ARM_CLEAN) {
-                    armed = ARM_CLEAN;
-                    return;
-                }
-                armed = 0;
                 List<String> chosen = new ArrayList<>();
                 for (int i = 0; i < cleanItems.length(); i++) {   // in the profile's order
                     String pkg = cleanItem(i).optString("p");
                     if (cleanOff.contains(pkg)) chosen.add(pkg);
                 }
                 if (chosen.isEmpty()) return;
-                HomeMode.requestClean(getContext(), chosen);
+                Sheet.confirm(activity, dark, Ui.plural("plural|one:Turn Off {n} App|other:Turn Off {n} Apps", chosen.size()),
+                        cleanHint(CLEAN_APPLY), Ui.tr("Turn Off"), () -> {
+                            HomeMode.requestClean(getContext(), chosen);
+                            cleanAskedAt = System.currentTimeMillis();   // the job reads the TV again when it's done
+                            pendingAt = SystemClock.uptimeMillis();
+                        });
+                return;
             } else if (id == CLEAN_UNDO) {
                 HomeMode.request(getContext(), HomeMode.UNCLEAN);
             } else {
@@ -3675,11 +3654,10 @@ public class SettingsActivity extends Activity {
 
         /** The rows' labels (long package names cut in the middle) and values, for the current plan, ticks and language. */
         private void cleanCache() {
-            if (cleanCachePlan == cleanPlanAt && cleanCacheTicks == cleanTicks && cleanCacheArmed == armed
+            if (cleanCachePlan == cleanPlanAt && cleanCacheTicks == cleanTicks
                     && cleanCacheGen == Ui.generation && cleanLabels.length == cleanRowIds.length) return;
             cleanCachePlan = cleanPlanAt;
             cleanCacheTicks = cleanTicks;
-            cleanCacheArmed = armed;
             cleanCacheGen = Ui.generation;
             if (cleanMeasure == null) cleanMeasure = new TextPaint(rowLabel);
             cleanLabels = new String[cleanRowIds.length];
@@ -4129,9 +4107,7 @@ public class SettingsActivity extends Activity {
         /** OK on an unavailable row: a toast says why; false if it isn't unavailable. */
         private boolean tellWhy() {
             String why = unavailable(focus);
-            if (whyToast != null) whyToast.cancel();
-            whyToast = why == null ? null : Toast.makeText(getContext(), why, Toast.LENGTH_LONG);
-            if (whyToast != null) whyToast.show();
+            if (why != null) Pill.show(activity, why);
             return why != null;
         }
 
@@ -4488,8 +4464,8 @@ public class SettingsActivity extends Activity {
                     Context c = getContext();
                     // The link is sent from a computer (it opens the calendar, so it's never typed into Settings or kept in Prefs).
                     if (Prefs.glanceCalendar()) new Thread(() -> {
-                        if (Secrets.get(c, Secrets.ICAL_URL).isEmpty()) post(() -> Toast.makeText(c, Ui.tr(
-                                "Send your calendar’s iCal link from a computer: python3 tools/send_key.py ical_url"), Toast.LENGTH_LONG).show());
+                        if (Secrets.get(c, Secrets.ICAL_URL).isEmpty()) post(() -> Pill.show(activity, Ui.tr(
+                                "Send your calendar’s iCal link from a computer: python3 tools/send_key.py ical_url")));
                     }).start();
                     return;
                 }
@@ -4497,8 +4473,8 @@ public class SettingsActivity extends Activity {
                     Prefs.setGlanceCustom(!Prefs.glanceCustom());
                     Context c = getContext();
                     if (Prefs.glanceCustom()) new Thread(() -> {
-                        if (!new java.io.File(Photos.cardsDir(c), "cards.json").isFile()) post(() -> Toast.makeText(c, Ui.tr(
-                                "Send your cards from a computer: python3 tools/card.py cards.json"), Toast.LENGTH_LONG).show());
+                        if (!new java.io.File(Photos.cardsDir(c), "cards.json").isFile()) post(() -> Pill.show(activity, Ui.tr(
+                                "Send your cards from a computer: python3 tools/card.py cards.json")));
                     }).start();
                     return;
                 }
@@ -4508,9 +4484,8 @@ public class SettingsActivity extends Activity {
                     // The key and the addresses come from a computer (where you live is never typed into Settings or kept in Prefs).
                     if (Prefs.glanceCommute()) new Thread(() -> {
                         if (Secrets.get(c, Secrets.TOMTOM_KEY).isEmpty() || Secrets.get(c, Secrets.COMMUTE_FROM).isEmpty()
-                                || Secrets.get(c, Secrets.COMMUTE_TO).isEmpty()) post(() -> Toast.makeText(c, Ui.tr(
-                                "Send a TomTom key and your two addresses from a computer: python3 tools/send_key.py tomtom_key"),
-                                Toast.LENGTH_LONG).show());
+                                || Secrets.get(c, Secrets.COMMUTE_TO).isEmpty()) post(() -> Pill.show(activity, Ui.tr(
+                                "Send a TomTom key and your two addresses from a computer: python3 tools/send_key.py tomtom_key")));
                     }).start();
                     return;
                 }
@@ -4558,33 +4533,7 @@ public class SettingsActivity extends Activity {
 
         private void askCity() {
             if (Ui.tr("Searching…").equals(cityStatus)) return;
-            EditText field = new EditText(activity);
-            field.setSingleLine(true);
-            field.setHint(Ui.tr("Type the city’s name"));
-            field.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-            AlertDialog dialog = new AlertDialog.Builder(activity, dialogTheme())
-                    .setTitle(Ui.tr("City"))
-                    .setView(field)
-                    .setPositiveButton(Ui.tr("Search"), (d, which) -> searchCity(field.getText().toString()))
-                    .setNegativeButton(Ui.tr("Cancel"), null)
-                    .create();
-            field.setOnEditorActionListener((v, action, event) -> {
-                dialog.dismiss();
-                searchCity(field.getText().toString());
-                return true;
-            });
-            dialog.show();
-            lightDim(dialog);
-        }
-
-        /** The system dialog matching the Horizon: light by day, dark at night. */
-        private int dialogTheme() {
-            return dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
-        }
-
-        /** The system dims the whole screen about 60% behind a dialog: only a light dim, so the Horizon stays bright. */
-        private static void lightDim(AlertDialog dialog) {
-            if (dialog.getWindow() != null) dialog.getWindow().setDimAmount(0.15f);
+            Sheet.ask(activity, dark, Ui.tr("City"), Ui.tr("Type the city’s name"), Ui.tr("Search"), 0, this::searchCity);
         }
 
         // MARK: - My Photos (sent from a computer: tools/photos.py)
@@ -4593,18 +4542,12 @@ public class SettingsActivity extends Activity {
         private void askRemovePhotos() {
             int n = Photos.files(getContext()).size();
             if (n == 0) return;
-            AlertDialog dialog = new AlertDialog.Builder(activity, dialogTheme())
-                    .setTitle(Ui.plural("plural|one:Remove {n} photo?|other:Remove {n} photos?", n))
-                    .setPositiveButton(Ui.tr("Remove"), (d, which) -> {
-                        Photos.removeAll(getContext());
-                        if (screen == SECTION && section == P_PHOTOS) openSection(P_PHOTOS, R_PHOTOS);
-                        invalidate();
-                        spoken.focusMoved();
-                    })
-                    .setNegativeButton(Ui.tr("Cancel"), null)
-                    .show();
-            lightDim(dialog);
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();   // one stray OK keeps them
+            Sheet.confirm(activity, dark, Ui.plural("plural|one:Remove {n} photo?|other:Remove {n} photos?", n), null, Ui.tr("Remove"), () -> {
+                Photos.removeAll(getContext());
+                if (screen == SECTION && section == P_PHOTOS) openSection(P_PHOTOS, R_PHOTOS);
+                invalidate();
+                spoken.focusMoved();
+            });
         }
 
         private void searchCity(String name) {
@@ -4771,24 +4714,10 @@ public class SettingsActivity extends Activity {
         /** The fallback: the key typed with the remote (the on-screen keyboard), then checked as a phone's would be. */
         private void askKey() {
             if (keyChecking) return;
-            EditText field = new EditText(activity);
-            field.setSingleLine(true);
-            field.setHint(keyWatchmode ? Ui.tr("Watchmode Key") : Ui.tr("API Read Access Token or API Key"));
-            field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-                    | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-            field.setImeOptions(EditorInfo.IME_ACTION_DONE);
-            AlertDialog dialog = new AlertDialog.Builder(activity, dialogTheme())
-                    .setTitle(keyWatchmode ? Ui.tr("Watchmode Key") : Ui.tr("TMDB Key"))
-                    .setView(field)
-                    .setPositiveButton(Ui.tr("Save"), (d, which) -> typedKey(field.getText().toString()))
-                    .setNegativeButton(Ui.tr("Cancel"), null)
-                    .create();
-            field.setOnEditorActionListener((v, action, event) -> {
-                dialog.dismiss();
-                typedKey(field.getText().toString());
-                return true;
-            });
-            dialog.show();
+            Sheet.ask(activity, dark, keyWatchmode ? Ui.tr("Watchmode Key") : Ui.tr("TMDB Key"),
+                    keyWatchmode ? Ui.tr("Watchmode Key") : Ui.tr("API Read Access Token or API Key"), Ui.tr("Save"),
+                    InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
+                    this::typedKey);
         }
 
         private void typedKey(String text) {
@@ -4805,18 +4734,14 @@ public class SettingsActivity extends Activity {
 
         /** Asks, then forgets the key given on the TV (one built in from config.properties is used again). */
         private void askRemoveKey() {
-            AlertDialog dialog = new AlertDialog.Builder(activity, dialogTheme())
-                    .setTitle(keyWatchmode ? Ui.tr("Remove the Watchmode key?") : Ui.tr("Remove the TMDB key?"))
-                    .setPositiveButton(Ui.tr("Remove"), (d, which) -> {
+            Sheet.confirm(activity, dark, keyWatchmode ? Ui.tr("Remove the Watchmode key?") : Ui.tr("Remove the TMDB key?"), null,
+                    Ui.tr("Remove"), () -> {
                         if (keyWatchmode) Prefs.setWatchmodeKey("");
                         else Prefs.setTmdbKey("");
                         keyStatus = null;   // the row says it
                         keyRowsChanged();
                         spoken.focusMoved();
-                    })
-                    .setNegativeButton(Ui.tr("Cancel"), null)
-                    .show();
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();   // one stray OK keeps it
+                    });
         }
 
         /** "Some" only when one of the services the TV has is off (one it doesn't have, a typo in hide_services, or one found by name that starts off, doesn't count). */
@@ -4926,12 +4851,8 @@ public class SettingsActivity extends Activity {
                 return;
             }
             String user = Trakt.user(c).isEmpty() ? "Trakt" : Trakt.user(c);
-            new AlertDialog.Builder(activity, dialogTheme())
-                    .setTitle("Trakt")
-                    .setMessage(Ui.trf("Sign out of {name}? The picks go back to TMDB’s alone.", "name", user))
-                    .setPositiveButton(Ui.tr("Sign out"), (d, which) -> { Trakt.signOut(c); invalidate(); })
-                    .setNegativeButton(Ui.tr("Cancel"), null)
-                    .show();
+            Sheet.confirm(activity, dark, "Trakt", Ui.trf("Sign out of {name}? The picks go back to TMDB’s alone.", "name", user),
+                    Ui.tr("Sign out"), () -> { Trakt.signOut(c); invalidate(); });
         }
 
         /**

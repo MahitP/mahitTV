@@ -459,7 +459,7 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
             shadow.setShadowLayer(60 * k, 0, 24 * k, Ui.alpha(0xFF000000, 0.35f * v));
             c.drawPath(panelPath, shadow);
         }
-        fill.setColor(Ui.alpha(night ? 0xFF3A3F4B : 0xFFF2F4F7, (night ? 0.62f : 0.72f) * v));
+        fill.setColor(Ui.alpha(night ? 0xFF282C36 : 0xFFF6F7FA, 0.985f * v));   // the open folder's card (Sheet's too)
         c.drawPath(panelPath, fill);
         rim.setAlpha(Math.round(255 * v));
         c.drawPath(panelPath, rim);
@@ -482,8 +482,13 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
         rowRect.set(left, fy + 3 * k, right, fy + step - 3 * k);
         c.save();
         c.scale(p, p, rowRect.centerX(), rowRect.centerY());
-        pill.setColor(Ui.alpha(night ? WHITE : INK, 0.94f * a));
         float pr = rowRect.height() / 2;
+        if (Build.VERSION.SDK_INT >= 28) {   // lifted off the light card, as tvOS's platter is
+            shadow.setColor(Ui.alpha(0xFF000000, 0.01f * a));
+            shadow.setShadowLayer(18 * k, 0, 6 * k, Ui.alpha(0xFF000000, (night ? 0.3f : 0.16f) * a));
+            c.drawRoundRect(rowRect, pr, pr, shadow);
+        }
+        pill.setColor(Ui.alpha(0xFFFFFFFF, a));
         c.drawRoundRect(rowRect, pr, pr, pill);
         c.restore();
 
@@ -492,7 +497,7 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
             float mid = top + i * step + step / 2;
             float on = Ui.clamp(1 - Math.abs(focus.value - i));
             int base = row == DELETE ? red : ink;
-            int color = Ui.alpha(blend(base, row == DELETE ? red : night ? INK : WHITE, on), a);
+            int color = Ui.alpha(blend(base, row == DELETE ? RED_DAY : INK, on), a);
             if (asking) {
                 centerPaint.setColor(color);
                 Rtl.text(c, labels.get(i), panel.centerX(), mid + 10 * k, centerPaint);
