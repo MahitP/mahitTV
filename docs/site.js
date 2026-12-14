@@ -115,7 +115,7 @@
       'float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
       'float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);',
       ' return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}',
-      'float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}',
+      'float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}',
       'void main(){vec2 asp=vec2(r.x/r.y,1.);vec2 p=gl_FragCoord.xy/r*asp*1.7;vec2 mm=m*asp*1.7;',
       ' float d=length(p-mm);p+=(p-mm)*.45*exp(-d*d*2.5);',
       ' vec2 q=vec2(fbm(p+t*.05),fbm(p+vec2(5.2,1.3)-t*.04));',
@@ -145,7 +145,7 @@
     ['r', 't', 'm', 'dark'].forEach(function (u) { glu[u] = gl.getUniformLocation(prog, u); });
     var darkQ = matchMedia('(prefers-color-scheme: dark)');
     var sizeLiquid = function () {   // half resolution: the colour is soft, so nobody can tell, and it's 4x cheaper
-      liquid.width = Math.max(1, liquid.offsetWidth * 0.5); liquid.height = Math.max(1, liquid.offsetHeight * 0.5);
+      liquid.width = Math.max(1, liquid.offsetWidth * 0.34); liquid.height = Math.max(1, liquid.offsetHeight * 0.34);
       gl.viewport(0, 0, liquid.width, liquid.height);
     };
     sizeLiquid(); addEventListener('resize', sizeLiquid);
@@ -153,9 +153,11 @@
       if (!fine) return;
       pointerSeen = true; aim = [e.clientX / innerWidth, 1 - e.clientY / innerHeight];
     }, { passive: true });
+    var lastFlow = 0;
     (function flow(now) {
       requestAnimationFrame(flow);
-      if (scrollY > innerHeight * 2.6) return;   // only while the hero can be seen
+      if (scrollY > innerHeight * 2.6 || now - lastFlow < 32) return;   // only while the hero shows, at 30 fps: it moves slowly
+      lastFlow = now;
       var t = now / 1000;
       if (!pointerSeen) aim = [0.5 + 0.28 * Math.cos(t * 0.35), 0.55 + 0.18 * Math.sin(t * 0.5)];
       mouse[0] += (aim[0] - mouse[0]) * 0.05; mouse[1] += (aim[1] - mouse[1]) * 0.05;
@@ -202,10 +204,7 @@
       }
     });
     panels.forEach(function (p, i) {
-      var shot = $('.shot', p), img = $('.shot img', p);
-      // Inside the frame, the picture drifts against the run: a window onto a moving scene.
-      gsap.fromTo(img, { xPercent: -7 }, { xPercent: 7, ease: 'none',
-        scrollTrigger: { trigger: p, containerAnimation: run, start: 'left right', end: 'right left', scrub: true } });
+      var shot = $('.shot', p);
       if (i === 0) {
         var first = { trigger: '.reel', start: 'top 70%' };
         riseLines($('h2', p), function () { return first; });
@@ -258,9 +257,12 @@
   gsap.timeline({ scrollTrigger: { trigger: '.dive', start: 'top top', end: '+=190%', pin: true, scrub: 1, invalidateOnRefresh: true } })
     .fromTo(diveText, { scale: 0.55, opacity: 0, rotateX: 50, transformPerspective: 900, transformOrigin: diveOrigin },
       { scale: 1, opacity: 1, rotateX: 0, duration: 0.25, ease: 'power2.out' })
-    .to(diveText, { scale: 110, duration: 1, ease: 'power4.in', transformOrigin: diveOrigin }, 0.32)
+    // Only as far as the O's hole needs to fill the screen: a 110× layer stalled the browser for a second.
+    .to(diveText, { scale: function () { return Math.min(60, Math.hypot(innerWidth, innerHeight) / (diveO.offsetWidth * 0.4)); },
+      duration: 1, ease: 'power4.in', transformOrigin: diveOrigin }, 0.32)
     .to('.dive', { backgroundColor: pageBg, duration: 0.3, ease: 'none' }, 1.0)
-    .to(diveText, { color: pageBg, duration: 0.15, ease: 'none' }, 1.15);
+    .to(diveText, { color: pageBg, duration: 0.15, ease: 'none' }, 1.15)
+    .set(diveText, { autoAlpha: 0 }, 1.32);
 
   // ---- Hello: two belts that run forever, faster and leaning while you scroll ------------------------------------
   var belts = $$('.hello .row').map(function (row, i) {
@@ -314,7 +316,7 @@
   var sky = $('.starfield'), sctx = sky.getContext('2d'), stars = [], meteors = [], skyOn = false, warp = 0, nextMeteor = 0, sw = 0, sh = 0, dpr = 1;
   function seedStar(st, far) { st.x = gsap.utils.random(-1, 1); st.y = gsap.utils.random(-1, 1); st.z = far ? 1 : gsap.utils.random(0.05, 1); st.t = Math.random() * 6.3; return st; }
   function sizeSky() {
-    dpr = Math.min(devicePixelRatio || 1, 2); sw = sky.offsetWidth; sh = sky.offsetHeight;
+    dpr = Math.min(devicePixelRatio || 1, 1.5); sw = sky.offsetWidth; sh = sky.offsetHeight;
     sky.width = sw * dpr; sky.height = sh * dpr;
     if (!stars.length) for (var i = 0; i < 320; i++) stars.push(seedStar({}, false));
   }
@@ -390,8 +392,6 @@
     felt += (vel - felt) * 0.12; vel *= 0.88;
     var k = gsap.utils.clamp(-1, 1, felt / 3500), skew = Math.round(k * -60) / 10;
     if (skew !== lastSkew) { gsap.set(leaning, { skewY: skew }); lastSkew = skew; }
-    html.style.setProperty('--split', (Math.abs(k) * 7).toFixed(1));
-    html.classList.toggle('fast', Math.abs(k) > 0.1);
     warp = Math.abs(k);
   });
 
@@ -477,7 +477,7 @@
       e.preventDefault();
       var r = a.getBoundingClientRect(), x = e.clientX || r.left + r.width / 2, y = e.clientY || r.top + r.height / 2;
       var portal = document.createElement('div');
-      portal.className = 'portal'; portal.innerHTML = '<img src="assets/icon-512.png" alt="">';
+      portal.className = 'portal'; portal.innerHTML = '<img src="assets/icon-208.webp" alt="">';
       document.body.appendChild(portal);
       [0, 2, 4, 5, 7].forEach(function (k, i) { setTimeout(tone, i * 70, NOTES[k] * (i > 3 ? 2 : 1), 0.5, 0.05); });
       gsap.timeline({ onComplete: function () { location.href = a.href; } })
@@ -503,10 +503,14 @@
     // Letters near the pointer go thin, as if it pressed them; they fill out again as it leaves (variable font weight).
     function weightField(chars, heavy, light, reach) {
       var set = chars.map(function (c) { return gsap.quickTo(c, 'fontWeight', { duration: 0.5, ease: 'power2' }); });
+      var at = [], seen = -1;
       return function (x, y) {
-        chars.forEach(function (c, i) {
-          var r = c.getBoundingClientRect(), d = Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2);
-          set[i](Math.round(heavy - (heavy - light) * Math.max(0, 1 - d / reach)));
+        if (seen !== scrollY) {   // positions only change with the scroll; measure all at once, then write
+          seen = scrollY;
+          at = chars.map(function (c) { var r = c.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+        }
+        at.forEach(function (p, i) {
+          set[i](Math.round(heavy - (heavy - light) * Math.max(0, 1 - Math.hypot(x - p[0], y - p[1]) / reach)));
         });
       };
     }
