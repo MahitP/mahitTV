@@ -238,6 +238,7 @@ final class Updates {
             }
             deleteDownloads(c, apk);   // older ones, never installed
             set(c, READY, version, "", "file", name);
+            Inbox.add(c, Ui.trf("mahitTV {version} is ready to install from Settings.", "version", version));
             AppLog.w("update: " + version + " ready");
             return false;
         } catch (Exception e) {

@@ -29,6 +29,7 @@ final class KeysOverlay {
     private final Runnable bedtimeTick = new Runnable() {
         @Override public void run() {
             bedtime();
+            checkLimit();
             main.postDelayed(this, 60_000L - System.currentTimeMillis() % 60_000L);
         }
     };
@@ -147,6 +148,34 @@ final class KeysOverlay {
         } else {
             t.animate().alpha(0).setDuration(3000).withEndAction(() -> t.setVisibility(View.GONE)).start();
         }
+    }
+
+    private long timesUpAt;
+
+    /**
+     * Kids mode's Daily Limit (AppLock.limitOnFile): once today's time in apps reaches it, the home screen comes back
+     * over the app with "Time's up" (HomeActivity.EXTRA_TIMES_UP), again each minute an app is open. Off the main thread.
+     */
+    private void checkLimit() {
+        int limit = AppLock.limitOnFile(service);
+        if (limit <= 0 || homeInFront || System.currentTimeMillis() - timesUpAt < 55_000) return;
+        new Thread(() -> {
+            if (!ScreenTime.allowed(service)) return;
+            long used = 0;
+            for (ScreenTime.Entry e : ScreenTime.today(service)) used += e.ms;
+            if (used < limit * 60_000L) return;
+            main.post(() -> {
+                if (homeInFront) return;
+                timesUpAt = System.currentTimeMillis();
+                try {
+                    service.startActivity(new android.content.Intent(service, HomeActivity.class)
+                            .putExtra(HomeActivity.EXTRA_TIMES_UP, true).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                    AppLog.w("Daily Limit reached");
+                } catch (RuntimeException e) {
+                    AppLog.w("Daily Limit: " + e.getMessage());
+                }
+            });
+        }, "limit").start();
     }
 
     /** The service is going (Original, or the switch turned it off): its windows with it. */

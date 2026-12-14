@@ -274,6 +274,7 @@ public final class Reminders {
             if (card == null && !add()) return;
             showing = next;
             card.show(next.text);
+            Inbox.add(service, Ui.trf("Reminder: {text}", "text", next.text));
             AppLog.w("Reminder shown");
         }
 

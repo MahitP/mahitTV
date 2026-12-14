@@ -554,6 +554,12 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   Android: a page is a section number past `SECTIONS` (`P_*`, `pageParent`), its row `R_PAGE + page`; `openSection(s, row)`
   opens the page under `s` that holds `row`, so callers name the top section as before. A page hides a first header that
   repeats its title, and its emblem's line names its section. Web: a row's `page` (`pageRow`), `settingsPage`, `closePage`.
+  My List (`MyList`, per profile beside WatchLog; Welly's `my_list` adds, removes, lists) joins the Top Shelf as
+  "On My List", next to Trakt's watchlist, only for titles on the TV's apps. Notifications (`Inbox`, `inbox.txt`, every
+  process writes it): reminders, the doorbell, an update ready and a low battery; Control Center's card shows how many
+  came since it was opened and OK lists the latest. Kids Daily Limit (`AppLock.dailyLimit`, "!kids <minutes>" on the
+  lock file's first line): `KeysOverlay.checkLimit` sums today's Screen Time each minute and, once past it, brings the
+  home screen back with "Time’s Up" (`HomeActivity.EXTRA_TIMES_UP`). Google TV only.
   Reminders (`Reminders`): Welly's `reminder` tool sets, lists and cancels them from what was said ("in 20 minutes", "at 8
   pm"; `Reminders.Plan` parses it, `tools/RemindersTest.java`), kept in `reminders.txt`, which `:home` and `:keys` both
   read. One exact alarm for the earliest wakes `Reminders$Alarm` in `:keys`, whose pop-up shows over any app in the key

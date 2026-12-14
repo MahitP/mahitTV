@@ -64,6 +64,7 @@ final class Doorbell {
             if (card == null && !add()) return;
             int n = ++ring;
             card.show(message.isEmpty() ? Ui.tr("Someone’s at the door") : message);
+            Inbox.add(service, message.isEmpty() ? Ui.tr("Someone’s at the door") : message);
             try {
                 android.media.Ringtone tone = RingtoneManager.getRingtone(service, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION));
                 if (tone != null) tone.play();

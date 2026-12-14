@@ -58,6 +58,16 @@ final class AppLock {
         return ProfileManager.current(c).kids();
     }
 
+    /** A kids profile's Daily Limit in minutes (Settings > Profiles > Screen Time; 0 is none). */
+    static int dailyLimit(Context c) {
+        return kids(c) ? prefs(c).getInt("kidsLimit", 0) : 0;
+    }
+
+    static void setDailyLimit(Context c, int minutes) {
+        prefs(c).edit().putInt("kidsLimit", minutes).apply();
+        profileChanged(c);
+    }
+
     /** A kids profile's allowed apps (Settings > Profiles > Allowed Apps). */
     static Set<String> allowedApps(Context c) {
         return new HashSet<>(prefs(c).getStringSet("kidsApps", Collections.emptySet()));
@@ -220,7 +230,8 @@ final class AppLock {
         if (!hasCode(c)) apps = Collections.emptySet();   // nothing to ask for: the buttons open them
         File f = new File(c.getFilesDir(), FILE), tmp = new File(c.getFilesDir(), FILE + ".tmp");
         try (FileOutputStream out = new FileOutputStream(tmp)) {
-            out.write(((kids ? KIDS_LINE + "\n" : "") + String.join("\n", apps)).getBytes(StandardCharsets.UTF_8));
+            String head = kids ? KIDS_LINE + (dailyLimit(c) > 0 ? " " + dailyLimit(c) : "") + "\n" : "";
+            out.write((head + String.join("\n", apps)).getBytes(StandardCharsets.UTF_8));
         } catch (Exception e) {
             AppLog.w("app lock: " + e.getMessage());
             return;
@@ -241,9 +252,30 @@ final class AppLock {
         return false;
     }
 
+    /** For `:keys`: the kids profile's Daily Limit in minutes ("!kids 90"), 0 when none or not in Kids mode. */
+    static int limitOnFile(Context c) {
+        File f = new File(c.getFilesDir(), FILE);
+        if (!f.isFile() || f.length() == 0 || f.length() > 64_000) return 0;
+        try {
+            return limitIn(new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).split("\n"));
+        } catch (Exception ignored) {
+        }
+        return 0;
+    }
+
+    static int limitIn(String[] lines) {
+        String first = lines.length > 0 ? lines[0].trim() : "";
+        if (!first.startsWith(KIDS_LINE + " ")) return 0;
+        try {
+            return Math.max(0, Integer.parseInt(first.substring(KIDS_LINE.length() + 1).trim()));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
     /** The file's lines: the locked apps, or after KIDS_LINE the allowed ones (all others locked but mahitTV). */
     static boolean lockedIn(String[] lines, String pkg, String self) {
-        boolean kids = lines.length > 0 && lines[0].trim().equals(KIDS_LINE);
+        boolean kids = lines.length > 0 && (lines[0].trim().equals(KIDS_LINE) || lines[0].trim().startsWith(KIDS_LINE + " "));
         for (String line : lines) if (line.trim().equals(pkg)) return !kids;
         return kids && !pkg.equals(self);
     }

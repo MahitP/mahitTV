@@ -394,6 +394,13 @@ final class Recs {
         if (!hasKey(context)) return out;    // no TMDB key: no recommendations
         if (Config.PREVIEW) return Preview.picks(kind);
         List<Pick> progress = new ArrayList<>(), liked = new ArrayList<>(), list = new ArrayList<>();
+        // My List (this profile's, MyList) beside Trakt's watchlist: only what's on one of the TV's apps
+        for (Pick m : MyList.list(context)) {
+            if (m.pkg == null || !installed(m.pkg) || (kind != null && !kind.equals(m.kind))) continue;
+            m.tag = Ui.tr("On My List");
+            m.mine = LIKED;
+            liked.add(m);
+        }
         Map<String, Boolean> have = new HashMap<>();   // one look per app, not per title (this runs every 15 s)
         java.util.Set<String> watched = watched();
         for (Pick p : picks) {

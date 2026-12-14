@@ -95,6 +95,8 @@ final class HomeApps {
     static final int HOME_ASSISTANT = 28;
     /** mahitTV's Search, in All Apps (as Apple TV's): a title typed, then what TMDB finds on this TV's apps (the home screen handles it). */
     static final int SEARCH = 29;
+    /** Control Center's Notifications card (Inbox). */
+    static final int INBOX = 30;
     /** Image size of each card (16:9; on screen it shows up to ~330 px wide). */
     static final int TILE_W = 384, TILE_H = 216;
 
@@ -672,6 +674,7 @@ final class HomeApps {
         device(c, items, "speaker-mode", Ui.tr("Speaker Mode"), "speaker_phone", new Intent("tcl.intent.action.LISTEN_ALONE"));
         if (pairingPage(c) != null) items.add(shortcut(LISTEN_ALONE, "listen-alone", Ui.tr("Listen Alone"), "airpods"));
         items.add(shortcut(SOUNDS, "sounds", Ui.tr("Sounds"), "rainy"));   // last, so the pairs above keep their rows
+        items.add(shortcut(INBOX, "inbox", Ui.tr("Notifications"), "bell"));   // beside Sounds
         items.add(shortcut(VOLUME, "volume", Ui.tr("Volume"), "volume"));
         // The profile panel: Inputs | Screensaver, then Lock, Home Settings and TV Settings.
         items.add(shortcut(INPUT_SHEET, "cc-inputs", Ui.tr("Inputs"), "input"));

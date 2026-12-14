@@ -79,6 +79,9 @@ final class WellyTools {
                     "query:string:Title, person or keywords", "kind:string:movie or tv", "max_runtime:integer:Longest runtime in minutes (movies)",
                     "genre:string:e.g. comedy, thriller, sci-fi, drama, horror, family, documentary"));
             tools.put(tool("open_title", "Open a title from search_titles in its app.", "!title_id:integer:TMDB id", "!kind:string:movie or tv"));
+            tools.put(tool("my_list", "This person's My List (titles to watch later): add or remove a title from search_titles "
+                    + "(\"add it to my list\"), or list it (\"what's on my list\"). The Top Shelf shows it too.",
+                    "!action:string:add, remove or list", "title_id:integer:TMDB id (add, remove)", "kind:string:movie or tv (add)"));
             tools.put(tool("whats_playing", "What is playing on the TV right now (title, artist, app)."));
             tools.put(tool("continue_watching", "This person's own Continue Watching: what they opened or watched lately on this TV, newest first "
                     + "(title, app, minutes in and left). Use it for \"what am I watching\", \"continue watching\", \"pick up where I left off\". "
@@ -171,6 +174,7 @@ final class WellyTools {
                 case "search_titles": return searchTitles(a.optString("query"), a.optString("kind"), a.optInt("max_runtime"), a.optString("genre"), a.optInt("cards", 3));
                 case "open_title": return openTitle(a.optInt("title_id"), a.optString("kind", "movie"));
                 case "whats_playing": return whatsPlaying();
+                case "my_list": return myList(a.optString("action", "list"), a.optInt("title_id"), a.optString("kind", "movie"));
                 case "continue_watching": return a.optString("hide").trim().isEmpty() ? continueWatching() : hideWatching(a.optString("hide"));
                 case "whats_on": return whatsOn(a.optString("date"), a.optBoolean("streaming"));
                 case "scores": return scores(a.optString("league", "nfl"));
@@ -350,6 +354,41 @@ final class WellyTools {
         Result r = new Result(new JSONObject().put("opened", p.title).put("app", Recs.serviceName(p)).toString());
         r.cards.add(mediaCard(p, true));
         r.acted = true;
+        return r;
+    }
+
+    private Result myList(String action, int id, String kind) throws Exception {
+        if (ProfileManager.current(context).guest()) return error("Guest has no My List");
+        if ("add".equals(action)) {
+            Recs.Pick p = seen.get(id);
+            if (p == null) {
+                if (Recs.key().isEmpty()) return error("no TMDB key on this TV");
+                p = pick(tmdb("/" + kind + "/" + id + "?language=" + tmdbLanguage()), kind);
+                findApp(p);
+                seen.put(id, p);
+            }
+            MyList.add(context, p);
+            Result r = new Result(new JSONObject().put("added", p.title).put("on_tv", p.pkg != null).toString());
+            r.cards.add(mediaCard(p, true));
+            r.acted = true;
+            return r;
+        }
+        if ("remove".equals(action)) {
+            Recs.Pick gone = MyList.remove(context, id);
+            if (gone == null) return error("that title isn't on My List");
+            Result r = new Result(new JSONObject().put("removed", gone.title).toString());
+            r.acted = true;
+            return r;
+        }
+        JSONArray out = new JSONArray();
+        Result r = new Result("");
+        for (Recs.Pick p : MyList.list(context)) {
+            seen.put(p.id, p);
+            out.put(new JSONObject().put("title_id", p.id).put("kind", p.kind).put("title", p.title).put("year", p.year)
+                    .put("app", p.pkg == null ? JSONObject.NULL : Recs.serviceName(p)));
+            if (r.cards.size() < 3) r.cards.add(mediaCard(p, true));
+        }
+        r.json = new JSONObject().put("my_list", out).put("note", out.length() == 0 ? "My List is empty" : "cards show the first three").toString();
         return r;
     }
 

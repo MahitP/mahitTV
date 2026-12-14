@@ -2055,7 +2055,7 @@ public class SettingsActivity extends Activity {
                 R_WRAP = 400, R_GLANCE_MONTH = 401, R_BEDTIME = 402, R_GLANCE_SUN = 403, R_GLANCE_SHABBAT = 404, R_HIDE_IDLE = 405, R_GLANCE_BATTERY = 406, R_UP_NEXT = 407, R_GLANCE_NEWS = 408, R_GLANCE_SCORES = 409, R_GLANCE_CALENDAR = 410,
                 // About This TV (a page in System): the name to edit, then what the TV is, read only. Tips: R_TIP + i.
                 R_TV_NAME = 425, R_TV_MODEL = 426, R_TV_ANDROID = 427, R_TV_VERSION = 428, R_TV_IP = 429, R_TV_STORAGE = 430,
-                R_TV_UPTIME = 431, R_TIP = 440, TIP_MAX = 20,
+                R_TV_UPTIME = 431, R_KIDS_LIMIT = 432, R_TIP = 440, TIP_MAX = 20,
                 R_GLANCE_HOURLY = 411, R_GLANCE_WEEK = 412, R_GLANCE_DATE = 413, R_GLANCE_ANALOG = 414, R_GLANCE_REMINDERS = 415, R_GLANCE_PHOTO = 416, R_GLANCE_UPNEXT = 417, R_WIDGETS = 418, R_CLOCK_COLOR = 419, R_GLANCE_COMMUTE = 420, R_GLANCE_CUSTOM = 421, R_PERFORMANCE = 422, R_CHARACTER = 423, R_UPDATES = 424,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300, R_MORE = 400, R_PAGE = 500;
         /** The four Kasa lights (house.json fixtures). */
@@ -2187,6 +2187,7 @@ public class SettingsActivity extends Activity {
                     group(G_SCREEN_TIME);
                     if (!ScreenTime.allowed(c)) add(R_SCREEN_TIME);
                     else {
+                        if (AppLock.kids(c)) add(R_KIDS_LIMIT);   // Settings itself took the manager's passcode
                         add(R_SCREEN_TODAY);
                         for (int i = 0; usage != null && i < Math.min(ScreenTime.TOP, usage.size()); i++) add(R_USAGE + i);
                     }
@@ -2622,6 +2623,7 @@ public class SettingsActivity extends Activity {
             switch (id) {
                 case R_SCREEN_TIME: return Ui.tr("Turn On Screen Time");
                 case R_SCREEN_TODAY: return Ui.tr("Today");
+                case R_KIDS_LIMIT: return Ui.tr("Daily Limit");
                 case R_PROFILE: return ProfileManager.current(c).name;
                 case R_GUEST: return Ui.tr("Guest Mode: nothing is saved");
                 case R_SWITCH: return Ui.tr("Switch Profile");
@@ -2770,6 +2772,10 @@ public class SettingsActivity extends Activity {
             switch (id) {
                 case R_SCREEN_TIME: return usageGranting ? Ui.tr("Checking…") : "";
                 case R_SCREEN_TODAY: return usage == null ? Ui.tr("Checking…") : ScreenTime.duration(usageTotal);
+                case R_KIDS_LIMIT: {
+                    int m = AppLock.dailyLimit(c);
+                    return m == 0 ? Ui.tr("Off") : ScreenTime.duration(m * 60_000L);
+                }
                 case R_PROFILE: {
                     ProfileManager.Profile me = ProfileManager.current(c);
                     return me.manager() ? Ui.tr("Manager") : me.guest() ? Ui.tr("Guest") : Ui.tr("Family");
@@ -2831,7 +2837,8 @@ public class SettingsActivity extends Activity {
                 case R_PHOTO_SOURCE: {
                     String source = Prefs.photoSource();
                     return source.equals("album") ? Prefs.photoAlbumName()
-                            : source.equals("immich") ? Ui.tr("Immich: all photos") : Ui.tr("photos|Default");
+                            : source.equals("immich") ? Ui.tr("Immich: all photos")
+                            : source.equals("memories") ? Ui.tr("Immich: On This Day") : Ui.tr("photos|Default");
                 }
                 case R_CLOCK: {
                     String clock = Prefs.clockFormat();
@@ -3175,6 +3182,7 @@ public class SettingsActivity extends Activity {
                 case R_PHOTO_SOURCE:
                     l.add(new String[] {"default", Ui.tr("photos|Default")});
                     l.add(new String[] {"immich", Ui.tr("Immich: all photos")});
+                    l.add(new String[] {"memories", Ui.tr("Immich: On This Day")});
                     for (ImmichPhotos.Album a : ImmichPhotos.albums) l.add(new String[] {"album:" + a.id, a.name});
                     break;
                 case R_TEXT_SIZE:
@@ -4533,6 +4541,8 @@ public class SettingsActivity extends Activity {
         }
 
         /** OK on a switch (or a Sleep Timer row): the other value, or the next one. */
+        private static final int[] KIDS_LIMITS = {0, 30, 60, 90, 120, 180};
+
         private void adjust(int dir) {
             // Refused or without mahitTV mode, Now Playing can still be turned off (and the refusal is then forgotten).
             boolean turnOff = screen == SECTION && rows[focus] == R_PLAYING && Prefs.nowPlaying();
@@ -4570,6 +4580,12 @@ public class SettingsActivity extends Activity {
                 return;
             }
             switch (id) {
+                case R_KIDS_LIMIT: {   // Off, 30 min … 3 h, and round
+                    int i = java.util.Arrays.binarySearch(KIDS_LIMITS, AppLock.dailyLimit(getContext()));
+                    int n = KIDS_LIMITS.length;
+                    AppLock.setDailyLimit(getContext(), KIDS_LIMITS[((i < 0 ? 0 : i) + dir + n) % n]);
+                    return;
+                }
                 case R_PHOTOS:
                     if (Photos.files(getContext()).isEmpty()) return;
                     Prefs.setPhotos(!Prefs.photos());

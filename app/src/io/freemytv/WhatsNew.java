@@ -12,7 +12,8 @@ final class WhatsNew {
     static final int EDITION = 1;
 
     static String lines() {
-        return Ui.tr("Search in All Apps, Undo right after a move, About This TV and Tips in Settings › System, and a note when the remote’s battery runs low.");
+        return Ui.tr("Search in All Apps, Undo right after a move, About This TV and Tips in Settings › System, and a note when the remote’s battery runs low.")
+                + "\n" + Ui.tr("Notifications in Control Center, My List with Welly, and On This Day for Immich photos.");
     }
 
     /** Shows the card once per edition, after the setup; true when it showed. */
