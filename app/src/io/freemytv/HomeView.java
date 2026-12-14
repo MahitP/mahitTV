@@ -112,7 +112,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** The Inputs list inside the panel: its rows. */
     private static final float CC_INPUT_ROW = 72, CC_INPUT_GAP = 8;
     private static final float CC_SLIDE = 480;   // the panel slides in from 480 px to the right
-    private static final long ROTATE_MS = 8000;
+    static final long ROTATE_MS = 8000;
     // Corner capsule.
     // Corner capsule: the height and top offset of the tvOS tab bar (68 and 46).
     private static final float CAPSULE_TOP = 46, CAPSULE_H = 68, BUTTON = 56;
@@ -3099,14 +3099,14 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             final String what = remindTitle;
             final Context app = getContext().getApplicationContext();
             new Thread(() -> {   // ×: this reminder cancelled (the file, off the UI thread); the dot follows
-                java.util.List<Reminders.Item> items = Reminders.read(app);
-                for (int i = items.size() - 1; i >= 0; i--) {
-                    if (items.get(i).due == due && items.get(i).text.equals(what)) {
-                        items.remove(i);
-                        break;
+                Reminders.update(app, items -> {
+                    for (int i = items.size() - 1; i >= 0; i--) {
+                        if (items.get(i).due == due && items.get(i).text.equals(what)) {
+                            items.remove(i);
+                            break;
+                        }
                     }
-                }
-                Reminders.write(app, items);
+                });
             }).start();
         } else if (islandAt == LIVE_NET) {
             click.open();   // offline: the TV's Wi-Fi page
@@ -3625,6 +3625,14 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         l.addAll(ui ? HomeAssistant.itemsNow(c) : HomeAssistant.items(c));
         return l;
     }
+
+    private final Runnable homeAssistantTick = new Runnable() {
+        @Override public void run() {
+            if (!drawerOpen || ccProfile) return;
+            refreshHomeAssistant();
+            handler.postDelayed(this, 30_000);
+        }
+    };
 
     /** Home Assistant's states read again (Control Center opened, a card pressed): its cards with what they say now. */
     private void refreshHomeAssistant() {
@@ -4184,12 +4192,15 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             setDrawerItems(allDrawer);
         }
         if (drawerItems.isEmpty()) return;
-        if (!profile) refreshHomeAssistant();   // shortcut: read when it opens, not every 30 s while open
         drawerFrom = zone == Z_TOP ? Z_TOP : zone == Z_STATUS ? Z_STATUS : Z_SHELF;
         if (!drawerOpen) click.sheet(true, 0.82f);   // Control Center comes from the top right
         drawerOpen = true;
         drawer.tune(Spring.CC_OPEN);   // tvOS 27's quicker Control Center (still a little slower than leaving)
         drawer.target = 1;
+        if (!profile) {   // Home Assistant's cards read now, then every 30 s while Control Center stays open
+            handler.removeCallbacks(homeAssistantTick);
+            homeAssistantTick.run();
+        }
         drawerOpenedAt = SystemClock.uptimeMillis();
         motionDirty = true;
         zone = Z_DRAWER;
@@ -5522,6 +5533,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         recentsOverlay.hide();
         if (withIntro && (preview || Prefs.intro())) {
             intro.start();
+            lock.warmAvatars();   // the lock comes after the Intro: its pictures ready by then (audit 5.7)
         } else {
             intro.stop();
             if (withIntro && !Prefs.setupDone()) welcome.show(true);   // no startup: the welcome setup, then the lock
@@ -7280,7 +7292,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         menuFolders.clear();
         List<String> names = new ArrayList<>();
         for (String f : board.intoFolders()) {
-            if (menuFolders.size() >= 8) break;   // shortcut: the 8 first folders fit beside any tile; past that, drag it there
+            if (menuFolders.size() >= 8) break;   // the menu fits 8 beside any tile; a folder past those takes a drag
             HomeApps.Item it = boardItem(f);
             menuFolders.add(f);
             names.add(it != null ? it.label : Ui.tr("Folder"));
@@ -8654,24 +8666,39 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
     }
 
+    /** The Welly tab's small Welly: the galet outline with two tilted eyes cut out, and a blue notification dot. */
     private void drawWellyIcon(Canvas c, float cx, float cy, float radius) {
-        wellyIcon.reset(); wellyIcon.setFillType(android.graphics.Path.FillType.EVEN_ODD);
-        for (int i=0;i<WellyBot.PROFILE_SAMPLES;i++) {
-            double a=i*Math.PI*2/WellyBot.PROFILE_SAMPLES;
-            float x=cx+(float)Math.cos(a)*(float)WellyBot.galet(i)*radius;
-            float y=cy+(float)Math.sin(a)*(float)WellyBot.galet(i)*radius;
-            if(i==0)wellyIcon.moveTo(x,y);else wellyIcon.lineTo(x,y);
+        android.graphics.Path.Direction cw = android.graphics.Path.Direction.CW;
+        wellyIcon.reset();
+        wellyIcon.setFillType(android.graphics.Path.FillType.EVEN_ODD);
+        for (int i = 0; i < WellyBot.PROFILE_SAMPLES; i++) {
+            double a = i * Math.PI * 2 / WellyBot.PROFILE_SAMPLES;
+            float x = cx + (float) Math.cos(a) * (float) WellyBot.galet(i) * radius;
+            float y = cy + (float) Math.sin(a) * (float) WellyBot.galet(i) * radius;
+            if (i == 0) wellyIcon.moveTo(x, y);
+            else wellyIcon.lineTo(x, y);
         }
         wellyIcon.close();
-        wellyEye.reset();wellyEye.addOval(cx-radius*.31f,cy-radius*.31f,cx-radius*.13f,cy+radius*.22f,android.graphics.Path.Direction.CW);
-        wellyEyeMatrix.reset();wellyEyeMatrix.setRotate(-26,cx-radius*.22f,cy-radius*.045f);wellyEye.transform(wellyEyeMatrix);wellyIcon.addPath(wellyEye);
-        wellyEye.reset();wellyEye.addOval(cx+radius*.10f,cy-radius*.34f,cx+radius*.28f,cy+radius*.19f,android.graphics.Path.Direction.CW);
-        wellyEyeMatrix.reset();wellyEyeMatrix.setRotate(-26,cx+radius*.19f,cy-radius*.075f);wellyEye.transform(wellyEyeMatrix);wellyIcon.addPath(wellyEye);
-        fill.setColor(WellyBot.COLOR);c.drawPath(wellyIcon,fill);
-        wellyIcon.reset();wellyIcon.setFillType(android.graphics.Path.FillType.EVEN_ODD);
-        wellyIcon.addCircle(cx+radius*.76f,cy-radius*.68f,radius*.16f,android.graphics.Path.Direction.CW);
-        wellyIcon.addCircle(cx+radius*.65f,cy-radius*.56f,radius*.09f,android.graphics.Path.Direction.CW);
-        fill.setColor(WellyBot.NOTIF_BLUE);c.drawPath(wellyIcon,fill);
+        addWellyEye(cx - radius * .31f, cy - radius * .31f, cx - radius * .13f, cy + radius * .22f, cx - radius * .22f, cy - radius * .045f);
+        addWellyEye(cx + radius * .10f, cy - radius * .34f, cx + radius * .28f, cy + radius * .19f, cx + radius * .19f, cy - radius * .075f);
+        fill.setColor(WellyBot.COLOR);
+        c.drawPath(wellyIcon, fill);
+        wellyIcon.reset();
+        wellyIcon.setFillType(android.graphics.Path.FillType.EVEN_ODD);
+        wellyIcon.addCircle(cx + radius * .76f, cy - radius * .68f, radius * .16f, cw);
+        wellyIcon.addCircle(cx + radius * .65f, cy - radius * .56f, radius * .09f, cw);
+        fill.setColor(WellyBot.NOTIF_BLUE);
+        c.drawPath(wellyIcon, fill);
+    }
+
+    /** One eye: an oval in (l, t, r, b), turned 26° back around (px, py), added to wellyIcon (even-odd cuts it out). */
+    private void addWellyEye(float l, float t, float r, float b, float px, float py) {
+        wellyEye.reset();
+        wellyEye.addOval(l, t, r, b, android.graphics.Path.Direction.CW);
+        wellyEyeMatrix.reset();
+        wellyEyeMatrix.setRotate(-26, px, py);
+        wellyEye.transform(wellyEyeMatrix);
+        wellyIcon.addPath(wellyEye);
     }
 
     /** The focus to the tab bar, on the selected tab. */

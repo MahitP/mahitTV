@@ -63,6 +63,7 @@ final class WallpaperPicker {
     private volatile int loadGeneration;
     private boolean optionsPane;
     private Preview preview = Preview.HORIZON;
+    /** What the preview is doing, as a key: SettingsActivity.wallpaperStatus says it in the TV's language. */
     private String status = "";
     private Object image;
     private DrawData draw;
@@ -123,9 +124,9 @@ final class WallpaperPicker {
         final int generation = ++loadGeneration;
         if (aerial == null) {
             preview = "live:aerial".equals(selected) ? Preview.LIVE_FALLBACK : Preview.HORIZON;
-            status = "live:aerial".equals(selected) ? "Unavailable — showing Frosted Horizon"
-                    : "live:bing".equals(selected) ? "A new photo from Bing every day"
-                    : "live:clock".equals(selected) ? "A clock over a scene that follows the time of day" : "";
+            status = "live:aerial".equals(selected) ? "unavailable"
+                    : "live:bing".equals(selected) ? "bing"
+                    : "live:clock".equals(selected) ? "clock" : "";
             if (selected.startsWith("live:")) {   // its status stays; only the picture comes in
                 loader.still(selected, new Callback() {
                     public boolean current() { return !closed && generation == loadGeneration; }
@@ -138,19 +139,19 @@ final class WallpaperPicker {
             }
         } else {
             preview = "live:aerial".equals(selected) ? Preview.LIVE_LOADING : Preview.LOADING;
-            status = "Downloading…";
+            status = "downloading";
             final boolean live = "live:aerial".equals(selected);
             loader.load(aerial, new Callback() {
                 public boolean current() { return !closed && generation == loadGeneration; }
                 public void ready(Object bitmap) {
                     if (!current()) { if (bitmap != null) releaser.release(bitmap); return; }
                     image = bitmap; preview = live ? Preview.LIVE_READY : Preview.READY;
-                    status = live ? "Live Aerial preview ready" : "Aerial preview ready"; rebuild();
+                    status = live ? "live-ready" : "ready"; rebuild();
                 }
                 public void error() {
                     if (!current()) return;
                     preview = live ? Preview.LIVE_FALLBACK : Preview.ERROR;
-                    status = "Unavailable — showing Frosted Horizon"; rebuild();
+                    status = "unavailable"; rebuild();
                 }
             });
         }

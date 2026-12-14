@@ -321,8 +321,8 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
   background: linear-gradient(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.14));
   box-shadow: inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.6), inset -1px -1px 0 rgba(255, 255, 255, 0.14), 0 8px 24px rgba(0, 0, 0, 0.2);
   text-shadow: none;
-  -webkit-transition: background-color 0.17s cubic-bezier(0.22, 1, 0.36, 1), color 0.17s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s cubic-bezier(0.22, 1, 0.36, 1);
-  transition: background-color 0.17s cubic-bezier(0.22, 1, 0.36, 1), color 0.17s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  -webkit-transition: background-color 0.17s cubic-bezier(0.22, 1, 0.36, 1), color 0.17s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-color 0.17s cubic-bezier(0.22, 1, 0.36, 1), color 0.17s cubic-bezier(0.22, 1, 0.36, 1);
 }
 #watch .sym { width: 26px; height: 26px; vertical-align: -5px; margin-right: 12px; }
 #watch.focus { background: #FFF; color: #1C1C1E; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4); }
@@ -350,8 +350,8 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
   box-shadow: inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.34), inset -1px -1px 0 rgba(255, 255, 255, 0.08), 0 6px 20px rgba(0, 0, 0, 0.16);
   -webkit-font-feature-settings: 'tnum';
   font-feature-settings: 'tnum';
-  -webkit-transition: background-color 0.17s cubic-bezier(0.22, 1, 0.36, 1), color 0.17s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.17s cubic-bezier(0.22, 1, 0.36, 1);
-  transition: background-color 0.17s cubic-bezier(0.22, 1, 0.36, 1), color 0.17s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.17s cubic-bezier(0.22, 1, 0.36, 1);
+  -webkit-transition: background-color 0.17s cubic-bezier(0.22, 1, 0.36, 1), color 0.17s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-color 0.17s cubic-bezier(0.22, 1, 0.36, 1), color 0.17s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 #pill .time { display: inline-block; margin-right: 20px; vertical-align: top; }
 #pill .avatar { position: relative; display: inline-block; width: 49px; height: 49px; margin-top: 4px; border-radius: 18px; background-size: cover; background-position: center; vertical-align: top; }
@@ -378,20 +378,6 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 #quotes svg { width: 15px; height: 15px; vertical-align: -1px; margin-right: 6px; fill: rgba(255, 255, 255, 0.6); }
 #clock { display: none; }
 
-/* Extra top buttons (Top Buttons in Home Settings), left of the pill */
-.round {
-  position: absolute;
-  top: 46px;
-  width: 60px;
-  height: 60px;
-  border-radius: 30px;
-  color: #FFF;
-  background: rgba(52, 62, 76, 0.52);
-  box-shadow: inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.34), inset -1px -1px 0 rgba(255, 255, 255, 0.08);
-}
-.round .sym { position: absolute; left: 16px; top: 16px; width: 28px; height: 28px; }
-.round.focus { background: #FFF; color: #1C1C1E; }
-.round .tip { display: none; }
 
 /* MARK: - Dock: one Liquid Glass bar of 6 tiles, 244 × 146 (5:3), 57 apart; focused, a tile grows 1.23× in place */
 
@@ -728,8 +714,8 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
   color: #FFF;
   background: rgba(52, 62, 76, 0.52);
   box-shadow: inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.34), inset -1px -1px 0 rgba(255, 255, 255, 0.08), 0 6px 20px rgba(0, 0, 0, 0.16);
-  -webkit-transition: background-color 0.17s cubic-bezier(0.22, 1, 0.36, 1), color 0.17s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.17s cubic-bezier(0.22, 1, 0.36, 1);
-  transition: background-color 0.17s cubic-bezier(0.22, 1, 0.36, 1), color 0.17s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.17s cubic-bezier(0.22, 1, 0.36, 1);
+  -webkit-transition: background-color 0.17s cubic-bezier(0.22, 1, 0.36, 1), color 0.17s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-color 0.17s cubic-bezier(0.22, 1, 0.36, 1), color 0.17s cubic-bezier(0.22, 1, 0.36, 1);
 }
 #ccbtn .sym { position: absolute; left: 11px; top: 11px; width: 26px; height: 26px; }
 /* The dynamic dot's live activities (DESIGN-DYNAMIC-DOT.md), beside the tab bar: the bar's smoke glass and rim, as
@@ -1048,7 +1034,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 
 /* Reduce Transparency: the glass becomes near-opaque, whatever the time of day or the picks. */
 @media (prefers-reduced-transparency: reduce) {
-  #pill, #tabs, .round, .no-picks #pill, .night.no-picks #pill { background: rgba(44, 48, 56, 0.96) !important; }
+  #pill, #tabs, .no-picks #pill, .night.no-picks #pill { background: rgba(44, 48, 56, 0.96) !important; }
   .live .cap, .live .mid { background: rgb(44, 48, 56) !important; }
   .live .shape { opacity: 0.96 !important; }
   #pill.focus { background: #FFF !important; }

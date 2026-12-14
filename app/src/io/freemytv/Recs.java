@@ -1497,12 +1497,11 @@ final class Recs {
     }
 
     /**
-     * A key is set, Watchmode hasn't refused it (a refused key isn't tried again until it changes) and the picks are on
-     * the home screen: with Continue Watching or the clock there, nothing opens them, so no lookups spend the quota.
+     * A key is set and Watchmode hasn't refused it (a refused key isn't tried again until it changes).
      */
     private boolean linksOn() {
         String key = watchmodeKey();
-        return !key.isEmpty() && cache.getInt("wm:refused", 0) != key.hashCode() && Prefs.topContent().equals(Prefs.TOP_PICKS);
+        return !key.isEmpty() && cache.getInt("wm:refused", 0) != key.hashCode();
     }
 
     /** A Dock app's title has no page until Play asks for one: looking up every title would spend the month's quota. */

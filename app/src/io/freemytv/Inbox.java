@@ -31,9 +31,13 @@ final class Inbox {
         }
     }
 
-    static synchronized void add(Context c, String text) {
+    static void add(Context c, String text) {
         String t = text == null ? "" : text.replaceAll("\\s+", " ").trim();
         if (t.isEmpty()) return;
+        SharedFiles.locked(c, FILE, () -> append(c, t));
+    }
+
+    private static void append(Context c, String t) {
         List<Note> all = read(c);
         all.add(new Note(System.currentTimeMillis(), t));
         while (all.size() > MAX) all.remove(0);

@@ -199,11 +199,17 @@ public final class Reminders {
         return file(c).lastModified();
     }
 
-    /**
-     * Writes the list (a whole new file, renamed over the old) and sets the alarm for the earliest.
-     * shortcut: two processes writing in the same instant can lose one change; a FileLock if that ever shows.
-     */
-    static synchronized void write(Context c, List<Item> items) {
+    /** Reads the list, lets `change` change it and writes it back, under SharedFiles' lock (:home and :keys both do). */
+    static void update(Context c, java.util.function.Consumer<List<Item>> change) {
+        SharedFiles.locked(c, FILE, () -> {
+            List<Item> items = read(c);
+            change.accept(items);
+            write(c, items);
+        });
+    }
+
+    /** Writes the list (a whole new file, renamed over the old) and sets the alarm for the earliest; through update. */
+    private static synchronized void write(Context c, List<Item> items) {
         File f = file(c), tmp = new File(c.getFilesDir(), FILE + ".tmp");
         try (FileOutputStream out = new FileOutputStream(tmp)) {
             out.write(Plan.format(items).getBytes(StandardCharsets.UTF_8));
@@ -285,16 +291,17 @@ public final class Reminders {
             boolean ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER;
             if (!ok && code != KeyEvent.KEYCODE_BACK) return false;
             if (e.getAction() != KeyEvent.ACTION_UP) return true;
-            List<Item> items = read(service);
-            for (int i = items.size() - 1; i >= 0; i--) {
-                Item it = items.get(i);
-                if (it.due != showing.due || !it.text.equals(showing.text)) continue;
-                if (ok) items.remove(i); else it.due = System.currentTimeMillis() + SNOOZE_MS;
-                break;
-            }
+            final Item done = showing;
             showing = null;
             card.hide();
-            write(service, items);
+            update(service, items -> {
+                for (int i = items.size() - 1; i >= 0; i--) {
+                    Item it = items.get(i);
+                    if (it.due != done.due || !it.text.equals(done.text)) continue;
+                    if (ok) items.remove(i); else it.due = System.currentTimeMillis() + SNOOZE_MS;
+                    break;
+                }
+            });
             card.postDelayed(this::check, 600);   // another that's due too: after this one has gone
             return true;
         }

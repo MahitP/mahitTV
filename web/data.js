@@ -83,16 +83,16 @@ var Prefs = (function () {
     textSize: function () { var s = pick('textSize', 'default'); return /^(small|large|xlarge)$/.test(s) ? s : 'default'; },
     /** The same as a factor, for text drawn on a canvas (Android's Ui.textScale); CSS uses body.text-small/-large. */
     textScale: function () { var s = this.textSize(); return s === 'small' ? 0.9 : s === 'large' ? 1.15 : s === 'xlarge' ? 1.3 : 1; },
-    /** The screensaver, for the whole TV: 'photos' (the picks, the default), 'shuffle', 'nature', 'aurora', 'aerials', 'black' or 'welly' (Sleepy Welly). */
     /** Holiday Look (Holiday below): 'off' (the default), 'auto' (1 December to 6 January) or 'on'. */
     holiday: function () { var s = pick('holiday', 'off'); return s === 'auto' || s === 'on' ? s : 'off'; },
-    /** An on/off setting that's off until turned on (the Holiday Look's extras, the sun tint). */
-    // The widgets (glance.js) on by default, as on Android.
+    /** An on/off setting that's off until turned on (the Holiday Look's extras, the sun tint); the widgets (glance.js)
+     *  are on by default, as on Android. */
     flag: function (key) { return pick(key, /^glance(Forecast|Hourly|Date|Analog|Month)$/.test(key)) === true; },
     /** Any other setting, as stored (the Glance card's choices). */
     value: function (key, fallback) { return pick(key, fallback); },
     /** Weather Effects: 'off', 'live' (follows the forecast), 'rain' or 'snow'. */
     weatherFx: function () { var s = pick('weatherFx', 'off'); return /^(live|rain|snow)$/.test(s) ? s : 'off'; },
+    /** The screensaver, for the whole TV: 'photos' (the picks, the default), 'shuffle', 'nature', 'aurora', 'aerials', 'black' or 'welly' (Sleepy Welly). */
     saverStyle: function () { var s = pick('saverStyle', 'photos'); return /^(shuffle|nature|aurora|aerials|black|welly)$/.test(s) ? s : 'photos'; },
     /** Nature Clock's scene: 'rotate' (a new one every minute; Android's id, and the web's old 'shuffle') or one of saver.js's SCENES ids. */
     saverScene: function () { var s = pick('saverScene', 'rotate'); return /^(night|golden|water|fog|dawn|mountains|dusk|glen|mist)$/.test(s) ? s : 'rotate'; },
@@ -114,9 +114,9 @@ var Prefs = (function () {
     setupDone: function () { return pick('setupDone', false) === true; },
     quotes: function () { return pick('quotes', CONFIG.showCrypto !== false); },
     coin: function (i) { var c = pick('coins', null); return c ? c[i] !== false : true; },
-    /** The current profile's Dock: its own, else default_dock_apps, else null (the built-in list). */
     /** All Apps as this profile arranged it (layout.js): {grid, folders}, or null. */
     layout: function () { return pick('layout', null); },
+    /** The current profile's Dock: its own, else default_dock_apps, else null (the built-in list). */
     shelf: function () { return pick('shelf', null) || ((CONFIG.defaultDock && CONFIG.defaultDock.length) ? CONFIG.defaultDock.slice() : null); },
     /**
      * The profile's normalized wallpaper catalogue ID; Clock Scenes is the default, and every profile moved to it once

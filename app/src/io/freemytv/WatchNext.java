@@ -148,10 +148,10 @@ final class WatchNext {
         for (long channel : continueChannels(cr, c.getPackageName())) {
             all.addAll(read(cr, TvContract.buildPreviewProgramsUriForChannel(channel)));
         }
-        Set<String> off = Prefs.watchOff(), hidden = Prefs.watchHidden();
+        Set<String> hidden = Prefs.watchHidden();
         for (java.util.Iterator<Item> i = all.iterator(); i.hasNext(); ) {
             Item it = i.next();
-            if (off.contains(it.pkg) || hidden(hidden, it)) i.remove();
+            if (hidden(hidden, it)) i.remove();
         }
         Collections.sort(all, (a, b) -> Long.compare(b.engaged, a.engaged));
         List<Item> out = new ArrayList<>();

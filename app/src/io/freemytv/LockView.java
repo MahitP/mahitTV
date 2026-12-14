@@ -479,18 +479,40 @@ final class LockView extends View implements Choreographer.FrameCallback {
         vignette.setShader(v);
     }
 
-    /** Cards, avatars, names and the ring's gradient for the current list (show() and a size change). */
-    private void measureProfiles() {
-        if (namePaint == null) return;
-        int n = profiles.size();
-        size = CARD * k;
-        float gap = CARD_GAP * k, total = n * size + Math.max(0, n - 1) * gap;
-        if (total > 1760 * k && n > 0) {   // more than six: smaller cards, same proportions
+    /** A card's size and the gap after it for `n` cards at scale `k`: more than six get smaller, same proportions. */
+    private static float[] cardSize(int n, float k) {
+        float size = CARD * k, gap = CARD_GAP * k, total = n * size + Math.max(0, n - 1) * gap;
+        if (total > 1760 * k && n > 0) {
             float f = 1760 * k / total;
             size *= f;
             gap *= f;
             total = 1760 * k;
         }
+        return new float[] {size, gap, total};
+    }
+
+    /** The cards' avatars into ProfileManager's cache, off the UI thread, so show() doesn't decode them (the Intro calls it). */
+    void warmAvatars() {
+        android.content.Context app = getContext().getApplicationContext();
+        float scale = (w > 0 ? w : getResources().getDisplayMetrics().widthPixels) / 1920f;
+        new Thread(() -> {
+            try {
+                List<ProfileManager.Profile> all = ProfileManager.all(app);
+                int px = Math.round(Math.round(cardSize(all.size(), scale)[0]) * (1 + FOCUS_GROW));
+                for (ProfileManager.Profile p : all) ProfileManager.avatar(app, p, px);
+            } catch (RuntimeException e) {   // only a head start: show() makes any that are missing
+                AppLog.w("lock avatars: " + e.getMessage());
+            }
+        }, "avatars").start();
+    }
+
+    /** Cards, avatars, names and the ring's gradient for the current list (show() and a size change). */
+    private void measureProfiles() {
+        if (namePaint == null) return;
+        int n = profiles.size();
+        float[] sg = cardSize(n, k);
+        size = sg[0];
+        float gap = sg[1], total = sg[2];
         avatarSize = Math.round(size);   // the photo is the card
         if (focus.length != n) {
             focus = new Spring[n];

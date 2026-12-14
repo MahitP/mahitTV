@@ -232,11 +232,11 @@ var Profiles = (function () {
     store: store,
     /**
      * A round avatar (a disc on transparent corners) is drawn larger, so its disc fills the rounded square instead of
-     * floating in it (the `roundface` class; not `round`, which is the top buttons' style). Where the image can't be read back (file:// on some TVs), it stays as it is.
+     * floating in it (the `roundface` class). Where the image can't be read back (file:// on some TVs), it stays as it is.
      */
     fitAvatar: function (p, face) {
       var img = new Image();
-      var strip = function () { face.className = face.className.replace(/\s*\b(round|roundface)\b/g, ''); };
+      var strip = function () { face.className = face.className.replace(/\s*\broundface\b/g, ''); };
       strip();
       img.onload = function () {
         try {
