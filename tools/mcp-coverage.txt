@@ -25,3 +25,4 @@ What works on this TV: tv_capabilities
 Watch history import: tv_import_history
 Another TV before installing: tv_check_tv
 Seeing and touching the TV (Developer Tools): tv_screen, tv_press, tv_type, tv_logs
+The TV Remote card in Claude Desktop (app-only): tv_ui_frame, tv_ui_press, tv_ui_volume, tv_ui_find

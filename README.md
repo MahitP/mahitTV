@@ -297,13 +297,15 @@ The TV talks to your server directly on your network. If the server can't be rea
 
 ### Run the TV from Claude (optional)
 
-Claude (Claude Code or Claude Desktop) can use Welly's own tools: open apps, pause or skip, change the volume or brightness, set reminders and the sleep timer, search YouTube, turn on the lights, and more. Google TV and Android TV only.
+Claude (Claude Code or Claude Desktop) can run the TV for you: find and change any of mahitTV's settings by name ("make the clock colour match the photo"), play and pause, open apps and inputs, set the volume, brightness, sleep timer and reminders, tidy the Dock, turn on the lights, send photos from your Mac, and show you the TV in a remote card. Google TV and Android TV only.
 
-1. On the TV, turn on *Settings* → *System* → *Phone Remote*. Its address (`http://192.168.1.x:7070/...`) is the key: whoever has it can run the TV, so keep it out of chats and repositories. *Forget Phones* makes a new one and cuts the old one off.
-2. On a computer on the same network, check it: `MAHITTV_URL=<that address> python3 tools/tv_mcp.py --check`.
-3. Add it to Claude Code: `claude mcp add mahittv --env MAHITTV_URL=<that address> -- python3 /full/path/to/tools/tv_mcp.py` (Claude Desktop: the same command and `env` in its MCP settings).
+1. On the TV: *Settings* → *System* → *Connect Claude* → *Allow Claude* (only the manager's profile can turn it on).
+2. On your Mac, in Terminal: `python3 tools/tv_mcp.py pair`. It finds the TV, and you type the code that *Pair a Computer* shows on the TV (valid 2 minutes). The computer's own key goes in your Keychain: no address or key to copy.
+3. Add it to Claude Code: `claude mcp add mahittv -- python3 /full/path/to/tools/tv_mcp.py`. For Claude Desktop, `python3 tools/make_mcpb.py` makes `out/mahittv.mcpb`: double-click it. `python3 tools/tv_mcp.py --check` lists what the TV offers.
 
-The TV answers only computers on your home network, only with that address, and only while Phone Remote is on. Nothing leaves your network.
+On the TV, each paired computer has its own page under *Connect Claude*: *Full Access*, *Full Access and Developer Tools* (screenshots, key presses, logs) or *Read Only*, and *Forget This Computer*. *Claude's Activity* lists what was changed. When Claude does something, it shows in the dynamic dot for a minute; OK there pauses it for 10 minutes. Passcodes, keys and the switch back to the original home screen are never changed from a computer: Claude can only open those on the TV for you. The TV answers only computers on your home network. Nothing leaves your network.
+
+Before Connect Claude, Phone Remote's address was the way in (`MAHITTV_URL=<that address> python3 tools/tv_mcp.py`). It still works with Welly's own tools. The address is a key: keep it out of chats and repositories.
 
 ## Going back
 

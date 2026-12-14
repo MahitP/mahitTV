@@ -44,6 +44,7 @@ final class McpTools implements Mcp.Host {
         context = c.getApplicationContext();
         this.welly = welly;
         define();
+        dress();
     }
 
     // MARK: - The tools
@@ -137,12 +138,55 @@ final class McpTools implements Mcp.Host {
         add("tv_updates", "Updates", R, E, "mahitTV's version and whether an update is ready (installing it is done on the TV: Settings › Updates).");
         add("tv_photos", "My Photos", R, E, "How many photos My Photos holds (the Photo Frame and the screensaver use them). Send more with tools/photos.py.");
         add("tv_lock", "Lock Screen", A, E, "Show the lock screen and the profile picker on the TV, as leaving it for the night does.");
+        // The TV Remote card in Claude Desktop (ui://mahittv/remote): only the card calls these.
+        add("tv_ui_frame", "Remote Card: Picture", R, E, "The card's mirror: a small picture of the TV and what's playing.").appOnly = true;
+        add("tv_ui_press", "Remote Card: Key", A, E, "The card's d-pad.", "!key:enum=up|down|left|right|ok|back|home|play_pause|menu:The key").appOnly = true;
+        add("tv_ui_volume", "Remote Card: Volume", A, E, "The card's volume buttons.", "!action:enum=up|down|mute:What to do").appOnly = true;
+        add("tv_ui_find", "Remote Card: Find a Setting", R, E, "The card's setting search.", "!query:string:Words for the setting").appOnly = true;
         add("tv_screen", "Screenshot", R, D, "A picture of what's on the TV now (DRM video shows black).");
         add("tv_press", "Press a Key", A, D, "Press a remote key on the TV (as ADB sends it: it skips mahitTV's remote buttons).",
                 "!key:enum=up|down|left|right|ok|back|home|play_pause|menu:The key", "times:integer:1 to 10 (default 1)");
         add("tv_type", "Type Text", A, D, "Type text into the field that has focus on the TV.", "!text:string:Up to 200 characters, plain");
         add("tv_logs", "Logs", R, D, "mahitTV's recent log lines (never keys or personal words).", "lines:integer:Up to 300 (default 120)");
         add("tv_diagnose", "Diagnose", R, D, "Health: recent home screen crashes, the performance measurement, what's unavailable and why.");
+    }
+
+    /** Each tool's icon (app/assets/mcp/icons, made by tools/make_mcp_icons.py) and the card on tv_status and tv_screen. */
+    private void dress() {
+        Map<String, String> icons = new HashMap<>();
+        for (Mcp.Tool t : tools) {
+            String family = t.set.equals(Mcp.HOME) ? "home" : t.set.equals(Mcp.DEVELOPER) ? "developer"
+                    : t.name.contains("setting") || t.name.equals("tv_undo") ? "settings"
+                    : t.name.matches("tv_(media|search_titles|open_title|my_list|continue_watching|youtube|info)") ? "play" : "tv";
+            String icon = icons.get(family);
+            if (icon == null) icons.put(family, icon = dataUri("mcp/icons/" + family + ".png"));
+            t.icon = icon;
+            if (t.name.equals("tv_status") || t.name.equals("tv_screen")) t.uiResource = REMOTE_CARD;
+        }
+    }
+
+    static final String REMOTE_CARD = "ui://mahittv/remote";
+
+    private String dataUri(String asset) {
+        try (java.io.InputStream in = context.getAssets().open(asset)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+            return "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+        } catch (java.io.IOException e) {
+            return null;
+        }
+    }
+
+    private String assetText(String asset) {
+        try (java.io.InputStream in = context.getAssets().open(asset)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+            return out.toString("UTF-8");
+        } catch (java.io.IOException e) {
+            return null;
+        }
     }
 
     // MARK: - Host
@@ -194,7 +238,15 @@ final class McpTools implements Mcp.Host {
                 return result(n == 0 ? "No photos yet." : n + " photos.", new JSONObject().put("photos", n));
             }
             case "tv_lock": return lock();
-            case "tv_screen": return screen();
+            case "tv_ui_frame": {
+                JSONObject frame = screen(640);
+                JSONObject playing = welly("whats_playing", new JSONObject()).optJSONObject("structuredContent");
+                return frame.put("structuredContent", new JSONObject().put("playing", playing == null ? new JSONObject() : playing));
+            }
+            case "tv_ui_press": return press(a.optString("key"), 1);
+            case "tv_ui_volume": return welly("volume", new JSONObject().put("action", a.optString("action")).put("level", 5));
+            case "tv_ui_find": return findSetting(a.optString("query"), 6);
+            case "tv_screen": return screen(1280);
             case "tv_press": return press(a.optString("key"), Math.max(1, Math.min(10, a.optInt("times", 1))));
             case "tv_type": return type(a.optString("text"));
             case "tv_logs": return logs(Math.max(10, Math.min(300, a.optInt("lines", 120))));
@@ -214,7 +266,9 @@ final class McpTools implements Mcp.Host {
         return new JSONArray()
                 .put(resource("mahittv://status", "status", "TV Status", "What the TV is doing now."))
                 .put(resource("mahittv://settings", "settings", "Every Setting", "Every mahitTV setting: key, place, kind and value."))
-                .put(resource("mahittv://apps", "apps", "Apps", "The apps on this TV."));
+                .put(resource("mahittv://apps", "apps", "Apps", "The apps on this TV."))
+                .put(resource(REMOTE_CARD, "remote", "TV Remote", "The TV Remote card: the TV's picture, a d-pad, volume and setting search.")
+                        .put("mimeType", "text/html;profile=mcp-app"));
     }
 
     private static JSONObject resource(String uri, String name, String title, String description) throws JSONException {
@@ -231,6 +285,13 @@ final class McpTools implements Mcp.Host {
             SettingsActivity.SettingsView.Catalog.Entry x = SettingsActivity.SettingsView.Catalog.entry(uri.substring("mahittv://setting/".length()));
             if (x == null) return null;
             text = describe(x, true).toString();
+        } else if (uri.equals(REMOTE_CARD)) {
+            String html = assetText("mcp/remote.html");
+            if (html == null) return null;
+            // No network at all: the card talks only to the host (MCP Apps' CSP, empty domain lists).
+            JSONObject meta = new JSONObject().put("ui", new JSONObject().put("csp", new JSONObject()
+                    .put("connectDomains", new JSONArray()).put("resourceDomains", new JSONArray())).put("prefersBorder", false));
+            return new JSONArray().put(new JSONObject().put("uri", uri).put("mimeType", "text/html;profile=mcp-app").put("text", html).put("_meta", meta));
         } else return null;
         return new JSONArray().put(new JSONObject().put("uri", uri).put("mimeType", "application/json").put("text", text));
     }
@@ -790,7 +851,7 @@ final class McpTools implements Mcp.Host {
         return Adb.connect(context, 5000, null);
     }
 
-    private JSONObject screen() throws JSONException {
+    private JSONObject screen(int widest) throws JSONException {
         byte[] png;
         try (Adb a = adb()) {
             png = a.exec("screencap -p");
@@ -799,7 +860,7 @@ final class McpTools implements Mcp.Host {
         }
         Bitmap b = png == null ? null : BitmapFactory.decodeByteArray(png, 0, png.length);
         if (b == null) return Mcp.failure("No screenshot: the TV sent no picture.");
-        int w = Math.min(1280, b.getWidth());
+        int w = Math.min(widest, b.getWidth());
         Bitmap s = Bitmap.createScaledBitmap(b, w, b.getHeight() * w / b.getWidth(), true);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         s.compress(Bitmap.CompressFormat.JPEG, 80, out);

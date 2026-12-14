@@ -117,6 +117,9 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" io.freemytv.McpTest   # Claude's MCP: eras, tiers, pairing, finding settings
   python3 tools/test_settings_catalog.py   # every Settings row has a key Claude can use
   python3 tools/test_mcp_coverage.py   # every part of the app has an MCP tool, every tool is mapped
+  python3 tools/mcp_evals/run.py --check   # the 60 eval tasks name tools and keys that exist
+  python3 tools/mcp_smoke.py --self-test
+  python3 tools/make_mcpb.py   # the Claude Desktop extension packs
   bash tools/test-remote.sh
   bash tools/test-order.sh
 fi

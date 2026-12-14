@@ -510,7 +510,10 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   minute (`LIVE_CLAUDE`; OK pauses), and a settings change shows "Claude changed …" on the home screen. Welly has the
   same settings tools (`find_setting`, `change_setting`, `show_setting`, through `McpTools`). The bridge adds the
   Mac-side tools (`MAC_TOOLS`: photos, scenes, cards, history, check_tv, run by those scripts). A new MCP tool goes in
-  `tools/mcp-coverage.txt` (`test_mcp_coverage.py`).
+  `tools/mcp-coverage.txt` (`test_mcp_coverage.py`). The TV Remote card (`app/assets/mcp/remote.html`, `ui://mahittv/remote`, MCP Apps: no
+  network, only postMessage to the host) calls the app-only `tv_ui_*` tools; `tools/make_mcpb.py` packs the bridge for
+  Claude Desktop (unpaired, it offers only `tv_how_to_pair`). `tools/mcp_smoke.py` (read-only) and `tools/mcp_evals/run.py`
+  (60 asks, goal 95 %) run against a paired TV.
   Move to another TV (`MoveTv`, couch-tv #10, owner's wish 2026-12-10): Welly's `move_to_tv` ("move this to the
   bedroom") pauses the playing session and sends its app, title, position and its Watch Next resume link (only into that
   app: `MoveTv.resume`) to the other mahitTV's ToolServer as `play_here` (run by `WellyTools`, kept out of `schema()`),
