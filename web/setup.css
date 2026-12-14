@@ -27,8 +27,7 @@
 
 /* Welcome: the wordmark, big, then the title and a line. */
 #setup .mark { margin-top: 180px; font-size: 120px; line-height: 130px; letter-spacing: -0.03em; white-space: nowrap; }
-#setup .mark .m { font-weight: 300; }
-#setup .mark .t { font-weight: 700; }
+#setup .mark .t { font-weight: 600; }
 #setup .title { margin-top: 90px; font-size: 52px; font-weight: 600; letter-spacing: -0.02em; line-height: 62px; }
 #setup .mark + .title { margin-top: 24px; font-size: 44px; }
 #setup .line { margin-top: 12px; font-size: 26px; font-weight: 400; line-height: 34px; opacity: 0.62; }

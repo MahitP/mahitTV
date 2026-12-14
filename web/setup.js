@@ -81,8 +81,7 @@ var Setup = (function () {
     for (var d = 0; d < STEPS; d++) setClass(el('span', 'dot', dots), 'on', d === step);
     if (s.hero) {
       var mark = el('div', 'mark', content);
-      el('span', 'm', mark, 'mahit');
-      el('span', 't', mark, 'TV');
+      el('span', 't', mark, 'Welly');
     }
     el('div', 'title' + (s.hero ? ' big' : ''), content, s.title);
     el('div', 'line', content, s.line);
