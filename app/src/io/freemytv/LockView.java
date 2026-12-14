@@ -20,7 +20,7 @@ import java.util.List;
 
 /**
  * "Who's Watching?" (MAHITTV-PROFILES-SPEC.md §3): the gate over the home screen. The Frosted Horizon, a card per
- * profile (a squircle with the avatar), the focused one grown 1.18× with a specular ring (gold for the manager) and its
+ * profile (a squircle with the avatar), the focused one grown 1.18× with a white specular rim (tvOS's focus) and its
  * name and lock glyph lit. Guest goes straight in; a profile with a PIN glides to the centre over a Liquid Glass PIN
  * pad (PasscodePad: six presses of the arrows, or an older PIN's 0–9 row). Wrong: the pad shakes and clears; right: it pulses gold and the
  * avatar flies into the status pill. Back does nothing on the cards (it's the gate); on the PIN pad it goes back to them.
@@ -54,7 +54,6 @@ final class LockView extends View implements Choreographer.FrameCallback {
     private static final int GOLD = 0xFFF5D061, INK = 0xFF1C1C1E, WHITE = 0xFFFFFFFF;
     /** A faint frost over the Horizon: lighter by day, a little deeper at night. */
     private static final int VEIL_DAY = 0x1AFFFFFF, VEIL_NIGHT = 0x24000000;
-    private static final int[] GOLD_RING = {0xFFFFF3B0, 0xFFF5D061, 0xFFD4AF37, 0xFFF5D061};
 
     private final Activity activity;
     private final Scene scene;
@@ -87,7 +86,7 @@ final class LockView extends View implements Choreographer.FrameCallback {
     private float w, h, k = 1, size, avatarSize;
     private final Path squircle = new Path();
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), ring = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint goldRing = new Paint(Paint.ANTI_ALIAS_FLAG), image = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Paint image = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Paint scrim = new Paint();
     private final Paint frostPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private Paint headerPaint, namePaint, waitPaint;
@@ -100,7 +99,6 @@ final class LockView extends View implements Choreographer.FrameCallback {
         this.scene = scene;
         this.listener = listener;
         ring.setStyle(Paint.Style.STROKE);
-        goldRing.setStyle(Paint.Style.STROKE);
         setFocusable(false);
         setVisibility(GONE);
     }
@@ -495,7 +493,6 @@ final class LockView extends View implements Choreographer.FrameCallback {
         }
         Corners.continuous(squircle, size, size, size * ProfileManager.CORNER);
         fill.setShader(new LinearGradient(0, 0, 0, size, 0x4DFFFFFF, 0x1AFFFFFF, Shader.TileMode.CLAMP));
-        goldRing.setShader(new LinearGradient(0, 0, size, size, GOLD_RING, null, Shader.TileMode.CLAMP));
         ring.setShader(new LinearGradient(0, 0, 0, size, 0xFFFFFFFF, 0x99FFFFFF, Shader.TileMode.CLAMP));
         header = Ui.tr("Who's Watching?");
         pinHeader = Ui.tr("Enter Passcode");
@@ -593,10 +590,9 @@ final class LockView extends View implements Choreographer.FrameCallback {
             c.drawPath(squircle, fill);
         }
         if (f > 0.01f) {
-            Paint p = profiles.get(i).manager() ? goldRing : ring;
-            p.setStrokeWidth(5 * k / scale);
-            p.setAlpha(Math.round(255 * f * alpha));
-            c.drawPath(squircle, p);
+            ring.setStrokeWidth(5 * k / scale);
+            ring.setAlpha(Math.round(255 * f * alpha));
+            c.drawPath(squircle, ring);
         }
         c.restore();
         image.setAlpha(255);
