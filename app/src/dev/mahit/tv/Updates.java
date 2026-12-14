@@ -42,11 +42,11 @@ import java.security.MessageDigest;
 final class Updates {
     private Updates() {}
 
-    private static final String LATEST = "https://api.github.com/repos/simbasjungles/free-my-tv/releases/latest";
+    private static final String LATEST = "https://api.github.com/repos/MahitP/welly/releases/latest";
     // The only place the APK may come from: this repository's releases (github.com redirects to its download host).
-    private static final String RELEASES = "https://github.com/simbasjungles/free-my-tv/releases/download/";
-    // The release key's certificate, as `apksigner verify --print-certs` shows it: only APKs signed with it come in.
-    private static final String RELEASE_CERT = "b85d4ff69cb42bfb1837ee0279506363954470b16402a4165f2f095886d19204";
+    private static final String RELEASES = "https://github.com/MahitP/welly/releases/download/";
+    // Welly's release key's certificate (made 2026-12-14), as `apksigner verify --print-certs` shows it: only APKs signed with it come in.
+    private static final String RELEASE_CERT = "50ad2a3f12b3e89476981d1ba9158d3c18a9332c4d0138689e00d51f2539af7d";
     private static final String ASSET = "Welly.apk";
     private static final long MAX_SIZE = 30L << 20;   // the APK is about 1.5 MB
     private static final long WEEK = 7 * 24 * 3600_000L;
