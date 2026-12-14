@@ -540,6 +540,7 @@
  "Paste the key here:": "여기에 키를 붙여넣으세요:",
  "PatchWall button": "PatchWall 버튼",
  "Pause for 10 Minutes": "10분 동안 일시 중지",
+ "Paused": "일시 중지됨",
  "Performance": "성능",
  "Phone Remote": "휴대폰 리모컨",
  "Photo Frame": "사진 액자",
@@ -1038,6 +1039,7 @@
  "plural|one:{n} new app is in All Apps, at the end|other:{n} new apps are in All Apps, at the end": "other:새 앱 {n}개가 모든 앱의 맨 끝에 있습니다",
  "plural|one:{n} photo|other:{n} photos": "other:사진 {n}장",
  "plural|one:{n} season|other:{n} seasons": "other:시즌 {n}개",
+ "plural|one:{n} setting|other:{n} settings": "other:설정 {n}개",
  "power|Home screen": "홈 화면",
  "prices from {ago}": "{ago} 시세",
  "quotes|{ago}": "{ago}",
@@ -1162,5 +1164,6 @@
  "{title} is off Continue Watching. It comes back if you watch it again.": "{title}을(를) 이어서 보기에서 뺐어요. 다시 보면 돌아와요.",
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: {n}분 남았습니다. 거의 다 보셨어요, 끝까지 확인해보세요.",
  "{url}, code {code}": "{url}, 코드 {code}",
- "{version} is out: build it again": "{version} 출시: 다시 빌드하세요"
+ "{version} is out: build it again": "{version} 출시: 다시 빌드하세요",
+ "{who} changed {what}": "{who}이(가) {what}을(를) 바꿨습니다"
 }

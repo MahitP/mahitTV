@@ -141,6 +141,12 @@ final class WellyTools {
             tools.put(tool("settings", "Open the TV's own settings, at a page if they name one.",
                     "page:string:wifi, network, bluetooth, picture, sound, apps, date, accessibility, about, or leave out"));
             tools.put(tool("tv_status", "The TV's state now: volume, brightness, the sleep timer, Do Not Disturb, the network and what's playing, and the TV itself (its model, Android version, local IP address, free storage and memory)."));
+            tools.put(tool("find_setting", "Find mahitTV's own settings (its home screen, clock, widgets, screensaver, sounds…) by what they call it, with each one's key and value.",
+                    "!query:string:What they call it: clock colour, dark mode, bigger text…"));
+            tools.put(tool("change_setting", "Change one mahitTV setting by its key from find_setting, as the remote would.",
+                    "!key:string:The key, such as appearance.clock_colour", "!value:string:on, off, or one of its choices"));
+            tools.put(tool("show_setting", "Open mahitTV's Settings at one setting, for one that takes a passcode or is only changed at the TV.",
+                    "!key:string:The key from find_setting"));
             tools.put(tool("remember", "Remember a lasting fact about this person (a taste, a show they're on). Only when they tell you something worth keeping.",
                     "!fact:string:One short sentence"));
         } catch (JSONException ignored) {
@@ -212,6 +218,9 @@ final class WellyTools {
                 case "settings": return settings(a.optString("page"));
                 case "tv_status": return tvStatus();
                 case "remember": return remember(a.optString("fact"));
+                case "find_setting": return setting("tv_find_setting", a);
+                case "change_setting": return setting("tv_set_setting", a);
+                case "show_setting": return setting("tv_show_setting", a);
                 default: return error("no tool called " + name);
             }
         } catch (Exception e) {
@@ -1599,6 +1608,26 @@ final class WellyTools {
             o.put("memory_free_gb", Math.round(mi.availMem / 1e8) / 10.0).put("memory_total_gb", Math.round(mi.totalMem / 1e8) / 10.0);
         }
         return new Result(o.toString());
+    }
+
+    private McpTools settings;
+    private final Mcp.Caller welly = new Mcp.Caller();
+
+    /** Settings by key: the same code as Claude's (McpTools, SettingsView.Catalog), with what the TV refuses refused here too. */
+    private Result setting(String tool, JSONObject a) throws Exception {
+        if (settings == null) settings = new McpTools(context, this);
+        welly.computer = "Welly";
+        for (Mcp.Tool t : settings.tools()) {
+            if (!t.name.equals(tool)) continue;
+            JSONObject out = settings.call(welly, t, a);
+            JSONArray content = out.optJSONArray("content");
+            String text = content != null && content.length() > 0 ? content.getJSONObject(0).optString("text") : "";
+            if (out.optBoolean("isError")) return error(text);
+            Result r = new Result(new JSONObject().put("result", text).toString());
+            r.acted = !tool.equals("tv_find_setting");
+            return r;
+        }
+        return error("no such tool");
     }
 
     private Result remember(String fact) throws Exception {

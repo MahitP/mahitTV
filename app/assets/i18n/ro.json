@@ -540,6 +540,7 @@
  "Paste the key here:": "Lipiți cheia aici:",
  "PatchWall button": "Butonul PatchWall",
  "Pause for 10 Minutes": "Pauză 10 minute",
+ "Paused": "Întrerupt",
  "Performance": "Performanță",
  "Phone Remote": "Telecomandă pe telefon",
  "Photo Frame": "Ramă foto",
@@ -1038,6 +1039,7 @@
  "plural|one:{n} new app is in All Apps, at the end|other:{n} new apps are in All Apps, at the end": "one:{n} aplicație nouă e în Toate aplicațiile, la final|few:{n} aplicații noi sunt în Toate aplicațiile, la final|other:{n} de aplicații noi sunt în Toate aplicațiile, la final",
  "plural|one:{n} photo|other:{n} photos": "one:{n} fotografie|few:{n} fotografii|other:{n} de fotografii",
  "plural|one:{n} season|other:{n} seasons": "one:{n} sezon|few:{n} sezoane|other:{n} de sezoane",
+ "plural|one:{n} setting|other:{n} settings": "one:{n} setare|few:{n} setări|other:{n} de setări",
  "power|Home screen": "Ecran de pornire",
  "prices from {ago}": "cotații de {ago}",
  "quotes|{ago}": "{ago}",
@@ -1162,5 +1164,6 @@
  "{title} is off Continue Watching. It comes back if you watch it again.": "{title} nu mai e în Continuă vizionarea. Revine dacă îl vezi din nou.",
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: mai sunt {n} minute. Ești atât de aproape, termină-l.",
  "{url}, code {code}": "{url}, cod {code}",
- "{version} is out: build it again": "A apărut {version}: compilează din nou"
+ "{version} is out: build it again": "A apărut {version}: compilează din nou",
+ "{who} changed {what}": "{who} a schimbat {what}"
 }

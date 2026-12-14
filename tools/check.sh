@@ -116,6 +116,7 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/McpTest.java
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" io.freemytv.McpTest   # Claude's MCP: eras, tiers, pairing, finding settings
   python3 tools/test_settings_catalog.py   # every Settings row has a key Claude can use
+  python3 tools/test_mcp_coverage.py   # every part of the app has an MCP tool, every tool is mapped
   bash tools/test-remote.sh
   bash tools/test-order.sh
 fi

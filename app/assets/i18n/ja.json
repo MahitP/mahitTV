@@ -540,6 +540,7 @@
  "Paste the key here:": "ここにキーを貼り付けます:",
  "PatchWall button": "PatchWallボタン",
  "Pause for 10 Minutes": "10分間一時停止",
+ "Paused": "一時停止中",
  "Performance": "パフォーマンス",
  "Phone Remote": "スマホリモコン",
  "Photo Frame": "フォトフレーム",
@@ -1038,6 +1039,7 @@
  "plural|one:{n} new app is in All Apps, at the end|other:{n} new apps are in All Apps, at the end": "other:{n}個の新しいアプリが「すべてのアプリ」の最後にあります",
  "plural|one:{n} photo|other:{n} photos": "other:{n}枚",
  "plural|one:{n} season|other:{n} seasons": "other:{n}シーズン",
+ "plural|one:{n} setting|other:{n} settings": "other:{n}件の設定",
  "power|Home screen": "ホーム画面",
  "prices from {ago}": "{ago}の相場",
  "quotes|{ago}": "{ago}",
@@ -1162,5 +1164,6 @@
  "{title} is off Continue Watching. It comes back if you watch it again.": "{title}を続きを見るから外しました。もう一度見ると戻ります。",
  "{title}: {n} minutes left. You’re so close, finish it.": "「{title}」: 残り{n}分。あと少しです、最後まで観ましょう。",
  "{url}, code {code}": "{url}、コード {code}",
- "{version} is out: build it again": "{version} が出ました：もう一度ビルドしてください"
+ "{version} is out: build it again": "{version} が出ました：もう一度ビルドしてください",
+ "{who} changed {what}": "{who}が{what}を変更しました"
 }

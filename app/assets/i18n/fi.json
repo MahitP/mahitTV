@@ -540,6 +540,7 @@
  "Paste the key here:": "Liitä avain tähän:",
  "PatchWall button": "PatchWall-painike",
  "Pause for 10 Minutes": "Tauko 10 minuutiksi",
+ "Paused": "Tauolla",
  "Performance": "Suorituskyky",
  "Phone Remote": "Puhelin kaukosäätimenä",
  "Photo Frame": "Valokuvakehys",
@@ -1038,6 +1039,7 @@
  "plural|one:{n} new app is in All Apps, at the end|other:{n} new apps are in All Apps, at the end": "one:{n} uusi sovellus on Kaikki sovellukset -näkymän lopussa|other:{n} uutta sovellusta on Kaikki sovellukset -näkymän lopussa",
  "plural|one:{n} photo|other:{n} photos": "one:{n} kuva|other:{n} kuvaa",
  "plural|one:{n} season|other:{n} seasons": "one:{n} kausi|other:{n} kautta",
+ "plural|one:{n} setting|other:{n} settings": "one:{n} asetus|other:{n} asetusta",
  "power|Home screen": "Aloitusnäyttö",
  "prices from {ago}": "kurssit {ago}",
  "quotes|{ago}": "{ago}",
@@ -1162,5 +1164,6 @@
  "{title} is off Continue Watching. It comes back if you watch it again.": "{title} on poistettu Jatka katselua -listalta. Se palaa, jos katsot sitä taas.",
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: {n} minuuttia jäljellä. Olet niin lähellä, katso loppuun.",
  "{url}, code {code}": "{url}, koodi {code}",
- "{version} is out: build it again": "{version} on julkaistu: rakenna se uudelleen"
+ "{version} is out: build it again": "{version} on julkaistu: rakenna se uudelleen",
+ "{who} changed {what}": "{who} muutti: {what}"
 }

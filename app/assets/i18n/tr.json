@@ -540,6 +540,7 @@
  "Paste the key here:": "Anahtarı buraya yapıştırın:",
  "PatchWall button": "PatchWall tuşu",
  "Pause for 10 Minutes": "10 dakika duraklat",
+ "Paused": "Duraklatıldı",
  "Performance": "Performans",
  "Phone Remote": "Telefonla Kumanda",
  "Photo Frame": "Fotoğraf Çerçevesi",
@@ -1038,6 +1039,7 @@
  "plural|one:{n} new app is in All Apps, at the end|other:{n} new apps are in All Apps, at the end": "one:{n} yeni uygulama Tüm Uygulamalar'ın sonunda|other:{n} yeni uygulama Tüm Uygulamalar'ın sonunda",
  "plural|one:{n} photo|other:{n} photos": "one:{n} fotoğraf|other:{n} fotoğraf",
  "plural|one:{n} season|other:{n} seasons": "one:{n} sezon|other:{n} sezon",
+ "plural|one:{n} setting|other:{n} settings": "one:{n} ayar|other:{n} ayar",
  "power|Home screen": "Ana ekran",
  "prices from {ago}": "fiyatlar: {ago}",
  "quotes|{ago}": "{ago}",
@@ -1162,5 +1164,6 @@
  "{title} is off Continue Watching. It comes back if you watch it again.": "{title} İzlemeye Devam Et'ten kaldırıldı. Yeniden izlersen geri gelir.",
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: {n} dakika kaldı. Çok yaklaştınız, bitirin gitsin.",
  "{url}, code {code}": "{url}, kod {code}",
- "{version} is out: build it again": "{version} çıktı: yeniden derleyin"
+ "{version} is out: build it again": "{version} çıktı: yeniden derleyin",
+ "{who} changed {what}": "{who} şunu değiştirdi: {what}"
 }

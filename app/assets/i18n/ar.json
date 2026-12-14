@@ -540,6 +540,7 @@
  "Paste the key here:": "الصق المفتاح هنا:",
  "PatchWall button": "زر PatchWall",
  "Pause for 10 Minutes": "إيقاف مؤقت لمدة 10 دقائق",
+ "Paused": "متوقف مؤقتًا",
  "Performance": "الأداء",
  "Phone Remote": "التحكم من الهاتف",
  "Photo Frame": "إطار الصور",
@@ -1038,6 +1039,7 @@
  "plural|one:{n} new app is in All Apps, at the end|other:{n} new apps are in All Apps, at the end": "zero:{n} تطبيق جديد في كل التطبيقات، في النهاية|one:تطبيق جديد واحد ({n}) في كل التطبيقات، في النهاية|two:تطبيقان جديدان ({n}) في كل التطبيقات، في النهاية|few:{n} تطبيقات جديدة في كل التطبيقات، في النهاية|many:{n} تطبيقًا جديدًا في كل التطبيقات، في النهاية|other:{n} تطبيق جديد في كل التطبيقات، في النهاية",
  "plural|one:{n} photo|other:{n} photos": "zero:{n} صورة|one:صورة واحدة ({n})|two:صورتان ({n})|few:{n} صور|many:{n} صورة|other:{n} صورة",
  "plural|one:{n} season|other:{n} seasons": "zero:{n} موسم|one:موسم واحد ({n})|two:موسمان ({n})|few:{n} مواسم|many:{n} موسمًا|other:{n} موسم",
+ "plural|one:{n} setting|other:{n} settings": "zero:{n} إعدادات|one:{n} إعداد|two:{n} إعدادان|few:{n} إعدادات|many:{n} إعدادًا|other:{n} إعداد",
  "power|Home screen": "الشاشة الرئيسية",
  "prices from {ago}": "الأسعار منذ {ago}",
  "quotes|{ago}": "{ago}",
@@ -1162,5 +1164,6 @@
  "{title} is off Continue Watching. It comes back if you watch it again.": "أُزيل {title} من «متابعة المشاهدة». يعود إذا شاهدته مجددًا.",
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: متبقٍ {n} دقيقة. أنت قريب جدًا، أكمله.",
  "{url}, code {code}": "{url}، الرمز {code}",
- "{version} is out: build it again": "صدر {version}: ابنِه من جديد"
+ "{version} is out: build it again": "صدر {version}: ابنِه من جديد",
+ "{who} changed {what}": "غيّر {who} {what}"
 }

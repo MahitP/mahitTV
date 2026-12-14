@@ -540,6 +540,7 @@
  "Paste the key here:": "कुंजी यहाँ पेस्ट करें:",
  "PatchWall button": "PatchWall बटन",
  "Pause for 10 Minutes": "10 मिनट के लिए रोकें",
+ "Paused": "रुका हुआ",
  "Performance": "परफ़ॉर्मेंस",
  "Phone Remote": "फ़ोन रिमोट",
  "Photo Frame": "फ़ोटो फ़्रेम",
@@ -1038,6 +1039,7 @@
  "plural|one:{n} new app is in All Apps, at the end|other:{n} new apps are in All Apps, at the end": "one:{n} नया ऐप सभी ऐप में, सबसे आख़िर में है|other:{n} नए ऐप सभी ऐप में, सबसे आख़िर में हैं",
  "plural|one:{n} photo|other:{n} photos": "one:{n} फ़ोटो|other:{n} फ़ोटो",
  "plural|one:{n} season|other:{n} seasons": "one:{n} सीज़न|other:{n} सीज़न",
+ "plural|one:{n} setting|other:{n} settings": "one:{n} सेटिंग|other:{n} सेटिंग",
  "power|Home screen": "होम स्क्रीन",
  "prices from {ago}": "{ago} के भाव",
  "quotes|{ago}": "{ago}",
@@ -1162,5 +1164,6 @@
  "{title} is off Continue Watching. It comes back if you watch it again.": "{title} अब देखना जारी रखें में नहीं है। दोबारा देखने पर यह वापस आ जाएगा।",
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: {n} मिनट बचे हैं। आप बहुत क़रीब हैं, इसे पूरा देखें।",
  "{url}, code {code}": "{url}, कोड {code}",
- "{version} is out: build it again": "{version} आ गया है: इसे फिर से बनाएँ"
+ "{version} is out: build it again": "{version} आ गया है: इसे फिर से बनाएँ",
+ "{who} changed {what}": "{who} ने {what} बदला"
 }

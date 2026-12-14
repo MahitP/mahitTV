@@ -540,6 +540,7 @@
  "Paste the key here:": "Plak de sleutel hier:",
  "PatchWall button": "PatchWall-knop",
  "Pause for 10 Minutes": "10 minuten pauzeren",
+ "Paused": "Gepauzeerd",
  "Performance": "Prestaties",
  "Phone Remote": "Telefoon als afstandsbediening",
  "Photo Frame": "Fotolijst",
@@ -1038,6 +1039,7 @@
  "plural|one:{n} new app is in All Apps, at the end|other:{n} new apps are in All Apps, at the end": "one:{n} nieuwe app staat in Alle apps, helemaal aan het eind|other:{n} nieuwe apps staan in Alle apps, helemaal aan het eind",
  "plural|one:{n} photo|other:{n} photos": "one:{n} foto|other:{n} foto’s",
  "plural|one:{n} season|other:{n} seasons": "one:{n} seizoen|other:{n} seizoenen",
+ "plural|one:{n} setting|other:{n} settings": "one:{n} instelling|other:{n} instellingen",
  "power|Home screen": "Startscherm",
  "prices from {ago}": "koersen van {ago}",
  "quotes|{ago}": "{ago}",
@@ -1162,5 +1164,6 @@
  "{title} is off Continue Watching. It comes back if you watch it again.": "{title} staat niet meer in Verder kijken. Het komt terug als je het weer kijkt.",
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: nog {n} minuten over. Je bent er bijna, kijk hem af.",
  "{url}, code {code}": "{url}, code {code}",
- "{version} is out: build it again": "{version} is uit: bouw hem opnieuw"
+ "{version} is out: build it again": "{version} is uit: bouw hem opnieuw",
+ "{who} changed {what}": "{who} heeft {what} gewijzigd"
 }

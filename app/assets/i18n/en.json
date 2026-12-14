@@ -540,6 +540,7 @@
  "Paste the key here:": "Paste the key here:",
  "PatchWall button": "PatchWall button",
  "Pause for 10 Minutes": "Pause for 10 Minutes",
+ "Paused": "Paused",
  "Performance": "Performance",
  "Phone Remote": "Phone Remote",
  "Photo Frame": "Photo Frame",
@@ -1038,6 +1039,7 @@
  "plural|one:{n} new app is in All Apps, at the end|other:{n} new apps are in All Apps, at the end": "one:{n} new app is in All Apps, at the end|other:{n} new apps are in All Apps, at the end",
  "plural|one:{n} photo|other:{n} photos": "one:{n} photo|other:{n} photos",
  "plural|one:{n} season|other:{n} seasons": "one:{n} season|other:{n} seasons",
+ "plural|one:{n} setting|other:{n} settings": "one:{n} setting|other:{n} settings",
  "power|Home screen": "Home screen",
  "prices from {ago}": "prices from {ago}",
  "quotes|{ago}": "{ago}",
@@ -1162,5 +1164,6 @@
  "{title} is off Continue Watching. It comes back if you watch it again.": "{title} is off Continue Watching. It comes back if you watch it again.",
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: {n} minutes left. You’re so close, finish it.",
  "{url}, code {code}": "{url}, code {code}",
- "{version} is out: build it again": "{version} is out: build it again"
+ "{version} is out: build it again": "{version} is out: build it again",
+ "{who} changed {what}": "{who} changed {what}"
 }

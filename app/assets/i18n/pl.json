@@ -540,6 +540,7 @@
  "Paste the key here:": "Wklej klucz tutaj:",
  "PatchWall button": "Przycisk PatchWall",
  "Pause for 10 Minutes": "Wstrzymaj na 10 minut",
+ "Paused": "Wstrzymano",
  "Performance": "Wydajność",
  "Phone Remote": "Pilot w telefonie",
  "Photo Frame": "Ramka na zdjęcia",
@@ -1038,6 +1039,7 @@
  "plural|one:{n} new app is in All Apps, at the end|other:{n} new apps are in All Apps, at the end": "one:{n} nowa aplikacja jest we Wszystkich aplikacjach, na końcu|few:{n} nowe aplikacje są we Wszystkich aplikacjach, na końcu|many:{n} nowych aplikacji jest we Wszystkich aplikacjach, na końcu|other:{n} nowych aplikacji jest we Wszystkich aplikacjach, na końcu",
  "plural|one:{n} photo|other:{n} photos": "one:{n} zdjęcie|few:{n} zdjęcia|many:{n} zdjęć|other:{n} zdjęcia",
  "plural|one:{n} season|other:{n} seasons": "one:{n} sezon|few:{n} sezony|many:{n} sezonów|other:{n} sezonu",
+ "plural|one:{n} setting|other:{n} settings": "one:{n} ustawienie|few:{n} ustawienia|many:{n} ustawień|other:{n} ustawienia",
  "power|Home screen": "Ekran główny",
  "prices from {ago}": "notowania: {ago}",
  "quotes|{ago}": "{ago}",
@@ -1162,5 +1164,6 @@
  "{title} is off Continue Watching. It comes back if you watch it again.": "{title} zniknęło z Kontynuuj oglądanie. Wróci, jeśli znów to obejrzysz.",
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: zostało {n} minut. Jesteś tak blisko, dokończ to.",
  "{url}, code {code}": "{url}, kod {code}",
- "{version} is out: build it again": "Jest wersja {version}: zbuduj ją ponownie"
+ "{version} is out: build it again": "Jest wersja {version}: zbuduj ją ponownie",
+ "{who} changed {what}": "{who} zmienił: {what}"
 }

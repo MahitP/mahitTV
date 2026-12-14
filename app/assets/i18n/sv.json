@@ -540,6 +540,7 @@
  "Paste the key here:": "Klistra in nyckeln här:",
  "PatchWall button": "PatchWall-knappen",
  "Pause for 10 Minutes": "Pausa i 10 minuter",
+ "Paused": "Pausad",
  "Performance": "Prestanda",
  "Phone Remote": "Mobilfjärrkontroll",
  "Photo Frame": "Fotoram",
@@ -1038,6 +1039,7 @@
  "plural|one:{n} new app is in All Apps, at the end|other:{n} new apps are in All Apps, at the end": "one:{n} ny app finns i Alla appar, längst bak|other:{n} nya appar finns i Alla appar, längst bak",
  "plural|one:{n} photo|other:{n} photos": "one:{n} bild|other:{n} bilder",
  "plural|one:{n} season|other:{n} seasons": "one:{n} säsong|other:{n} säsonger",
+ "plural|one:{n} setting|other:{n} settings": "one:{n} inställning|other:{n} inställningar",
  "power|Home screen": "Hemskärm",
  "prices from {ago}": "kurser {ago}",
  "quotes|{ago}": "{ago}",
@@ -1162,5 +1164,6 @@
  "{title} is off Continue Watching. It comes back if you watch it again.": "{title} är borttagen från Fortsätt titta. Den kommer tillbaka om du tittar igen.",
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: {n} minuter kvar. Du är så nära, se klart den.",
  "{url}, code {code}": "{url}, kod {code}",
- "{version} is out: build it again": "{version} är ute: bygg den igen"
+ "{version} is out: build it again": "{version} är ute: bygg den igen",
+ "{who} changed {what}": "{who} ändrade {what}"
 }

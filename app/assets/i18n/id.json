@@ -540,6 +540,7 @@
  "Paste the key here:": "Tempel kunci di sini:",
  "PatchWall button": "Tombol PatchWall",
  "Pause for 10 Minutes": "Jeda 10 menit",
+ "Paused": "Dijeda",
  "Performance": "Performa",
  "Phone Remote": "Remote Ponsel",
  "Photo Frame": "Bingkai Foto",
@@ -1038,6 +1039,7 @@
  "plural|one:{n} new app is in All Apps, at the end|other:{n} new apps are in All Apps, at the end": "other:{n} aplikasi baru ada di Semua Aplikasi, paling akhir",
  "plural|one:{n} photo|other:{n} photos": "other:{n} foto",
  "plural|one:{n} season|other:{n} seasons": "other:{n} musim",
+ "plural|one:{n} setting|other:{n} settings": "other:{n} setelan",
  "power|Home screen": "Layar utama",
  "prices from {ago}": "harga {ago}",
  "quotes|{ago}": "{ago}",
@@ -1162,5 +1164,6 @@
  "{title} is off Continue Watching. It comes back if you watch it again.": "{title} sudah dihapus dari Lanjutkan Menonton. Akan muncul lagi jika kamu menontonnya lagi.",
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: sisa {n} menit. Anda sudah begitu dekat, selesaikan.",
  "{url}, code {code}": "{url}, kode {code}",
- "{version} is out: build it again": "{version} sudah rilis: build ulang"
+ "{version} is out: build it again": "{version} sudah rilis: build ulang",
+ "{who} changed {what}": "{who} mengubah {what}"
 }

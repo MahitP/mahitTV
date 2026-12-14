@@ -540,6 +540,7 @@
  "Paste the key here:": "הדביקו כאן את המפתח:",
  "PatchWall button": "כפתור PatchWall",
  "Pause for 10 Minutes": "השהיה ל־10 דקות",
+ "Paused": "מושהה",
  "Performance": "ביצועים",
  "Phone Remote": "שלט בטלפון",
  "Photo Frame": "מסגרת תמונות",
@@ -1038,6 +1039,7 @@
  "plural|one:{n} new app is in All Apps, at the end|other:{n} new apps are in All Apps, at the end": "one:אפליקציה חדשה אחת ({n}) נמצאת בכל האפליקציות, בסוף|two:{n} אפליקציות חדשות נמצאות בכל האפליקציות, בסוף|other:{n} אפליקציות חדשות נמצאות בכל האפליקציות, בסוף",
  "plural|one:{n} photo|other:{n} photos": "one:תמונה אחת ({n})|two:{n} תמונות|other:{n} תמונות",
  "plural|one:{n} season|other:{n} seasons": "one:עונה אחת ({n})|two:{n} עונות|other:{n} עונות",
+ "plural|one:{n} setting|other:{n} settings": "one:הגדרה {n}|two:{n} הגדרות|other:{n} הגדרות",
  "power|Home screen": "מסך הבית",
  "prices from {ago}": "מחירים מלפני {ago}",
  "quotes|{ago}": "{ago}",
@@ -1162,5 +1164,6 @@
  "{title} is off Continue Watching. It comes back if you watch it again.": "{title} הוסר מ״להמשיך לצפות״. הוא יחזור אם תצפו בו שוב.",
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: נותרו {n} דקות. את/ה כל כך קרוב/ה, תסיים/י.",
  "{url}, code {code}": "{url}, קוד {code}",
- "{version} is out: build it again": "{version} יצא: בנו אותו שוב"
+ "{version} is out: build it again": "{version} יצא: בנו אותו שוב",
+ "{who} changed {what}": "{who} שינה: {what}"
 }

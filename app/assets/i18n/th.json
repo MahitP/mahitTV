@@ -540,6 +540,7 @@
  "Paste the key here:": "วางคีย์ที่นี่:",
  "PatchWall button": "ปุ่ม PatchWall",
  "Pause for 10 Minutes": "หยุดชั่วคราว 10 นาที",
+ "Paused": "หยุดชั่วคราว",
  "Performance": "ประสิทธิภาพ",
  "Phone Remote": "รีโมตบนโทรศัพท์",
  "Photo Frame": "กรอบรูป",
@@ -1038,6 +1039,7 @@
  "plural|one:{n} new app is in All Apps, at the end|other:{n} new apps are in All Apps, at the end": "other:แอปใหม่ {n} แอปอยู่ท้ายสุดในแอปทั้งหมด",
  "plural|one:{n} photo|other:{n} photos": "other:{n} รูป",
  "plural|one:{n} season|other:{n} seasons": "other:{n} ซีซัน",
+ "plural|one:{n} setting|other:{n} settings": "other:การตั้งค่า {n} รายการ",
  "power|Home screen": "หน้าหลัก",
  "prices from {ago}": "ราคาจาก {ago}",
  "quotes|{ago}": "{ago}",
@@ -1162,5 +1164,6 @@
  "{title} is off Continue Watching. It comes back if you watch it again.": "นำ {title} ออกจากดูต่อแล้ว จะกลับมาถ้าคุณดูอีกครั้ง",
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: เหลืออีก {n} นาที อีกนิดเดียวเอง ดูให้จบเลย",
  "{url}, code {code}": "{url}, รหัส {code}",
- "{version} is out: build it again": "{version} ออกแล้ว: บิลด์ใหม่อีกครั้ง"
+ "{version} is out: build it again": "{version} ออกแล้ว: บิลด์ใหม่อีกครั้ง",
+ "{who} changed {what}": "{who} เปลี่ยน {what}"
 }

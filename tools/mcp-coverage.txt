@@ -1,0 +1,27 @@
+# Every part of mahitTV and the MCP tools that reach it (CLAUDE-MCP-PLAN.md §4.3e). test_mcp_coverage.py checks that
+# each tool named here exists (on the TV in McpTools.java, or on the Mac in tv_mcp.py) and that every tool is named.
+# "settings" means the Settings catalog's tools (tv_find_setting, tv_get_setting, tv_set_setting, tv_show_setting, tv_undo).
+Settings: settings
+TV tab, Clock Scenes, widgets, Your Cards: settings, tv_make_scene, tv_set_cards
+Dock, folders, All Apps: tv_dock, tv_apps, tv_open
+Top Shelf picks, trailers, SmartTube: tv_search_titles, tv_open_title, tv_youtube
+Continue Watching, Up Next, My List: tv_continue_watching, tv_my_list
+InSight, Catch Me Up, Family Pick, recap, weather, scores, listings: tv_info
+Now Playing, media keys, Lyrics, Music Glow: tv_media, tv_open, settings
+Volume, brightness, sleep timer, screen off: tv_volume, tv_brightness, tv_sleep_timer, tv_screen_off
+Do Not Disturb, Control Center, Quick Panel, dynamic dot: tv_do_not_disturb, tv_open, tv_status
+Inputs, Live TV, the TV's own settings pages: tv_open, tv_close
+Profiles, characters, kids mode: tv_profiles, tv_lock, settings
+Screen Time, Recent Apps: tv_screen_time, tv_recents
+Welly's memory, reminders: tv_welly, tv_reminder
+Lights, scenes, Home Assistant, doorbell: tv_lights, tv_scene, tv_home, tv_notifications
+Sounds: tv_sounds
+Screensaver and its looks: tv_open, settings
+My Photos, Immich, Photo Frame: tv_photos, tv_send_photos, settings
+Notifications, messages on the TV: tv_notifications, tv_say
+Move to another TV: tv_move_to_tv
+Updates, Performance, Keep Debugging, Watchdog: tv_updates, tv_diagnose, settings
+What works on this TV: tv_capabilities
+Watch history import: tv_import_history
+Another TV before installing: tv_check_tv
+Seeing and touching the TV (Developer Tools): tv_screen, tv_press, tv_type, tv_logs

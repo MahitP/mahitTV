@@ -540,6 +540,7 @@
  "Paste the key here:": "Lim inn nøkkelen her:",
  "PatchWall button": "PatchWall-knappen",
  "Pause for 10 Minutes": "Pause i 10 minutter",
+ "Paused": "Satt på pause",
  "Performance": "Ytelse",
  "Phone Remote": "Telefon som fjernkontroll",
  "Photo Frame": "Bilderamme",
@@ -1038,6 +1039,7 @@
  "plural|one:{n} new app is in All Apps, at the end|other:{n} new apps are in All Apps, at the end": "one:{n} ny app er i Alle apper, helt til slutt|other:{n} nye apper er i Alle apper, helt til slutt",
  "plural|one:{n} photo|other:{n} photos": "one:{n} bilde|other:{n} bilder",
  "plural|one:{n} season|other:{n} seasons": "one:{n} sesong|other:{n} sesonger",
+ "plural|one:{n} setting|other:{n} settings": "one:{n} innstilling|other:{n} innstillinger",
  "power|Home screen": "Startskjerm",
  "prices from {ago}": "kurser {ago}",
  "quotes|{ago}": "{ago}",
@@ -1162,5 +1164,6 @@
  "{title} is off Continue Watching. It comes back if you watch it again.": "{title} er fjernet fra Fortsett å se. Den kommer tilbake hvis du ser den igjen.",
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: {n} minutter igjen. Du er så nær, fullfør den.",
  "{url}, code {code}": "{url}, kode {code}",
- "{version} is out: build it again": "{version} er ute: bygg den på nytt"
+ "{version} is out: build it again": "{version} er ute: bygg den på nytt",
+ "{who} changed {what}": "{who} endret {what}"
 }
