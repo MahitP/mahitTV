@@ -23,14 +23,10 @@ var server = http.createServer(function (req, res) {
 
 function wait(page, ms) { return page.waitForTimeout(ms); }
 async function tap(page, key, n) { for (var i = 0; i < (n || 1); i++) { await page.keyboard.press(key); await wait(page, 140); } }
-// A hold opens the app's menu (Edit Home Screen); OK picks it, which lifts the app.
+// A hold lifts the app straight away: Edit Home Screen would be its menu's only row (audit 3.10).
 async function hold(page) {
-  await page.keyboard.down('Enter'); await wait(page, 750); await page.keyboard.up('Enter'); await wait(page, 300);
-  var rows = await page.evaluate(function () {
-    return Array.prototype.map.call(document.querySelectorAll('#appmenu .row'), function (r) { return r.textContent; });
-  });
-  assert.deepStrictEqual(rows, ['Edit Home Screen'], 'held: the app menu');
-  await page.keyboard.press('Enter'); await wait(page, 400);
+  await page.keyboard.down('Enter'); await wait(page, 750); await page.keyboard.up('Enter'); await wait(page, 400);
+  assert.ok(!(await page.evaluate(function () { return !!document.getElementById('appmenu'); })), 'held: no one-row menu');
 }
 // The menu's rows, and the one with the focus.
 function menu(page) {

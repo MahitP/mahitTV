@@ -238,8 +238,8 @@ final class RecentsOverlay extends View implements Choreographer.FrameCallback {
                 } else {
                     armed = -1;
                     lift.target = 0;
-                    android.widget.Toast.makeText(getContext(), mahitTV ? Ui.trf("Couldn’t close {app}.", "app", it.label)
-                            : Ui.tr("Closing apps needs mahitTV mode."), android.widget.Toast.LENGTH_SHORT).show();
+                    Pill.show(getContext(), mahitTV ? Ui.trf("Couldn’t close {app}.", "app", it.label)
+                            : Ui.tr("Closing apps needs mahitTV mode."));
                 }
                 wake();
             });

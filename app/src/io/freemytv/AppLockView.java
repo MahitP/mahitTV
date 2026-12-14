@@ -37,6 +37,7 @@ final class AppLockView extends View implements Choreographer.FrameCallback {
     private final Activity activity;
     private final Listener listener;
     private final PasscodePad pad = new PasscodePad();
+    { pad.onCard = true; }
     private final Spring appear = new Spring(Spring.SHEET_OPEN, 0), linkFocus = new Spring(Spring.SNAPPY_FOCUS, 0);
     private final Spring linkPress = new Spring(Spring.MICRO_PRESS, 0);
     private HomeApps.Item item;
@@ -382,8 +383,7 @@ final class AppLockView extends View implements Choreographer.FrameCallback {
     @Override protected void onDraw(Canvas c) {
         if (titlePaint == null || item == null) return;
         float v = Ui.clamp(appear.value);
-        scrim.setColor(Ui.alpha(0xFF000000, 0.5f * v));
-        c.drawRect(0, 0, w, h, scrim);
+        Ui.dim(c, w, h, night, v, scrim);
         // In: from 0.92× and 30 px low. Out: opened, it swells into the app; closed, it sinks back.
         float scale = leaving && opened ? 1 + 0.06f * (1 - appear.value) : 0.92f + 0.08f * appear.value;
         scale *= 1 + 0.004f * pad.breath.value;
@@ -392,7 +392,7 @@ final class AppLockView extends View implements Choreographer.FrameCallback {
         c.translate(0, lift);
         c.scale(scale, scale, w / 2, h / 2);
         int ink = night ? WHITE : INK;
-        Ui.plate(c, card, RADIUS * k, night, v, fill, rim, k);
+        Ui.sheet(c, card, RADIUS * k, night, v, fill, rim, k);
 
         // The app's card with a lock on its corner (else a lock in a glass circle).
         if (tilePaint.getShader() != null) {

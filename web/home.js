@@ -566,9 +566,8 @@
   }
 
   function openAppMenu() {
-    var x = focusedApp(), fx = focusedFx();
-    if (!x) return;
-    showMenu([{id: 'move', label: tr('Edit Home Screen')}], fx && fx.node);
+    if (!focusedApp()) return;
+    startMove();   // its only row would be Edit Home Screen: a one-row menu looks unfinished, so go straight there
   }
 
   /** The menu's rows ({id, label, into}) beside `node`, the tile lifted sharp over the blur. */
@@ -4269,7 +4268,7 @@
               Profiles.clearLog();
               if (window.Welly && Welly.clearMemory) Welly.clearMemory();
               toast(trf("Cleared Welly’s memory for {name}.", {name: me.name}));
-            });
+            }, tr('Clears Welly’s chats, what it learned and this profile’s watch history.'));
           }}
       ]}
     ];
@@ -4372,7 +4371,8 @@
 
   /** Reset mahitTV Data (the manager's PIN): every profile's settings, Dock, PIN, watch log and Welly memory, then the lock. */
   function resetData() {
-    confirmChoice(tr('Reset mahitTV Data'), tr('Reset mahitTV Data'), function () { withManager(eraseAll); });
+    confirmChoice(tr('Reset mahitTV Data'), tr('Reset mahitTV Data'), function () { withManager(eraseAll); },
+      tr("Clears every profile’s Dock, theme, passcode changes, Welly memory and history. Language, city and remote buttons stay. Asks for the manager’s passcode."));
   }
 
   function eraseAll() {
@@ -4441,10 +4441,67 @@
   }
 
   /** A question before something that can't be undone: Cancel (focused) or the action. */
-  function confirmChoice(title, action, done) {
-    openChoice({title: title, options: [['cancel', tr('Cancel')], ['ok', action]], current: 'cancel',
-      set: function (v) { if (v === 'ok') done(); }});
+  /**
+   * The one confirmation, as Sheet.java draws it: the open folder's dim and card, a title, a line, and two buttons,
+   * Cancel focused and the action in red. It takes the keys first while it shows (Back is Cancel).
+   */
+  var sheetNode = null, sheetAt = 0, sheetDone = null;
+  function confirmChoice(title, action, done, line) {
+    if (sheetNode) return;
+    sheetNode = el('div', 'layer', $('stage'));
+    sheetNode.id = 'sheet';
+    el('div', 'veil', sheetNode);
+    var card = el('div', 'card', sheetNode);
+    el('div', 'title', card, title);
+    if (line) el('div', 'line', card, line);
+    var row = el('div', 'buttons', card);
+    el('div', 'b', row, tr('Cancel'));
+    el('div', 'b red', row, action);
+    sheetAt = 0;
+    sheetDone = done;
+    sheetFocus();
+    Sound.sheet(true, 0.5);
+    setTimeout(function () { if (sheetNode) setClass(sheetNode, 'open', true); }, 20);
+    for (var i = 0; i < 2; i++) sheetClick(row.childNodes[i], i);
   }
+
+  function sheetClick(b, i) {
+    b.onmouseover = function () { sheetAt = i; sheetFocus(); };
+    b.onclick = function () { sheetAt = i; sheetChoose(); };
+  }
+
+  function sheetFocus() {
+    var b = sheetNode.querySelector('.buttons').childNodes;
+    for (var i = 0; i < b.length; i++) setClass(b[i], 'focus', i === sheetAt);
+  }
+
+  function closeSheet() {
+    var n = sheetNode;
+    sheetNode = null;
+    sheetDone = null;
+    Sound.sheet(false, 0.5);
+    setClass(n, 'open', false);
+    setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 300);
+  }
+
+  function sheetChoose() {
+    var go = sheetAt === 1 && sheetDone;
+    Sound.select();
+    closeSheet();
+    if (go) go();
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (!sheetNode) return;
+    var k = e.keyCode;
+    if (k === TV.keys.left || k === TV.keys.right) {
+      var to = k === TV.keys.right ? 1 : 0;
+      if (to === sheetAt) Sound.bump(to); else { sheetAt = to; Sound.tick(0.35 + 0.3 * to); sheetFocus(); }
+    } else if (k === TV.keys.ok) sheetChoose();
+    else if (k === TV.keys.back || k === 27 || k === 8) closeSheet();
+    e.preventDefault();
+    e.stopPropagation();   // nothing under the sheet moves while it shows
+  }, true);
 
   function closeChoice() {
     settingsChoice = null;

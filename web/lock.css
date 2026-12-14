@@ -157,8 +157,8 @@
   transition: background-color 0.12s cubic-bezier(0.22, 1, 0.36, 1), color 0.12s cubic-bezier(0.22, 1, 0.36, 1);
 }
 #lock .pad .digit:first-child { margin-left: 20px; }
-#lock .pad .digit.focus { background: #1D1D1F; color: #FFF; box-shadow: 0 10px 24px rgba(22, 33, 45, 0.3); }
-.night #lock .pad .digit.focus { background: #FFF; color: #1C1C1E; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); }
+#lock .pad .digit.focus { background: #FFF; color: #1C1C1E; box-shadow: 0 10px 24px rgba(22, 33, 45, 0.3); }
+.night #lock .pad .digit.focus { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); }
 #lock .msg { margin-top: 30px; height: 34px; text-align: center; font-size: 26px; font-weight: 500; opacity: 0.7; }
 
 /* Control Center's Lock card uses the same glyph, larger. */

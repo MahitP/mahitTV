@@ -95,6 +95,25 @@ final class Ui {
         c.drawRoundRect(r, radius, radius, rim);
     }
 
+    /** The dim behind a sheet: navy by day, black at night (the open folder's, App Lock's and Sheet's). */
+    static void dim(Canvas c, float w, float h, boolean night, float alpha, Paint fill) {
+        fill.setShader(null);
+        fill.setColor(Ui.alpha(night ? 0xFF000000 : 0xFF162130, (night ? 0.5f : 0.4f) * alpha));
+        c.drawRect(0, 0, w, h, fill);
+    }
+
+    /** A sheet's card: clean light by day, dark at night, with a fine rim (the open folder's recipe). */
+    static void sheet(Canvas c, RectF r, float radius, boolean night, float alpha, Paint fill, Paint rim, float k) {
+        fill.setShader(null);
+        fill.setColor(Ui.alpha(night ? 0xFF282C36 : 0xFFF6F7FA, 0.985f * alpha));
+        c.drawRoundRect(r, radius, radius, fill);
+        rim.setStyle(Paint.Style.STROKE);
+        rim.setStrokeWidth(1.5f * k);
+        rim.setShader(null);
+        rim.setColor(Ui.alpha(0xFFFFFFFF, (night ? 0.14f : 0.7f) * alpha));
+        c.drawRoundRect(r, radius, radius, rim);
+    }
+
     /** Under 3 GB of RAM, read from /proc: LEGACY is read before Ui.init, so there is no Context yet. */
     private static boolean smallMemory() {
         try (BufferedReader r = new BufferedReader(new FileReader("/proc/meminfo"))) {

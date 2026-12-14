@@ -179,7 +179,7 @@ def build(preview, config, generic=False, hd=False):
     if apps:
         print('With the TV\'s app list from webos/apps.py (%d apps).' % len(apps))
     if not config['tmdbKey']:
-        print('No TMDB key built in: the picks come once one is typed on the TV (Home Settings > TMDB key).')
+        print('No TMDB key built in: the picks come once one is typed on the TV (Settings › Location & Media › TMDB Key).')
 
 
 if __name__ == '__main__':

@@ -6582,6 +6582,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         float radius = (tab == TAB_TV || sheetOpen || folderOpen != null ? TV_TILE_RADIUS : TILE_RADIUS) * k * (1 + FOCUS_GROW);
         boolean app = !kids && it.kind == HomeApps.APP && it.pkg != null;
         boolean lockable = app && !ProfileManager.current(c).guest() && AppLock.hasCode(c);
+        if (!kids && !app) {   // a folder or a shortcut: Edit Home Screen would be the menu's only row, so go straight there
+            startMove();
+            return;
+        }
         appMenu.show(it, at, radius, app && HomeMode.mayUninstall(c, it.pkg), lockable, lockable && AppLock.locked(c, it.pkg), kids);
     }
 

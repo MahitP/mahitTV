@@ -6,7 +6,6 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.view.FrameMetrics;
 import android.view.Window;
-import android.widget.Toast;
 
 import java.io.File;
 import java.io.IOException;
@@ -151,8 +150,7 @@ final class Performance {
                     act.getWindow().removeOnFrameMetricsAvailableListener(listener);
                 } catch (RuntimeException ignored) {
                 }
-                if (tell) Toast.makeText(act, Ui.tr("mahitTV will use lighter animations to stay smooth on this TV. Settings › System › Performance changes it."),
-                        Toast.LENGTH_LONG).show();
+                if (tell) Pill.show(act, Ui.tr("mahitTV will use lighter animations to stay smooth on this TV. Settings › System › Performance changes it."));
             });
             t.quitSafely();
         };

@@ -213,7 +213,7 @@ public class QuickPanelActivity extends Activity {
             this.tiles = tiles;
             night = HomeData.get(c).isNight(System.currentTimeMillis());
             ink = night ? 0xFFFFFFFF : 0xFF1D1D1F;
-            focusInk = night ? 0xFF1D1D1F : 0xFFFFFFFF;
+            focusInk = 0xFF1D1D1F;   // the white platter with ink, as everywhere
             tileFill = night ? 0x17FFFFFF : 0x0D000000;
             date = Ui.text(Ui.medium, 24 * k, Ui.alpha(ink, 0.8f));
             clock = Ui.numbers(Ui.displaySemibold, 80 * k, ink);
@@ -281,8 +281,7 @@ public class QuickPanelActivity extends Activity {
                     new float[] {0, 0.35f, 0.65f, 1}, Shader.TileMode.CLAMP);
             tileRim = night ? new LinearGradient(0, 0, 0, TILE_H * k, 0x40FFFFFF, 0x0AFFFFFF, Shader.TileMode.CLAMP)
                     : new LinearGradient(0, 0, 0, TILE_H * k, 0x0A000000, 0x1A000000, Shader.TileMode.CLAMP);
-            lens = night ? new LinearGradient(0, 0, 0, TILE_H * k, 0xFFFFFFFF, 0xFFE4E8F4, Shader.TileMode.CLAMP)
-                    : new LinearGradient(0, 0, 0, TILE_H * k, 0xFF3A3A3C, 0xFF1D1D1F, Shader.TileMode.CLAMP);
+            lens = new LinearGradient(0, 0, 0, TILE_H * k, 0xFFFFFFFF, 0xFFE4E8F4, Shader.TileMode.CLAMP);
             // Faint light resting in the glass: it doesn't drift, the panel draws only while something moves.
             float r = 380 * k;
             glows = new RadialGradient[] {
