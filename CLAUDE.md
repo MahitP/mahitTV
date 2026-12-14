@@ -163,7 +163,7 @@ On Samsung it's an app too (Tizen 2.3+: 2015 and newer, one 2015 TV reported, #3
 Developer Mode; Samsung's home screen stays. Two ways:
 
 - **The release, no tools:** TizenBrew Installer (github.com/reisxd/TizenBrewInstaller) installs the latest GitHub
-  release when they type `MahitP/welly`, and on 2023+ TVs signs it with their Samsung account. That build
+  release when they type `MahitP/wellyTV`, and on 2023+ TVs signs it with their Samsung account. That build
   has no TMDB key built in (they type theirs in *Settings › Location & Media › TMDB Key*) and takes the city from the TV's time
   zone. Walk them through the README's steps.
 - **Their own build** (their city, their TMDB key), below.
@@ -227,7 +227,7 @@ config.properties: no key, and `Place` takes the city, the currency and the regi
 it): `WELLY_KEYSTORE=~/.welly/release.keystore WELLY_KEYSTORE_PASS="$(security find-generic-password -s
 welly-release-apk -w)" ./build.sh --generic`. Sign every release with that key: Android refuses an update signed
 by another, and people who built their own must uninstall it before installing the release. Releases are
-`MahitP/welly`'s; publishing one waits for the owner's yes.
+`MahitP/wellyTV`'s; publishing one waits for the owner's yes.
 
 TizenBrew Installer takes the first `.wgt` of the latest GitHub release, so every release carries
 `Welly-tizen.wgt`: built with `--generic` (no config.properties: no key, the city from the time zone) and signed
