@@ -70,7 +70,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
     private final Paint wallVeil = new Paint();
     private final Paint image = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG), veil = new Paint(), fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG), swatch = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private Paint markLight, markBold, titleP, lineP, headP, optionP, itemP, descP, buttonP, nameP;
+    private Paint markBold, titleP, lineP, headP, optionP, itemP, descP, buttonP, nameP;
 
     // The step shown, made in build(): its title and line, its rows, the profiles (last step).
     private String title = "", line = "", buttonText = "", cityStatus = "";
@@ -493,7 +493,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
         horizon = Horizon.get((int) w, (int) h, night);
         veil.setColor(night ? 0x24000000 : 0x1AFFFFFF);
         int ink = night ? WHITE : INK;
-        for (Paint p : new Paint[] {markLight, markBold, titleP, optionP, itemP, buttonP, nameP}) p.setColor(ink);
+        for (Paint p : new Paint[] {markBold, titleP, optionP, itemP, buttonP, nameP}) p.setColor(ink);
         lineP.setColor(Ui.alpha(ink, 0.62f));
         headP.setColor(Ui.alpha(ink, 0.55f));
         descP.setColor(Ui.alpha(ink, 0.62f));
@@ -506,9 +506,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
         k = w / 1920f;
         screen.set(0, 0, w, h);
         card.set(CARD_L * k, CARD_T * k, CARD_R * k, CARD_B * k);
-        markLight = Ui.text(Ui.light, 120 * k, WHITE);
         markBold = Ui.text(Ui.displayBold, 120 * k, WHITE);
-        markLight.setLetterSpacing(-0.03f);
         markBold.setLetterSpacing(-0.03f);
         titleP = Ui.text(Ui.displaySemibold, 52 * k, WHITE);
         titleP.setLetterSpacing(-0.02f);
@@ -588,9 +586,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
         int save = s > 0.004f ? c.saveLayerAlpha(card.left, card.top, card.right, card.bottom, Math.round(255 * (1 - s))) : -1;
         c.translate(48 * k * s, 0);
         if (hero) {
-            float mw = markLight.measureText("mahit") + markBold.measureText("TV"), mx = cx - mw / 2;
-            Rtl.text(c, "mahit", mx, 430 * k, markLight);
-            Rtl.text(c, "TV", mx + markLight.measureText("mahit"), 430 * k, markBold);
+            Rtl.text(c, "Welly", cx - markBold.measureText("Welly") / 2, 430 * k, markBold);   // the wordmark, one word
             titleP.setTextSize(44 * k);
         } else {
             titleP.setTextSize(52 * k);
