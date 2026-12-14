@@ -7,7 +7,7 @@ LG TVs (webOS) and Samsung TVs (Tizen) get the same home screen as a web app: `w
 The website (https://tv.mahit.dev) is Welly's page, `docs/index.html` with `site.css` and `site.js`: plain HTML, CSS and
 JS, light first with a dark look, no build step; its pictures are `docs/assets/screens/` (the README uses them too), each with a half-size `-960` copy that phones load
 (`srcset`): replace both together. Its font is a Latin subset of Inter (`Inter-latin.woff2`); Apple devices use their own.
-Its motion (the intro, the hero zooming into the TV, the sideways feature reel, the sunset; a WebGL liquid behind
+Its motion (the intro, the hero zooming into the TV, the sideways feature reel, the sunset, the flight through every screen after the dive (`.tunnel`, motion only: its `-960` pictures load as the dive nears); a WebGL liquid behind
 the hero, with the aurora where WebGL isn't there; sounds made in Web Audio, only once the visitor turns Sound on) is GSAP with ScrollTrigger
 and SplitText plus Lenis, copied into `docs/assets/vendor/` (no CDN, so no third-party requests); `site.js` runs only
 without Reduce Motion, and without it (or if a script fails) the page is the plain static one. Check desktop, a phone
