@@ -222,11 +222,12 @@ Developer Mode; Samsung's home screen stays. Two ways:
 
 Every release carries `Welly.apk` for Google TV and Android TV, built with `./build.sh --generic` (no
 config.properties: no key, and `Place` takes the city, the currency and the region from the TV's time zone through
-`app/assets/zones.json`) and signed with the project's release key, which lives only on the owner's Mac
-(`~/.freemytv/release.keystore`, its password in the login Keychain as `freemytv-release-apk`):
-`WELLY_KEYSTORE=~/.freemytv/release.keystore WELLY_KEYSTORE_PASS="$(security find-generic-password -s
-freemytv-release-apk -w)" ./build.sh --generic`. Sign every release with that key: Android refuses an update signed
-by another, and people who built their own must uninstall it before installing the release.
+`app/assets/zones.json`) and signed with Welly's release key (made 2026-12-14), which lives only on the owner's Mac
+(`~/.welly/release.keystore`, alias `welly`, its password in the login Keychain as `welly-release-apk`; never print
+it): `WELLY_KEYSTORE=~/.welly/release.keystore WELLY_KEYSTORE_PASS="$(security find-generic-password -s
+welly-release-apk -w)" ./build.sh --generic`. Sign every release with that key: Android refuses an update signed
+by another, and people who built their own must uninstall it before installing the release. Releases are
+`MahitP/welly`'s; publishing one waits for the owner's yes.
 
 TizenBrew Installer takes the first `.wgt` of the latest GitHub release, so every release carries
 `Welly-tizen.wgt`: built with `--generic` (no config.properties: no key, the city from the time zone) and signed
@@ -235,9 +236,9 @@ with the person's Samsung certificate. Sign every release with the same author c
 update signed by another. `python3 webos/build.py --generic` makes the LG `.ipk` that goes along.
 The release's `Welly.apk` updates itself (`Updates`: a weekly job, and Settings > Updates): it reads
 `releases/latest`, so keep the asset named `Welly.apk`, sign it with the project's key, and raise `versionName`
-(compared number by number with the tag, `v1.3.0` > `1.2`) and `versionCode` (Android refuses a lower one). Before
+(compared number by number with the tag, `v2.0.1` > `2.0`) and `versionCode` (Android refuses a lower one). Before
 uploading, `apksigner verify --print-certs Welly.apk` must show the release certificate
-(`b85d4ff69cb42bfb1837ee0279506363954470b16402a4165f2f095886d19204`, `Updates.RELEASE_CERT`): TVs refuse any other. Then
+(`50ad2a3f12b3e89476981d1ba9158d3c18a9332c4d0138689e00d51f2539af7d`, `Updates.RELEASE_CERT`): TVs refuse any other. Then
 `python3 tools/homebrew_repo.py <the uploaded Welly-webos.ipk>` writes `docs/webos/apps.json`, the webOS Homebrew
 Channel repository (https://freemytv.io/webos/apps.json, with that file's SHA-256), and a copy of the `.ipk` beside it:
 commit both with the release. The Channel installs from freemytv.io, not from the GitHub release, because GitHub's

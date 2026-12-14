@@ -77,7 +77,7 @@ sha256() {
 PIN_SALT="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
 PROFILES=""
 IFS=',' read -ra ENTRIES <<< "$(prop profiles '')"
-for entry in "${ENTRIES[@]}"; do
+for entry in ${ENTRIES[@]+"${ENTRIES[@]}"}; do   # bash 3.2 (macOS) calls an empty array unbound under set -u
   entry="$(printf '%s' "$entry" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
   [ -z "$entry" ] && continue
   IFS=':' read -r a b c d e <<< "$entry"
