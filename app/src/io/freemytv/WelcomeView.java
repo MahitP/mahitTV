@@ -60,7 +60,12 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
     private int step, row, col;
     private Bitmap horizon;
     private final RectF screen = new RectF(), card = new RectF(), tmp = new RectF(), button = new RectF();
-    private final Paint image = new Paint(Paint.FILTER_BITMAP_FLAG), veil = new Paint(), fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** This quarter hour's Clock Scene, blurred (Backdrop.sceneNow), fading in over the Horizon; its veils (day, night). */
+    private Bitmap wall;
+    private float wallVeilDay, wallVeilNight;
+    private final Spring wallIn = new Spring(Spring.ROOM_FADE, 0);
+    private final Paint wallVeil = new Paint();
+    private final Paint image = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG), veil = new Paint(), fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG), swatch = new Paint(Paint.ANTI_ALIAS_FLAG);
     private Paint markLight, markBold, titleP, lineP, headP, optionP, itemP, descP, buttonP, nameP, cityP;
 
@@ -96,6 +101,14 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
         appear.snap(0);
         appear.target = 1;
         slide.snap(0);
+        Backdrop.sceneLater(this, "Welcome", (b, day, dark) -> {
+            if (b != wall) wallIn.snap(0);
+            wall = b;
+            wallVeilDay = day;
+            wallVeilNight = dark;
+            wallIn.target = 1;
+            wake();
+        });
         setContentDescription(Ui.tr("Welcome to mahitTV"));
         setVisibility(VISIBLE);
         bringToFront();
@@ -409,7 +422,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
         if (getVisibility() != VISIBLE) return;
         float dt = lastNanos == 0 ? 1 / 60f : Math.min(1 / 30f, (frameTimeNanos - lastNanos) / 1e9f);
         lastNanos = frameTimeNanos;
-        boolean moving = appear.step(dt) | slide.step(dt);
+        boolean moving = appear.step(dt) | slide.step(dt) | wallIn.step(dt);
         setAlpha(Ui.clamp(appear.value));
         invalidate();
         if (leaving && (appear.settled() || appear.value <= 0.004f)) {
@@ -427,7 +440,16 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
 
     @Override protected void onDraw(Canvas c) {
         if (w == 0 || titleP == null) return;
-        Horizon.draw(c, horizon, screen, image, 1);
+        // The house's Clock Scene for now, blurred and veiled for the ink (as "Who's Watching?"), over the Horizon until it's in.
+        float wi = wall == null ? 0 : Ui.clamp(wallIn.value);
+        if (wi < 0.999f) Horizon.draw(c, horizon, screen, image, 1);
+        if (wi > 0.004f) {
+            image.setAlpha(Math.round(255 * wi));
+            Rtl.bitmap(c, wall, null, screen, image);
+            image.setAlpha(255);
+            wallVeil.setColor(Ui.alpha(night ? 0xFF000000 : 0xFFFFFFFF, (night ? wallVeilNight : wallVeilDay) * wi));
+            c.drawRect(screen, wallVeil);
+        }
         c.drawRect(screen, veil);
         float z = 1.03f - 0.03f * Ui.clamp(appear.value);
         c.save();

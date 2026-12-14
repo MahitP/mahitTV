@@ -211,6 +211,7 @@ var Setup = (function () {
       layer.innerHTML = '';
       el('div', 'hz hz-day', layer);
       el('div', 'hz hz-night', layer);
+      Saver.wall(layer);
       card = el('div', 'card', layer);
       content = el('div', 'content', card);
       if (!show) {

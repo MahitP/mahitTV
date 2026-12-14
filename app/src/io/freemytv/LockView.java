@@ -80,6 +80,15 @@ final class LockView extends View implements Choreographer.FrameCallback {
     private int mode = CARDS, index, selected = -1;
     private boolean busy, posted, switching, zoomOut, night = true;
     private Bitmap horizon;
+    /** This quarter hour's Clock Scene, blurred (Backdrop.sceneNow), fading in over the Horizon; its veils (day, night). */
+    private Bitmap wall;
+    private float wallVeilDay, wallVeilNight;
+    private final Spring wallIn = new Spring(Spring.ROOM_FADE, 0);
+    /** The scene drifts very slowly (1.03–1.07×, ±16 px over a minute) as Apple's aerials do; not on LEGACY TVs. */
+    private static final boolean DRIFT = !Ui.LEGACY;
+    private final RectF wallRect = new RectF();
+    /** Corners a little darker, so the eye goes to the cards (30 % at night, 12 % by day). */
+    private final Paint vignette = new Paint(Paint.DITHER_FLAG);
     private long lastNanos;
     private String header = "", pinHeader = "", waitText;
 
@@ -88,7 +97,7 @@ final class LockView extends View implements Choreographer.FrameCallback {
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), ring = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint image = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Paint scrim = new Paint();
-    private final Paint frostPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final Paint frostPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);   // the stretched blur bands without it
     private Paint headerPaint, namePaint, waitPaint;
     private Bitmap shadow;
     private final RectF screen = new RectF(), hud = new RectF(), tmp = new RectF(), pillAt = new RectF();
@@ -127,6 +136,9 @@ final class LockView extends View implements Choreographer.FrameCallback {
         removeCallbacks(nextShake);
         removeCallbacks(flyIn);
         busy = zoomOut = false;
+        wallIn.snap(fromIntro || wall == null ? 0 : 1);   // from the intro its Horizon stays, and the scene comes in over it
+        wallIn.target = wall == null ? 0 : 1;
+        loadWall();
         mode = CARDS;
         selected = -1;
         waitText = null;
@@ -368,7 +380,7 @@ final class LockView extends View implements Choreographer.FrameCallback {
         lastNanos = frameTimeNanos;
         clock += dt;
         boolean moving = enter.step(dt) | pin.step(dt) | leave.step(dt) | gold.step(dt)
-                | nudgeX.step(dt) | nudgeY.step(dt) | keyPress.step(dt) | headerIn.step(dt);
+                | nudgeX.step(dt) | nudgeY.step(dt) | keyPress.step(dt) | headerIn.step(dt) | wallIn.step(dt);
         for (int i = 0; i < cardIn.length; i++) {
             if (cardIn[i].target == 0 && clock >= cardAt[i]) cardIn[i].target = 1;
             moving |= cardIn[i].step(dt);
@@ -383,6 +395,7 @@ final class LockView extends View implements Choreographer.FrameCallback {
         }
         for (Spring s : focus) moving |= s.step(dt);
         moving |= pad.step(dt, mode == PIN);
+        if (DRIFT && wall != null) moving = true;
         applyEnter();
         updateCover();
         invalidate();
@@ -453,6 +466,14 @@ final class LockView extends View implements Choreographer.FrameCallback {
         namePaint.setShadowLayer(16 * k, 0, 1 * k, night ? 0x80000000 : 0x4DFFFFFF);
         waitPaint.setColor(Ui.alpha(text, 0.85f));
         scrim.setColor(night ? VEIL_NIGHT : VEIL_DAY);
+        // CSS's "ellipse at center" reaches the corners: radii of √2 × half the width and height (as Horizon's).
+        RadialGradient v = new RadialGradient(0, 0, 1, new int[] {0, 0, night ? 0x4D000000 : 0x1F000000},
+                new float[] {0, 0.5f, 1}, Shader.TileMode.CLAMP);
+        android.graphics.Matrix m = new android.graphics.Matrix();
+        m.setScale(w * 0.7071f, h * 0.7071f);
+        m.postTranslate(w / 2f, h / 2f);
+        v.setLocalMatrix(m);
+        vignette.setShader(v);
     }
 
     /** Cards, avatars, names and the ring's gradient for the current list (show() and a size change). */
@@ -556,10 +577,37 @@ final class LockView extends View implements Choreographer.FrameCallback {
         return selected >= 0 && selected < profiles.size() && (mode != CARDS || pv > 0.001f);
     }
 
-    /** The Frosted Horizon (day or twilight) and a faint frost over it. */
+    /** The scene for now, made off the UI thread (a quarter hour's is kept), then faded in. */
+    private void loadWall() {
+        Backdrop.sceneLater(this, "Lock", (b, day, dark) -> {
+            if (b != wall) wallIn.snap(0);
+            wall = b;
+            wallVeilDay = day;
+            wallVeilNight = dark;
+            wallIn.target = 1;
+            wake();
+        });
+    }
+
+    /**
+     * The house's Clock Scene for now, blurred and veiled so the ink keeps about 5:1 (as tvOS and the Mac's login window
+     * put the wallpaper behind the user picker), over the Frosted Horizon until it's in; then a faint frost.
+     */
     private void drawBackdrop(Canvas c, float alpha) {
         if (alpha <= 0.004f) return;
-        Horizon.draw(c, horizon, screen, frostPaint, alpha);
+        float wi = wall == null ? 0 : Ui.clamp(wallIn.value);
+        if (wi < 0.999f) Horizon.draw(c, horizon, screen, frostPaint, alpha);
+        if (wi > 0.004f) {
+            float t = DRIFT ? (android.os.SystemClock.uptimeMillis() % 120000) / 1000f : 0;
+            float z = 1.05f + 0.02f * (float) Math.sin(t * Math.PI / 20), dx = DRIFT ? 16 * k * (float) Math.sin(t * Math.PI / 60) : 0;
+            wallRect.set(w / 2 - w * z / 2 + dx, h / 2 - h * z / 2, w / 2 + w * z / 2 + dx, h / 2 + h * z / 2);
+            frostPaint.setAlpha(Math.round(255 * alpha * wi));
+            Rtl.bitmap(c, wall, null, wallRect, frostPaint);
+            scrim.setColor(Ui.alpha(night ? 0xFF000000 : 0xFFFFFFFF, (night ? wallVeilNight : wallVeilDay) * alpha * wi));
+            c.drawRect(screen, scrim);
+            vignette.setAlpha(Math.round(255 * alpha * wi));
+            c.drawRect(screen, vignette);
+        }
         scrim.setColor(night ? VEIL_NIGHT : VEIL_DAY);
         scrim.setAlpha(Math.round((scrim.getColor() >>> 24) * alpha));
         c.drawRect(screen, scrim);
