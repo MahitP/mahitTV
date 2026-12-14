@@ -181,6 +181,12 @@ final class Sheet extends Dialog {
                 lp.leftMargin = Math.round(card.left + pad);
                 lp.topMargin = Math.round(y + 36 * k);
                 field.setLayoutParams(lp);
+                // Set during the root's layout pass, which has already sized the field (0×0, so it was invisible and
+                // couldn't take focus or show the keyboard): lay it out again once this pass is over, then focus it.
+                post(() -> {
+                    field.requestLayout();
+                    field.requestFocus();
+                });
                 field.setTextSize(TypedValue.COMPLEX_UNIT_PX, 30 * k);
                 field.setPadding(Math.round(28 * k), 0, Math.round(28 * k), 0);
                 styleField(field.hasFocus());
