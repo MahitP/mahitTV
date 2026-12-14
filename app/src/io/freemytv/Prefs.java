@@ -348,6 +348,33 @@ final class Prefs {
      * The screen's brightness, 0–100 (Control Center's slider): the TV's own screen_brightness where mahitTV mode can set
      * it (HomeMode.brightness, put back by Original), and a dimmer over mahitTV's screens below 100 (0.78 black at 0).
      */
+    /** The TV's name ("Living Room"), for Phone Remote, DuoRemote and Welly: a file, since :keys reads it too. "" unset. */
+    static String tvName() {
+        File f = new File(app.getFilesDir(), "tv-name.txt");
+        if (!f.exists()) return "";
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(f))) {
+            String v = r.readLine();
+            return v == null ? "" : v.trim();
+        } catch (IOException e) {
+            return "";
+        }
+    }
+
+    static void setTvName(String name) {
+        String v = name.replaceAll("\\s+", " ").trim();
+        if (v.length() > 40) v = v.substring(0, 40).trim();
+        File f = new File(app.getFilesDir(), "tv-name.txt");
+        if (v.isEmpty()) {
+            if (!f.delete() && f.exists()) AppLog.w("tv name: not removed");
+            return;
+        }
+        try (java.io.FileWriter w = new java.io.FileWriter(f)) {
+            w.write(v);
+        } catch (IOException e) {
+            AppLog.w("tv name: " + e.getMessage());
+        }
+    }
+
     static int brightness() {
         // A file both the home screen (:home) and the key service (:keys, the channel keys in any app) read and write;
         // a value saved before it existed is the start.
@@ -466,6 +493,8 @@ final class Prefs {
     static void setSettingsStyle(String v) { put("settingsStyle", v); }
     /** The welcome setup has run (false on a new TV, and after Run Setup Again). */
     static boolean setupDone() { return sp().getBoolean("setupDone", false); }
+    static int whatsNewSeen() { return sp().getInt("whatsNewSeen", 0); }
+    static void setWhatsNewSeen(int edition) { sp().edit().putInt("whatsNewSeen", edition).apply(); }
     static void setSetupDone(boolean on) { put("setupDone", on); }
 
     // MARK: - Top of the home screen
@@ -764,6 +793,18 @@ final class Prefs {
 
     static void setLayout(AppLayout layout) {
         pp().edit().putString("layout", layout.encode()).apply();
+    }
+
+    /** The Dock and All Apps as saved, for Undo: {shelf, layout}, null where never saved. */
+    static String[] arrangement() {
+        return new String[] {pp().getString("shelf", null), pp().getString("layout", null)};
+    }
+
+    static void setArrangement(String[] saved) {
+        SharedPreferences.Editor e = pp().edit();
+        if (saved[0] == null) e.remove("shelf"); else e.putString("shelf", saved[0]);
+        if (saved[1] == null) e.remove("layout"); else e.putString("layout", saved[1]);
+        e.apply();
     }
 
     // MARK: - Sleep timer

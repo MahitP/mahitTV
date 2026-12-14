@@ -1555,6 +1555,7 @@ body.bedtime #bedtime { opacity: 0.2; }
 #sheet .b { float: left; width: 362px; height: 84px; line-height: 84px; border-radius: 42px; font-size: 30px; font-weight: 500; background: rgba(28, 28, 30, 0.08);
   -webkit-transition: -webkit-transform 0.2s, background 0.2s; transition: transform 0.2s, background 0.2s; }
 #sheet .b + .b { float: right; }
+#sheet .single .b { float: none; margin: 0 auto; }
 .night #sheet .b { background: rgba(255, 255, 255, 0.12); }
 #sheet .b.red { color: #FF3B30; }
 .night #sheet .b.red { color: #FF453A; }

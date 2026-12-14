@@ -576,7 +576,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private static final float ISLAND_LEFT = TV_LOGO_X + TV_LOGO_W + ISLAND_GAP, ISLAND_ICON = 28;
     private static final float[] ISLAND_OPEN = {0.40f, 0.76f}, ISLAND_CLOSE = {0.30f, 0.92f}, ISLAND_SWAP = {0.34f, 0.88f};
     private static final long ISLAND_PAUSE_MS = 30000;   // paused: the song stays this long, so OK can play it again
-    private static final int LIVE_MUSIC = 0, LIVE_FOCUS = 1, LIVE_AIR = 2, LIVE_SLEEP = 3, LIVE_REMIND = 4;
+    private static final int LIVE_MUSIC = 0, LIVE_FOCUS = 1, LIVE_AIR = 2, LIVE_SLEEP = 3, LIVE_REMIND = 4, LIVE_NET = 5;
 
     /** One live activity: its symbol and its words (cut when they change), and whether it runs. */
     private static final class Live {
@@ -590,7 +590,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
     }
 
-    private final Live[] lives = {new Live("music"), new Live("moon"), new Live("airpods"), new Live("bedtime"), new Live("bell")};
+    private final Live[] lives = {new Live("music"), new Live("moon"), new Live("airpods"), new Live("bedtime"), new Live("bell"), new Live("wifi_off")};
     /** There (0..1), open (0..1), its open width (px), and the step from one activity to the next (0..1). */
     private final Spring islandShown = new Spring(Spring.LIQUID_PILL, 0), islandOpen = new Spring(ISLAND_OPEN, 0);
     private final Spring islandWidth = new Spring(Spring.LIQUID_PILL, 0), islandSwap = new Spring(ISLAND_SWAP, 1);
@@ -959,6 +959,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         rest.target = 0;
         if (running) return;
         running = true;
+        checkBatteries();
+        postDelayed(() -> {   // after the home screen has settled and has the focus (not under a dialog or the setup)
+            if (running && activity.hasWindowFocus()) WhatsNew.showIfNew(activity, dark() > 0.5f);
+        }, 1500);
         AppLock.gate = this::askUnlock;
         if (ambient != null) ambient.setRunning(true);
         if (glance != null) glance.setRunning(true);
@@ -2948,12 +2952,16 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         Live remind = lives[LIVE_REMIND];
         remind.title = remindTitle;
         remind.sub = remindSub;
+        Live net = lives[LIVE_NET];
+        net.title = Ui.tr("No Internet");
+        net.sub = Ui.tr("Wi-Fi Settings");
         boolean was = anyLive();
         music.on = has && (playingNow || now < islandPausedUntil || focusedLive(LIVE_MUSIC));
         focus.on = dndOn;
         air.on = airName != null;
         sleep.on = !sleepText.isEmpty();
         remind.on = !remindTitle.isEmpty();
+        net.on = offline;
         boolean any = anyLive();
         islandShown.target = any ? 1 : 0;
         if (Spring.instant) islandShown.snap(islandShown.target);
@@ -3100,6 +3108,14 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 }
                 Reminders.write(app, items);
             }).start();
+        } else if (islandAt == LIVE_NET) {
+            click.open();   // offline: the TV's Wi-Fi page
+            HomeMode.holdHome(activity, 6_000);
+            try {
+                activity.startActivity(new Intent(android.provider.Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (RuntimeException e) {
+                showToast(Ui.tr("This TV has no Wi-Fi page."));
+            }
         } else {
             click.open();   // AirPods: Control Center, with Listen Alone and the volume
             openDrawer(false);
@@ -5716,9 +5732,73 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         // Focus: Do Not Disturb turned on or off, here or anywhere (a system broadcast).
         getContext().registerReceiver(dndChanged, new IntentFilter(android.app.NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED));
         readDnd();
+        watchNetwork(true);
+    }
+
+    // MARK: - Low batteries: a remote or controller under LOW_BATTERY % gets one note per BATTERY_NOTE_MS, as the home
+    // screen comes. Needs Nearby devices (Android 12+), which turning on the Batteries widget asks for; without it, none.
+
+    private static final int LOW_BATTERY = 15;
+    private static final long BATTERY_NOTE_MS = 12 * 3_600_000L;
+    private static final java.util.Map<String, Long> batteryNoted = new java.util.HashMap<>();
+
+    private void checkBatteries() {
+        final Context c = getContext().getApplicationContext();
+        LOADER.execute(() -> {
+            List<String> names = new ArrayList<>();
+            List<Integer> levels = new ArrayList<>();
+            GlanceView.readBatteries(c, names, levels);
+            long now = System.currentTimeMillis();
+            for (int i = 0; i < levels.size(); i++) {
+                String name = names.get(i);
+                int level = levels.get(i);
+                Long last = batteryNoted.get(name);
+                if (level >= LOW_BATTERY || last != null && now - last < BATTERY_NOTE_MS) continue;
+                batteryNoted.put(name, now);
+                handler.post(() -> showToast(Ui.trf("{device} battery is low ({n}%).", "device", name, "n", level)));
+            }
+        });
+    }
+
+    // MARK: - Offline: the dot shows it (an active state). A drop shorter than NET_GRACE_MS (Wi-Fi roaming) shows nothing.
+
+    private static final long NET_GRACE_MS = 4000;
+    private boolean offline;
+    private android.net.ConnectivityManager.NetworkCallback netWatch;
+    private final Runnable netCheck = () -> {
+        android.net.ConnectivityManager cm = getContext().getSystemService(android.net.ConnectivityManager.class);
+        boolean now = cm != null && cm.getActiveNetwork() == null;
+        if (now == offline) return;
+        offline = now;
+        updateIsland();
+    };
+
+    private void watchNetwork(boolean on) {
+        android.net.ConnectivityManager cm = getContext().getSystemService(android.net.ConnectivityManager.class);
+        if (cm == null) return;
+        try {
+            if (!on) {
+                if (netWatch != null) cm.unregisterNetworkCallback(netWatch);
+                netWatch = null;
+                handler.removeCallbacks(netCheck);
+                return;
+            }
+            netWatch = new android.net.ConnectivityManager.NetworkCallback() {
+                @Override public void onAvailable(android.net.Network n) { handler.post(netCheck); }
+                @Override public void onLost(android.net.Network n) {
+                    handler.removeCallbacks(netCheck);
+                    handler.postDelayed(netCheck, NET_GRACE_MS);
+                }
+            };
+            cm.registerDefaultNetworkCallback(netWatch);
+            handler.postDelayed(netCheck, NET_GRACE_MS);   // the state as the home screen comes, once the TV settled
+        } catch (RuntimeException e) {   // a TV that refuses callbacks: no offline dot, nothing else changes
+            AppLog.w("network watch: " + e.getMessage());
+        }
     }
 
     @Override protected void onDetachedFromWindow() {
+        watchNetwork(false);
         for (BroadcastReceiver r : new BroadcastReceiver[] {screenPower, volumeChanged, dndChanged, brightnessKeys}) {
             try {
                 getContext().unregisterReceiver(r);
@@ -5749,6 +5829,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             return appMenu.onKey(e);
         }
         if (peek.onKey(e)) return true;
+        if (undoKey(e)) return true;
         touch();
         inputAt = SystemClock.uptimeMillis();
         if (rest.target > 0) {   // resting on the picture: the first key only brings the rows back
@@ -6113,6 +6194,11 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             if (it.kind == HomeApps.FOLDER) {
                 click.open();
                 openFolder(it, r);
+                return;
+            }
+            if (it.kind == HomeApps.SEARCH) {
+                click.open();
+                openSearch();
                 return;
             }
         } else if (zone == Z_HERO) {
@@ -6640,10 +6726,57 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (title == null) return;
         WatchLog.hide(getContext(), it.pkg, title);
         WatchNext.hide(it.pkg, title, System.currentTimeMillis());
-        if (it.title != null) appsChanged();   // the poster leaves the Dock
+        boolean poster = it.title != null;
+        if (poster) appsChanged();   // the poster leaves the Dock
         glance.refresh();
         syncBackgroundFocus(true);
-        showToast(Ui.tr("Hidden. It comes back when you watch it again."));
+        offerUndo(Ui.tr("Hidden. It comes back when you watch it again."), () -> {
+            WatchLog.unhide(getContext(), it.pkg, title);
+            WatchNext.unhide(it.pkg, title);
+            if (poster) appsChanged();
+            glance.refresh();
+            syncBackgroundFocus(true);
+        });
+    }
+
+    // MARK: - Undo: for UNDO_MS after a move, a new folder or a hide, OK puts it back; any other key lets it go.
+
+    private static final long UNDO_MS = 6000;
+    private Runnable undo;
+    private long undoAt;
+    private boolean undoPressed;   // OK went down inside the window (its release undoes)
+
+    private void offerUndo(String done, Runnable back) {
+        undo = back;
+        undoAt = SystemClock.uptimeMillis();
+        undoPressed = false;
+        showToast(Ui.trf("{done} Press OK to undo.", "done", done));
+    }
+
+    /** True when the key was Undo's: OK inside the window (pressed after the offer, so the move's own OK isn't it). */
+    private boolean undoKey(KeyEvent e) {
+        if (undo == null) return false;
+        if (SystemClock.uptimeMillis() - undoAt > UNDO_MS) {
+            undo = null;
+            return false;
+        }
+        int code = e.getKeyCode();
+        boolean ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER;
+        if (!ok) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN) undo = null;
+            return false;
+        }
+        if (e.getAction() == KeyEvent.ACTION_DOWN) {
+            undoPressed = true;
+            return true;
+        }
+        if (!undoPressed) return false;   // the release of the press that made the change
+        Runnable back = undo;
+        undo = null;
+        click.toggle(false);
+        back.run();
+        showToast(Ui.tr("Undone."));
+        return true;
     }
 
     /** The person said yes: uninstalled through our ADB (no second question), else Android's own installer asks. */
@@ -7104,9 +7237,19 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
         dockSlots = 0;
         showBoard();
+        String[] was = Prefs.arrangement();
         saveMove(kind);
         HomeApps.Item it = moveItems.get(lifted);
-        land(it, kind == AppLayout.Board.NONE ? Ui.trf("{app} stays where it was", "app", it.label) : moveDone(kind, it));
+        String said = kind == AppLayout.Board.NONE ? Ui.trf("{app} stays where it was", "app", it.label) : moveDone(kind, it);
+        land(it, said);
+        if (kind != AppLayout.Board.NONE) {
+            offerUndo(said + ".", () -> {
+                if (board != null) endLanding(true);
+                Prefs.setArrangement(was);
+                appsStale = true;
+                reload();
+            });
+        }
         click.open();
     }
 
@@ -8581,6 +8724,15 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         welly.listen();
     }
 
+    /** Search (All Apps): a title typed (Phone Remote's keyboard works too), then the Welly tab shows what TMDB found. */
+    private void openSearch() {
+        Sheet.ask(activity, dark() > 0.5f, Ui.tr("Search"), Ui.tr("Movies and shows"), Ui.tr("Search"), 0, words -> {
+            if (words.trim().isEmpty()) return;
+            toWelly();
+            welly.search(words.trim());
+        });
+    }
+
     /** The Welly tab, with the focus in it. */
     private void toWelly() {
         if (board != null) cancelMove(false);
@@ -9186,8 +9338,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 c.drawCircle(gx, cy, 22 * k, fill);
             }
             int color = Ui.alpha(focused ? INK : 0xFFFFFFFF, ta);
-            if (i == LIVE_AIR) {
-                Symbols.draw(getContext(), c, "chevron_right", gx, cy, 22 * k, color);   // Control Center
+            if (i == LIVE_AIR || i == LIVE_NET) {
+                Symbols.draw(getContext(), c, "chevron_right", gx, cy, 22 * k, color);   // Control Center, the Wi-Fi page
             } else {
                 // × to turn Do Not Disturb off.
                 fill.setColor(color);

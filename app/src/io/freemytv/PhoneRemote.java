@@ -432,7 +432,7 @@ final class PhoneRemote {
             html = b.toString("UTF-8");
         }
         return html.replace("{lang}", esc(Ui.language))
-                .replace("{title}", esc(Ui.tr("Phone Remote")))
+                .replace("{title}", esc(Prefs.tvName().isEmpty() ? Ui.tr("Phone Remote") : Prefs.tvName()))
                 .replace("{swipe}", esc(Ui.tr("Swipe to move, tap to select, hold for more")))
                 .replace("{back}", esc(Ui.tr("Back")))
                 .replace("{home}", esc(Ui.tr("Home")))

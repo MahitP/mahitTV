@@ -282,6 +282,9 @@ final class WellyBrain {
         s.append("Now: ").append(new SimpleDateFormat("EEEE d MMMM yyyy, h:mm a", Locale.US).format(new Date())).append(".\n");
         String city = Prefs.city();
         if (!city.isEmpty()) s.append("The TV is in ").append(city).append(".\n");
+        String tvName = Prefs.tvName();
+        if (!tvName.isEmpty()) s.append("This TV is called ").append(tvName).append(".\n");
+        s.append(Tips.prompt());
         WellyMemory m = memory;
         List<String> facts = m == null ? new ArrayList<>() : m.facts();
         if (!facts.isEmpty()) {

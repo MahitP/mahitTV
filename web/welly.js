@@ -1124,6 +1124,12 @@
       return 'native';
     },
     listen: function () { row = 'input'; index = 0; paint(); listen(); },
+    /** Search (the All Apps tile): the text field, ready to type. */
+    type: function () {
+      row = 'input'; index = 1; paint();
+      var tries = 0;   // the tab fades in over a few frames: hidden, the field can't take the keyboard yet
+      (function again() { els.field.focus(); if (document.activeElement !== els.field && ++tries < 20) setTimeout(again, 50); })();
+    },
     ask: ask,
     emote: function(state,expression){return emote(state,expression);},
     previewState: function (state, time, docked, expression) { var at=seconds-(time||0);montageAt=-1;bot.setState(state==='idle'?'notify':'idle',at-.7);bot.setState(state,at);bot.setExpression(expression||'attentif',at);botStateAt=at;dock.snap(docked?1:0);layout();drawBot(); },

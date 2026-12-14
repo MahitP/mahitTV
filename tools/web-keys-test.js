@@ -311,7 +311,7 @@ var browser = null;
   // The demo's apps: the built-in Dock (the first six of SHELF found) and All Apps in the sample's order.
   var lists = await page.evaluate(function () { localStorage.removeItem('mahittv.profile.' + Profiles.current().id); return FreeMyTV.apps(); });
   var wantGrid = ['Apple', 'YouTube Music', 'Spotify', 'Tubi', 'YouTube TV', 'Twitch', 'Hulu', 'HBO Max',
-    'Peacock TV', 'Paramount+', 'Instagram', 'Roblox', 'TV & Utilities'];
+    'Peacock TV', 'Paramount+', 'Instagram', 'Roblox', 'Search', 'TV & Utilities'];
   assert.deepStrictEqual(lists.grid, wantGrid, 'All Apps follows the TV\'s order, the folders at its end: ' + JSON.stringify(lists.grid));
   assert.ok(lists.grid.length <= 18, 'All Apps fits one screen (3 rows of 6 under the Dock): ' + lists.grid.length);
   assert.ok(!lists.tcl || !lists.tcl.length, 'no TCL folder in the demo: ' + JSON.stringify(lists.tcl));

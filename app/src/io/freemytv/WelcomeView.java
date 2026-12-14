@@ -296,6 +296,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
         }
         if (to >= STEPS) {
             Prefs.setSetupDone(true);
+            Prefs.setWhatsNewSeen(WhatsNew.EDITION);   // a new TV: nothing is "new" yet
             leaving = true;
             appear.tune(Spring.SHEET_CLOSE);
             appear.target = 0;

@@ -919,12 +919,19 @@ public class SettingsActivity extends Activity {
                 case P_PICKS: return "live_tv";
                 case P_REMOTE: return "smart_button";
                 case P_TV_MENU: return "tv";
+                case P_ABOUT_TV: return "info";
+                case P_TIPS: return "lightbulb";
                 default: return "settings";
             }
         }
 
         /** A page's line under its emblem: the section it's in. */
         private String pageDescription(int p) {
+            if (p == P_TIPS && screen == SECTION && focus < rows.length && rows[focus] >= R_TIP && rows[focus] < R_TIP + TIP_MAX) {
+                String[][] tips = Tips.all();
+                int i = rows[focus] - R_TIP;
+                if (i < tips.length) return tips[i][1];   // the focused tip's how, under the emblem
+            }
             return sectionName(pageParent(p));   // where it is, as a breadcrumb (its footer is already under the list)
         }
 
@@ -1810,6 +1817,18 @@ public class SettingsActivity extends Activity {
             return Ui.plural("plural|one:{n} day ago|other:{n} days ago", minutes / 1440);
         }
 
+        /** The TV's IPv4 address on its network, or "Not connected". */
+        private static String ipAddress(Context c) {
+            android.net.ConnectivityManager cm = c.getSystemService(android.net.ConnectivityManager.class);
+            android.net.LinkProperties lp = cm == null ? null : cm.getLinkProperties(cm.getActiveNetwork());
+            if (lp != null) {
+                for (android.net.LinkAddress la : lp.getLinkAddresses()) {
+                    if (la.getAddress() instanceof java.net.Inet4Address) return la.getAddress().getHostAddress();
+                }
+            }
+            return Ui.tr("Not connected");
+        }
+
         private static String versionName(Context c) {
             try {
                 return "mahitTV " + c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
@@ -1987,13 +2006,13 @@ public class SettingsActivity extends Activity {
         // A page is a section number past SECTIONS; its row in the parent is R_PAGE + page.
         private static final int P_APP_LOCK = 10, P_SCREEN_TIME = 11, P_PINS = 12, P_WIDGETS = 13, P_SAVER = 14,
                 P_AMBIENCE = 15, P_GLOW = 16, P_PHOTOS = 17, P_STARTUP = 18, P_NOW = 19, P_PICKS = 20, P_REMOTE = 21,
-                P_TV_MENU = 22, P_FIRST = 10, P_LAST = 22;
+                P_TV_MENU = 22, P_ABOUT_TV = 23, P_TIPS = 24, P_FIRST = 10, P_LAST = 24;
 
         private static int pageParent(int p) {
             switch (p) {
                 case P_APP_LOCK: case P_SCREEN_TIME: case P_PINS: return S_PROFILES;
                 case P_NOW: case P_PICKS: return S_LOCATION;
-                case P_REMOTE: case P_TV_MENU: return S_SYSTEM;
+                case P_REMOTE: case P_TV_MENU: case P_ABOUT_TV: case P_TIPS: return S_SYSTEM;
                 default: return S_APPEARANCE;
             }
         }
@@ -2034,6 +2053,9 @@ public class SettingsActivity extends Activity {
                 R_GLANCE_FORECAST = 57, R_GLANCE_RAIN = 58, R_GLANCE_UV = 59, R_GLANCE_AIR = 99,
                 // Rows from R_MORE on are plain rows again (the ranges below it are profiles, coins and lights).
                 R_WRAP = 400, R_GLANCE_MONTH = 401, R_BEDTIME = 402, R_GLANCE_SUN = 403, R_GLANCE_SHABBAT = 404, R_HIDE_IDLE = 405, R_GLANCE_BATTERY = 406, R_UP_NEXT = 407, R_GLANCE_NEWS = 408, R_GLANCE_SCORES = 409, R_GLANCE_CALENDAR = 410,
+                // About This TV (a page in System): the name to edit, then what the TV is, read only. Tips: R_TIP + i.
+                R_TV_NAME = 425, R_TV_MODEL = 426, R_TV_ANDROID = 427, R_TV_VERSION = 428, R_TV_IP = 429, R_TV_STORAGE = 430,
+                R_TV_UPTIME = 431, R_TIP = 440, TIP_MAX = 20,
                 R_GLANCE_HOURLY = 411, R_GLANCE_WEEK = 412, R_GLANCE_DATE = 413, R_GLANCE_ANALOG = 414, R_GLANCE_REMINDERS = 415, R_GLANCE_PHOTO = 416, R_GLANCE_UPNEXT = 417, R_WIDGETS = 418, R_CLOCK_COLOR = 419, R_GLANCE_COMMUTE = 420, R_GLANCE_CUSTOM = 421, R_PERFORMANCE = 422, R_CHARACTER = 423, R_UPDATES = 424,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300, R_MORE = 400, R_PAGE = 500;
         /** The four Kasa lights (house.json fixtures). */
@@ -2087,6 +2109,8 @@ public class SettingsActivity extends Activity {
                 case P_PICKS: return Ui.tr("Top Shelf");
                 case P_REMOTE: return Ui.tr("Remote & Power");
                 case P_TV_MENU: return Ui.tr("Google TV Settings");
+                case P_ABOUT_TV: return Ui.tr("About This TV");
+                case P_TIPS: return Ui.tr("Tips");
                 default: return Ui.tr("Reset & Restore");
             }
         }
@@ -2114,7 +2138,7 @@ public class SettingsActivity extends Activity {
         private static final int G_YOU = 0, G_PINS = 1, G_LOOK = 2, G_SAVER = 3, G_STARTUP = 4, G_WEATHER = 5, G_WIDGETS = 6,
                 G_MEDIA = 7, G_LIGHTS = 8, G_BRAIN = 9, G_MEMORY = 10, G_HOME = 11, G_REMOTE = 12, G_TV = 13, G_RESET = 14,
                 G_RESTORE = 15, G_TV_MENU = 16, G_APP_LOCK = 17, G_GLOW = 18, G_DEBUG = 19, G_SCREEN_TIME = 20, G_AMBIENCE = 21, G_GLANCE = 22,
-                G_PAGES = 23, G_PAGES2 = 24, G_PHOTOS = 25;
+                G_PAGES = 23, G_PAGES2 = 24, G_PHOTOS = 25, G_ABOUT_TV = 26, G_TIPS = 27;
         private final List<Integer> buildRows = new ArrayList<>(), buildGroups = new ArrayList<>();
 
         private void group(int kind) {
@@ -2255,7 +2279,7 @@ public class SettingsActivity extends Activity {
                     add(R_HOME, R_DOCK, R_TOP_BUTTONS, R_SETUP);
                     if (may("powerOn")) add(R_POWER_ON);
                     group(G_PAGES);
-                    add(R_PAGE + P_REMOTE, R_PAGE + P_TV_MENU);
+                    add(R_PAGE + P_REMOTE, R_PAGE + P_TV_MENU, R_PAGE + P_ABOUT_TV, R_PAGE + P_TIPS);
                     group(G_TV);
                     add(R_LANGUAGE, R_SYSTEM_APPS, R_APP_COUNT, R_TV_SETTINGS);
                     if (android.os.Build.VERSION.SDK_INT >= 31) add(R_PERFORMANCE);   // Android 8 to 11 always draw the light way
@@ -2268,6 +2292,14 @@ public class SettingsActivity extends Activity {
                 case P_REMOTE:
                     group(G_REMOTE);
                     add(R_REMOTE, R_PHONE_REMOTE, R_SLEEP, R_CLEAN);
+                    break;
+                case P_ABOUT_TV:
+                    group(G_ABOUT_TV);
+                    add(R_TV_NAME, R_TV_MODEL, R_TV_ANDROID, R_TV_VERSION, R_TV_IP, R_TV_STORAGE, R_TV_UPTIME);
+                    break;
+                case P_TIPS:
+                    group(G_TIPS);
+                    for (int i = 0; i < Tips.all().length && i < TIP_MAX; i++) add(R_TIP + i);
                     break;
                 case P_TV_MENU:
                     group(G_TV_MENU);
@@ -2311,6 +2343,8 @@ public class SettingsActivity extends Activity {
                 case G_TV: return Ui.tr("TV");
                 case G_DEBUG: return Ui.tr("Developer");
                 case G_TV_MENU: return Ui.tr("Google TV Settings");
+                case G_ABOUT_TV: return Ui.tr("About This TV");
+                case G_TIPS: return Ui.tr("Tips");
                 case G_APP_LOCK: return AppLock.kids(getContext()) ? Ui.tr("Kids Mode") : Ui.tr("App Lock");
                 case G_GLOW: return Ui.tr("Music Glow");
                 case G_SCREEN_TIME: return Ui.tr("Screen Time");
@@ -2571,6 +2605,10 @@ public class SettingsActivity extends Activity {
         private String rowName(int id) {
             Context c = getContext();
             if (id >= R_PAGE) return sectionName(id - R_PAGE);
+            if (id >= R_TIP && id < R_TIP + TIP_MAX) {
+                String[][] tips = Tips.all();
+                return id - R_TIP < tips.length ? tips[id - R_TIP][0] : "";
+            }
             if (id >= R_LIGHT && id < R_MORE) return lightName(id - R_LIGHT);
             if (id >= R_COIN && id < R_LIGHT) {
                 int i = id - R_COIN;
@@ -2696,6 +2734,13 @@ public class SettingsActivity extends Activity {
                 case R_CLOCK_COLOR: return Ui.tr("Clock Colour");
                 case R_PERFORMANCE: return Ui.tr("Performance");
                 case R_UPDATES: return Ui.tr("Updates");
+                case R_TV_NAME: return Ui.tr("Name");
+                case R_TV_MODEL: return Ui.tr("Model");
+                case R_TV_ANDROID: return Ui.tr("Android");
+                case R_TV_VERSION: return "mahitTV";
+                case R_TV_IP: return Ui.tr("IP Address");
+                case R_TV_STORAGE: return Ui.tr("Storage");
+                case R_TV_UPTIME: return Ui.tr("Up Time");
                 case R_PHOTOS_REMOVE: return Ui.tr("Remove My Photos");
                 case R_CLEAN: return Ui.tr("Clean Up This TV");
                 case R_RESET: return Ui.tr("Reset mahitTV Data");
@@ -2799,6 +2844,20 @@ public class SettingsActivity extends Activity {
                 case R_TOP_SHELF: return Ui.trf("Every {n} s", "n", TOP_SHELF_SECONDS);
                 case R_CHECK: return checking > 0 ? Ui.tr("Checking…") : "";
                 case R_UPDATES: return updatesText();
+                case R_TV_NAME: return Prefs.tvName().isEmpty() ? Ui.tr("Not set") : Prefs.tvName();
+                case R_TV_MODEL: return android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL;
+                case R_TV_ANDROID: return android.os.Build.VERSION.RELEASE;
+                case R_TV_VERSION: return versionName(c).replaceFirst("^mahitTV ?", "");
+                case R_TV_IP: return ipAddress(c);
+                case R_TV_STORAGE: {
+                    android.os.StatFs fs = new android.os.StatFs(android.os.Environment.getDataDirectory().getPath());
+                    return Ui.trf("{free} GB free of {total} GB", "free", Math.round(fs.getAvailableBytes() / 1e8) / 10.0,
+                            "total", Math.round(fs.getTotalBytes() / 1e8) / 10.0);
+                }
+                case R_TV_UPTIME: {
+                    long m = android.os.SystemClock.elapsedRealtime() / 60_000;
+                    return m >= 1440 ? Ui.trf("{d} d {h} h", "d", m / 1440, "h", m / 60 % 24) : Ui.trf("{h} h {m} min", "h", m / 60, "m", m % 60);
+                }
                 case R_GEMINI: return Config.GEMINI_KEY.trim().isEmpty() ? Ui.tr("Key not set")
                         : Ui.trf("Key set  ·  {model}", "model", Config.WELLY_MODEL);
                 case R_OLLAMA: {
@@ -2856,7 +2915,7 @@ public class SettingsActivity extends Activity {
                 case R_CHANGE_PIN: case R_DOCK: case R_HOME: case R_TOP_BUTTONS: case R_REMOTE: case R_PHONE_REMOTE: case R_SLEEP: case R_WALLPAPER:
                 case R_LOCKED_APPS: case R_APP_CODE:
                 case R_TV_SETTINGS: case R_LANGUAGE: case R_TRANSPARENCY: case R_RESET: case R_RESTORE:
-                case R_CLEAN: case R_CITY: case R_DATE_TIME: case R_SCREENSAVER: case R_SETUP: case R_PICKS_FROM: case R_TRAKT: case R_INTRO_PREVIEW:
+                case R_CLEAN: case R_CITY: case R_TV_NAME: case R_DATE_TIME: case R_SCREENSAVER: case R_SETUP: case R_PICKS_FROM: case R_TRAKT: case R_INTRO_PREVIEW:
                 case R_TV_CHANNELS: case R_TV_DISPLAY: case R_TV_NETWORK: case R_TV_ACCOUNTS: case R_TV_PRIVACY: case R_TV_APPS:
                 case R_TV_SYSTEM: case R_TV_ACCESSIBILITY: case R_TV_REMOTES:
                     return true;
@@ -3439,6 +3498,12 @@ public class SettingsActivity extends Activity {
                     return false;
                 case R_CITY:
                     askCity();
+                    return false;
+                case R_TV_NAME:
+                    Sheet.ask(activity, dark, Ui.tr("Name"), Ui.tr("Living Room"), Ui.tr("Done"), 0, name -> {
+                        Prefs.setTvName(name);
+                        invalidate();
+                    });
                     return false;
                 case R_DATE_TIME:
                     openDateTime();

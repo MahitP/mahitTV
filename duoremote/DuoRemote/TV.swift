@@ -72,6 +72,14 @@ final class TV {
         press(.wakeup)
     }
 
+    /// The TV's name as mahitTV has it (Settings › System › About This TV), when one is set; an older mahitTV keeps ours.
+    func learnName() async {
+        guard let data = try? await tool("tv_status"),
+              let named = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["name"] as? String,
+              !named.isEmpty else { return }
+        name = named
+    }
+
     /// Asks the TV for its hardware address (quietly: an older mahitTV or one that's off just leaves the last one).
     func learnWakeAddress() async {
         guard let data = try? await tool("wake_info"),
