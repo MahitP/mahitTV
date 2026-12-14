@@ -2,7 +2,7 @@ import Darwin
 
 /// Wake-on-LAN: six 0xFF bytes, then the TV's hardware address sixteen times, over UDP port 9.
 enum WakeOnLan {
-    /// Nil unless `mac` is six lowercase hex pairs split by colons (what mahitTV's wake_info sends).
+    /// Nil unless `mac` is six lowercase hex pairs split by colons (what Welly's wake_info sends).
     static func packet(_ mac: String) -> [UInt8]? {
         let parts = mac.split(separator: ":", omittingEmptySubsequences: false)
         guard parts.count == 6, parts.allSatisfy({ $0.count == 2 }) else { return nil }

@@ -15,7 +15,7 @@ import java.util.Map;
 
 /**
  * Screen Time (couch-tv 0.13): today's time in each app, from the TV's own usage records. Usage access is an app-op
- * that mahitTV grants itself through the TV's ADB, only when the row is opened; nothing leaves the TV.
+ * that Welly grants itself through the TV's ADB, only when the row is opened; nothing leaves the TV.
  */
 final class ScreenTime {
     private ScreenTime() {}
@@ -40,7 +40,7 @@ final class ScreenTime {
         return allowed(c);
     }
 
-    /** Today's apps, most used first, without mahitTV itself (the home screen and screensaver). Blocks. */
+    /** Today's apps, most used first, without Welly itself (the home screen and screensaver). Blocks. */
     static List<Entry> today(Context c) {
         UsageStatsManager usm = (UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
         List<Entry> out = new ArrayList<>();

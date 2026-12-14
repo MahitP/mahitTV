@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""A stand-in for mahitTV's Phone Remote (free-my-tv/app/src/io/freemytv/PhoneRemote.java), for the simulator.
+"""A stand-in for Welly's Phone Remote (free-my-tv/app/src/io/freemytv/PhoneRemote.java), for the simulator.
 
 Same routes and answers: POST /<secret>/<key> -> 204 (400 for an unknown key), POST /<secret>/text -> 204,
-a wrong secret -> 404. Plus GET /<secret>/screen -> a JPEG of mahitTV's home screen, the endpoint mirror mode
-asks for (docs/02a §5); --no-screen answers 404 there, like today's mahitTV.
+a wrong secret -> 404. Plus GET /<secret>/screen -> a JPEG of Welly's home screen, the endpoint mirror mode
+asks for (docs/02a §5); --no-screen answers 404 there, like today's Welly.
 
     python3 tools/mock_tv.py              # prints the address to paste into Duo Remote
     python3 tools/mock_tv.py --no-screen
@@ -33,7 +33,7 @@ def lan_address():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=7070)
-    ap.add_argument("--no-screen", action="store_true", help="answer 404 for /screen, like today's mahitTV")
+    ap.add_argument("--no-screen", action="store_true", help="answer 404 for /screen, like today's Welly")
     args = ap.parse_args()
 
     secret = secrets.token_hex(16)
@@ -60,7 +60,7 @@ def main():
             if r == "screen" and not args.no_screen:
                 self.answer(200, frame, "image/jpeg")
             elif r == "":
-                self.answer(200, b"<p>mock mahitTV</p>", "text/html")
+                self.answer(200, b"<p>mock Welly</p>", "text/html")
             else:
                 self.answer(404)
 
@@ -84,7 +84,7 @@ def main():
 
     host = lan_address()
     server = ThreadingHTTPServer((host, args.port), Handler)
-    print(f"mock mahitTV at http://{host}:{args.port}/{secret}", flush=True)
+    print(f"mock Welly at http://{host}:{args.port}/{secret}", flush=True)
     server.serve_forever()
 
 

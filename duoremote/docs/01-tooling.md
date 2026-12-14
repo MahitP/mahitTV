@@ -24,7 +24,7 @@ Biggest things that can go without losing anything (measured with `du`):
 | `~/.android/avd` | 5.8 GB | That emulator's virtual phone |
 | `~/.cache/uv`, Playwright | 3.8 GB | Python/browser download caches |
 
-Moving these to the Trash needs the owner's OK; it has been asked. mahitTV's `build.sh` needs only `build-tools`
+Moving these to the Trash needs the owner's OK; it has been asked. Welly's `build.sh` needs only `build-tools`
 and `platforms` from the Android SDK, not the emulator images.
 
 ## Installing Xcode

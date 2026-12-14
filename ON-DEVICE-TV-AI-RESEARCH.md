@@ -136,7 +136,7 @@ adb shell getprop ro.config.low_ram             # true = low-RAM tuning: stop he
 adb shell 'getprop | grep ro.lmk'
 adb shell cat /proc/cpuinfo                     # "CPU part": 0xd09 = A73, 0xd05 = A55, 0xd08 = A72, 0xd0b = A76
                                                 # "Features": asimddp = dot product; "v7l" processor name = 32-bit kernel too
-adb shell cat /proc/meminfo | head -5           # MemTotal, MemAvailable (run with Free My TV's home screen open)
+adb shell cat /proc/meminfo | head -5           # MemTotal, MemAvailable (run with Welly's home screen open)
 adb shell df -h /data
 adb shell dumpsys meminfo | tail -12            # Total RAM / Free RAM / Used / Lost
 adb shell dumpsys meminfo io.freemytv:home | head -30

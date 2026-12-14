@@ -91,7 +91,7 @@ var browser = null;
   // The picker is a real sheet over the page now (it was never visible before): Back out of it and out of Settings,
   // as the remote does, before the Dock's hit tests. Settings is two panes, as on tvOS: Back from a section's rows
   // goes to the list of sections first, then closes it.
-  await page.evaluate(function () { FreeMyTV.back(); FreeMyTV.back(); FreeMyTV.back(); });
+  await page.evaluate(function () { WellyHooks.back(); WellyHooks.back(); WellyHooks.back(); });
   await page.waitForTimeout(700);
   var pickerClosed = await page.evaluate(function () {
     return !document.querySelector('#wallpaperpick').classList.contains('open') && !document.querySelector('#settings').classList.contains('open');
@@ -134,7 +134,7 @@ var browser = null;
   await page.waitForTimeout(1200);
   var heroDock = await page.evaluate(function () {
     var tiles = getComputedStyle(document.querySelector('#tiles')), point = document.elementFromPoint(210, 911);
-    return {zone: FreeMyTV.state.zone, tiles: parseFloat(tiles.opacity), platter: parseFloat(getComputedStyle(document.querySelector('#platter')).opacity),
+    return {zone: WellyHooks.state.zone, tiles: parseFloat(tiles.opacity), platter: parseFloat(getComputedStyle(document.querySelector('#platter')).opacity),
       tabs: parseFloat(getComputedStyle(document.querySelector('#tabs')).opacity), onTop: !!(point && point.closest && point.closest('#tiles')),
       detailsBottom: document.querySelector('#details').getBoundingClientRect().bottom, platterTop: document.querySelector('#platter').getBoundingClientRect().top};
   });
@@ -144,12 +144,12 @@ var browser = null;
   assert.ok(heroDock.detailsBottom <= heroDock.platterTop, 'the details sit above the recessed Dock: ' + JSON.stringify(heroDock));
   // Control Center (OK on its bubble, left of the pill) keeps the status pill and the tab bar (tvOS keeps its status
   // over the panel); the panel starts under the pill and the bubble, so they never overlap.
-  await page.evaluate(function () { FreeMyTV.state.zone = 'top'; FreeMyTV.state.top = 3; FreeMyTV.activate(); });
+  await page.evaluate(function () { WellyHooks.state.zone = 'top'; WellyHooks.state.top = 3; WellyHooks.activate(); });
   // Wait for the dimmer's spring to come to rest, not a fixed time: mid-flight it overshoots its 0.18 / 0.22 target.
   var dim = await settledOpacity(page, '#dim');
   var drawerOpen = await page.evaluate(function () {
     var pill = document.querySelector('#pill'), drawer = document.querySelector('#drawer');
-    return {zone: FreeMyTV.state.zone, pill: parseFloat(getComputedStyle(pill).opacity), tabs: parseFloat(getComputedStyle(document.querySelector('#tabs')).opacity),
+    return {zone: WellyHooks.state.zone, pill: parseFloat(getComputedStyle(pill).opacity), tabs: parseFloat(getComputedStyle(document.querySelector('#tabs')).opacity),
       pillBottom: Math.max(pill.getBoundingClientRect().bottom, document.querySelector('#ccbtn').getBoundingClientRect().bottom),
       drawerTop: drawer.getBoundingClientRect().top};
   });

@@ -12,7 +12,7 @@ import android.view.WindowManager;
  * windows (TYPE_ACCESSIBILITY_OVERLAY, which needs no other permission), on its thread, so they come with the key.
  * - The HUD: VolumeHud, as the home screen's, against the left edge.
  * - The dimmer: black over everything at 0.78 × (100 − brightness) %, as the home screen's own, so the channel keys dim
- *   the picture on any TV (many TCL panels ignore screen_brightness, which HomeMode.brightness also sets in mahitTV
+ *   the picture on any TV (many TCL panels ignore screen_brightness, which HomeMode.brightness also sets in Welly
  *   mode). While the home screen is in front it's hidden: the home screen dims itself.
  * Nothing is added until it's needed; the windows go with the service.
  */
@@ -89,7 +89,7 @@ final class KeysOverlay {
         int was = Prefs.brightness(), b = Math.max(0, Math.min(100, was + delta));
         if (b != was) {
             Prefs.setBrightness(b);
-            HomeMode.brightness(service, b);   // the TV's own too, in mahitTV mode
+            HomeMode.brightness(service, b);   // the TV's own too, in Welly mode
         }
         dim();
         hud.showBrightness(b, b == was ? Integer.signum(delta) : 0);

@@ -352,14 +352,14 @@ struct MirrorView: View {
                         .transition(.opacity)
                 }
             case .needsUpdate:
-                note("tv.badge.wifi", "The TV's picture needs a newer mahitTV",
-                     "This mahitTV doesn't share its screen yet. The remote below works.")
+                note("tv.badge.wifi", "The TV's picture needs a newer Welly",
+                     "This Welly doesn't share its screen yet. The remote below works.")
             case .unreachable:
                 note("wifi.exclamationmark", "Can't reach the TV", "Is this phone on the same Wi-Fi?")
             case .waiting:
                 ProgressView().tint(.white)
             case .off:
-                note("tv", "No TV paired", "Pair with mahitTV to see its screen here.")
+                note("tv", "No TV paired", "Pair with Welly to see its screen here.")
             }
         }
         .clipShape(.rect(cornerRadius: 22, style: .continuous))

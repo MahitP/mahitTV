@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The window's own background before the first frame (cold start, and Android 12's splash): the day Frosted Horizon's
-     sky (Wallpaper.palette(false): #B8C7D6 → #DCE6EF at 56% → #7E9BB5), so mahitTV never opens on a flat or black void. -->
+     sky (Wallpaper.palette(false): #B8C7D6 → #DCE6EF at 56% → #7E9BB5), so Welly never opens on a flat or black void. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <gradient
         android:type="linear"

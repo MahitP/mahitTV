@@ -35,9 +35,9 @@ Also checked:
 
 Not checked:
 
-- The "needs newer mahitTV" state (the stand-in TV always answered `/screen`; `mock_tv.py --no-screen` tests it).
+- The "needs newer Welly" state (the stand-in TV always answered `/screen`; `mock_tv.py --no-screen` tests it).
 - Typing (the keyboard sheet), long-press hold, and the QR scanner (the simulator has no camera).
-- The real TV: scan the QR code in mahitTV Settings › System › Phone Remote. Mirror mode also needs the planned
-  `GET /<secret>/screen` endpoint in mahitTV (docs/02a-tv-protocols.md); until then the app shows "needs newer mahitTV".
+- The real TV: scan the QR code in Welly Settings › System › Phone Remote. Mirror mode also needs the planned
+  `GET /<secret>/screen` endpoint in Welly (docs/02a-tv-protocols.md); until then the app shows "needs newer Welly".
 
 Note: `simctl io screenshot` on this device needs `--display=1` (outer) or `--display=3` (inner).

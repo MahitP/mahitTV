@@ -2,7 +2,7 @@
 
 ## The problem
 
-Every passcode in mahitTV used to be typed on a row of ten digits. You walked the focus along the row and pressed OK on
+Every passcode in Welly used to be typed on a row of ten digits. You walked the focus along the row and pressed OK on
 each digit. That had two problems:
 - **Slow:** up to nine presses to reach one digit.
 - **Easy to read over your shoulder:** the focus showed which digit you were on, and the click showed when you chose it.
@@ -20,7 +20,7 @@ each digit. That had two problems:
 Fire TV and Xbox solve both problems the same way. The keys around OK are the alphabet, so the screen never needs a
 cursor.
 
-## mahitTV's remote passcode
+## Welly's remote passcode
 
 - **What it is:** six presses of the ring around OK, using ↑ ↓ ← →. That makes 4,096 codes, and five wrong tries still mean a 30-second wait.
 - **What the screen shows:** six short lines. Each press turns the next line into a dot, drawing in from its middle with a small spring pop. The whole pad gives one soft "breath", the same for every direction, so nothing on screen says which arrow was pressed.
@@ -36,7 +36,7 @@ It's one component, `PasscodePad`, used by "Who's Watching?" (`LockView`), Setti
 
 ## App Lock
 
-Ideas from Glassio's app lock, built mahitTV's way.
+Ideas from Glassio's app lock, built Welly's way.
 
 - **Settings → Profiles & PINs → App Lock** (each profile has its own; not in Guest):
   - **Locked Apps:** every app on the TV, each with a switch.
@@ -45,7 +45,7 @@ Ideas from Glassio's app lock, built mahitTV's way.
     - *App Passcode*: one code for all the locked apps.
   - **Set / Change App Passcode.**
   - Changing any of these asks for the lock's code first, once per visit to Settings, while apps are locked.
-- **Opening a locked app** from anywhere in mahitTV asks for its code first. That covers:
+- **Opening a locked app** from anywhere in Welly asks for its code first. That covers:
   - the Dock, All Apps, Control Center and Recent Apps;
   - Welly and the screensaver's picks;
   - the remote's app buttons, through `:keys` and `locked-apps.txt`.
@@ -66,9 +66,9 @@ Ideas from Glassio's app lock, built mahitTV's way.
 
 ## Glassio, the rest of it
 
-Glassio is GPL-3.0 and mahitTV is MIT, so only ideas came across, never its code.
+Glassio is GPL-3.0 and Welly is MIT, so only ideas came across, never its code.
 
-| Glassio idea | mahitTV |
+| Glassio idea | Welly |
 |---|---|
 | App lock | **Added** (above), with the remote passcode in place of its digit wheel |
 | TV info in the menu (IP, RAM, storage) | **Added** to Welly's TV status ("how much space is left?") |

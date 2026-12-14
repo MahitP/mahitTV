@@ -2,7 +2,7 @@
 
 Date: 2026-12-13. This was a find-only run: no code was changed.
 
-What I asked: *does mahitTV look like a finished product as a whole? Find the irregularities, the places still
+What I asked: *does Welly look like a finished product as a whole? Find the irregularities, the places still
 black or white like the lock screen was, and what we forgot to add.* (TODO.md already has Phases 1 to 6, so this is
 Phase 7.)
 
@@ -28,7 +28,7 @@ Someone using it for a week would still notice six kinds of things:
    system `Toast`s, while the home screen has its own glass toast. Those few moments look like a different product.
 2. **Developer text on screen.** "Add its IP to kasa= in config.properties", "Add a free Gemini key (gemini_key)…",
    "No TMDB key: see the README", raw `e.getMessage()` errors, and ADB internals such as "port 5555 closed".
-3. **Two words for one thing.** PIN or Passcode; "Home Settings", "Settings" or "mahitTV Settings"; ›, > or → in
+3. **Two words for one thing.** PIN or Passcode; "Home Settings", "Settings" or "Welly Settings"; ›, > or → in
    paths; sentence case next to Title Case.
 4. **A few screens still dark (or flat) whatever the theme.** These are the lock-screen problem again: the web
    pickers, the AirPlay guide, the pop-ups over apps, the TCL Quick Panel, the JVC panel, the Glance tiles.
@@ -48,7 +48,7 @@ sheet, one word.
 |---|---|---|---|
 | 1.1 | **After the TCL Quick Panel opens once, most menus go silent.** Affected: the hold menu, Recents, the lock screen, the passcode pad, App Lock, Settings, Weather, Welcome, Lyrics, the house's bumps and the Intro chime, until `:home` restarts. The Quick Panel runs in `:home` and makes its own `Click`. Its `release()` clears the shared `Click.current`. **Checked.** | `Click.java:56, 248`; `QuickPanelActivity.java:66, 118`; manifest `:home` | One `Click` per process with a reference count (`acquire`/`release`), shared by HomeView, WellyView and QuickPanel |
 | 1.2 | **A downloaded update never shows.** The toast points to "Home Settings > Updates", but there is no Updates row, and nothing calls `Updates.summary()` or `tellOnce()`. **Checked.** | `Updates.java:182` | An Updates row under About (version, "Checking…", "Ready to install", OK installs), and `tellOnce` when the home screen resumes |
-| 1.3 | **Web: Reset mahitTV Data erases everything without asking** when the manager has no PIN. **Clear Welly's memory** has no confirmation at all. | `web/home.js:4371, 4332, 4263-4268` | The confirmation sheet from 3.1, with Cancel focused |
+| 1.3 | **Web: Reset Welly Data erases everything without asking** when the manager has no PIN. **Clear Welly's memory** has no confirmation at all. | `web/home.js:4371, 4332, 4263-4268` | The confirmation sheet from 3.1, with Cancel focused |
 | 1.4 | WellyView makes a second `Click` and never releases it: two SoundPools, with the ~1 MB chime twice. Each `recreate()` (a language or city change) leaks one more. | `WellyView.java:198` | Hand it HomeView's `Click` (comes free with 1.1) |
 | 1.5 | Skipping the Intro doesn't stop its 4.45 s chime, which keeps playing over the lock screen. | `Intro.java:280-287` | Keep the stream id and fade it out, like the hold sound's `fadeStep` |
 | 1.6 | The Calendar card ignores EXDATE and RECURRENCE-ID, so cancelled or moved repeating events still show. | `Glance.java:381` | Honour both |
@@ -117,7 +117,7 @@ The web says "Enter PIN" everywhere (`lock.js:209, 405`, **checked**). → **Pas
 from 6.1.
 
 **4.4 One name for Settings.** It is called "Home Settings" (`HomeApps.java:666`, `home.js:2329`), "Settings" and
-"mahitTV Settings" (`SettingsActivity.java:906`), and the Quick Panel's "Settings" tile opens the *TV's* settings.
+"Welly Settings" (`SettingsActivity.java:906`), and the Quick Panel's "Settings" tile opens the *TV's* settings.
 → **Settings** for ours, **TV Settings** for the TV's.
 
 **4.5 Paths.** Three separators (›, >, →), and some paths are wrong: "Settings > System > Performance" (the section
@@ -144,7 +144,7 @@ to "South Brun…"). Settings' light names are fixed (`SettingsActivity.java:247
 **4.9 Web text that isn't translated**, all of it on the public demo:
 - the keyboard-hint pill (`home.js:5837`, `innerHTML`);
 - the pop-up-blocked toast (`:5081`, built by concatenation);
-- the browser-settings sheet: "Done", "mahitTV Settings", "Copied to your clipboard…" (`:5109-5129`).
+- the browser-settings sheet: "Done", "Welly Settings", "Copied to your clipboard…" (`:5109-5129`).
 
 ---
 
@@ -207,7 +207,7 @@ then profiles and °F/°C. Missing:
 - Picking "Recommendations & News" without a TMDB key leaves the Top Shelf empty with no hint. Show "Add a TMDB key in Settings › Location & Media" on the empty shelf, or skip that choice without a key.
 
 **8.2 Accessibility:**
-- **TalkBack:** HomeView's virtual nodes skip the Home tab's lights, Welly's chips, cards and replies, open folders and the Glance widgets. WelcomeView describes itself as one line, "Welcome to mahitTV", so the setup options aren't read.
+- **TalkBack:** HomeView's virtual nodes skip the Home tab's lights, Welly's chips, cards and replies, open folders and the Glance widgets. WelcomeView describes itself as one line, "Welcome to Welly", so the setup options aren't read.
 - **The web** has almost nothing for LG Audio Guidance or Samsung Voice Guide: add `role`, `aria-label` and an `aria-live` region for focus changes.
 - **Text Size** stops at 115 %, small for couch distance. Add 130 %.
 
@@ -225,7 +225,7 @@ Here, "Easy" means a day or less. Each item names the code it reuses.
 | # | Missing | How | Size |
 |---|---|---|---|
 | 9.1 | **On-screen Search.** Welly's `search_titles` + `open_title` already search TMDB, filtered to this TV's apps, but only by voice | A Search sheet from the tab bar's right cluster or hold-Mic; type with the remote or a phone (Phone Remote) | Easy |
-| 9.2 | **About this TV** with model, Android version, IP, storage, uptime and mahitTV's version (today About shows memory and notices) | `drawOverview` + `Build.MODEL`, `StatFs` | Easy |
+| 9.2 | **About this TV** with model, Android version, IP, storage, uptime and Welly's version (today About shows memory and notices) | `drawOverview` + `Build.MODEL`, `StatFs` | Easy |
 | 9.3 | **A name for the TV** ("Living Room"), used by Phone Remote, DuoRemote, Welly and `move_to` | Settings › About › Name | Easy |
 | 9.4 | **What's New** after an update | One glass card from a bundled `whats-new.json` when `versionCode` changes | Easy |
 | 9.5 | **Tips**: hold-OK, ↑ on the screensaver, Peek-A-Boo and the move menu can't be discovered | A Tips page in Settings; Welly answers "how do I…" from the same list | Easy |

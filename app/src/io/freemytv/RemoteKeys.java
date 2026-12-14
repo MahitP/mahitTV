@@ -22,12 +22,12 @@ import android.view.KeyEvent;
  * On Xiaomi TVs whose remote has no Home button, its Mi button is BUTTON_4, a global key that Xiaomi's GlobalKeyReceiver
  * (partnercustomizer) turns into PatchWall. The filter sees it first, and by default it opens the home screen.
  * On Xiaomi TVs the YouTube button is ours too: BUTTON_3, a global key for the stock home screen (launcherx), which
- * Free My TV turns off. So is the PatchWall button (BUTTON_5, which that receiver would open PatchWall with); Netflix
+ * Welly turns off. So is the PatchWall button (BUTTON_5, which that receiver would open PatchWall with); Netflix
  * goes to the receiver, which stays on. Their remote sends one press as a burst of presses: the app opens once.
  * On Xiaomi TVs sold in Russia, the Okko, VK, Rutube, KION, Wink and IVI buttons are global keys too, for Xiaomi's
  * hot-key receiver (partnercustomizer's GlobalKeyReceiver).
  * On Hisense TVs, the Prime Video, YouTube, Disney+, All Apps, Settings (gear) and profile buttons go to Google TV's
- * home app, which Free My TV mode turns off: without the filter they do nothing. Netflix stays with the system.
+ * home app, which Welly mode turns off: without the filter they do nothing. Netflix stays with the system.
  * On Google TV Streamer, YouTube and the custom star button go to that home app too; Netflix goes to Google's service.
  * On the JVC G24 (Skyworth Android 11), the input shortcut's vendor receiver crashes without Google TV's content
  * provider, and Quick Settings targets its disabled notification panel. Open the native TV menus directly.
@@ -37,9 +37,9 @@ import android.view.KeyEvent;
  * release instead of its press. Neither on Xiaomi, whose remote already sends one press as a burst.
  * Home, as the Siri Remote's TV button (TVOS-LAUNCHER-MERGE-SPEC.md Part 3 §B): a press is Home (the system's own,
  * through the service: the home screen's double press still works), held HOME_LONG_MS it opens Recent Apps. Only while
- * mahitTV is the home screen; otherwise, or if anything is off, Home passes on untouched.
+ * Welly is the home screen; otherwise, or if anything is off, Home passes on untouched.
  * Volume: a TV's system never gives the volume keys to the app in front (PhoneWindowManager's TV routing), so while
- * mahitTV is the home screen the filter takes them in every app, changes the volume itself on volumeWorker without the
+ * Welly is the home screen the filter takes them in every app, changes the volume itself on volumeWorker without the
  * system's panel (1 a press, 5 % a step held), and shows the iPhone-style HUD: the home screen's own (ACTION_VOLUME →
  * VolumeHud) over it, KeysOverlay's over anything else. Not when the TV's volume is fixed: the system's then.
  * Channels: the channel keys are the brightness the same way, everywhere (ACTION_BRIGHTNESS to the home screen, or
@@ -110,7 +110,7 @@ final class RemoteKeys {
             s.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME);
         }
     };
-    // Whether mahitTV is the home screen, checked at most every HOME_CHECK_MS (a package query on a key press).
+    // Whether Welly is the home screen, checked at most every HOME_CHECK_MS (a package query on a key press).
     private static final long HOME_CHECK_MS = 10_000;
     private static long homeCheckedAt;
     private static boolean homeIsOurs;
@@ -273,7 +273,7 @@ final class RemoteKeys {
     }
 
     /**
-     * Home: consumed only while mahitTV is the home screen. Its press goes on as the system's Home (GLOBAL_ACTION_HOME,
+     * Home: consumed only while Welly is the home screen. Its press goes on as the system's Home (GLOBAL_ACTION_HOME,
      * so the home screen gets its Home intent and its double press as before); held HOME_LONG_MS, Recent Apps.
      */
     private static boolean onHome(android.accessibilityservice.AccessibilityService s, KeyEvent e) {
@@ -380,7 +380,7 @@ final class RemoteKeys {
         return code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN || code == KeyEvent.KEYCODE_VOLUME_MUTE;
     }
 
-    /** The remote's microphone (or search) button: Google's assistant's, unless mahitTV is the home screen. */
+    /** The remote's microphone (or search) button: Google's assistant's, unless Welly is the home screen. */
     static boolean isMic(int code) {
         return code == KeyEvent.KEYCODE_SEARCH || code == KeyEvent.KEYCODE_VOICE_ASSIST || code == KeyEvent.KEYCODE_ASSIST;
     }
@@ -388,7 +388,7 @@ final class RemoteKeys {
     private static boolean micDown;
 
     /**
-     * The microphone button, anywhere while mahitTV is the home screen: Welly instead of Google's assistant (Gemini). The
+     * The microphone button, anywhere while Welly is the home screen: Welly instead of Google's assistant (Gemini). The
      * home screen comes forward on Welly's tab, listening (HomeActivity.EXTRA_WELLY); Google's never hears the key.
      */
     private static boolean onMic(Context c, KeyEvent e) {
@@ -424,7 +424,7 @@ final class RemoteKeys {
     private static final long[] channelHeld = new long[2];
 
     /**
-     * A channel key, anywhere while mahitTV is the home screen: the brightness instead of the channel (the owner never
+     * A channel key, anywhere while Welly is the home screen: the brightness instead of the channel (the owner never
      * uses channels), as a second pair of volume keys. 1 % a press, 5 % a step while held. Over the home screen it
      * changes it and shows its HUD (ACTION_BRIGHTNESS); over any other app, KeysOverlay does (its dimmer and HUD).
      */

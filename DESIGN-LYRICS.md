@@ -30,7 +30,7 @@ Its binary is stripped.
 - **Colours:** three of them (lyric, highlight and secondary), set by hand or "Auto Sync" from the album art. Its picture shows pink words with the word being sung in white on a magenta pill.
 - **Other settings:** text scale, and which displays it shows on. It shows on the lock screen only, or always, through private SkyLight spaces (`SLSSpaceSetAbsoluteLevel`, ScreenLock level). "Keep display awake" holds the display on while music plays.
 
-## mahitTV's version
+## Welly's version
 
 **Where it is**
 - **All Apps → Lyrics:** a rose-to-violet tile with the lyrics symbol, opening `LyricsActivity`.

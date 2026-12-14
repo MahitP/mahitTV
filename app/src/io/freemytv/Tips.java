@@ -25,7 +25,7 @@ final class Tips {
 
     /** For Welly's prompt: how to do things on this TV, from the same list. */
     static String prompt() {
-        StringBuilder s = new StringBuilder("How to do things on mahitTV, for \"how do I…\" questions (say only what's here):\n");
+        StringBuilder s = new StringBuilder("How to do things on Welly, for \"how do I…\" questions (say only what's here):\n");
         for (String[] t : all()) s.append("- ").append(t[0]).append(": ").append(t[1]).append('\n');
         return s.toString();
     }

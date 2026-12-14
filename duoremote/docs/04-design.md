@@ -6,7 +6,7 @@ What it does, and what Duo Remote keeps:
 
 - **A big touch surface** instead of arrow keys. Swipe to move, tap to select, hold for more. Kept as `Clickpad`:
   one arrow per ~20 % of the pad's short side, so a short swipe is one step and a long drag several; a tap is OK;
-  550 ms without moving is mahitTV's `hold` (long-press OK). A soft light follows the finger, and every step ticks the
+  550 ms without moving is Welly's `hold` (long-press OK). A soft light follows the finger, and every step ticks the
   Taptic Engine (`.sensoryFeedback(.selection)`).
 - **Few round buttons under it**: Back, TV (Home), Play/Pause, Mute, plus a volume rocker. Kept, laid out the same
   way, in a 2 × 2 grid with the rocker beside it. A keyboard button types into the TV's focused field.
@@ -58,8 +58,8 @@ shows the Mac's screen above its keyboard and trackpad. Netflix adds a faint ref
 controls; Duo Remote does the same (`Reflection`: the frame flipped, blurred 30 pt, 16 % opacity, fading out).
 
 The picture comes from `GET <base>/screen` on the TV (docs/02a §5), polled about three times a second while the
-inner screen shows. Today's mahitTV answers 404 there, and the picture area says so in plain words ("The TV's picture
-needs a newer mahitTV") while the remote keeps working. DRM apps (Netflix, Prime Video) will show black in any
+inner screen shows. Today's Welly answers 404 there, and the picture area says so in plain words ("The TV's picture
+needs a newer Welly") while the remote keeps working. DRM apps (Netflix, Prime Video) will show black in any
 software mirror.
 
 ## Files

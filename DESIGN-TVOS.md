@@ -1,4 +1,4 @@
-# Free My TV, tvOS edition: design spec (v3, tvOS 26/27, matched to Apple's photo)
+# Welly, tvOS edition: design spec (v3, tvOS 26/27, matched to Apple's photo)
 
 The home screen after Apple TV's (tvOS 26 introduced Liquid Glass on Apple TV; tvOS 27, released 14 Sep 2026, kept
 it and focused on speed). Everything is in the 1920×1080 design space (`k = width / 1920` on Android; the `#stage` on

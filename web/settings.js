@@ -1,5 +1,5 @@
 /*
- * mahitTV Settings, drawn as Apple TV's Settings: full screen over the Frosted Horizon, the title centred at the top,
+ * Welly Settings, drawn as Apple TV's Settings: full screen over the Frosted Horizon, the title centred at the top,
  * one big emblem (a glass squircle) with a line about the section on the left, and on the right the root's sections as
  * flat rows, or a section's rows (flat, an uppercase header over a group, a footer under it), value labels, chevrons on
  * rows that open something, tvOS switches; the focused row a white platter. The Floating Sidebar keeps the sections as

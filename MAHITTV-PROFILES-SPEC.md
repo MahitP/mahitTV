@@ -1,6 +1,6 @@
-# mahitTV — profiles, lock screen, Welly memory, app transfer, Settings
+# Welly — profiles, lock screen, Welly memory, app transfer, Settings
 
-The home screen becomes a family TV: a golden **mahitTV** intro, a "Who's Watching?" lock with PINs, each person's own
+The home screen becomes a family TV: a golden **Welly** intro, a "Who's Watching?" lock with PINs, each person's own
 Dock, theme, wallpaper and Welly memory (with a private Continue Watching that lives in Welly, never on the TV tab),
 every installed app carried over, and one complete on-TV Settings with two protected resets. The tab bar stays
 `TV | Home | Welly`; the apple-design rules (DESIGN-TVOS.md §0b) and the motion engine (ANIMATIONS-SPEC.md,
@@ -8,7 +8,7 @@ every installed app carried over, and one complete on-TV Settings with two prote
 except what only a Google TV can do (Kasa, Original mode).
 
 Decisions (2026-10-27): names, roles and starting PINs live in `config.properties` (git-ignored); the source ships
-generic defaults; PINs are stored hashed. mahitTV is the name everywhere on the TV, but the package (`io.freemytv`) and
+generic defaults; PINs are stored hashed. Welly is the name everywhere on the TV, but the package (`io.freemytv`) and
 file names stay, so updates install over the current app and the Original/watchdog safety net keeps working. Intro +
 lock on every power-on (the screen off and on, or a restart); Home and coming back from an app always go straight back
 to whoever is signed in, however long they were away (even when Android restarted the home screen in between). The lock
@@ -53,7 +53,7 @@ Memoji in to replace one; `app/assets/profiles/` is git-ignored (personal).
 
 ## 2. Startup: Liquid Glass & Prismatic Horizon
 - When: power-on (a `SCREEN_ON` receiver in the home process), first launch after boot or install. Web: first load.
-- 2.8 s: studio midnight #090D16, a light seam at 0.44·H opening onto the Frosted Horizon; **mahitTV** as refractive
+- 2.8 s: studio midnight #090D16, a light seam at 0.44·H opening onto the Frosted Horizon; **Welly** as refractive
   glass (Inter opsz 32 / wght 700, 116 px) with a −28° prismatic sweep and a ripple; then "Who's Watching?" springs in
   over the same, uninterrupted Horizon; a Cmaj9 glass chord. Every detail and number:
   `TVOS-LAUNCHER-MERGE-SPEC.md` Part 2, Section 1. (It replaced the golden intro on 2026-10-31.)
@@ -79,7 +79,7 @@ Memoji in to replace one; `app/assets/profiles/` is git-ignored (personal).
 - Welly's tool `continue_watching` returns the current profile's list as media cards (OK opens the title or app);
   "What am I watching?", "Continue watching", "Pick up where I left off" route there (preview too).
 - The system prompt carries the profile: id, name, role, favourite genres (from the log), recent titles, Dock apps.
-  Manager: creator/admin of mahitTV, best-friend roommate tone. Family: their own name, taste and history. Guest:
+  Manager: creator/admin of Welly, best-friend roommate tone. Family: their own name, taste and history. Guest:
   says it's Guest Mode and nothing is kept.
 - Preview builds seed Mahit and Dhruvin with different sample logs and Docks.
 
@@ -99,9 +99,9 @@ Sections (the existing two-pane Settings on Android, the Settings sheet on the w
 6. **System & Original TV** — TV Settings, Home Screen mode, screensaver, Remote Buttons, Sleep Timer, Top Buttons,
    language, Live TV, show system apps.
 7. **Reset & Restore** (manager PIN):
-   - **Reset mahitTV data** — clears every profile file, Welly memory, logs and caches → the default profiles.
+   - **Reset Welly data** — clears every profile file, Welly memory, logs and caches → the default profiles.
    - **Restore Original TV** (Android) — `HomeMode.request(ORIGINAL)`, the existing revert with its ordering and
-     safety rules (setup app, Wi-Fi owners, watchdog). mahitTV stays installed. Choosing Original under Home Screen now
+     safety rules (setup app, Wi-Fi owners, watchdog). Welly stays installed. Choosing Original under Home Screen now
      asks for the manager PIN too.
 
 ## 7. Verification

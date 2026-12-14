@@ -58,7 +58,7 @@ final class HomeApps {
     static final int APP = 0, LIVE_TV = 1, INPUT = 2, ALL_APPS = 3, SETTINGS = 4, ANDROID_SETTINGS = 5, DEVICE = 6;
     /** The "HDMI Inputs" button: opens the bottom drawer on the inputs (the home screen handles it). */
     static final int INPUTS = 7;
-    /** Control Center's Sleep Timer card: Free My TV's Sleep Timer screen. */
+    /** Control Center's Sleep Timer card: Welly's Sleep Timer screen. */
     static final int SLEEP = 8;
     /** Control Center's Lock card: back to "Who's Watching?" (the home screen handles it). */
     static final int LOCK = 9;
@@ -83,7 +83,7 @@ final class HomeApps {
     static final int FOLDER = 22;
     /** FaceTime, Fitness+, Podcasts (and Apple Music when it isn't installed): AppleGuideActivity's AirPlay steps. */
     static final int APPLE_GUIDE = 23;
-    /** mahitTV's Lyrics app (LyricsActivity), in All Apps. */
+    /** Welly's Lyrics app (LyricsActivity), in All Apps. */
     static final int LYRICS = 26;
     /** Control Center's playback card: what a media session is playing, with its controls (the home screen handles it). */
     static final int MEDIA = 24;
@@ -93,7 +93,7 @@ final class HomeApps {
     static final int LISTEN_ALONE = 25;
     /** Control Center's Home Assistant cards (HomeAssistant): OK calls the entity's service (the home screen handles it). */
     static final int HOME_ASSISTANT = 28;
-    /** mahitTV's Search, in All Apps (as Apple TV's): a title typed, then what TMDB finds on this TV's apps (the home screen handles it). */
+    /** Welly's Search, in All Apps (as Apple TV's): a title typed, then what TMDB finds on this TV's apps (the home screen handles it). */
     static final int SEARCH = 29;
     /** Control Center's Notifications card (Inbox). */
     static final int INBOX = 30;
@@ -444,7 +444,7 @@ final class HomeApps {
         return shortcut(kind, key, label, symbol);
     }
 
-    /** Free My TV settings, in the corner of the home screen. */
+    /** Welly settings, in the corner of the home screen. */
     /** The TV's own settings (android.settings.SETTINGS; where nothing answers it, Android TV's settings app). */
     static Item tvSettings() {
         return shortcut(ANDROID_SETTINGS, "tv-settings", Ui.tr("TV Settings"), "tv_settings");
@@ -477,7 +477,7 @@ final class HomeApps {
                 tcl.add(it);
                 continue;
             }
-            if (it.kind == SETTINGS) {   // mahitTV's own settings: with the TV's tools, not a lone tile among the apps
+            if (it.kind == SETTINGS) {   // Welly's own settings: with the TV's tools, not a lone tile among the apps
                 util.add(it);
                 continue;
             }
@@ -701,7 +701,7 @@ final class HomeApps {
     /**
      * Control Center's "Close Background Apps": Android's killBackgroundProcesses (what the system itself does when it
      * needs memory: only processes in the background, never the app in front, no data touched) for the apps the TV
-     * lists to open, the ones installed or updated by the person and the services' apps; not mahitTV, not Live TV, and
+     * lists to open, the ones installed or updated by the person and the services' apps; not Welly, not Live TV, and
      * not the TV's own system apps. Runs off the UI thread.
      */
     static void closeBackgroundApps(Context c) {
@@ -724,7 +724,7 @@ final class HomeApps {
 
     /**
      * Wi-Fi's and Bluetooth's state as their cards' detail, read only (Android's own pages change them). Bluetooth's
-     * needs BLUETOOTH_CONNECT from Android 12, which mahitTV doesn't ask for: there the card shows no state.
+     * needs BLUETOOTH_CONNECT from Android 12, which Welly doesn't ask for: there the card shows no state.
      */
     /**
      * Wi-Fi's and Bluetooth's state as Control Center's cards show it: {wifi, bluetooth}, null where unknown. These are
@@ -1082,12 +1082,12 @@ final class HomeApps {
         return items;
     }
 
-    /** mahitTV's Settings, as All Apps lists it. */
+    /** Welly's Settings, as All Apps lists it. */
     static Item settingsItem(Context c) {
-        return special(c, SETTINGS, "freemytv-settings", "mahitTV", "sparkles");
+        return special(c, SETTINGS, "freemytv-settings", "Welly", "sparkles");
     }
 
-    /** mahitTV's own entry: a white symbol on graphite, like tvOS's Settings icon. */
+    /** Welly's own entry: a white symbol on graphite, like tvOS's Settings icon. */
     private static Item special(Context c, int kind, String key, String label, String symbol) {
         Item it = shortcut(kind, key, label, symbol);
         it.setTile(symbolTile(c, key, symbol));
@@ -1168,7 +1168,7 @@ final class HomeApps {
                 HomeMode.holdHome(a, 6_000);   // Fire TV: its settings are the launcher's own window
                 intent = new Intent(Settings.ACTION_SETTINGS);
                 // Where nothing answers it, Android TV's own settings by name: on the HY300 Pro+ the stock home
-                // (com.htc.magcubicos) is the one that does, and Free My TV mode turns it off (#379).
+                // (com.htc.magcubicos) is the one that does, and Welly mode turns it off (#379).
                 plain = new Intent().setComponent(new ComponentName("com.android.tv.settings", "com.android.tv.settings.MainSettings"));
                 break;
             case WIFI:
@@ -1194,7 +1194,7 @@ final class HomeApps {
                 plain = new Intent(Settings.ACTION_SETTINGS);
                 break;
             case SAVER:
-                // The system's dream (mahitTV's screensaver in mahitTV mode); without SystemUI's starter, the preview.
+                // The system's dream (Welly's screensaver in Welly mode); without SystemUI's starter, the preview.
                 intent = new Intent(Intent.ACTION_MAIN).setClassName("com.android.systemui", "com.android.systemui.Somnambulator");
                 plain = new Intent().setComponent(new ComponentName(a, SettingsActivity.class)).putExtra("screensaver", true);
                 break;
@@ -1228,7 +1228,7 @@ final class HomeApps {
     }
 
     /**
-     * An app opened with no card to grow out of (a pick from Welly, the screensaver, Recent Apps), and mahitTV's own
+     * An app opened with no card to grow out of (a pick from Welly, the screensaver, Recent Apps), and Welly's own
      * screens (Settings, Lyrics, the Apple guide): its window comes in from 0.97 and 65% and the home recedes to 1.025 and
      * 25% (200 ms, as a tile's launch fades in: one timing for every launch, audit 5.8). Adapted from tvOS-Launcher (Apache-2.0).
      */
@@ -1388,7 +1388,7 @@ final class HomeApps {
         return out;
     }
 
-    /** How many apps mahitTV found on the TV (Settings > About): what All Apps lists, without our own entry. */
+    /** How many apps Welly found on the TV (Settings > About): what All Apps lists, without our own entry. */
     static int count(Context c) {
         int n = 0;
         for (String[] app : launchable(c)) if (!app[0].equals(c.getPackageName()) && !hidden(app[0], app[1])) n++;
@@ -2075,7 +2075,7 @@ final class HomeApps {
         return Ui.downscale(b, Math.max(1, Math.round(b.getWidth() * s)), Math.max(1, Math.round(b.getHeight() * s)));
     }
 
-    /** A symbol in white on a transparent bitmap (the emblem of Free My TV's own entry). */
+    /** A symbol in white on a transparent bitmap (the emblem of Welly's own entry). */
     private static Bitmap symbolLogo(Context c, String symbol) {
         int size = 160;
         Symbols.warm(c, symbol, size * 0.8f);

@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What each profile watched (MAHITTV-PROFILES-SPEC.md §4): every title or app opened from mahitTV, newest first, with
+ * What each profile watched (MAHITTV-PROFILES-SPEC.md §4): every title or app opened from Welly, newest first, with
  * the position the app reported (NowPlaying, when its access is on). Private to the profile, in its own preferences;
  * nothing for Guest. Welly and the focused streaming app's artwork read it.
  */
@@ -120,7 +120,7 @@ final class WatchLog {
     }
 
     /**
-     * Something was opened from mahitTV (HomeApps.open): a title (with its TMDB id when it's a pick) or just an app.
+     * Something was opened from Welly (HomeApps.open): a title (with its TMDB id when it's a pick) or just an app.
      * The same title again moves to the top instead of repeating.
      */
     static synchronized void launched(Context c, String title, long tmdbId, String kind, String app, String pkg, String uri) {

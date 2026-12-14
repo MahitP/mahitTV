@@ -287,7 +287,7 @@ final class ProfileManager {
 
     /**
      * Back to the default profiles: every profile's file, Welly's memory, the watch logs and the recommendation cache
-     * go; the TV-wide settings (language, city, remote buttons, mode) stay. (Settings → Reset mahitTV Data.)
+     * go; the TV-wide settings (language, city, remote buttons, mode) stay. (Settings → Reset Welly Data.)
      */
     static synchronized void resetAll(Context c) {
         Context app = c.getApplicationContext();

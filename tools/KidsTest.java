@@ -19,7 +19,7 @@ public final class KidsTest {
         check(!AppLock.lockedIn(plain, "com.disney", "io.freemytv"), "App Lock: others open");
         check(!AppLock.lockedIn(kids, "com.google.android.youtube.tvkids", "io.freemytv"), "Kids: an allowed app opens");
         check(AppLock.lockedIn(kids, "com.netflix.ninja", "io.freemytv"), "Kids: any other app is locked");
-        check(!AppLock.lockedIn(kids, "io.freemytv", "io.freemytv"), "Kids: mahitTV itself never is");
+        check(!AppLock.lockedIn(kids, "io.freemytv", "io.freemytv"), "Kids: Welly itself never is");
         String[] limited = {"!kids 90", "com.google.android.youtube.tvkids"};
         check(AppLock.limitIn(limited) == 90, "Daily Limit: read from the first line");
         check(AppLock.limitIn(kids) == 0 && AppLock.limitIn(plain) == 0, "Daily Limit: none without a number");

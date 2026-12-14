@@ -16,7 +16,7 @@ import android.widget.TextView;
 import java.io.File;
 
 /**
- * The mahitTV home screen (Android's "Home" role in Free My TV mode). It runs in the :home process: if it crashes,
+ * The Welly home screen (Android's "Home" role in Welly mode). It runs in the :home process: if it crashes,
  * the safety net in the main process keeps working. On the 3rd crash within 5 min, the Watchdog gives the home screen
  * back to the TV's original one.
  */
@@ -65,7 +65,7 @@ public class HomeActivity extends Activity {
             boolean dark = hour < 7 || hour >= 19;
             android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
             TextView t = new TextView(this);
-            t.setText(Ui.tr("mahitTV’s home screen ran into a problem.\nGoing back to the TV’s original home screen…"));
+            t.setText(Ui.tr("Welly’s home screen ran into a problem.\nGoing back to the TV’s original home screen…"));
             t.setTextColor(dark ? Color.WHITE : 0xFF1C1C1E);
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
             t.setGravity(Gravity.CENTER);
@@ -112,7 +112,7 @@ public class HomeActivity extends Activity {
         if (getIntent().getBooleanExtra(EXTRA_TIMES_UP, false)) home.timesUp();
         if (getIntent().hasExtra(EXTRA_UNLOCK)) home.askUnlock(getIntent().getStringExtra(EXTRA_UNLOCK), getIntent().getStringExtra(EXTRA_UNLOCK_URI));
         if (getIntent().getBooleanExtra(EXTRA_RECENTS, false)) home.showRecents();
-        // At power-on "Live TV" (#346): the first time the home screen comes up after a full start, in mahitTV mode.
+        // At power-on "Live TV" (#346): the first time the home screen comes up after a full start, in Welly mode.
         if (HomeMode.noteHomeShown(this) && SystemClock.elapsedRealtime() < 240_000 && "live".equals(Prefs.powerOn())) {
             org.json.JSONObject s = HomeMode.state(this);
             if (HomeMode.FREE.equals(s.optString("mode")) && !s.optBoolean("homeReverted")) home.postDelayed(powerOnLive, 10_000);

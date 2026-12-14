@@ -277,7 +277,7 @@ the phone app, never in chat), AES-CBC session; per-device protocol detection (9
 
 ### 5.3 The companion remote app
 - **Pairing:** the TV shows a 6-digit code; the phone finds the TV by mDNS (`_freemytv._tcp`) and pairs over a
-  **WebSocket on the LAN** (TLS-PSK from the code). *Opt-in*: Free My TV has never listened on the network, so the
+  **WebSocket on the LAN** (TLS-PSK from the code). *Opt-in*: Welly has never listened on the network, so the
   server is off until you turn on "Remote app" in Home Settings.
 - **Controls:** glass touchpad with haptic detents + D-pad; Home/Back/Play; volume via the TV's own ADB keyevents.
 - **Keyboard:** when the TV focuses a text field (Welly's input, search), the phone's keyboard opens by itself.

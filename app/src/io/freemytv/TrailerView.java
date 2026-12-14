@@ -56,7 +56,7 @@ final class TrailerView extends FrameLayout {
                 @JavascriptInterface public void state(int state) { handler.post(() -> changed(token, state)); }
             }, "Trailer");
             setVisibility(VISIBLE);
-            // An https base: YouTube's player wants a Referer (error 153 without one), and this is mahitTV's own site.
+            // An https base: YouTube's player wants a Referer (error 153 without one), and this is Welly's own site.
             web.loadDataWithBaseURL("https://tv.mahit.dev/", page(id), "text/html", "utf-8", null);
             handler.postDelayed(() -> { if (token == generation && playing != null) finish(token); }, START_MS);
         } catch (RuntimeException e) {   // no WebView on this TV, or it failed to load

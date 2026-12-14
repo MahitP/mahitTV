@@ -23,7 +23,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Your own Home Assistant on mahitTV: its entities as Control Center cards, Welly's `home` tool (lights, switches, the
+ * Your own Home Assistant on Welly: its entities as Control Center cards, Welly's `home` tool (lights, switches, the
  * AC's temperature and mode; Matter devices too, through Home Assistant's Matter integration) and the doorbell's camera
  * snapshot (Doorbell). The address and the entities come with the build (config.properties: home_assistant_url,
  * _entities); the token never does, since any app on the TV can read an installed APK: `tools/send_key.py <IP>
@@ -130,7 +130,7 @@ final class HomeAssistant {
         return offered() && hasEntities() && hasToken(c);
     }
 
-    /** Built with a server and given its token: in mahitTV that's the opt-in. Reads the token file: not for the UI thread. */
+    /** Built with a server and given its token: in Welly that's the opt-in. Reads the token file: not for the UI thread. */
     static boolean on(Context c) {
         return configured(c);
     }
@@ -534,7 +534,7 @@ final class HomeAssistant {
         c.setReadTimeout(5000);
         c.setRequestMethod(method);
         c.setRequestProperty("Authorization", "Bearer " + token);
-        c.setRequestProperty("User-Agent", "FreeMyTV");
+        c.setRequestProperty("User-Agent", "Welly");
         try {
             if (body != null) {
                 c.setDoOutput(true);

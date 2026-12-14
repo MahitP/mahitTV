@@ -234,7 +234,7 @@ final class Click {
         play(open ? sheetIn : sheetOut, SHEET, pan, 1);
     }
 
-    /** mahitTV's startup sound (Intro, from its first frame: it carries its own timing, stereo). */
+    /** Welly's startup sound (Intro, from its first frame: it carries its own timing, stereo). */
     void chime() {
         if (pool == null || !Prefs.sounds()) return;
         chimeWanted = !chimeReady;

@@ -1,6 +1,6 @@
 package io.freemytv;
 
-/** The command that lets mahitTV run in the background on TCL: this firmware knows only one of the op's two names. */
+/** The command that lets Welly run in the background on TCL: this firmware knows only one of the op's two names. */
 public final class TclAppBootTest {
     public static void main(String[] args) {
         String c = TclAppBoot.allow("io.freemytv");

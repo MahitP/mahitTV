@@ -1,16 +1,16 @@
 # Phase 2a: How an iPhone can control the TV
 
-The TV is a TCL Google TV running mahitTV as its home screen. There are four realistic ways to drive it from an
+The TV is a TCL Google TV running Welly as its home screen. There are four realistic ways to drive it from an
 iPhone. DuoRemote v1 uses the first; the others are written down so the next steps are clear.
 
-Confidence: **code** = read in mahitTV's source here; **documented** = public protocol docs/open-source clients;
+Confidence: **code** = read in Welly's source here; **documented** = public protocol docs/open-source clients;
 **inferred** = reasoned, not tried on this TV.
 
-## 1. mahitTV Phone Remote (HTTP) — used by DuoRemote v1
+## 1. Welly Phone Remote (HTTP) — used by DuoRemote v1
 
 Source: `free-my-tv/app/src/io/freemytv/PhoneRemote.java` (**code**).
 
-- Turned on in mahitTV: *Settings › System › Phone Remote*. The TV shows a QR code holding
+- Turned on in Welly: *Settings › System › Phone Remote*. The TV shows a QR code holding
   `http://<TV's LAN IP>:<port>/<secret>`.
 - Port 7070 (or the next free one up to 7079). The secret is 128 random bits (32 hex characters) and is the only
   credential: no pairing step. *Forget Phones* makes a new secret, so old phones stop working.
@@ -47,7 +47,7 @@ What Google Home's and the Google TV app's phone remotes use (**documented**: op
   must answer every ping or the TV drops it), `RemoteKeyInject(key_code, direction SHORT | START_LONG | END_LONG)`
   with Android key codes, `RemoteImeBatchEdit` for text, `RemoteAppLinkLaunchRequest(app_link)` to open apps
   (e.g. `https://www.netflix.com/title`), volume level reports.
-- Pros: works on any Google TV, even with mahitTV off; real long presses; app launching; volume read-back.
+- Pros: works on any Google TV, even with Welly off; real long presses; app launching; volume read-back.
 - Cons on iOS: iOS has no API to *make* an X.509 certificate, so the app needs a hand-rolled DER encoder or Apple's
   `swift-certificates` package, then a `SecIdentity` in the Keychain and `Network.framework` TLS with
   `sec_protocol_options_set_local_identity`. Protobuf framing by hand (or `swift-protobuf`). Roughly 600–900 lines.
@@ -55,7 +55,7 @@ What Google Home's and the Google TV app's phone remotes use (**documented**: op
 
 ## 3. ADB over the network (port 5555)
 
-The TV already has network ADB on: mahitTV itself talks to the TV's ADB on 127.0.0.1 with its own key (`Adb.java`,
+The TV already has network ADB on: Welly itself talks to the TV's ADB on 127.0.0.1 with its own key (`Adb.java`,
 **code**), and the computer installs builds over `adb connect <IP>:5555`.
 
 - Protocol: `CNXN` → `AUTH` (RSA token signing with the phone's key; the TV shows *Allow USB debugging?* once) →
@@ -84,12 +84,12 @@ The TV already has network ADB on: mahitTV itself talks to the TV's ADB on 127.0
 
 | Source | Latency | DRM apps | Work needed |
 |---|---|---|---|
-| **mahitTV `GET /<secret>/screen`** (new): the TV runs `screencap` through its own ADB, scales to ~960 px wide, answers a JPEG | ~0.3–0.8 s a frame (**inferred**) | Black | ~40 lines in `PhoneRemote.java`, same secret and private-address checks. **Chosen**: DuoRemote already polls it and shows an honest "needs a mahitTV update" state until it exists. |
+| **Welly `GET /<secret>/screen`** (new): the TV runs `screencap` through its own ADB, scales to ~960 px wide, answers a JPEG | ~0.3–0.8 s a frame (**inferred**) | Black | ~40 lines in `PhoneRemote.java`, same secret and private-address checks. **Chosen**: DuoRemote already polls it and shows an honest "needs a Welly update" state until it exists. |
 | ADB `screenrecord` H.264 stream from the phone | ~100–200 ms | Black | A Swift ADB client + VideoToolbox. Later, if the stills feel too slow. |
 | HDMI capture | Real time | Shows (HDCP permitting) | Extra hardware. No. |
 
 Netflix and other DRM apps will show black in any software mirror. The mirror then shows *what's playing* (title,
-art) instead, which mahitTV already knows (`NowPlaying`), as a later endpoint.
+art) instead, which Welly already knows (`NowPlaying`), as a later endpoint.
 
 ## Home-wide future (after the TV)
 

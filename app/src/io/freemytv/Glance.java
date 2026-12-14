@@ -277,7 +277,7 @@ final class Glance {
         return hour >= 5 && hour < 12 ? 0 : hour >= 12 && hour < 18 ? 1 : 2;
     }
 
-    /** Word, part of speech, meaning. Written for mahitTV. */
+    /** Word, part of speech, meaning. Written for Welly. */
     static final String[][] WORDS = {
         {"Petrichor", "noun", "the earthy smell after rain falls on dry ground"},
         {"Serendipity", "noun", "finding something good without looking for it"},

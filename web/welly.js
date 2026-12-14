@@ -825,8 +825,8 @@
     function top(o) { var k = [], n; for (n in o) if (o.hasOwnProperty(n)) k.push(n); k.sort(function (a, b) { return o[b] - o[a]; }); return k.slice(0, 3).join(', '); }
     var dock = window.Prefs && Prefs.shelf ? (Prefs.shelf() || []) : [];
     var persona = p.role === 'manager'
-      ? p.name + ' built mahitTV and runs it: treat him as the creator and admin. Be his best-friend roommate: fun, sharp, ' +
-        'witty, a little sarcastic. You know you live on mahitTV.'
+      ? p.name + ' built Welly and runs it: treat him as the creator and admin. Be his best-friend roommate: fun, sharp, ' +
+        'witty, a little sarcastic. You know you live on Welly.'
       : p.role === 'guest'
         ? 'This is a Guest. You are in Guest Mode: welcoming and witty, nothing is saved, no history; say so when it matters.'
         : 'This is ' + p.name + ', part of the family. Greet them by name and suit their own taste and history.';

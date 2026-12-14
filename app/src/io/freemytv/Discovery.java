@@ -7,13 +7,13 @@ import java.net.SocketException;
 import java.nio.charset.StandardCharsets;
 
 /**
- * How a computer finds this TV for Claude (tools/tv_mcp.py pair): a UDP broadcast "mahittv?" on port 7081 gets back
+ * How a computer finds this TV for Claude (tools/tv_mcp.py pair): a UDP broadcast "welly?" on port 7081 gets back
  * {"tv","name","port"}, only while Allow Claude is on and only to private addresses. The TV's id is a random one
  * (ClaudeLink.tvId), so a paired computer finds it again when its address changes; nothing secret goes out.
  */
 final class Discovery {
     static final int PORT = 7081;
-    static final String ASK = "mahittv?";
+    static final String ASK = "welly?";
     private static DatagramSocket socket;
 
     private Discovery() {}

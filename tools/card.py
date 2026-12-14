@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sends your own cards to mahitTV's home screen (Settings > Widgets > Your Cards).
+"""Sends your own cards to Welly's home screen (Settings > Widgets > Your Cards).
 
     python3 tools/card.py 192.168.1.50 cards.json
     python3 tools/card.py cards.json              # the TV adb is already connected to

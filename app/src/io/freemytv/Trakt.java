@@ -470,7 +470,7 @@ final class Trakt {
         c.setInstanceFollowRedirects(false);   // HttpURLConnection keeps custom headers across hosts: the token must not follow a redirect
         c.setRequestMethod(method);
         c.setRequestProperty("Content-Type", "application/json");
-        c.setRequestProperty("User-Agent", "FreeMyTV");
+        c.setRequestProperty("User-Agent", "Welly");
         c.setRequestProperty("trakt-api-version", "2");
         c.setRequestProperty("trakt-api-key", clientId());
         if (token != null) c.setRequestProperty("Authorization", "Bearer " + token);

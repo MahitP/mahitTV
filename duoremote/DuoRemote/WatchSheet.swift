@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The Watch tab (couch-tv #8): Keep Watching (tap to pick it up on the TV), the TV's apps, and Move, which pauses what
-/// plays and carries on on another mahitTV. All through mahitTV's ToolServer (TV.tool).
+/// plays and carries on on another Welly. All through Welly's ToolServer (TV.tool).
 struct WatchSheet: View {
     let tv: TV
     @Environment(\.dismiss) private var dismiss

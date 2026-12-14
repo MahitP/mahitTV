@@ -2,17 +2,17 @@
 
 **Device:** TCL Google TV (`G08_4K_US`), audited over network debugging
 **Date:** 2026-11-01 (the TV's clock read 2026-11-02 02:31 GMT)
-**Code compared:** mahitTV `main` at `ea2219a`. File and line references point there, and this `free-my-tv` folder is still behind `main`, so its copies differ
+**Code compared:** Welly `main` at `ea2219a`. File and line references point there, and this `free-my-tv` folder is still behind `main`, so its copies differ
 **Method:** read-only. The commands were `getprop`, `dumpsys`, `pm list`, `cmd package query-activities` and `resolve-activity`, `cmd appops query-op`, `settings get`, `getevent -pl`, and `cat`/`tail` on readable files. Nothing was installed, granted, launched or written. After the audit, the default home app, the third-party app count, Do Not Disturb and accessibility all read the same as before.
 
 The TV was asleep (`mWakefulness=Asleep`) for most of the audit, so nothing here shows how it behaves under playback. Serial numbers, MAC addresses, the Wi-Fi name, the TV's IP address and account details are left out on purpose. **The repo is public, so review this file before committing it.**
 
 ## Summary
 
-1. **The TV runs Android 14 (SDK 34).** That clears the biggest install risk: mahitTV's key service, Home hold and volume display are only disabled on TCL's Android 11.
-2. **mahitTV isn't installed on this TV.** The first install is fresh, so the "survives the upgrade" checks don't apply yet.
+1. **The TV runs Android 14 (SDK 34).** That clears the biggest install risk: Welly's key service, Home hold and volume display are only disabled on TCL's Android 11.
+2. **Welly isn't installed on this TV.** The first install is fresh, so the "survives the upgrade" checks don't apply yet.
 3. **Three things to deal with before the first install:** the TV's time zone is GMT, its Wi-Fi was saved by the setup app, and TCL's background-start block applies to new apps.
-4. **TCL's native screens are open to other apps.** Inputs, Listen Alone, Game Bar, Sound, Picture and Devices all resolve to exported activities with no permission needed. mahitTV uses only some of them.
+4. **TCL's native screens are open to other apps.** Inputs, Listen Alone, Game Bar, Sound, Picture and Devices all resolve to exported activities with no permission needed. Welly uses only some of them.
 5. **TCL's own system services are off limits.** Most TCL permissions I could list are signature-level, and the `tcl_*` binder services weren't called in this read-only pass. "Baked into the firmware" is realistic for the look and navigation. It isn't realistic for changing picture modes, CEC or audio routing directly.
 6. **The hardware is modest.** Four Cortex-A73 cores, about 2.45 GB of RAM and a 32-bit Android userland make performance the main constraint.
 
@@ -52,7 +52,7 @@ The TV was asleep (`mWakefulness=Asleep`) for most of the audit, so nothing here
 
 ### Things that don't add up
 
-- **Screen size:** the firmware says `ro.odm.tcl.panel_size=55`, and the display reports 59 dpi, which works out to about 75 inches. Your TV is 85 inches. The display's identity reads `MStar Demo`, so these values look like generic placeholders. Software can't confirm the size, so **mahitTV shouldn't rely on any of them**.
+- **Screen size:** the firmware says `ro.odm.tcl.panel_size=55`, and the display reports 59 dpi, which works out to about 75 inches. Your TV is 85 inches. The display's identity reads `MStar Demo`, so these values look like generic placeholders. Software can't confirm the size, so **Welly shouldn't rely on any of them**.
 - **HDR brightness:** `mMaxLuminance=100` is far too low for an HDR panel, so it's probably a placeholder too.
 - **eARC:** port 4 reports eARC and the setting is on, but `ro.feature.hdmi_earc=false`. It needs a test with a real soundbar.
 - **Time zone:** see P0-1 below.
@@ -81,9 +81,9 @@ The TV was asleep (`mWakefulness=Asleep`) for most of the audit, so nothing here
 
 **What an app may use:** of the 6 TCL or MediaTek permissions matched in `pm list permissions`, 4 are signature-level. The only two open to any app are `com.tcl.dashboard.ACCESS_MESSAGE_EXT_SERVICE` and `com.tcl.tv.passive.SwitchChangePermission`. No service above was called, since a call could change state, and their method lists aren't public. Treat them as unavailable unless a test on the TV shows otherwise.
 
-**TCL feature flags:** `ro.feature.*` has 253 entries. Those relevant to mahitTV:
+**TCL feature flags:** `ro.feature.*` has 253 entries. Those relevant to Welly:
 
-| Flags | Meaning for mahitTV |
+| Flags | Meaning for Welly |
 |---|---|
 | `tguard`, `tguard_app_boot`, `tguard_apprecord` | TCL controls background starts (P0-3) |
 | `tinput_customization`, `tinput_customizable_button`, `tinput_shortcut_config`, `tinput_key_collection`, `tinput_fifth_back_rule`, `tinput_disable_native_combinationrules` | TCL has its own key handling, so check for key conflicts on the TV |
@@ -100,7 +100,7 @@ The TV was asleep (`mWakefulness=Asleep`) for most of the audit, so nothing here
 
 ### Screens that exist
 
-| Purpose | Action | Opens | mahitTV today |
+| Purpose | Action | Opens | Welly today |
 |---|---|---|---|
 | All settings | `android.settings.SETTINGS` | `com.android.tv.settings/.MainSettings` | Used |
 | **Inputs** | `com.android.tv.action.VIEW_INPUTS` | `com.tcl.suspension/.ui.main.InputActivity` | Not used: builds its own list with `TvInputManager` |
@@ -138,14 +138,14 @@ The TV was asleep (`mWakefulness=Asleep`) for most of the audit, so nothing here
 
 ### Actions that don't exist on this TV
 
-| Action | Effect on mahitTV |
+| Action | Effect on Welly |
 |---|---|
-| `android.settings.BLUETOOTH_SETTINGS` | **mahitTV's Bluetooth shortcut and Settings' Remotes & Accessories land on general Settings** ([HomeApps.java:1020](app/src/io/freemytv/HomeApps.java:1020), [SettingsActivity.java:1921](app/src/io/freemytv/SettingsActivity.java:1921)). They have safe fallbacks but miss the right page |
+| `android.settings.BLUETOOTH_SETTINGS` | **Welly's Bluetooth shortcut and Settings' Remotes & Accessories land on general Settings** ([HomeApps.java:1020](app/src/io/freemytv/HomeApps.java:1020), [SettingsActivity.java:1921](app/src/io/freemytv/SettingsActivity.java:1921)). They have safe fallbacks but miss the right page |
 | `android.settings.WIRELESS_SETTINGS`, `ADD_ACCOUNT` | Safe: later entries in `tries` take over |
 | `android.settings.ZEN_MODE_SETTINGS` | No Do Not Disturb page from this action |
 | `android.settings.DREAM_SETTINGS` | No screensaver page from this action |
 | `android.settings.NIGHT_DISPLAY_SETTINGS`, `android.media.action.DISPLAY_AUDIO_EFFECT_CONTROL_PANEL`, `android.media.tv.action.WATCH_NEXT` | Not available |
-| `com.android.systemui/.Somnambulator` | The Screensaver shortcut falls back to mahitTV's preview ([HomeApps.java:1030](app/src/io/freemytv/HomeApps.java:1030)) |
+| `com.android.systemui/.Somnambulator` | The Screensaver shortcut falls back to Welly's preview ([HomeApps.java:1030](app/src/io/freemytv/HomeApps.java:1030)) |
 | `android.settings.APPLICATION_SETTINGS`, `SYNC_SETTINGS` | Resolve to Android's chooser, not a direct page, so **the Apps row may show a chooser** ([SettingsActivity.java:1918](app/src/io/freemytv/SettingsActivity.java:1918)). `MANAGE_APPLICATIONS_SETTINGS` goes straight there |
 
 ## 4. Remote and key maps
@@ -159,22 +159,22 @@ The TV was asleep (`mWakefulness=Asleep`) for most of the audit, so nothing here
 | `virtual-remote`, `virtual-search` | `/product/usr/keylayout/virtual-remote.kl`, `Generic.kl` | Google TV remote app and voice |
 | `gIrTouch_Mouse` | None | A touch and mouse device |
 
-**Not verified:** mahitTV's TCL YouTube key, `KEY_YOUTUBE_TCL = 4065` ([RemoteKeys.java:50](app/src/io/freemytv/RemoteKeys.java:50)). Neither readable layout confirms that code, or which codes the Netflix, Prime and other app buttons send. A layout file can't settle this, because TCL also has its own key handling. It can be settled while staying read-only, by logging key events with `getevent -lt` while you press each button.
+**Not verified:** Welly's TCL YouTube key, `KEY_YOUTUBE_TCL = 4065` ([RemoteKeys.java:50](app/src/io/freemytv/RemoteKeys.java:50)). Neither readable layout confirms that code, or which codes the Netflix, Prime and other app buttons send. A layout file can't settle this, because TCL also has its own key handling. It can be settled while staying read-only, by logging key events with `getevent -lt` while you press each button.
 
 `sys.tcl.volume_key_repeat_delay=150` also sets TCL's volume repeat, which is useful when checking "one step per press".
 
 ## 5. Media, notifications, accessibility and home
 
-| Capability | State on this TV | Available to mahitTV? |
+| Capability | State on this TV | Available to Welly? |
 |---|---|---|
 | Notification listener | Only Google's launcher is enabled | Yes, once you allow it in Notification Access |
 | Media sessions | Netflix, Spotify and Bluetooth have registered sessions; none was playing | Yes, needs notification access. **Welly can already control playback; Control Center can't** ([WellyTools.java:828](app/src/io/freemytv/WellyTools.java:828)) |
-| Accessibility service | None enabled, screen reader off | Yes, once you enable it. mahitTV's key service depends on this |
+| Accessibility service | None enabled, screen reader off | Yes, once you enable it. Welly's key service depends on this |
 | Do Not Disturb | Off | Reading works. Changing it needs policy access, and this audit found no settings page for it |
 | Audio routing | Speaker active, system-controlled | Read and link only. Apps can't move system media output between devices |
 | HDMI CEC | Enabled, `mIsCecAvailable=false` while asleep | No: `HdmiControlManager` isn't open to normal apps |
 | TV inputs | 4 HDMI and tuner listed | Yes: already used by Inputs |
-| Screensaver | Google's `dreamx`; on sleep and after a timeout | mahitTV's would appear after install. Setting it takes the existing mode switch |
+| Screensaver | Google's `dreamx`; on sleep and after a timeout | Welly's would appear after install. Setting it takes the existing mode switch |
 | Picture modes | TCL-owned | Link only |
 | AirPlay | `com.tcl.airplay2`, MediaTek input | Can link to it. Can't start a session |
 | Voice | Recognizer is Google TTS's, assistant is Katniss | Yes on a button press. Welly already uses `SpeechRecognizer` |
@@ -264,10 +264,10 @@ These groups cover the 32 launchable apps, the third-party apps and the main TCL
 
 | # | Finding | Action |
 |---|---|---|
-| P0-1 | **The TV's time zone is GMT** (`persist.sys.timezone=GMT`, automatic time zone on). mahitTV uses the system time zone for its clock and sunset theme, so **it would run about 5 hours ahead of New Jersey** | Check the TV's clock. If it's wrong, set the zone in Settings > System > Date & time. Consider a one-line warning in mahitTV when the zone is GMT but the city isn't |
-| P0-2 | **Wi-Fi was saved by the setup app:** `dumpsys wifi` lists 4 `cname=com.google.android.tungsten.setupwraith` entries. mahitTV's mode switch stops when it sees this, because turning that app off would delete the networks | Before switching to mahitTV mode, forget and re-add your Wi-Fi in Settings. This isn't a bug: `HomeMode` is protecting your connection |
+| P0-1 | **The TV's time zone is GMT** (`persist.sys.timezone=GMT`, automatic time zone on). Welly uses the system time zone for its clock and sunset theme, so **it would run about 5 hours ahead of New Jersey** | Check the TV's clock. If it's wrong, set the zone in Settings > System > Date & time. Consider a one-line warning in Welly when the zone is GMT but the city isn't |
+| P0-2 | **Wi-Fi was saved by the setup app:** `dumpsys wifi` lists 4 `cname=com.google.android.tungsten.setupwraith` entries. Welly's mode switch stops when it sees this, because turning that app off would delete the networks | Before switching to Welly mode, forget and re-add your Wi-Fi in Settings. This isn't a bug: `HomeMode` is protecting your connection |
 | P0-3 | **TCL's TGuard blocks background starts.** `AUTO_START` is a real app-op here, and 10 apps are already set to `ignore`. `APP_AUTO_START` doesn't exist on this firmware | After installing, run `adb shell appops set io.freemytv AUTO_START allow`, as the README's fallback command already covers |
-| P0-4 | **Fresh install.** No older mahitTV is on the TV, so there's nothing to upgrade or roll back | Use the real `freemytv.keystore` from the start. Skip the PR's "survives the upgrade" checks for now |
+| P0-4 | **Fresh install.** No older Welly is on the TV, so there's nothing to upgrade or roll back | Use the real `freemytv.keystore` from the start. Skip the PR's "survives the upgrade" checks for now |
 | P0-5 | **A second Android user exists.** Installing and home settings may behave differently for it | Confirm which user is active and what `adb install` does for user 10 before the mode switch |
 
 ### P1: small changes, high value
@@ -277,7 +277,7 @@ These groups cover the 32 launchable apps, the third-party apps and the main TCL
 | P1-1 | **Fix Bluetooth and Remotes links** | Both land on general Settings here | Try `com.android.tv.settings.DEVICES` first, as `QuickPanelActivity` already does. Small | Opens TCL's device page |
 | P1-2 | **Fix the Apps row** | `APPLICATION_SETTINGS` resolves to a chooser | Try `MANAGE_APPLICATIONS_SETTINGS` first. Small | Opens the app list directly |
 | P1-3 | **Playback controls in Control Center** | Sessions are available, and Welly already has the code | Reuse Welly's `TransportControls`, shown only with notification access. Small to medium | Play or pause Spotify and Netflix |
-| P1-4 | **Listen Alone tile** | Exported with no permission, and mahitTV doesn't offer it yet | One Control Center or Settings tile. Small | Opens and returns cleanly |
+| P1-4 | **Listen Alone tile** | Exported with no permission, and Welly doesn't offer it yet | One Control Center or Settings tile. Small | Opens and returns cleanly |
 | P1-5 | **Date & time shortcut with a GMT warning** | Fixes P0-1 for good | One setting row plus the check. Small | Shows only when the zone looks wrong |
 | P1-6 | **Tubi in the picks** | Installed, and `HomeApps` knows it, but the picks' service list doesn't include it | Add the mapping and test its deep links. Small | A pick opens the Tubi title |
 | P1-7 | **Log every remote button** | Settles `4065` and the app buttons | No code: `getevent -lt` while you press them. About 5 minutes | Fills the gaps in section 4 |
@@ -286,13 +286,13 @@ These groups cover the 32 launchable apps, the third-party apps and the main TCL
 
 | # | Feature | Evidence | Unknown or risk |
 |---|---|---|---|
-| P2-1 | **Become home through Android's role screen** | `android.settings.HOME_SETTINGS` resolves here, and mahitTV doesn't use it. It could be cleaner than disabling Google's launcher | Google TV may hide the choice or take home back. **Must be tested, and must not replace the existing way back to Original** |
+| P2-1 | **Become home through Android's role screen** | `android.settings.HOME_SETTINGS` resolves here, and Welly doesn't use it. It could be cleaner than disabling Google's launcher | Google TV may hide the choice or take home back. **Must be tested, and must not replace the existing way back to Original** |
 | P2-2 | **HDR badge on picks** | Dolby Vision, HDR10, HDR10+ and HLG support, via the public `Display.getHdrCapabilities()` | Picks need a per-title HDR source; TMDB doesn't reliably provide one |
 | P2-3 | **Remote battery in Control Center** | `persist.sys.tcl.btrc.battery=56`, and Android 12+ has the public `InputDevice.getBatteryState()` | Unknown whether either is readable by a normal app here |
 | P2-4 | **Current audio output and format in Control Center** | `AudioManager.getDevices()` plus the eARC port and format list | Display and link only; it can't switch outputs |
-| P2-5 | **Game Bar, sound calibration and TCL messages shortcuts** | All exported | Check each one returns to mahitTV cleanly |
+| P2-5 | **Game Bar, sound calibration and TCL messages shortcuts** | All exported | Check each one returns to Welly cleanly |
 | P2-6 | **Lighter performance tier** | 2.45 GB RAM, about 657 MB free, four 1.39 GHz cores. Android draws at 1080p | Needs real measurement during playback. Hand-drawn Canvas, shaders and aerial video are the first suspects |
-| P2-7 | **Native Inputs fallback** | `VIEW_INPUTS` opens TCL's real picker | mahitTV's own list is nicer; keep this as a fallback or "All inputs" link |
+| P2-7 | **Native Inputs fallback** | `VIEW_INPUTS` opens TCL's real picker | Welly's own list is nicer; keep this as a fallback or "All inputs" link |
 
 ### P3: needs your decision
 
@@ -309,9 +309,9 @@ These groups cover the 32 launchable apps, the third-party apps and the main TCL
 | Changing picture modes, Dolby or IMAX settings directly | TCL's display services are private. Link to TCL's Picture page instead |
 | CEC control of devices, or switching eARC | `HdmiControlManager` and TCL's HDMI extension aren't available to normal apps |
 | Routing system audio to a chosen output | Android doesn't let a normal app do this |
-| Starting AirPlay from mahitTV | The receiver is present, but it has no public way to start a session |
+| Starting AirPlay from Welly | The receiver is present, but it has no public way to start a session |
 | LE Audio, or AirPods as a headset with mic | `bap.*` and `hfp.*` are disabled on this firmware. A2DP listening still works |
-| 120 Hz or frame-rate matching in mahitTV | Android sees a single 60 Hz mode |
+| 120 Hz or frame-rate matching in Welly | Android sees a single 60 Hz mode |
 | Native 64-bit code | The userland is 32-bit only |
 
 ## 8. What this audit didn't cover
@@ -320,5 +320,5 @@ These groups cover the 32 launchable apps, the third-party apps and the main TCL
 - **The TV was asleep.** There's no data on playback, HDMI handshake, HDR switching or the load average in normal use.
 - **Vendor key layouts and vendor config files** weren't readable.
 - **TCL's private services weren't called**, so what they'd allow is inferred from names and permissions.
-- **The Android-side behavior of mahitTV itself is still unseen**, because it isn't installed.
+- **The Android-side behavior of Welly itself is still unseen**, because it isn't installed.
 - **Certificates** weren't compared against publisher references.

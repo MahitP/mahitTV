@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>mahitTV Remote</title>
-<!-- The TV Remote card (CLAUDE-MCP-PLAN.md §6.4): an MCP App, ui://mahittv/remote. No libraries, no network: it only
+<title>Welly Remote</title>
+<!-- The TV Remote card (CLAUDE-MCP-PLAN.md §6.4): an MCP App, ui://welly/remote. No libraries, no network: it only
      talks to the host by postMessage (ui/initialize, tools/call), and the host calls the TV's tv_ui_* tools. -->
 <style>
   /* Apple TV Remote, in Claude's colours: light first (the host's variables, else the system's), one accent, SF-style
@@ -242,7 +242,7 @@
     notify('ui/notifications/size-changed', {width: document.body.scrollWidth, height: document.body.scrollHeight});
   }).observe(document.body);
 
-  request('ui/initialize', {protocolVersion: '2026-01-26', appInfo: {name: 'mahittv-remote', version: '1'}, appCapabilities: {}})
+  request('ui/initialize', {protocolVersion: '2026-01-26', appInfo: {name: 'welly-remote', version: '1'}, appCapabilities: {}})
     .then(function (r) { theme(r && r.hostContext); notify('ui/notifications/initialized'); start(); },
           function () { start(); });
 })();

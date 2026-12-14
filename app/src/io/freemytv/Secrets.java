@@ -32,7 +32,7 @@ public class Secrets extends ContentProvider {
     static final String IMMICH_KEY = "immich_api_key", HOME_ASSISTANT_TOKEN = "home_assistant_token", ICAL_URL = "ical_url";
     /** The Commute card: a TomTom key and the two addresses (where you live says a lot: never in Prefs or the logs). */
     static final String TOMTOM_KEY = "tomtom_key", COMMUTE_FROM = "commute_from", COMMUTE_TO = "commute_to";
-    /** The other mahitTVs that Move to another TV can carry on on (MoveTv): their Phone Remote addresses, which run them. */
+    /** The other Wellys that Move to another TV can carry on on (MoveTv): their Phone Remote addresses, which run them. */
     static final String MOVE_TO = "move_to";
     private static final List<String> NAMES = Arrays.asList(IMMICH_KEY, HOME_ASSISTANT_TOKEN, ICAL_URL, TOMTOM_KEY, COMMUTE_FROM, COMMUTE_TO, MOVE_TO);
 

@@ -1,7 +1,7 @@
-"""Side by side: a tvOS Simulator frame and the same mahitTV screen (TVOS-EVOLUTION-AUDIT.md, last section).
+"""Side by side: a tvOS Simulator frame and the same Welly screen (TVOS-EVOLUTION-AUDIT.md, last section).
 
 Both are brought to 1920 x 1080 (the Apple TV 4K Simulator saves 3840 x 2160), then written as one image: the
-Simulator on the left, mahitTV on the right, and under them a heat map of where they differ, with the mean difference.
+Simulator on the left, Welly on the right, and under them a heat map of where they differ, with the mean difference.
 Optional boxes (x,y,w,h in 1920 x 1080) crop both to one region first, e.g. Control Center's panel.
 
     xcrun simctl io booted screenshot sim.png
@@ -39,7 +39,7 @@ def main():
     sheet.paste(heat, (w // 2, h + 40))
     d = ImageDraw.Draw(sheet)
     d.text((12, h + 10), 'tvOS Simulator', fill='#FFFFFF')
-    d.text((w + 12, h + 10), 'mahitTV', fill='#FFFFFF')
+    d.text((w + 12, h + 10), 'Welly', fill='#FFFFFF')
     d.text((w // 2 + 12, 2 * h + 14), 'mean difference %.1f / 255' % mean, fill='#FFFFFF')
     sheet.save(a.out)
     print('%s: mean difference %.1f / 255' % (a.out, mean))

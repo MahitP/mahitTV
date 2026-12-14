@@ -46,12 +46,12 @@ import java.net.URL;
 import java.io.InputStream;
 
 /**
- * mahitTV Settings (the app's icon, "All Apps", or the gear on the home screen), as tvOS draws its Settings: two panes
+ * Welly Settings (the app's icon, "All Apps", or the gear on the home screen), as tvOS draws its Settings: two panes
  * over the Frosted Horizon. On the left the section's emblem (a glass squircle with its symbol), its title and one line
  * on what it holds, then the seven sections of MAHITTV-PROFILES-SPEC.md §6 as capsules; on the right the section's
  * rows in grouped inset containers, with switches for what turns on and off and a list with a check for what picks one
  * of a few. ← → move between the panes, Back goes back a level. "Home Screen" (System & Original TV) opens the
- * mahitTV / Original choice (with a check on the current one); the switch runs in the main process (HomeMode) and this
+ * Welly / Original choice (with a check on the current one); the switch runs in the main process (HomeMode) and this
  * screen only asks for it and follows the state file. Original, and both resets, ask for the manager's PIN first.
  */
 public class SettingsActivity extends Activity {
@@ -90,7 +90,7 @@ public class SettingsActivity extends Activity {
 
     /**
      * In Original mode the icon opens only these settings and Home goes to the stock screen, so Back is the way into
-     * mahitTV's home screen. Not for a visit that began in mahitTV mode: a switch to Original there asks for the stock one.
+     * Welly's home screen. Not for a visit that began in Welly mode: a switch to Original there asks for the stock one.
      */
     @Override public void onBackPressed() {
         if (backToHome) {
@@ -332,7 +332,7 @@ public class SettingsActivity extends Activity {
         private TextPaint footerPaint, describePaint, warnText, notice, measure;
         private final android.graphics.Path boxPath = new android.graphics.Path(), emblemPath = new android.graphics.Path();
         private final RectF pillRect = new RectF(), switchRect = new RectF();
-        private String versionText = "mahitTV";
+        private String versionText = "Welly";
 
         private final Runnable poll = new Runnable() {
             @Override public void run() {
@@ -516,7 +516,7 @@ public class SettingsActivity extends Activity {
                     return value.isEmpty() ? sectionName(row) : sectionName(row) + ", " + value;
                 }
                 case HOME_CHOICE: {
-                    String name = row == 0 ? "mahitTV, " + Ui.tr("no ads, with the new screensaver")
+                    String name = row == 0 ? "Welly, " + Ui.tr("no ads, with the new screensaver")
                             : Ui.tr("Original TV") + ", " + Ui.tr("the TV’s factory home screen");
                     boolean inUse = (row == 0) == freeActive();
                     return name + (inUse ? Ui.tr(". In use") : "") + ", " + Ui.trf("{i} of {n}", "i", row + 1, "n", 2);
@@ -1153,14 +1153,14 @@ public class SettingsActivity extends Activity {
             if (ovFooter != null) y = drawFooter(c, SLOT_STATUS, ovFooter, y, warnText);
             y += GROUP_GAP * k;
 
-            // Original and mahitTV, measured the last time each was on.
+            // Original and Welly, measured the last time each was on.
             y = drawHeader(c, Ui.tr("Comparison"), y);
             float pitch = 48 * k, colA = right - 230 * k;
             drawContainer(c, y, y + 4 * pitch);
             metricValue.setColor(secondary);
             float b = y + pitch / 2 + Ui.halfCap(metricValue);
             Rtl.text(c, Ui.tr("Original TV"), colA, b, metricValue);
-            Rtl.text(c, "mahitTV", right, b, metricValue);
+            Rtl.text(c, "Welly", right, b, metricValue);
             metricValue.setColor(primary);
             metricLabel.setColor(primary);
             for (int i = 0; i < METRICS.length; i++) {
@@ -1669,7 +1669,7 @@ public class SettingsActivity extends Activity {
                     break;
                 case HOME_CHOICE: {
                     int current = freeActive() ? 0 : 1;
-                    cellText[0] = "mahitTV";
+                    cellText[0] = "Welly";
                     cellValue[0] = Ui.tr("No ads, with the new screensaver");
                     cellText[1] = Ui.tr("Original TV");
                     cellValue[1] = Ui.tr("The TV’s factory home screen");
@@ -1698,7 +1698,7 @@ public class SettingsActivity extends Activity {
                     pushedTitle = Ui.tr("Remote Buttons");
                     footerA = remoteNote();
                     // No key service on this TV (RemoteKeys.FILTER_SAFE): inside other apps the buttons do nothing.
-                    if (!RemoteKeys.FILTER_SAFE) footerB = Ui.tr("On this TV they work on mahitTV’s home screen only.");
+                    if (!RemoteKeys.FILTER_SAFE) footerB = Ui.tr("On this TV they work on Welly’s home screen only.");
                     else if (RemoteKeys.doublePress()) footerB = Ui.tr("Pressed twice or held: a second or a third app.");
                     break;
                 }
@@ -1883,9 +1883,9 @@ public class SettingsActivity extends Activity {
 
         private static String versionName(Context c) {
             try {
-                return "mahitTV " + c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+                return "Welly " + c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
             } catch (android.content.pm.PackageManager.NameNotFoundException e) {
-                return "mahitTV";
+                return "Welly";
             }
         }
 
@@ -2159,7 +2159,7 @@ public class SettingsActivity extends Activity {
                 String text = busyText();
                 return text.isEmpty() ? Ui.tr("Starting…") : text;
             }
-            return freeActive() ? "mahitTV" : Ui.tr("Original TV");
+            return freeActive() ? "Welly" : Ui.tr("Original TV");
         }
 
         private boolean originalNow() {
@@ -2318,7 +2318,7 @@ public class SettingsActivity extends Activity {
                     add(R_LANGUAGE, R_SYSTEM_APPS, R_APP_COUNT, R_TV_SETTINGS);
                     if (android.os.Build.VERSION.SDK_INT >= 31) add(R_PERFORMANCE);   // Android 8 to 11 always draw the light way
                     add(R_UPDATES);
-                    if (KeepDebugging.granted(c)) {   // only where mahitTV mode could grant what it needs
+                    if (KeepDebugging.granted(c)) {   // only where Welly mode could grant what it needs
                         group(G_DEBUG);
                         add(R_KEEP_DEBUG);
                     }
@@ -2421,10 +2421,10 @@ public class SettingsActivity extends Activity {
                         return AppLock.hasCode(c) ? Ui.trf("Only the allowed apps show and open, with the shows watched in them as big posters. Settings, other apps and leaving this profile need {name}’s passcode.", "name", m.name)
                                 : Ui.trf("Kids mode starts once {name} has a passcode.", "name", m.name);
                     }
-                    return Ui.tr("Locked apps ask for a passcode when opened from mahitTV. Forgot the App Passcode? Your profile’s passcode resets it.");
+                    return Ui.tr("Locked apps ask for a passcode when opened from Welly. Forgot the App Passcode? Your profile’s passcode resets it.");
                 case G_PHOTOS: return Photos.files(c).isEmpty() ? Ui.tr("Send photos from a computer and they show up here.") : null;
                 case G_SAVER: return Ui.tr("Photos, a depth-layered Nature Clock, Aurora, Apple Aerials, a dim clock on black or Welly napping on a hill.");
-                case G_STARTUP: return Ui.tr("The Liquid Glass mahitTV startup when the TV turns on.");
+                case G_STARTUP: return Ui.tr("The Liquid Glass Welly startup when the TV turns on.");
                 case G_WEATHER: return Ui.tr("Weather data by Open-Meteo.com. Location data based on GeoNames.");
                 case G_WIDGETS: return Prefs.quotes() ? null : Ui.tr("Turn on the Quotes widget to pick its coins.");
                 case G_MEDIA: return Ui.tr("Keys are kept only on this TV and are never shown.");
@@ -2435,7 +2435,7 @@ public class SettingsActivity extends Activity {
                 case G_TV: return Ui.tr("Also lists system apps that only have a phone-style entry.");
                 case G_DEBUG: return Ui.tr("Some TVs turn USB debugging off after an update or a restart, and Close, Welly’s TV controls and Original TV stop working. This turns it back on within a minute.");
                 case G_RESET: return Ui.tr("Clears every profile’s Dock, theme, passcode changes, Welly memory and history. Language, city and remote buttons stay. Asks for the manager’s passcode.");
-                case G_RESTORE: return Ui.tr("Turns mahitTV mode off and brings back the TV’s own home screen; mahitTV stays installed. Asks for the manager’s passcode.");
+                case G_RESTORE: return Ui.tr("Turns Welly mode off and brings back the TV’s own home screen; Welly stays installed. Asks for the manager’s passcode.");
                 default: return null;
             }
         }
@@ -2784,7 +2784,7 @@ public class SettingsActivity extends Activity {
                 case R_TV_NAME: return Prefs.tvName().isEmpty() ? Ui.tr("Not set") : Prefs.tvName();
                 case R_TV_MODEL: return android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL;
                 case R_TV_ANDROID: return android.os.Build.VERSION.RELEASE;
-                case R_TV_VERSION: return versionName(c).replaceFirst("^mahitTV ?", "");
+                case R_TV_VERSION: return versionName(c).replaceFirst("^Welly ?", "");
                 case R_TV_IP: return ipAddress(c);
                 case R_TV_STORAGE: {
                     android.os.StatFs fs = new android.os.StatFs(android.os.Environment.getDataDirectory().getPath());
@@ -3309,7 +3309,7 @@ public class SettingsActivity extends Activity {
                     Runnable go = () -> askPin(PIN_MANAGER, id == R_RESET ? THEN_RESET : THEN_RESTORE, ProfileManager.manager(c), id);
                     if (ProfileManager.needsPin(c, ProfileManager.manager(c))) { go.run(); return true; }
                     // Without a manager passcode to ask, the sheet stands in for it.
-                    String title = id == R_RESET ? Ui.tr("Reset mahitTV Data") : Ui.tr("Restore Original TV");
+                    String title = id == R_RESET ? Ui.tr("Reset Welly Data") : Ui.tr("Restore Original TV");
                     Sheet.confirm(activity, dark, title, groupFooter(id == R_RESET ? G_RESET : G_RESTORE), title, go);
                     return false;
                 }
@@ -3340,7 +3340,7 @@ public class SettingsActivity extends Activity {
             }
         }
 
-        /** mahitTV mode: on TCL, first what lets the switch's job start, asking for USB debugging as the switch itself would. */
+        /** Welly mode: on TCL, first what lets the switch's job start, asking for USB debugging as the switch itself would. */
         private void requestFree() {
             stalled = false;
             final Context app = getContext().getApplicationContext();
@@ -3654,7 +3654,7 @@ public class SettingsActivity extends Activity {
             switch (pinThen) {
                 case THEN_SET: return Ui.trf("To set {name}’s passcode", "name", pinFor.name);
                 case THEN_REMOVE: return Ui.trf("To remove {name}’s passcode", "name", pinFor.name);
-                case THEN_RESET: return Ui.tr("To reset all mahitTV data");
+                case THEN_RESET: return Ui.tr("To reset all Welly data");
                 case THEN_CLEAN: return Ui.tr("To clean up this TV");
                 default: return Ui.tr("To restore the TV’s original home screen");
             }
@@ -4245,7 +4245,7 @@ public class SettingsActivity extends Activity {
             // On Xiaomi the Mi button is the remote's Home button: it can open this home screen.
             if (RemoteKeys.XIAOMI) {
                 appPkgs.add(HomeMode.PKG);
-                appLabels.add("mahitTV");
+                appLabels.add("Welly");
             }
             if (RemoteKeys.HISENSE || RemoteKeys.GOOGLE_STREAMER) {
                 appPkgs.add(Prefs.ALL_APPS);
@@ -4262,7 +4262,7 @@ public class SettingsActivity extends Activity {
         private static final int[] KIDS_LIMITS = {0, 30, 60, 90, 120, 180};
 
         private void adjust(int dir) {
-            // Refused or without mahitTV mode, Now Playing can still be turned off (and the refusal is then forgotten).
+            // Refused or without Welly mode, Now Playing can still be turned off (and the refusal is then forgotten).
             boolean turnOff = screen == SECTION && rows[focus] == R_PLAYING && Prefs.nowPlaying();
             if (unavailable(focus) != null && !turnOff) return;
             if (screen == POWER) {
@@ -4579,7 +4579,7 @@ public class SettingsActivity extends Activity {
             return !lockVerified && !AppLock.kids(c) && !AppLock.lockedApps(c).isEmpty() && AppLock.hasCode(c);
         }
 
-        /** Every app on the TV (but mahitTV), A to Z, each with its lock switch. */
+        /** Every app on the TV (but Welly), A to Z, each with its lock switch. */
         private void openLockedApps() {
             Context c = getContext();
             services.clear();
@@ -4658,10 +4658,10 @@ public class SettingsActivity extends Activity {
          */
         private static String stalledText() {
             return RemoteKeys.TCL
-                    ? Ui.trf("TCL blocks mahitTV from running in the background, so nothing changed. From a computer, "
+                    ? Ui.trf("TCL blocks Welly from running in the background, so nothing changed. From a computer, "
                             + "run this, then try again: {command}", "command",
                             "adb shell \"appops set io.freemytv AUTO_START allow || appops set io.freemytv APP_AUTO_START allow\"")
-                    : Ui.tr("The TV didn’t let mahitTV run in the background, so nothing changed. Try again in a minute.");
+                    : Ui.tr("The TV didn’t let Welly run in the background, so nothing changed. Try again in a minute.");
         }
 
         private final KeyPage.Listener keyListener = new KeyPage.Listener() {
@@ -4731,7 +4731,7 @@ public class SettingsActivity extends Activity {
                     handler.postDelayed(phonePoll, 500);
                 } else {
                     setKeyStatus(KeyPage.lanAddress(getContext()) == null ? Ui.tr("The TV isn’t on a network.")
-                            : Ui.tr("Needs mahitTV mode: Settings › System › Home Screen."), true);
+                            : Ui.tr("Needs Welly mode: Settings › System › Home Screen."), true);
                 }
             }
             keyRowsChanged();
@@ -5219,7 +5219,7 @@ public class SettingsActivity extends Activity {
                     e("welly.gemini", R_GEMINI, S_WELLY, RD, "gemini brain ai"),
                     e("welly.ollama", R_OLLAMA, S_WELLY, RD, "ollama fallback"),
                     e("welly.forget", R_FORGET, S_WELLY, N, "clear welly memory forget history"),
-                    e("system.home_screen", R_HOME, S_SYSTEM, N, "home screen original tv mahittv mode switch launcher"),
+                    e("system.home_screen", R_HOME, S_SYSTEM, N, "home screen original tv welly mode switch launcher"),
                     e("system.top_buttons", R_TOP_BUTTONS, S_SYSTEM, O, "top buttons control center live tv inputs"),
                     e("system.run_setup", R_SETUP, S_SYSTEM, O, "setup welcome again"),
                     e("system.power_on", R_POWER_ON, S_SYSTEM, C, "at power on startup live tv when turned on"),
@@ -5243,7 +5243,7 @@ public class SettingsActivity extends Activity {
                     e("about.name", R_TV_NAME, P_ABOUT_TV, TEXT, "tv name living room"),
                     e("about.model", R_TV_MODEL, P_ABOUT_TV, RD, "model"),
                     e("about.android", R_TV_ANDROID, P_ABOUT_TV, RD, "android version"),
-                    e("about.version", R_TV_VERSION, P_ABOUT_TV, RD, "mahittv version"),
+                    e("about.version", R_TV_VERSION, P_ABOUT_TV, RD, "welly version"),
                     e("about.ip_address", R_TV_IP, P_ABOUT_TV, RD, "ip address network"),
                     e("about.storage", R_TV_STORAGE, P_ABOUT_TV, RD, "storage space free"),
                     e("about.uptime", R_TV_UPTIME, P_ABOUT_TV, RD, "up time uptime"),
@@ -5650,13 +5650,13 @@ public class SettingsActivity extends Activity {
                     case R_TV_NAME: return Ui.tr("Name");
                     case R_TV_MODEL: return Ui.tr("Model");
                     case R_TV_ANDROID: return Ui.tr("Android");
-                    case R_TV_VERSION: return "mahitTV";
+                    case R_TV_VERSION: return "Welly";
                     case R_TV_IP: return Ui.tr("IP Address");
                     case R_TV_STORAGE: return Ui.tr("Storage");
                     case R_TV_UPTIME: return Ui.tr("Up Time");
                     case R_PHOTOS_REMOVE: return Ui.tr("Remove My Photos");
                     case R_CLEAN: return Ui.tr("Clean Up This TV");
-                    case R_RESET: return Ui.tr("Reset mahitTV Data");
+                    case R_RESET: return Ui.tr("Reset Welly Data");
                     case R_RESTORE: return Ui.tr("Restore Original TV");
                     default: return "";
                 }

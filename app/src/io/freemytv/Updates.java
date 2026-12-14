@@ -31,7 +31,7 @@ import java.security.MessageDigest;
 
 /**
  * Updates from GitHub's releases (Android only). Once a week, and from Home Settings > Updates, the latest release is
- * looked up; a newer one's FreeMyTV.apk is downloaded and checked (GitHub's size and SHA-256, a newer version, the
+ * looked up; a newer one's Welly.apk is downloaded and checked (GitHub's size and SHA-256, a newer version, the
  * project's key), then handed on OK to Android's installer, which asks before installing. Only the APK from the
  * releases (--generic, the project's key) takes them: a build made on a computer has its own key and config, so it's
  * only told that a new version is out, and only when asked (nothing in the background could come of it).
@@ -47,7 +47,7 @@ final class Updates {
     private static final String RELEASES = "https://github.com/simbasjungles/free-my-tv/releases/download/";
     // The release key's certificate, as `apksigner verify --print-certs` shows it: only APKs signed with it come in.
     private static final String RELEASE_CERT = "b85d4ff69cb42bfb1837ee0279506363954470b16402a4165f2f095886d19204";
-    private static final String ASSET = "FreeMyTV.apk";
+    private static final String ASSET = "Welly.apk";
     private static final long MAX_SIZE = 30L << 20;   // the APK is about 1.5 MB
     private static final long WEEK = 7 * 24 * 3600_000L;
     static final int JOB = 2900;
@@ -178,7 +178,7 @@ final class Updates {
             out.write(v.getBytes(StandardCharsets.UTF_8));
         } catch (IOException ignored) {
         }
-        Pill.show(a, Ui.trf("mahitTV {version} is ready: Settings › System › Updates.", "version", v));
+        Pill.show(a, Ui.trf("Welly {version} is ready: Settings › System › Updates.", "version", v));
     }
 
     // MARK: - Check and download
@@ -217,7 +217,7 @@ final class Updates {
                 throw new IOException("unexpected " + ASSET + ": " + url + ", " + size + " bytes");
             }
             // One name per upload: an asset replaced under the same tag is fetched again.
-            String name = "FreeMyTV-" + version + "-" + Integer.toHexString((digest + size).hashCode()) + ".apk";
+            String name = "Welly-" + version + "-" + Integer.toHexString((digest + size).hashCode()) + ".apk";
             if (name.equals(before.optString("refused"))) {   // this upload was already found not to fit
                 set(c, FAILED, version, OTHER);
                 return false;
@@ -238,7 +238,7 @@ final class Updates {
             }
             deleteDownloads(c, apk);   // older ones, never installed
             set(c, READY, version, "", "file", name);
-            Inbox.add(c, Ui.trf("mahitTV {version} is ready to install from Settings.", "version", version));
+            Inbox.add(c, Ui.trf("Welly {version} is ready to install from Settings.", "version", version));
             AppLog.w("update: " + version + " ready");
             return false;
         } catch (Exception e) {
@@ -450,7 +450,7 @@ final class Updates {
         HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
         h.setConnectTimeout(10000);
         h.setReadTimeout(30000);
-        h.setRequestProperty("User-Agent", "FreeMyTV");
+        h.setRequestProperty("User-Agent", "Welly");
         return h;
     }
 

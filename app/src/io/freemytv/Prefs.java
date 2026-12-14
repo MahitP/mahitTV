@@ -18,7 +18,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Settings changed on the TV itself (Free My TV > Settings). config.properties only gives the first
+ * Settings changed on the TV itself (Welly > Settings). config.properties only gives the first
  * values; anything the user changes here wins. Read from the :home process (home screen, screensaver, settings).
  */
 final class Prefs {
@@ -341,8 +341,8 @@ final class Prefs {
     // MARK: - Brightness, glass, the Top Shelf, Settings' style and the welcome setup
 
     /**
-     * The screen's brightness, 0–100 (Control Center's slider): the TV's own screen_brightness where mahitTV mode can set
-     * it (HomeMode.brightness, put back by Original), and a dimmer over mahitTV's screens below 100 (0.78 black at 0).
+     * The screen's brightness, 0–100 (Control Center's slider): the TV's own screen_brightness where Welly mode can set
+     * it (HomeMode.brightness, put back by Original), and a dimmer over Welly's screens below 100 (0.78 black at 0).
      */
     /** The TV's name ("Living Room"), for Phone Remote, DuoRemote and Welly: a file, since :keys reads it too. "" unset. */
     static String tvName() {
@@ -534,7 +534,7 @@ final class Prefs {
 
     // The widgets on the TV tab (GlanceView): Weather, Date, Analog Clock, Hourly and the month are on by default.
     static boolean glanceGreeting() { return sp().getBoolean("glanceGreeting", false); }
-    /** Reduce Motion in mahitTV's own Settings (audit 5.10): springs jump, drifts stop, as with the TV's animations off. */
+    /** Reduce Motion in Welly's own Settings (audit 5.10): springs jump, drifts stop, as with the TV's animations off. */
     static boolean reduceMotion() { return sp().getBoolean("reduceMotion", false); }
     static void setReduceMotion(boolean on) { put("reduceMotion", on); }
     /** Show Widgets: the widgets as a whole, off by default; each widget's own switch is kept for when they're back. */
@@ -671,7 +671,7 @@ final class Prefs {
     static String clockColor() { return ClockInk.normalize(pp().getString("clockColor", ClockInk.AUTO)); }
     static void setClockColor(String id) { putOwn("clockColor", ClockInk.normalize(id)); }
 
-    /** The golden mahitTV intro at power-on (MAHITTV-PROFILES-SPEC.md §2); for the whole TV. */
+    /** The golden Welly intro at power-on (MAHITTV-PROFILES-SPEC.md §2); for the whole TV. */
     static boolean intro() { return sp().getBoolean("intro", true); }
     static void setIntro(boolean on) { put("intro", on); }
 

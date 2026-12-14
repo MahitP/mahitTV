@@ -37,15 +37,15 @@ There's a test that changes nothing (step 0 below).
 ## What it would cost
 
 - **Netflix, Prime Video and Disney+ drop to standard definition, or refuse to play.** Unlocking drops Widevine from L1 to **L3** ("Widevine will be L3", per the guide's author). On an 85-inch 4K set that's the biggest cost. Relocking with the stock images sometimes brings L1 back and sometimes doesn't; it varies by maker.
-- **The TV is wiped.** Every app, sign-in, Wi-Fi network, mahitTV profile, App Lock and Welly memory goes. mahitTV goes back on from this repo, but its settings live in the app's private files, which can't be copied out without root.
+- **The TV is wiped.** Every app, sign-in, Wi-Fi network, Welly profile, App Lock and Welly memory goes. Welly goes back on from this repo, but its settings live in the app's private files, which can't be copied out without root.
 - **Brick risk.** A wrong `boot.img` means a boot loop: fastboot fixes that with the stock image. A bad flash of anything else needs the UART route and the matching full `.pkg`.
 - **Updates.** Each TCL update replaces the patched boot (root goes) and may relock or close the hole. Updates would have to be held back or re-rooted by hand each time.
 - **Google's checks.** Play Integrity fails on an unlocked TV, so some apps refuse to run or vanish from the Play Store. Modules can hide this for some apps, not reliably.
 - **Warranty:** void.
 
-## What root would add (mahitTV today vs rooted)
+## What root would add (Welly today vs rooted)
 
-mahitTV already drives the TV through its own ADB connection (the `shell` user). That covers a great deal without root:
+Welly already drives the TV through its own ADB connection (the `shell` user). That covers a great deal without root:
 - force-stopping apps (Prime Video, TV Settings and the Play Store included, since PR 26);
 - turning apps off;
 - system settings, roles and app permissions;
@@ -55,24 +55,24 @@ So most of the wishes on the list **don't need root, and are done**:
 
 | Wish | Needs root? | Where it stands |
 |---|---|---|
-| Mic button opens Welly, not Gemini | No | Done and tested on this TV (PRs 29–30). Welly holds the assistant role, so the remote sends the key to mahitTV. |
+| Mic button opens Welly, not Gemini | No | Done and tested on this TV (PRs 29–30). Welly holds the assistant role, so the remote sends the key to Welly. |
 | Gemini gone everywhere | No for the rest | Gemini no longer runs from the mic. `katniss` itself can be turned off with `pm disable-user` (no root), which Original would turn back on. That's next, tested on the TV first. |
 | Close Prime Video, TV Settings, Play Store | No | Allowed since PR 26 (`am force-stop` over ADB). Needs a check on the TV. |
 | App-open zoom, no "long wait then pop" | No | **Fixed in PR 37.** The launch layer was never laid out on Android, so the zoom never showed. |
 | Move mode's white line, outline and small app | No | **Fixed in PR 37.** The same bug, for move mode's layer. |
 | Welly does everything | Mostly no | Done over ADB (PR 29). Root adds a few (below). |
-| **mahitTV's own volume bar instead of TCL's** | **Yes** | TCL takes the volume keys inside the system before any app. See the plan below. |
+| **Welly's own volume bar instead of TCL's** | **Yes** | TCL takes the volume keys inside the system before any app. See the plan below. |
 | **Remove the TCL and Google TV start-up logos** | **Yes** | The Google TV animation can be replaced without touching the system (a Magisk module). The TCL logo comes from the bootloader: possible, but the riskiest change of all. |
 
 **What only root adds:**
-- **Volume:** mahitTV's iPhone-style volume HUD everywhere, with TCL's bar gone. The safest way is a Magisk module that overlays the remote's key layout file, so the volume buttons arrive as keys TCL doesn't claim, and mahitTV sets the volume itself. An LSPosed hook into TCL's volume controller is the heavier alternative.
-- **Start-up:** the boot animation replaced with mahitTV's Liquid Light intro, and possibly no TCL logo.
+- **Volume:** Welly's iPhone-style volume HUD everywhere, with TCL's bar gone. The safest way is a Magisk module that overlays the remote's key layout file, so the volume buttons arrive as keys TCL doesn't claim, and Welly sets the volume itself. An LSPosed hook into TCL's volume controller is the heavier alternative.
+- **Start-up:** the boot animation replaced with Welly's Liquid Light intro, and possibly no TCL logo.
 - **Speed:**
   - stop TCL's background services for good (TGuard, telemetry, promo services that can't be turned off over ADB);
-  - keep mahitTV resident in memory (it's often killed on a 2.45 GB TV, so it starts cold);
+  - keep Welly resident in memory (it's often killed on a 2.45 GB TV, so it starts cold);
   - tune the low-memory killer.
   On this TV that's the most noticeable gain, and it shortens every app open.
-- **Privileged app:** mahitTV as a system app gets the permissions apps can't get otherwise:
+- **Privileged app:** Welly as a system app gets the permissions apps can't get otherwise:
   - setting secure settings with no ADB prompt ever;
   - injecting keys;
   - live window thumbnails for Recent Apps;
@@ -93,10 +93,10 @@ So most of the wishes on the list **don't need root, and are done**:
 1. **Find the matching `boot.img`** for `UTT2.250416.001/AU16`, and the full `.pkg` for the UART fallback.
 2. **Get a 3.3 V USB-UART adapter** and an HDMI breakout. Check you can reach the `=>` console *before* unlocking.
 3. **Keep 4K streaming:** plug a Google TV Streamer, Chromecast with Google TV or Apple TV into HDMI for Netflix, Prime and Disney+, since the rooted TV would be at L3.
-4. **Unlock and root** as above, then set mahitTV up again from this repo.
-5. **mahitTV's root features**, each as its own reversible Magisk module or setting, in this order:
+4. **Unlock and root** as above, then set Welly up again from this repo.
+5. **Welly's root features**, each as its own reversible Magisk module or setting, in this order:
    - the volume key layout and HUD;
-   - mahitTV kept in memory and TCL's background services off;
-   - mahitTV as a privileged app;
+   - Welly kept in memory and TCL's background services off;
+   - Welly as a privileged app;
    - the boot animation;
    - the TCL logo last, if ever.

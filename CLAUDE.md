@@ -1,10 +1,10 @@
-# Free My TV: notes for Claude
+# Welly: notes for Claude
 
 A home screen for Google TV and Android TV that replaces the stock one, plus a settings app that switches between
-Free My TV and the TV's original home screen. A plain Android app in Java, built without Gradle by `build.sh`.
+Welly and the TV's original home screen. A plain Android app in Java, built without Gradle by `build.sh`.
 LG TVs (webOS) and Samsung TVs (Tizen) get the same home screen as a web app: `web/`, packed by `webos/` and `tizen/`
 (see below).
-The website (freemytv.io) is in `docs/`: static HTML, CSS and JS, no build step. mahitTV's GitHub Pages no longer publishes it:
+The website (tv.mahit.dev) is in `docs/`: static HTML, CSS and JS, no build step. Welly's GitHub Pages no longer publishes it:
 `.github/workflows/pages.yml` builds the web app (`webos/build.py --preview --generic`) and publishes it at
 https://tv.mahit.dev (a DNS-only CNAME `tv` → `mahitp.github.io` in Cloudflare). In a browser, apps open their own
 websites (`SITES` in `web/tv.js`) and Settings explains how to open the browser's settings (`webSettings` in `web/home.js`). `docs/index.html` (English) and `docs/pt/index.html`
@@ -26,9 +26,9 @@ before you do it, and let them do the taps on the TV.
   The Kalley 43G200 (`R3_GTV`) turns it back on at every start and boot-looped without its home screen, and a Huawei
   TV (HarmonyOS) stopped at its logo at the first restart after the switch (back only with a factory reset): the
   switch refuses on both (`HomeMode.BRICKS`, Huawei by brand or by `com.huawei.system.BuildEx.getOsBrand()`), and
-  the boot check or an update takes one already in Free My TV mode back to *Original*. On a phone (`HomeMode.phone`:
+  the boot check or an update takes one already in Welly mode back to *Original*. On a phone (`HomeMode.phone`:
   telephony, no leanback, not in TV mode) the settings say the APK goes on the TV, and the switch refuses. On Amazon Fire TV (Fire OS: `HomeMode.AMAZON`), Amazon's launcher keeps the Home button (`priority=950`
-  on `CATEGORY_HOME`) and `set-home-activity` is ignored, so mahitTV mode there (upstream #539, owner's wish
+  on `CATEGORY_HOME`) and `set-home-activity` is ignored, so Welly mode there (upstream #539, owner's wish
   2026-12-11, for a Fire TV Stick 3rd gen / Lite on Fire OS 7) is only the state file and the accessibility service:
   when `com.amazon.tv.launcher`'s window comes up (a Home press, a wake), `RemoteKeyService` moves the home screen's
   task back to the front (`moveToFront`, not an activity start, which Fire OS holds for seconds after Home), starting
@@ -73,14 +73,14 @@ before you do it, and let them do the taps on the TV.
    it opens their photos, so it never goes in `config.properties` or the APK. They send it in their own terminal with
    `python3 tools/send_key.py <IP> immich_api_key` (Android 9+), which asks for it without showing it (yours can't
    answer that).
-5. **Build:** `./build.sh` → `FreeMyTV.apk`. Keep `freemytv.keystore`: updates must be signed with the same key.
+5. **Build:** `./build.sh` → `Welly.apk`. Keep `freemytv.keystore`: updates must be signed with the same key.
 6. **Install:** `adb connect <IP>:5555`. The TV asks *Allow USB debugging?*: tell them to accept and tick *Always
-   allow*. Then `adb install -r FreeMyTV.apk`. If it hangs, Google Play Protect is asking on the TV (Android 14:
+   allow*. Then `adb install -r Welly.apk`. If it hangs, Google Play Protect is asking on the TV (Android 14:
    *Risky app blocked*, "built for an older version of Android", since targetSdk is 33): they choose *More details* →
    *Install anyway* (updates don't ask again). Always through adb: an APK opened on the TV (a file manager, a browser)
    can get *App blocked to protect your device*, with no way past it, where Play Protect blocks sideloaded apps with an
    accessibility service or a notification listener (#378). On TCL, also `adb shell "appops set io.freemytv AUTO_START allow || appops set io.freemytv APP_AUTO_START allow"`
-   (some firmware calls the operation `APP_AUTO_START`; this tries both; on TCL, mahitTV also tries this itself over its own ADB just before a switch, `HomeMode.allowAutoStart`, and only the app-op changes):
+   (some firmware calls the operation `APP_AUTO_START`; this tries both; on TCL, Welly also tries this itself over its own ADB just before a switch, `HomeMode.allowAutoStart`, and only the app-op changes):
    TCL's `TclAppBoot` blocks background jobs by default, so the switch (and the watchdog) never run. The log shows
    `forbid bind service ... ModeJob`. An uninstall takes the permission back (moving from their own build to the
    release means uninstalling, #375), so run it after every new install. When a switch's job hasn't started 10 s after
@@ -93,15 +93,15 @@ before you do it, and let them do the taps on the TV.
    the launcher flashing by during "Measuring…"), so TGuard can kill `ModeJob` there (log: `TGuardMemoryManagerKillHandler
    ... tguard-kill`, then `Scheduling restart of crashed service io.freemytv/.ModeJob`). The JobScheduler runs the job
    again by itself within a minute or two, and a benchmark that fails only logs now (it used to read as "Couldn't turn on
-   Free My TV: Read timed out", #277). Tell them: if the settings screen closes on the stock launcher, wait a minute or two, then press
-   Home; Free My TV opening confirms the switch. No `adb`/`appops` setting turns TGuard off (its content providers aren't
+   Welly: Read timed out", #277). Tell them: if the settings screen closes on the stock launcher, wait a minute or two, then press
+   Home; Welly opening confirms the switch. No `adb`/`appops` setting turns TGuard off (its content providers aren't
    exported to the shell user).
    Chromecast with Google TV (Android 14) refuses port 5555 even with USB debugging on: have them turn on *Wireless
    debugging*, pair with `adb pair <address:port> <code>` (the code is on the TV), then run `adb tcpip 5555` over that
    connection. It closes again at every restart (Wireless debugging turns itself off; `persist.adb.tcp.port` is
    refused), and until `adb tcpip 5555` runs again *Original*, the watchdog and the boot check can't reach ADB. Tell
    them before the switch (#195). Google TV's voice results for films and shows come from its home app (launcherx),
-   which Free My TV mode turns off; ADB can't turn off only its home activities, so tell them before they switch.
+   which Welly mode turns off; ADB can't turn off only its home activities, so tell them before they switch.
    Casting to a Chromecast with Google TV stops too (upstream #537): its Cast receiver (`mediashell`) takes its device
    certificate from the setup app (`setupwraith`) when it starts, and answers senders' device check empty without it.
    The shell can't turn off only `RecoveryActivity`, so the setup app goes off whole; tell them before they switch. Not
@@ -113,10 +113,10 @@ before you do it, and let them do the taps on the TV.
 7. **Tell them what the switch does** before they make it: the home screen and screensaver change, a short list of
    promo apps is turned off (never uninstalled), and *Original* brings it all back. On TCL, the remote's Netflix,
    YouTube and Prime buttons keep working through a small accessibility service that only reads those buttons
-   (*Free My TV* → *Remote Buttons* picks what each opens); *Original* turns it off. On TCL's Android 11 there's no
-   service (the TV moved the volume twice with it), so there the buttons work only on Free My TV's home screen. On
-   Xiaomi TVs whose remote has no Home button, the same service makes its Mi button open Free My TV instead of PatchWall.
-8. **They switch on the TV:** *Free My TV* → *Home Screen* → *Free My TV*. The app uses the TV's own ADB on
+   (*Welly* → *Remote Buttons* picks what each opens); *Original* turns it off. On TCL's Android 11 there's no
+   service (the TV moved the volume twice with it), so there the buttons work only on Welly's home screen. On
+   Xiaomi TVs whose remote has no Home button, the same service makes its Mi button open Welly instead of PatchWall.
+8. **They switch on the TV:** *Welly* → *Home Screen* → *Welly*. The app uses the TV's own ADB on
    127.0.0.1 with its own key, so the TV asks once more to allow debugging. Don't switch modes from the computer.
    Before they switch, run `adb disconnect <IP>:5555` (connect again for step 9): on Android 8 to 10 the TV can hand
    its answer to a computer that's still connected (#221).
@@ -125,12 +125,12 @@ before you do it, and let them do the taps on the TV.
    networks out of range don't show in Settings: find the ones with `cname=com.google.android.tungsten.setupwraith`
    in `adb shell dumpsys wifi` (each block starts with its `ID:`), and with their OK remove them with
    `adb shell cmd wifi forget-network <id>`.
-9. **Check:** `adb logcat -s FreeMyTV` shows what the switch did.
+9. **Check:** `adb logcat -s Welly` shows what the switch did.
 
 ## Installing it on an LG TV (webOS)
 
 On LG it's an app, installed through LG's Developer Mode, and it changes nothing else on the TV: LG's home screen
-stays, and Free My TV opens with a long press of a number key.
+stays, and Welly opens with a long press of a number key.
 
 1. **Ask** for the TV's IP address and their city, if they didn't say. Tools: Python 3 and OpenSSH (`ssh`,
    `ssh-keygen`), already on macOS, Linux and Windows 10+.
@@ -139,7 +139,7 @@ stays, and Free My TV opens with a long press of a number key.
    passphrase.
 3. **Settings:** the same `config.properties` as on Android (the first `python3 webos/build.py` creates it). The
    TMDB key rules above apply.
-4. **Build:** `python3 webos/build.py` must end with `Built FreeMyTV-webos.ipk`.
+4. **Build:** `python3 webos/build.py` must end with `Built Welly-webos.ipk`.
 5. **Install:** the first time needs the TV's passphrase, typed by them: ask them to run
    `python3 webos/install.py <IP>` in their own terminal (yours can't answer its prompt, and the passphrase doesn't go
    in the chat). It keeps the unlocked key in `~/.ssh/freemytv_webos_<IP>` (dots as underscores), so later updates
@@ -147,9 +147,9 @@ stays, and Free My TV opens with a long press of a number key.
    changes the package's `resolution` to 1280x720 before copying it: LG's Full HD and HD sets draw apps at that size,
    and a 2019 HD one (webOS 3.9) showed a 1920x1080 app in its top-left two thirds (#402). `--1080p` installs it as
    built; `python3 webos/build.py --hd` builds it at 1280x720.
-6. **Tell them:** while Free My TV is open, holding a number key pins it to that key (on a remote without number keys,
+6. **Tell them:** while Welly is open, holding a number key pins it to that key (on a remote without number keys,
    it's in LG's app list on the home screen). Developer Mode lasts about 40 days; *EXTEND* in that app renews it (if
-   it runs out, the TV removes developer apps, and installing again brings it back). `--uninstall` removes Free My TV.
+   it runs out, the TV removes developer apps, and installing again brings it back). `--uninstall` removes Welly.
 7. **Empty shelf on webOS 3** (user agent Chrome 38): the app can't list the TV's apps there (`listLaunchPoints`
    denied, no `getAppLoadStatus`, and the remote control API answers `invalid origin` to file:// pages). Run
    `python3 webos/apps.py <IP>`: the TV asks them once to allow it, then build and install again. It writes
@@ -186,7 +186,7 @@ Developer Mode; Samsung's home screen stays. Two ways:
    and `tizen cli-config "profiles.path=<home>/tizen-studio-data/profile/profiles.xml"`; on macOS the passwords go to
    the login Keychain). Certificate passwords are theirs: they type them in their own terminal, never in the chat.
 5. **Settings:** the same `config.properties`; the TMDB key rules above apply.
-6. **Build and sign:** `python3 tizen/build.py --sign <profile>` must end with `Built FreeMyTV-tizen.wgt (...,
+6. **Build and sign:** `python3 tizen/build.py --sign <profile>` must end with `Built Welly-tizen.wgt (...,
    signed with "<profile>")`.
 7. **Install:** `python3 tizen/install.py <IP>`: it pushes the app over SDB (port 26101), installs it with the TV's
    `0 vd_appinstall` and opens it with `0 was_execute` (tested on 2016 Tizen 2.4, 2017 Tizen 3.0, 2019 Tizen 5.0 and
@@ -194,23 +194,23 @@ Developer Mode; Samsung's home screen stays. Two ways:
    `/opt/usr/apps/tmp`; on 2015 firmware `developerMode` on port 8001 can read 0 while SDB works, and SDB resets the
    connection when the TV's Host PC IP isn't this computer's current one); it only reports success
    when the TV says `install completed` (`cmd_ret:0` comes after failures too). `--uninstall` removes
-   it; some TVs' sdbd doesn't answer that, and then it's removed on the TV (Apps, Settings, Free My TV, Delete).
+   it; some TVs' sdbd doesn't answer that, and then it's removed on the TV (Apps, Settings, Welly, Delete).
    A bare `install failed[118]` (Tizen 2.4 gives no reason) can be a copy left by an earlier failed install, signed
    with another certificate and not shown on the TV: `--uninstall`, then install again (2016 KU6640 and KU6400, #349;
    the KU6400 took the Tizen certificate after that, while a Samsung one, Public with its DUID, kept getting 118). Still
    118 after that, for a package id the TV has never seen and from Samsung's own `tizen install` with an install
    permit: the model refuses developer installs (a 2016 Full HD K5670, `16_HAWKM_FHD`, #349), so suggest a Google TV
    streamer on HDMI.
-   With Samsung's tools instead: `sdb connect <IP>`, `tizen install -n FreeMyTV-tizen.wgt -t <serial from sdb
-   devices>` and `tizen run -p FreeMyTVio.FreeMyTV -t <serial>`. Updates need the same certificate: the TV refuses
+   With Samsung's tools instead: `sdb connect <IP>`, `tizen install -n Welly-tizen.wgt -t <serial from sdb
+   devices>` and `tizen run -p MahitWelly.Welly -t <serial>`. Updates need the same certificate: the TV refuses
    one signed by another (uninstall first). A retail TV's sdbd only takes files (`filesync_support:push`): nothing
-   can be pulled from it. To look inside the running app, `0 debug FreeMyTVio.FreeMyTV 300` over SDB opens it with
+   can be pulled from it. To look inside the running app, `0 debug MahitWelly.Welly 300` over SDB opens it with
    a Web Inspector port (Runtime.evaluate works on Tizen 3; screenshots don't; Tizen 2.4 doesn't answer it, nor
    `0 vd_applist`). Tizen 2.3 (a 2015 UE48JU6075) answers it on port 7011, one WebSocket connection per launch
-   (`ws://<IP>:7011/devtools/page/1`; `0 kill FreeMyTVio` first to launch it again), and `0 applist` lists its web
+   (`ws://<IP>:7011/devtools/page/1`; `0 kill MahitWelly` first to launch it again), and `0 applist` lists its web
    apps (not the native ones, below).
 8. **Tell them:** *Autorun Last App* in the TV's settings (under Start Screen Options; where it is changes by year)
-   makes the TV turn on into Free My TV on a 2017 set; 2019 and 2020 sets don't reopen Developer Mode apps with it
+   makes the TV turn on into Welly on a 2017 set; 2019 and 2020 sets don't reopen Developer Mode apps with it
    (#356), so there they move it to the first place in the Home bar. A Tizen Web Service declared `on-boot` that
    reopens it when the TV comes on worked on a 2019 RU7099 and a 2020 Q80T (a fork's opt-in build, #356), but only
    signed with a Partner-level distributor certificate bound to that TV's DUID, which the person requests from Samsung
@@ -220,7 +220,7 @@ Developer Mode; Samsung's home screen stays. Two ways:
 
 ## Releases
 
-Every release carries `FreeMyTV.apk` for Google TV and Android TV, built with `./build.sh --generic` (no
+Every release carries `Welly.apk` for Google TV and Android TV, built with `./build.sh --generic` (no
 config.properties: no key, and `Place` takes the city, the currency and the region from the TV's time zone through
 `app/assets/zones.json`) and signed with the project's release key, which lives only on the owner's Mac
 (`~/.freemytv/release.keystore`, its password in the login Keychain as `freemytv-release-apk`):
@@ -229,16 +229,16 @@ freemytv-release-apk -w)" ./build.sh --generic`. Sign every release with that ke
 by another, and people who built their own must uninstall it before installing the release.
 
 TizenBrew Installer takes the first `.wgt` of the latest GitHub release, so every release carries
-`FreeMyTV-tizen.wgt`: built with `--generic` (no config.properties: no key, the city from the time zone) and signed
+`Welly-tizen.wgt`: built with `--generic` (no config.properties: no key, the city from the time zone) and signed
 with a Tizen certificate (`--sign`), which 2017-2022 TVs install as it is; on 2023+ TVs the installer signs it again
 with the person's Samsung certificate. Sign every release with the same author certificate: older TVs refuse an
 update signed by another. `python3 webos/build.py --generic` makes the LG `.ipk` that goes along.
-The release's `FreeMyTV.apk` updates itself (`Updates`: a weekly job, and Settings > Updates): it reads
-`releases/latest`, so keep the asset named `FreeMyTV.apk`, sign it with the project's key, and raise `versionName`
+The release's `Welly.apk` updates itself (`Updates`: a weekly job, and Settings > Updates): it reads
+`releases/latest`, so keep the asset named `Welly.apk`, sign it with the project's key, and raise `versionName`
 (compared number by number with the tag, `v1.3.0` > `1.2`) and `versionCode` (Android refuses a lower one). Before
-uploading, `apksigner verify --print-certs FreeMyTV.apk` must show the release certificate
+uploading, `apksigner verify --print-certs Welly.apk` must show the release certificate
 (`b85d4ff69cb42bfb1837ee0279506363954470b16402a4165f2f095886d19204`, `Updates.RELEASE_CERT`): TVs refuse any other. Then
-`python3 tools/homebrew_repo.py <the uploaded FreeMyTV-webos.ipk>` writes `docs/webos/apps.json`, the webOS Homebrew
+`python3 tools/homebrew_repo.py <the uploaded Welly-webos.ipk>` writes `docs/webos/apps.json`, the webOS Homebrew
 Channel repository (https://freemytv.io/webos/apps.json, with that file's SHA-256), and a copy of the `.ipk` beside it:
 commit both with the release. The Channel installs from freemytv.io, not from the GitHub release, because GitHub's
 download redirect carries more headers than the TV's Node accepts ("Parse Error: Header overflow").
@@ -270,15 +270,15 @@ Then, in the code:
   (the layer under HDMI and the tuner: off, inputs show "No signal") or receives the remote's Input key
   (`fusion.android.tv.demo` does on several MediaTek boards).
 - `HomeApps.SHELF`, `LIVE_TV_APPS` and `HIDDEN`: the shelf apps, the brand's live TV app, apps to hide from All Apps.
-- Build, install, have them switch on the TV, read `adb logcat -s FreeMyTV`, then have them switch back to
+- Build, install, have them switch on the TV, read `adb logcat -s Welly`, then have them switch back to
   *Original* once and confirm everything returned.
 
 LG and Samsung: the web app above. Other TVs that don't run Google TV or Android TV: the way is a Google TV streamer on
-HDMI (Chromecast with Google TV, Google TV Streamer, onn 4K, NVIDIA Shield). Set Free My TV up on the streamer.
+HDMI (Chromecast with Google TV, Google TV Streamer, onn 4K, NVIDIA Shield). Set Welly up on the streamer.
 The onn 4K Streaming Box (Amlogic S905Y4, Google TV 14 tested) ships no promo apps of its own, so `DEBLOAT` has no onn
 entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 there, as the app needs.
 
-**Uninstalled while in Free My TV mode?** The apps it turned off stay off. Bring them back with
+**Uninstalled while in Welly mode?** The apps it turned off stay off. Bring them back with
 `adb shell pm enable <package>` (the `DEBLOAT` list and the stock home screen), then
 `adb shell cmd package set-home-activity <stock home activity>` and
 `adb shell settings put secure screensaver_components <stock screensaver>`. On an HY300 with JmLauncher, also
@@ -397,7 +397,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
 - Settings rows that need something this TV lacks stay, dimmed as *Unavailable*: `SettingsActivity.need` names what a
   row needs, `Capabilities.missing` says why it's missing (once per screen), and OK on the row shows it in a toast.
 - The remote's app buttons (`RemoteKeys`, `RemoteKeyService`) use each brand's key codes: they run only on TCL,
-  Vestel, KTC (NextStar), Sony, Xiaomi and Hisense TVs, the JVC G24, Formovie projectors and the Google TV Streamer, the service is on only in Free My TV mode, and *Original* takes it out of the enabled accessibility
+  Vestel, KTC (NextStar), Sony, Xiaomi and Hisense TVs, the JVC G24, Formovie projectors and the Google TV Streamer, the service is on only in Welly mode, and *Original* takes it out of the enabled accessibility
   services. The system waits for the service on every key, so it lives alone in the `:keys` process: what it reads is
   in `remote-keys.txt` (`Prefs.keyApp`), never in SharedPreferences, and `onKeyEvent` does no heavy work.
   The service is also off while every button is *Nothing*, and always on TCL's Android 11 (`RemoteKeys.FILTER_SAFE`):
@@ -427,7 +427,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   TV, and PatchWall's All Apps opens the disabled `tvlauncher`. `Prefs.KEY_MI` opens our home screen by default
   ("Xiaomi default", empty, leaves it to PatchWall). Leave PatchWall on: it also shows the TV's input picker.
   Xiaomi TVs with a Home button (MiTV-MOOR0, MediaTek, Android TV 11 tested) send `KEYCODE_BUTTON_3` for YouTube, a
-  global key for the stock home screen (`launcherx`) that Free My TV turns off, and `KEYCODE_BUTTON_5` for PatchWall,
+  global key for the stock home screen (`launcherx`) that Welly turns off, and `KEYCODE_BUTTON_5` for PatchWall,
   a global key for the same `partnercustomizer` receiver: both are ours (`Prefs.KEY_XIAOMI_PATCHWALL` is left to the
   TV until an app is picked). Netflix (`BUTTON_6`) stays with the system. Their remote sends one press as a burst of 5
   to 8: `RemoteKeys` opens the app once (Xiaomi only).
@@ -442,11 +442,11 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   app is picked. Its other buttons' codes weren't matched to the remote, so none of them is ours.
   Hisense (Q6N, MediaTek, Android TV 12 tested) sends `295` for Prime Video, `KEYCODE_BUTTON_3` for YouTube,
   `KEYCODE_ALL_APPS` for its All Apps (3×3) button, `KEYCODE_NOTIFICATION` for the gear and `KEYCODE_PROFILE_SWITCH`
-  for the profile button, all global keys for Google TV's home app (`launcherx`), which Free My TV mode turns off, and
+  for the profile button, all global keys for Google TV's home app (`launcherx`), which Welly mode turns off, and
   `607` for Disney+: without the service they do nothing. Netflix (`KEYCODE_STEM_1`) stays with the system. The gear
   opens TV Settings and All Apps opens our own sheet (`Prefs.ALL_APPS`, `HomeActivity.EXTRA_ALL_APPS`); the profile
-  button has nothing to open without `launcherx`. Hisense keeps only error logs: `adb shell setprop log.tag.FreeMyTV I`
-  before reading `adb logcat -s FreeMyTV`.
+  button has nothing to open without `launcherx`. Hisense keeps only error logs: `adb shell setprop log.tag.Welly I`
+  before reading `adb logcat -s Welly`.
   TCL's TV button on the BT_RC813A_B4 and BT_RC833_U1 remotes (Bluetooth 0417:0304, vendor key 4001, scan code 240;
   `TclRemote`, upstream #512) opens TCL's TV guide as the stock home screen does, else Live TV, off the key's thread; any
   other device's 4001 is left alone. The RC902V on TCL's Android 11 sends its Settings button as 4077 (`TCL_SET`,
@@ -463,27 +463,27 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   `Vendor_18d1_Product_9451.kl`. YouTube and the star go to launcherx; Netflix goes to chromecastservice. The model
   check excludes Chromecasts and other Google devices. YouTube opens YouTube initially; Netflix and the star stay
   with Google until an app is picked. An empty choice (*Google default*) passes the key through, so YouTube and the
-  star may do nothing with launcherx off. All three can also open Free My TV's All Apps; there is no separate
+  star may do nothing with launcherx off. All three can also open Welly's All Apps; there is no separate
   long-press mapping. Home, Back, voice, power and volume stay with the system.
   The JVC G24 (Skyworth, Android 11 tested; `RemoteKeys.JVC_SKYWORTH`, by model name and Android version) sends its
   Inputs button as `KEYCODE_BUTTON_16` with scan code 383 (Bluetooth) or 79 (IR), or as `BUTTON_14` with 240, and its
   gear as `KEYCODE_NOTIFICATION` (`SkyworthRemote`; `BUTTON_16` with other scan codes is its app buttons, which stay
-  with the system). In Free My TV mode the Inputs button's vendor receiver crashes on Google TV's disabled provider and
+  with the system). In Welly mode the Inputs button's vendor receiver crashes on Google TV's disabled provider and
   the gear asks for Google TV's disabled panel, so Inputs opens `com.smartdevice.dailyshortcut` directly
   (`Prefs.TV_SHORTCUTS`) and the gear the same Quick Panel as TCL's (`QuickPanelActivity`, whose Inputs tile opens `dailyshortcut` there). Leaving Google TV's
   home app on is no way around it there: its Home priority wins over ours. `tools/test-remote.sh` (run by
   `tools/check.sh`) checks which TVs and keys match.
   `adb shell input keyevent` doesn't test any of these: injected keys skip the accessibility key filter.
-  While mahitTV is the home screen, the service also takes the volume keys and the channel keys in every app: volume,
+  While Welly is the home screen, the service also takes the volume keys and the channel keys in every app: volume,
   and the channel keys as brightness (the owner has no use for channels), 1 a press and 5 % a step held, with an
   iPhone-style HUD at the left edge. Over the home screen, the home screen shows it (ACTION_VOLUME, ACTION_BRIGHTNESS);
   over any other app, `KeysOverlay` does, in the service's own TYPE_ACCESSIBILITY_OVERLAY windows (no other permission),
   with a black dimmer for the brightness, since many TCL panels ignore `screen_brightness`. The level lives in
   `brightness.txt`, which both processes read (`Prefs.brightness`).
   The microphone button (`KEYCODE_SEARCH`, `VOICE_ASSIST`, `ASSIST`) opens Welly instead of Google's assistant
-  (`RemoteKeys.onMic` → `HomeActivity.EXTRA_WELLY` → `HomeView.listenWelly`), from any app, while mahitTV is the home
+  (`RemoteKeys.onMic` → `HomeActivity.EXTRA_WELLY` → `HomeView.listenWelly`), from any app, while Welly is the home
   screen. Google TV's voice remotes don't send it as a key while Google's assistant (`katniss`) holds the assistant role:
-  the remote service hands the press straight to it. So mahitTV mode makes Welly the assistant (`WellyAssist`, an
+  the remote service hands the press straight to it. So Welly mode makes Welly the assistant (`WellyAssist`, an
   `ACTION_ASSIST` activity; `HomeMode.assistant`, `cmd role add-role-holder android.app.role.ASSISTANT`), and then the
   remote sends `KEYCODE_SEARCH`, which `onMic` takes. Original, the watchdog's revert and the boot check give it back
   (the holder before, else `katniss`), and the speech recognizer Welly listens through stays where it was (TCL Google TV
@@ -492,11 +492,11 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   brightness, Do Not Disturb, the sleep timer, YouTube search, the TV's settings pages, its status and standby.
   The same tools serve Claude on a computer (`ToolServer`, owner's wish, 2026-12-10): in `:home` with `WellyView`'s own
   `WellyTools`, from port 7080, `GET /<secret>/tools` and `POST /<secret>/tool/<name>`, behind Phone Remote's secret and
-  only while it's on, only private addresses; `tools/tv_mcp.py` (stdlib, `MAHITTV_URL` = the Phone Remote address) is the
+  only while it's on, only private addresses; `tools/tv_mcp.py` (stdlib, `WELLY_URL` = the Phone Remote address) is the
   MCP server over stdio. The address is a key: it goes only in the person's own MCP config, never in the chat.
   Connect Claude (CLAUDE-MCP-PLAN.md, owner's wish 2026-12-14): Settings > System > Connect Claude > Allow Claude (off by
   default, manager only) opens ToolServer's `POST /mcp` (MCP itself on the TV, `Mcp`: 2026-07-28 and the older
-  initialize kind) and `POST /pair`, and answers UDP `mahittv?` on 7081 (`Discovery`) with the TV's random id. Pair a
+  initialize kind) and `POST /pair`, and answers UDP `welly?` on 7081 (`Discovery`) with the TV's random id. Pair a
   Computer shows a 6-digit code (2 minutes, 3 tries); `python3 tools/tv_mcp.py pair` sends it and keeps the computer's
   own 256-bit token in the Keychain; the TV keeps its SHA-256 only (`ClaudeLink`, files/claude). Each computer is Full
   Access, Full Access and Developer Tools, or Read Only, and Forget cuts it off; Pause holds every call 10 minutes; the
@@ -510,13 +510,13 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   minute (`LIVE_CLAUDE`; OK pauses), and a settings change shows "Claude changed …" on the home screen. Welly has the
   same settings tools (`find_setting`, `change_setting`, `show_setting`, through `McpTools`). The bridge adds the
   Mac-side tools (`MAC_TOOLS`: photos, scenes, cards, history, check_tv, run by those scripts). A new MCP tool goes in
-  `tools/mcp-coverage.txt` (`test_mcp_coverage.py`). The TV Remote card (`app/assets/mcp/remote.html`, `ui://mahittv/remote`, MCP Apps: no
+  `tools/mcp-coverage.txt` (`test_mcp_coverage.py`). The TV Remote card (`app/assets/mcp/remote.html`, `ui://welly/remote`, MCP Apps: no
   network, only postMessage to the host) calls the app-only `tv_ui_*` tools; `tools/make_mcpb.py` packs the bridge for
   Claude Desktop (unpaired, it offers only `tv_how_to_pair`). `tools/mcp_smoke.py` (read-only) and `tools/mcp_evals/run.py`
   (60 asks, goal 95 %) run against a paired TV.
   Move to another TV (`MoveTv`, couch-tv #10, owner's wish 2026-12-10): Welly's `move_to_tv` ("move this to the
   bedroom") pauses the playing session and sends its app, title, position and its Watch Next resume link (only into that
-  app: `MoveTv.resume`) to the other mahitTV's ToolServer as `play_here` (run by `WellyTools`, kept out of `schema()`),
+  app: `MoveTv.resume`) to the other Welly's ToolServer as `play_here` (run by `WellyTools`, kept out of `schema()`),
   which opens it there and seeks once that app's session plays (Now Playing on there). The other TVs are the Secret
   `move_to` (`Name=<its Phone Remote address>; …`, sent with `send_key.py`: each runs that TV), only private IPv4
   numbers, over a plain socket (network_security_config lists only the build's servers); nothing moved resumes here.
@@ -664,18 +664,18 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   Appearance & Startup → Music Glow (`glow.txt`, read by `:keys`; Settings broadcasts `GlowRing.ACTION_SETTINGS`).
 - Passcodes are typed with the arrows (`PasscodePad`, DESIGN-PASSCODE.md): six presses of ↑ ↓ ← →, shown only as dots, as
   Fire TV and Xbox do; older four-digit PINs keep the 0–9 row until changed (`ProfileManager.remotePin`). App Lock
-  (`AppLock`, `AppLockView`) asks for one before a profile's locked apps open from mahitTV (`HomeApps.open` checks), with
+  (`AppLock`, `AppLockView`) asks for one before a profile's locked apps open from Welly (`HomeApps.open` checks), with
   the profile's passcode or one App Passcode that the profile's resets; the remote's buttons read `locked-apps.txt`.
   Kids mode (a `kids` profile, `config.properties`; FEATURES-PLAN.md): App Lock turned around. Only the apps in Settings >
-  Profiles > Allowed Apps (`kidsApps`) show (`AppLock.shown`: the Dock, All Apps) and open; everything else, mahitTV's
+  Profiles > Allowed Apps (`kidsApps`) show (`AppLock.shown`: the Dock, All Apps) and open; everything else, Welly's
   Settings (`AppLock.SETTINGS_KEY`) and leaving the profile (`ProfileManager.keeper`, LockView) take the manager's
   passcode. `locked-apps.txt` starts with `!kids` and lists the allowed ones. The Dock is `Kids.DOCK_SCALE` bigger and
   starts with the shows watched in allowed apps (`Kids.shows`, from the profile's `WatchLog`; TMDB backdrops in
   cache/kids), which open straight into the title; holding OK on one offers only Hide (other apps have no menu there). Google TV only.
-- Recent Apps (`RecentsOverlay`, tvOS's app switcher): the profile's last apps from mahitTV's own launch history
+- Recent Apps (`RecentsOverlay`, tvOS's app switcher): the profile's last apps from Welly's own launch history
   (`WatchLog`, nothing for Guest), a deck of cards over the home screen. It opens with Home held (`RemoteKeys`,
   `HomeActivity.EXTRA_RECENTS`) or two Home presses within `DOUBLE_HOME_MS`; ← → move, OK opens, ↑ then ↑ or OK closes
-  the app (`HomeMode.forceStop`, mahitTV mode only). A card may be closed only where `HomeMode.mayForceStop` allows it
+  the app (`HomeMode.forceStop`, Welly mode only). A card may be closed only where `HomeMode.mayForceStop` allows it
   (`mayTurnOff`, plus TV Settings, the Play Store and Amazon's streaming apps, which only stop: `STOPPABLE`) and the app
   holds neither an enabled accessibility service (Android turns a force-stopped app's service off for good) nor the
   current keyboard, and only if `HomeMode.neededByTv` doesn't keep it. Its cards are made off the UI thread when it opens.
@@ -701,7 +701,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   default): turning it on allows it through ADB (`HomeMode.nowPlayingAccess`, `cmd notification allow_listener`; the
   `enabled_notification_listeners` setting grants nothing since Android 8) and proves it took (`Capabilities.LISTENER`,
   else the row shows Unavailable); turning it off, *Original* and the watchdog's revert take it back. The switch to
-  Free My TV mode allows nothing. `HomeMode` sets it, under the `RUN` lock, to what the widget says at that moment (so
+  Welly mode allows nothing. `HomeMode` sets it, under the `RUN` lock, to what the widget says at that moment (so
   quick toggles and a revert can't cross), `verifyNow` does the same after a boot or an update, and a screen that finds
   it on but not allowed asks once.
   It unbinds itself as soon as it connects (the permission is all it's for), and the home screen and the screensaver
@@ -750,7 +750,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   (`service check launcherapps`: not found), so `LauncherApps.registerCallback` throws a NullPointerException and
   `HomeView` now catches it: the shelf doesn't refresh by itself after an install there, only when the home screen
   opens again. Its stock home is `com.htc.magcubicos`, which also holds the Wi-Fi, Bluetooth and projection settings:
-  in Free My TV mode nothing answers `android.settings.SETTINGS`, so TV Settings falls back to Android TV's own
+  in Welly mode nothing answers `android.settings.SETTINGS`, so TV Settings falls back to Android TV's own
   `com.android.tv.settings/.MainSettings` by name (`HomeApps.open`), with Wi-Fi and Bluetooth; keystone and projection
   mode stay in magcubicos, out of reach while it's off (#379). Its own "ADB debug" switch turns on Wireless debugging,
   TLS-only on 5555, with no pairing screen in its settings: `com.android.tv.settings` (Activity Launcher, from
@@ -783,7 +783,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   only while `FallbackHome` is in front. The switch and the boot check start it (a restart ends it), Original and the
   watchdog's revert stop it; `adb shell pgrep -f 'freemytv-wak[e]'` shows it. Leave `cleanmaster` on: the loop doesn't
   need it off.
-- After any change, `./build.sh` must end with `Built FreeMyTV.apk`.
+- After any change, `./build.sh` must end with `Built Welly.apk`.
 - LG and Samsung (`web/`): plain ES5 JavaScript and CSS without variables, grid or backdrop-filter, since older TVs
   (webOS 3 and 4, Tizen 3) run a Chromium from 2015 to 2017 (`tools/check.sh` greps for all of these); only transform
   and opacity animate. Tizen 2.4 (2016) runs WebKit 538: no Intl (`fmt` in data.js rounds by hand), SVGs need a width

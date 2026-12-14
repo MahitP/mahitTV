@@ -24,7 +24,7 @@ for theme in dark light; do
   set_prop theme "$theme"
   set_prop preview true
   ./build.sh >/dev/null 2>&1
-  "$ADB" install -r FreeMyTV.apk >/dev/null
+  "$ADB" install -r Welly.apk >/dev/null
   "$ADB" shell pm clear io.freemytv >/dev/null   # no settings left from the other theme
   open_home
   shot "$theme-dock"
@@ -35,7 +35,7 @@ for theme in dark light; do
   key BACK; "$ADB" shell 'sleep 0.6'
   set_prop preview false
   ./build.sh >/dev/null 2>&1
-  "$ADB" install -r FreeMyTV.apk >/dev/null
+  "$ADB" install -r Welly.apk >/dev/null
   open_home
   shot "$theme-clock"
 done

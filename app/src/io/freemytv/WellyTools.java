@@ -141,11 +141,11 @@ final class WellyTools {
             tools.put(tool("settings", "Open the TV's own settings, at a page if they name one.",
                     "page:string:wifi, network, bluetooth, picture, sound, apps, date, accessibility, about, or leave out"));
             tools.put(tool("tv_status", "The TV's state now: volume, brightness, the sleep timer, Do Not Disturb, the network and what's playing, and the TV itself (its model, Android version, local IP address, free storage and memory)."));
-            tools.put(tool("find_setting", "Find mahitTV's own settings (its home screen, clock, widgets, screensaver, sounds…) by what they call it, with each one's key and value.",
+            tools.put(tool("find_setting", "Find Welly's own settings (its home screen, clock, widgets, screensaver, sounds…) by what they call it, with each one's key and value.",
                     "!query:string:What they call it: clock colour, dark mode, bigger text…"));
-            tools.put(tool("change_setting", "Change one mahitTV setting by its key from find_setting, as the remote would.",
+            tools.put(tool("change_setting", "Change one Welly setting by its key from find_setting, as the remote would.",
                     "!key:string:The key, such as appearance.clock_colour", "!value:string:on, off, or one of its choices"));
-            tools.put(tool("show_setting", "Open mahitTV's Settings at one setting, for one that takes a passcode or is only changed at the TV.",
+            tools.put(tool("show_setting", "Open Welly's Settings at one setting, for one that takes a passcode or is only changed at the TV.",
                     "!key:string:The key from find_setting"));
             tools.put(tool("remember", "Remember a lasting fact about this person (a taste, a show they're on). Only when they tell you something worth keeping.",
                     "!fact:string:One short sentence"));
@@ -1498,17 +1498,17 @@ final class WellyTools {
     }
 
     private Result screenOff() throws Exception {
-        if (!HomeMode.screenOff(context)) return error("turning the TV off needs mahitTV mode");
+        if (!HomeMode.screenOff(context)) return error("turning the TV off needs Welly mode");
         Result r = new Result("{\"done\":\"the TV is going to standby\"}");
         r.acted = true;
         return r;
     }
 
-    /** Do Not Disturb on (priority only) or off; its access is allowed once through mahitTV's ADB. */
+    /** Do Not Disturb on (priority only) or off; its access is allowed once through Welly's ADB. */
     private Result doNotDisturb(boolean on) throws Exception {
         android.app.NotificationManager nm = context.getSystemService(android.app.NotificationManager.class);
         if (nm == null || !(nm.isNotificationPolicyAccessGranted() || HomeMode.allowDnd(context))) {
-            return error("Do Not Disturb needs mahitTV mode");
+            return error("Do Not Disturb needs Welly mode");
         }
         nm.setInterruptionFilter(on ? android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY
                 : android.app.NotificationManager.INTERRUPTION_FILTER_ALL);
@@ -1532,7 +1532,7 @@ final class WellyTools {
         }
         if (best == null) return error("no app called " + name + " on this TV");
         if (!HomeMode.mayForceStop(context, best[0])) return error(best[1] + " is part of the TV and can't be closed");
-        if (!HomeMode.forceStop(context, best[0])) return error("couldn't close " + best[1] + " (it needs mahitTV mode)");
+        if (!HomeMode.forceStop(context, best[0])) return error("couldn't close " + best[1] + " (it needs Welly mode)");
         Result r = new Result(new JSONObject().put("closed", best[1]).toString());
         r.acted = true;
         return r;
@@ -1817,7 +1817,7 @@ final class WellyTools {
         c.setConnectTimeout(TIMEOUT);
         c.setReadTimeout(TIMEOUT);
         c.setRequestProperty("Accept", "application/json");
-        c.setRequestProperty("User-Agent", "FreeMyTV-Welly");
+        c.setRequestProperty("User-Agent", "Welly");
         if (auth != null) c.setRequestProperty("Authorization", auth);
         try {
             int code = c.getResponseCode();

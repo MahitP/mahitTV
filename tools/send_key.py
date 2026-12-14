@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sends a secret key to Free My TV on the TV, so it never goes into the APK (any app on the TV can read an installed
+"""Sends a secret key to Welly on the TV, so it never goes into the APK (any app on the TV can read an installed
 APK) or into config.properties.
 
     python3 tools/send_key.py 192.168.1.50 immich_api_key     # asks for the key (not shown)
@@ -22,7 +22,7 @@ arrived (never for the key itself). Android 9 and newer: adb's `content write` i
                    tier is far more than the card's few hundred requests a day). Checked with TomTom first.
   commute_from     Where the Commute card starts in the morning (your home's street address, one line).
   commute_to       Where it goes (work or school). After noon the card shows the way back.
-  move_to          The other mahitTVs that "move this to the bedroom" carries on on: Name=<its Phone Remote address>,
+  move_to          The other Wellys that "move this to the bedroom" carries on on: Name=<its Phone Remote address>,
                    separated by ; (Bedroom=http://192.168.1.51:7070/<secret>; Kitchen=...). Each runs that TV, so it's a
                    key too. Phone Remote must be on there.
 """
@@ -145,7 +145,7 @@ def check_home_assistant(token):
     opener = urllib.request.build_opener(NoRedirect)
 
     def get(path):
-        req = urllib.request.Request(server + path, headers={'Authorization': 'Bearer ' + token, 'User-Agent': 'FreeMyTV'})
+        req = urllib.request.Request(server + path, headers={'Authorization': 'Bearer ' + token, 'User-Agent': 'Welly'})
         with opener.open(req, timeout=8) as r:
             return json.load(r)
 
@@ -197,7 +197,7 @@ def check_ical(link):
         body = r.stdout.decode('utf-8', 'replace')
     else:
         try:
-            with urllib.request.urlopen(urllib.request.Request(link, headers={'User-Agent': 'FreeMyTV'}), timeout=20) as r:
+            with urllib.request.urlopen(urllib.request.Request(link, headers={'User-Agent': 'Welly'}), timeout=20) as r:
                 body = r.read(16 * 1024 * 1024).decode('utf-8', 'replace')
         except (urllib.error.URLError, OSError, ValueError) as e:
             return f'Could not read the calendar: {getattr(e, "reason", e)}. Nothing was sent.'
@@ -220,7 +220,7 @@ def check_tomtom(key):
         body = r.stdout.decode('utf-8', 'replace')
     else:
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'FreeMyTV'}), timeout=20) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Welly'}), timeout=20) as r:
                 body = r.read(1 << 20).decode('utf-8', 'replace')
         except (urllib.error.URLError, OSError, ValueError) as e:
             return f'TomTom didn\'t take that key: {getattr(e, "reason", e)}. Nothing was sent.'
@@ -286,7 +286,7 @@ def main():
         print('No TV connected: give its IP address first (adb devices lists the connected ones).')
         return 1
     if 'package:io.freemytv' not in listed.stdout.split():
-        print('Free My TV is not installed on this TV.')
+        print('Welly is not installed on this TV.')
         return 1
     sdk = adb('shell', 'getprop', 'ro.build.version.sdk', text=True).stdout.strip()
     if sdk.isdigit() and int(sdk) < 28:
@@ -294,7 +294,7 @@ def main():
         return 1
     before = received(name)
     if before is None:
-        print('The Free My TV on this TV is too old to take keys: install the new FreeMyTV.apk (see Install), then '
+        print('The Welly on this TV is too old to take keys: install the new Welly.apk (see Install), then '
               'send it again.')
         return 1
 
@@ -320,7 +320,7 @@ def main():
     if not after or after == before:
         print(f'The TV didn\'t take {name}: it keeps one line of 8 or more printable characters. Nothing changed.')
         return 1
-    print(f'Sent {name}. Free My TV uses it from the next time the home screen or its settings open.')
+    print(f'Sent {name}. Welly uses it from the next time the home screen or its settings open.')
     return 0
 
 
