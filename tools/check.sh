@@ -62,7 +62,7 @@ if [ "$what" = all ] || [ "$what" = android ]; then
     exit 1
   fi
   wallpaper_classes="$(mktemp -d)"
-  javac -d "$wallpaper_classes" app/src/dev/mahit/tv/Wallpaper.java app/src/dev/mahit/tv/WallpaperPicker.java app/src/dev/mahit/tv/AerialCache.java app/src/dev/mahit/tv/AerialRequest.java tools/WallpaperTest.java tools/WallpaperPickerTest.java tools/AerialCacheTest.java tools/AerialRequestTest.java tools/DockRecessTest.java app/src/dev/mahit/tv/RowAccess.java tools/RowAccessTest.java app/src/dev/mahit/tv/TraktOauth.java tools/TraktOauthTest.java app/src/dev/mahit/tv/TimeCheck.java tools/TimeCheckTest.java app/src/dev/mahit/tv/Transport.java tools/TransportTest.java app/src/dev/mahit/tv/TclAppBoot.java tools/TclAppBootTest.java app/src/dev/mahit/tv/AppGrid.java app/src/dev/mahit/tv/YouTubeFeed.java tools/FolderSortTest.java tools/YouTubeFeedTest.java app/src/dev/mahit/tv/AppLayout.java app/src/dev/mahit/tv/FolderNames.java tools/AppLayoutTest.java tools/FolderNamesTest.java
+  javac -d "$wallpaper_classes" app/src/dev/mahit/tv/Wallpaper.java app/src/dev/mahit/tv/WallpaperPicker.java app/src/dev/mahit/tv/AerialCache.java app/src/dev/mahit/tv/AerialRequest.java tools/WallpaperTest.java tools/WallpaperPickerTest.java tools/AerialCacheTest.java tools/AerialRequestTest.java tools/DockRecessTest.java app/src/dev/mahit/tv/RowAccess.java tools/RowAccessTest.java app/src/dev/mahit/tv/TraktOauth.java tools/TraktOauthTest.java app/src/dev/mahit/tv/TimeCheck.java tools/TimeCheckTest.java app/src/dev/mahit/tv/Transport.java tools/TransportTest.java app/src/dev/mahit/tv/TclAppBoot.java tools/TclAppBootTest.java app/src/dev/mahit/tv/AppGrid.java app/src/dev/mahit/tv/YouTubeFeed.java tools/FolderSortTest.java tools/YouTubeFeedTest.java app/src/dev/mahit/tv/AppLayout.java app/src/dev/mahit/tv/FolderNames.java tools/AppLayoutTest.java tools/FolderNamesTest.java app/src/dev/mahit/tv/WellyMove.java tools/WellyMoveTest.java
   java -cp "$wallpaper_classes" dev.mahit.tv.WallpaperTest
   java -cp "$wallpaper_classes" dev.mahit.tv.WallpaperPickerTest
   java -cp "$wallpaper_classes" dev.mahit.tv.AerialCacheTest
@@ -77,6 +77,7 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   java -cp "$wallpaper_classes" dev.mahit.tv.AppLayoutTest   # moving apps: the cursor, OK, and the saved layout
   java -cp "$wallpaper_classes" dev.mahit.tv.FolderNamesTest   # a new folder's suggested names
   java -cp "$wallpaper_classes" dev.mahit.tv.YouTubeFeedTest   # the YouTube tile's videos
+  java -cp "$wallpaper_classes" dev.mahit.tv.WellyMoveTest   # moving to Welly: no keys, nothing outside the data folder
   ./build.sh
   watch_classes="$(mktemp -d)"
   sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
