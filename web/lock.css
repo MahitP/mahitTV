@@ -1,5 +1,5 @@
-/* The Liquid Glass & Prismatic Horizon startup and "Who's Watching?" (TVOS-LAUNCHER-MERGE-SPEC.md Part 2 §1,
- * MAHITTV-PROFILES-SPEC.md §3). Only transform and opacity animate; the startup's canvas draws the rest. */
+/* The Liquid Glass & Prismatic Horizon startup and "Who's Watching?" (docs/notes/TVOS-LAUNCHER-MERGE-SPEC.md Part 2 §1,
+ * docs/notes/MAHITTV-PROFILES-SPEC.md §3). Only transform and opacity animate; the startup's canvas draws the rest. */
 
 /* The startup covers the screen from the first paint (studio midnight, as its first frame), so the home screen never
  * flashes before the lock. At the hand-off it turns transparent: the lock's identical Horizon is already under it. */

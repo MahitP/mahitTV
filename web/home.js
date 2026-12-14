@@ -1,6 +1,6 @@
 /*
  * The home screen for web-app TVs (LG webOS, Samsung Tizen), with the Android app's design and behavior (HomeView,
- * DESIGN-TVOS.md), after Apple TV's:
+ * docs/notes/DESIGN-TVOS.md), after Apple TV's:
  *  - the Top Shelf: this hour's pick edge to edge, its title, rating, details and synopsis at the bottom left, page
  *    dots; ← → page through the picks, and it pages by itself;
  *  - a glass pill with the time and the weather and icon-only glass buttons at the top right (Live TV, HDMI Inputs,
@@ -107,7 +107,7 @@
   // Apps shown at once, as on Android: 8 (today's smallest tiles, 178 wide); the shelf scrolls for the rest. The
   // built-in list keeps 8 too.
   // The Dock shows 5 at once (tvOS's 5:3 tiles, 300 × 180) and scrolls for the rest.
-  // As in Apple's photo (DESIGN-TVOS.md §1): 6 columns of 244 × 146, 57 apart, 85 px margins; the Dock's glass pads them
+  // As in Apple's photo (docs/notes/DESIGN-TVOS.md §1): 6 columns of 244 × 146, 57 apart, 85 px margins; the Dock's glass pads them
   // 48 × 40 from y 782; the grid's rows are 250 apart, its first row peeking at y 1052 until ↓ lifts the page 722.
   var SHELF_VISIBLE = 6, FEW_APPS = 8, DOCK_DEFAULT = 6, TILE_W = 244, TILE_H = 146, TILE_GAP = 57, DOCK_PAD_X = 48, DOCK_PAD_Y = 40, DOCK_TOP = 782;
   var COLS = 6, GRID_LIFT = 722, GRID_ROW = 250, GRID_TOP = 330, GRID_LEFT = 85;
@@ -696,7 +696,7 @@
     if (apps.length > 1) into.push({id: id, title: title, folder: true, apps: apps});
   }
 
-  // MARK: - Motion (ANIMATIONS-SPEC.md): springs from motion.js drive every transform that can change mid-flight
+  // MARK: - Motion (docs/notes/ANIMATIONS-SPEC.md): springs from motion.js drive every transform that can change mid-flight
 
   var P = Motion.P, BUMP = Motion.BUMP_VELOCITY, scrubbing = false, lastMove = {dx: 0, dy: 0, at: 0};
   // The glare's sweep: a smooth, critically damped glide (no bounce: light doesn't overshoot).
@@ -727,7 +727,7 @@
   function r2(v) { return Math.round(v * 100) / 100; }
   function r4(v) { return Math.round(v * 10000) / 10000; }
 
-  /** While an arrow is held, focus moves faster and the tilt, sheen and labels wait (ANIMATIONS-SPEC.md §5.1). */
+  /** While an arrow is held, focus moves faster and the tilt, sheen and labels wait (docs/notes/ANIMATIONS-SPEC.md §5.1). */
   var scrub = spring([0.2, 1]);
 
   var fxAll = [];
@@ -1445,7 +1445,7 @@
     layoutIsland();
   }
 
-  // MARK: - The dynamic dot: live activities (DESIGN-DYNAMIC-DOT.md)
+  // MARK: - The dynamic dot: live activities (docs/notes/DESIGN-DYNAMIC-DOT.md)
   // One Liquid Glass dot beside the tab bar, as tall as the bar, while any live activity runs: what plays, Focus (Do Not
   // Disturb), AirPods connected, the sleep timer, in that order of importance. It shows the first one's white symbol, as
   // the round buttons do; focused (→ from Welly), it opens into a capsule with that one's words and its one control,
@@ -2027,7 +2027,7 @@
   }
 
   /*
-   * The adaptive glass (TVOS-LAUNCHER-MERGE-SPEC.md V4): how bright a photo is behind the Dock and Control Center,
+   * The adaptive glass (docs/notes/TVOS-LAUNCHER-MERGE-SPEC.md V4): how bright a photo is behind the Dock and Control Center,
    * measured once per photo on a 32 × 18 copy of its bottom band. Bright art gets a light frost with dark ink instead
    * of the smoky glass, so the glass keeps its contrast without any dark scrim. A TV that won't let the page read the
    * image (another server, no CORS) keeps the smoky glass.
@@ -2164,7 +2164,7 @@
     img.src = url;
   }
 
-  /** Saturation ×1.35 (DESIGN-TVOS.md §2) on a tiny canvas: old Chromium has no CSS filter for it on every TV. */
+  /** Saturation ×1.35 (docs/notes/DESIGN-TVOS.md §2) on a tiny canvas: old Chromium has no CSS filter for it on every TV. */
   /** A box blur (radius 2, twice each way) on a small canvas, so the stretched copy has no blocky edges. */
   function soften(ctx, w, h) {
     try {
@@ -3032,7 +3032,7 @@
     showSaver();
   }
 
-  // MARK: - The forecast and Recent Apps (TVOS-LAUNCHER-MERGE-SPEC.md S3, S4)
+  // MARK: - The forecast and Recent Apps (docs/notes/TVOS-LAUNCHER-MERGE-SPEC.md S3, S4)
 
   /** OK on Control Center's weather card: the 24-hour / 7-day forecast over the Horizon; Back comes back to the card. */
   function openForecast() {
@@ -3988,7 +3988,7 @@
     updateFocus();
   }
 
-  // MARK: - Settings: the sections of MAHITTV-PROFILES-SPEC.md §6, drawn as Apple TV's Settings (settings.js)
+  // MARK: - Settings: the sections of docs/notes/MAHITTV-PROFILES-SPEC.md §6, drawn as Apple TV's Settings (settings.js)
 
   /*
    * Two panes: the sections on the left (settingsPane 'cats'), the focused section's rows on the right ('rows'); a

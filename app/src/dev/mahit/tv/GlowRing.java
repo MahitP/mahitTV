@@ -23,7 +23,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Music Glow (DESIGN-MUSIC-GLOW.md): while a music app plays, a ring of light in its album art's colours around the
+ * Music Glow (docs/notes/DESIGN-MUSIC-GLOW.md): while a music app plays, a ring of light in its album art's colours around the
  * picture, over every app (the key service's own overlay window), pulsing with the beat. It lives in `:keys` with the
  * service: it watches the media sessions (Now Playing's access), takes two colours from the art (Palette), and while
  * the music plays and the screen is on, listens to the TV's output mix for the beat (Beat: Visualizer FFT magnitudes,

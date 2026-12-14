@@ -69,7 +69,7 @@ def read_config(path):
         'hideAnimation': values.get('hide_animation', 'false').lower() == 'true',
         'hideApps': [s.strip() for s in values.get('hide_apps', '').split(',') if s.strip()],
         'shelfApps': [s.strip() for s in values.get('shelf_apps', '').split(',') if s.strip()],
-        # default_dock_apps (MAHITTV-PROFILES-SPEC.md §5): each new profile's Dock; shelf_apps is its older name.
+        # default_dock_apps (docs/notes/MAHITTV-PROFILES-SPEC.md §5): each new profile's Dock; shelf_apps is its older name.
         'defaultDock': [s.strip() for s in (values.get('default_dock_apps', '') or values.get('shelf_apps', '')).split(',')
                         if s.strip()],
         'profiles': profiles(values.get('profiles', ''), salt),
@@ -77,7 +77,7 @@ def read_config(path):
         # The browser preview's stand-ins for what a TV reports (Control Center's Wi-Fi, Bluetooth, Audio Output).
         'previewWifi': values.get('preview_wifi', ''),
         'previewBluetooth': [s.strip() for s in values.get('preview_bluetooth', '').split(',') if s.strip()],
-        # Welly (WELLY-HOME-REMOTE-SPEC.md §3.2). The web build can't reach Kasa (no TCP from a page): no kasa key here.
+        # Welly (docs/notes/WELLY-HOME-REMOTE-SPEC.md §3.2). The web build can't reach Kasa (no TCP from a page): no kasa key here.
         'geminiKey': values.get('gemini_key', ''),
         'wellyModel': values.get('welly_model', 'gemini-3.8-flash') or 'gemini-3.8-flash',
         'wellyLiteModel': values.get('welly_lite_model', 'gemini-3.5-flash-lite') or 'gemini-3.5-flash-lite',
@@ -88,7 +88,7 @@ def read_config(path):
 
 
 def profiles(text, salt):
-    """profiles=id:Name:role:PIN[:avatar],… → [{id, name, role, pin, avatar}] (MAHITTV-PROFILES-SPEC.md §1): the PIN
+    """profiles=id:Name:role:PIN[:avatar],… → [{id, name, role, pin, avatar}] (docs/notes/MAHITTV-PROFILES-SPEC.md §1): the PIN
     only as sha256(salt + PIN). The old form Name:avatar.png gives a standard profile without a PIN."""
     out = []
     for item in text.split(','):

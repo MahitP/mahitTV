@@ -63,7 +63,7 @@ final class HomeApps {
     /** Control Center's Lock card: back to "Who's Watching?" (the home screen handles it). */
     static final int LOCK = 9;
     /**
-     * Control Center's cards from TVOS-LAUNCHER-MERGE-SPEC.md S2/S3: Recent Apps and Close Background Apps (the home
+     * Control Center's cards from docs/notes/TVOS-LAUNCHER-MERGE-SPEC.md S2/S3: Recent Apps and Close Background Apps (the home
      * screen handles both), Wi-Fi and Bluetooth (the TV's own pages; their state as the card's detail, nothing
      * written), Screensaver (starts it now).
      */
@@ -1124,7 +1124,7 @@ final class HomeApps {
                 plain = intent;
                 if (plain != null) plain.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
                 if (it.uri != null && Wallpaper.youTubeApp(it.pkg) && TrailerView.youTubeVideo(it.uri)) {
-                    // A YouTube video goes to SmartTube where it's installed (TODO.md Phase 6), else to YouTube as before.
+                    // A YouTube video goes to SmartTube where it's installed (docs/notes/TODO.md Phase 6), else to YouTube as before.
                     Intent view = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(it.uri)).addCategory(Intent.CATEGORY_BROWSABLE);
                     String st = smartTube(a, view);
                     if (st != null) {
@@ -1758,7 +1758,7 @@ final class HomeApps {
         return Math.max(0, Math.min(1, v));
     }
 
-    // MARK: - The automatic tvOS icon composer (DESIGN-TVOS.md §7)
+    // MARK: - The automatic tvOS icon composer (docs/notes/DESIGN-TVOS.md §7)
 
     /** What the composer made for an app: a backdrop (a picture `tile`, or a gradient `style`) and an emblem. */
     private static final class Composed {

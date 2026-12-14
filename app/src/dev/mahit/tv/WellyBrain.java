@@ -30,7 +30,7 @@ import java.util.concurrent.Executors;
 import java.util.regex.Pattern;
 
 /**
- * Welly's brains (WELLY-HOME-REMOTE-SPEC.md §3.2): OpenAI Chat Completions with tools, tried in order — Gemini's
+ * Welly's brains (docs/notes/WELLY-HOME-REMOTE-SPEC.md §3.2): OpenAI Chat Completions with tools, tried in order — Gemini's
  * model, Gemini's lite model, then Ollama on the Mac. A 429 benches a brain for 10 minutes; 403, 404, a timeout or no
  * answer moves on for this turn only. At most 4 rounds of tool calls. Off the UI thread; replies on the main thread.
  */
@@ -105,7 +105,7 @@ final class WellyBrain {
     }
 
     /**
-     * Continue Watching without the brain (MAHITTV-PROFILES-SPEC.md §4): the current profile's cards and one line about
+     * Continue Watching without the brain (docs/notes/MAHITTV-PROFILES-SPEC.md §4): the current profile's cards and one line about
      * the newest, the same with or without a brain and in Preview. Never another profile's; nothing for Guest.
      */
     void watching(String words, Listener listener) {
@@ -295,7 +295,7 @@ final class WellyBrain {
         return s.toString();
     }
 
-    /** Who's watching (MAHITTV-PROFILES-SPEC.md §4): role and tone, their taste from the WatchLog, recent titles, Dock. */
+    /** Who's watching (docs/notes/MAHITTV-PROFILES-SPEC.md §4): role and tone, their taste from the WatchLog, recent titles, Dock. */
     private void profile(StringBuilder s) {
         ProfileManager.Profile p = profile;
         if (p == null) {

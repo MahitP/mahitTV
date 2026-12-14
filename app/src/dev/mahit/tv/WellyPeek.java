@@ -25,7 +25,7 @@ import android.view.View;
 import java.util.List;
 
 /**
- * Peek-A-Boo Welly (TODO.md Phase 4): the remote's Mic on the TV or Home tab. Welly rises halfway out of the bottom edge
+ * Peek-A-Boo Welly (docs/notes/TODO.md Phase 4): the remote's Mic on the TV or Home tab. Welly rises halfway out of the bottom edge
  * with curious eyes and listens; what was heard goes to Welly's own brain (the Welly tab's, so it's one conversation);
  * the answer's first sentence shows in a bubble over Welly, then Welly ducks back down, and the tab never changes. OK
  * while it shows opens the whole answer (and its cards) on the Welly tab; Back sends Welly away. Drawn only while it

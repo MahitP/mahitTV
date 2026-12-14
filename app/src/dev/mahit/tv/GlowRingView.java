@@ -21,7 +21,7 @@ import android.view.View;
 import android.view.WindowManager;
 
 /**
- * Music Glow's light (DESIGN-MUSIC-GLOW.md): the album art's two colours sliding around the rim of the picture, a thin
+ * Music Glow's light (docs/notes/DESIGN-MUSIC-GLOW.md): the album art's two colours sliding around the rim of the picture, a thin
  * line right at the edge and a soft glow fading inward; each beat flashes it and widens it a little, loudness makes it
  * brighter and faster. Music in: it swells in. Out: it breathes out, its flow slowing as it fades.
  *

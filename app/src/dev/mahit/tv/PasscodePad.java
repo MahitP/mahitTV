@@ -8,7 +8,7 @@ import android.os.SystemClock;
 import android.view.KeyEvent;
 
 /**
- * Welly's passcode entry (DESIGN-PASSCODE.md), shared by "Who's Watching?" (LockView), Settings and App Lock
+ * Welly's passcode entry (docs/notes/DESIGN-PASSCODE.md), shared by "Who's Watching?" (LockView), Settings and App Lock
  * (AppLockView). A remote passcode is six presses of the ring around OK (↑ ↓ ← →), as Fire TV and Xbox let you type
  * theirs: nothing on screen moves with the press, so it can't be read over a shoulder, and no row of digits to walk.
  * Six short lines stand for it; each press turns the next one into a dot (the line draws in and swells, on a spring)

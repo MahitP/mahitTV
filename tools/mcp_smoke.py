@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Smoke test for a paired Welly (CLAUDE-MCP-PLAN.md Phase 7): read-only calls through the real /mcp, nothing changes.
+"""Smoke test for a paired Welly (docs/notes/CLAUDE-MCP-PLAN.md Phase 7): read-only calls through the real /mcp, nothing changes.
 
     python3 tools/mcp_smoke.py          # the paired TV (WELLY_TV=<name> picks one)
     python3 tools/mcp_smoke.py --self-test

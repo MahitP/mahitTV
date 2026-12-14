@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Packs the bridge as a Claude Desktop extension (CLAUDE-MCP-PLAN.md Phase 5): out/welly.mcpb, a zip with the MCPB
+"""Packs the bridge as a Claude Desktop extension (docs/notes/CLAUDE-MCP-PLAN.md Phase 5): out/welly.mcpb, a zip with the MCPB
 manifest, tv_mcp.py and the scripts its Mac-side tools run. Double-click it to install in Claude Desktop. Pairing still
 happens in Terminal (python3 tools/tv_mcp.py pair): until then the extension offers one tool that says how.
 

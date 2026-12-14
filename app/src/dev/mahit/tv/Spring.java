@@ -3,11 +3,11 @@ package dev.mahit.tv;
 /**
  * A damped spring, as Apple parameterises them (SwiftUI spring(response:dampingFraction:)): response (s) and damping
  * (1 = no bounce), unit mass, k = (2π/response)², c = 4π·damping/response. Each step applies the exact solution over
- * dt (ANIMATIONS-SPEC.md §1.1), so it's the same at any frame rate. Retargeting only changes `target`: position and
+ * dt (docs/notes/ANIMATIONS-SPEC.md §1.1), so it's the same at any frame rate. Retargeting only changes `target`: position and
  * velocity carry over, so a spring redirected mid-flight bends instead of restarting.
  */
 final class Spring {
-    // The presets (ANIMATIONS-SPEC.md §1.2): {response, damping}.
+    // The presets (docs/notes/ANIMATIONS-SPEC.md §1.2): {response, damping}.
     static final float[] MICRO_PRESS = {0.18f, 0.92f}, SNAPPY_FOCUS = {0.30f, 0.80f}, FAST_FOCUS = {0.16f, 0.95f};
     static final float[] BOUNDARY_BUMP = {0.24f, 0.76f}, TILT = {0.42f, 0.60f}, LIQUID_PILL = {0.36f, 0.84f};
     static final float[] TAB_SWAP = {0.30f, 0.92f}, SHEET_OPEN = {0.36f, 0.90f}, SHEET_CLOSE = {0.30f, 0.96f};

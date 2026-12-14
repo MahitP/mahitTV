@@ -311,7 +311,7 @@ final class HomeMode {
     }
 
     /**
-     * Recent Apps' Close (TVOS-LAUNCHER-MERGE-SPEC.md Part 2 §4): `am force-stop` for one app the person chose, through our
+     * Recent Apps' Close (docs/notes/TVOS-LAUNCHER-MERGE-SPEC.md Part 2 §4): `am force-stop` for one app the person chose, through our
      * own ADB, in Welly mode only, and never for an app mayForceStop refuses. Blocking: call it off the UI thread. It
      * runs in the home screen's process, so RUN keeps two closes apart; a switch runs in the main process on its own
      * connection. True if the command ran.
@@ -1134,7 +1134,7 @@ final class HomeMode {
         }
     }
 
-    // MARK: - Clean Up This TV (TVOS-LAUNCHER-MERGE-SPEC.md S1)
+    // MARK: - Clean Up This TV (docs/notes/TVOS-LAUNCHER-MERGE-SPEC.md S1)
 
     /** Refused where the switch is: Amazon keeps its launcher, and the Kalley 43G200 didn't start without its apps. */
     private static String cleanRefusal() {

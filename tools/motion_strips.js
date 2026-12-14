@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Contact strips of the web app's animations (ANIMATIONS-SPEC.md), and their frame times.
+ * Contact strips of the web app's animations (docs/notes/ANIMATIONS-SPEC.md), and their frame times.
  *
  * Each scenario gets the page to a starting point, does one thing (a focus hop, a dead end, a tab swap…) and captures
  * frames at fixed steps of animation time: the page runs on Playwright's fake clock, so every frame is at exactly
@@ -27,7 +27,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
 const BAR = ['ArrowUp', 'ArrowUp'];          // from the Dock: full screen on the pick, then the tab bar
 // name: { setup keys, action (keys or {down|up|js}), frames, step ms, crop [x, y, w, h] or null }
-// The startup (TVOS-LAUNCHER-MERGE-SPEC.md Part 2 §1): frames at fixed moments (ms after the page loads), from power-on.
+// The startup (docs/notes/TVOS-LAUNCHER-MERGE-SPEC.md Part 2 §1): frames at fixed moments (ms after the page loads), from power-on.
 const STARTUP_TIMES = [250, 650, 1150, 1450, 2000, 2650];
 const SCENARIOS = {
   'startup-day': { startup: true, theme: 'light', times: STARTUP_TIMES, crop: null },

@@ -266,7 +266,7 @@ async function shootWellyBloub(browser) {
   return tiles.map((t) => t.file).concat(contact);
 }
 
-// The tvOS-Launcher merge (TVOS-LAUNCHER-MERGE-SPEC.md): web-merge-<theme>-<name>.png. `keys` after load, then `js`
+// The tvOS-Launcher merge (docs/notes/TVOS-LAUNCHER-MERGE-SPEC.md): web-merge-<theme>-<name>.png. `keys` after load, then `js`
 // (the page's test hooks), then `wait` ms; `saver` sets the screensaver style first.
 const MERGE_SHOTS = [
   { name: 'topshelf-recess', keys: ['ArrowUp'], wait: 1200 },     // the Dock stays, 36 px lower

@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The Model Context Protocol, for Claude on a computer (CLAUDE-MCP-PLAN.md): one JSON-RPC request in, its answer out.
+ * The Model Context Protocol, for Claude on a computer (docs/notes/CLAUDE-MCP-PLAN.md): one JSON-RPC request in, its answer out.
  * Speaks MCP 2026-07-28 (stateless: server/discover, the version in each request's _meta) and the older kind that
  * starts with initialize (2025-03-26 to 2025-11-25) on the same endpoint, "dual-era". The safety tiers are enforced
  * here, on the TV, whatever the client says: a read-only computer only sees and runs Read tools, a Careful tool runs

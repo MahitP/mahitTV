@@ -1,12 +1,12 @@
 /*
- * The home screen on a 1920 × 1080 stage, with the Android app's measurements (HomeView, DESIGN-TVOS.md), after Apple
+ * The home screen on a 1920 × 1080 stage, with the Android app's measurements (HomeView, docs/notes/DESIGN-TVOS.md), after Apple
  * TV's: the Top Shelf (this hour's pick edge to edge, its text at the bottom left), the status pill and icon-only glass
  * buttons at the top right, the glass Dock with the apps, and the app grid that comes up from below it (↓). HDMI Inputs
  * opens the drawer (inputs, shortcuts, weather). Light by day, dark from sunset to sunrise.
  * No CSS variables, grid or backdrop-filter: older LG TVs (webOS 3 and 4) don't have them, and blur is too heavy for
  * their GPUs; the glass shows a tiny copy of the photo, stretched (already as soft as a blur). Only transform and
  * opacity animate. Everything that can change mid-flight (focus, the Dock, the grid lift, tabs, Control Center, sheets)
- * moves on springs from motion.js, written by home.js (ANIMATIONS-SPEC.md); CSS keeps only short one-shot fades.
+ * moves on springs from motion.js, written by home.js (docs/notes/ANIMATIONS-SPEC.md); CSS keeps only short one-shot fades.
  */
 @font-face {
   font-family: 'Inter';
@@ -464,7 +464,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 /*
  * An app tile, flat at rest as in Apple's photo: the backdrop (painted by home.js) and the emblem, nothing baked in
  * (apple-design-materials: the system adds light and shadow). Focused, it grows in place on a snappy spring, lifts on
- * one soft shadow, and one specular sheen moves with a near-subliminal sway (DESIGN-TVOS.md §0b).
+ * one soft shadow, and one specular sheen moves with a near-subliminal sway (docs/notes/DESIGN-TVOS.md §0b).
  */
 .tile, .cell .face {
   position: absolute;
@@ -526,7 +526,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
   opacity: 0;
   pointer-events: none;
 }
-/* Focused: on top of its neighbours. Its scale, tilt, sheen and parallax are springs (home.js, ANIMATIONS-SPEC.md §2.1). */
+/* Focused: on top of its neighbours. Its scale, tilt, sheen and parallax are springs (home.js, docs/notes/ANIMATIONS-SPEC.md §2.1). */
 .tile.focus, .cell.focus .face, .cell.focus .lift-shadow { z-index: 2; }
 .cell.focus { z-index: 2; }
 .glint { display: none; }
@@ -718,7 +718,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
   transition: background-color 0.17s cubic-bezier(0.22, 1, 0.36, 1), color 0.17s cubic-bezier(0.22, 1, 0.36, 1);
 }
 #ccbtn .sym { position: absolute; left: 11px; top: 11px; width: 26px; height: 26px; }
-/* The dynamic dot's live activities (DESIGN-DYNAMIC-DOT.md), beside the tab bar: the bar's smoke glass and rim, as
+/* The dynamic dot's live activities (docs/notes/DESIGN-DYNAMIC-DOT.md), beside the tab bar: the bar's smoke glass and rim, as
    tall as the bar, with a white symbol as the round buttons have. home.js draws each shape from two round caps and a
    stretched middle (only transforms move), so it can open into a capsule without its round ends going oval; open,
    its rim brightens. */
@@ -1011,7 +1011,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 /* Tizen 2 (see tv.js): no shadows or animations, which its GPU can't keep up with while the focus moves. */
 .lite * { box-shadow: none !important; -webkit-transition: none !important; transition: none !important; -webkit-animation: none !important; animation: none !important; }
 
-/* Apple's continuous corners (DESIGN-TVOS.md §0b #1): superellipse(1.39) is the exponent 2.62 fitted to Apple's
+/* Apple's continuous corners (docs/notes/DESIGN-TVOS.md §0b #1): superellipse(1.39) is the exponent 2.62 fitted to Apple's
    Bézier corner, over 1.245× the radius. Browsers without corner-shape (all TVs today) keep the plain radius. */
 @supports (corner-shape: superellipse(1.39)) {
   .tile, .cell .face { corner-shape: superellipse(1.39); border-radius: 30px; }

@@ -1,6 +1,6 @@
 /*
- * "Who's Watching?" (MAHITTV-PROFILES-SPEC.md §3): the profiles' cards over the Frosted Horizon, and the passcode HUD:
- * six presses of ↑ ↓ ← → shown only as dots (Android's PasscodePad, DESIGN-PASSCODE.md), or for older PINs four dots and
+ * "Who's Watching?" (docs/notes/MAHITTV-PROFILES-SPEC.md §3): the profiles' cards over the Frosted Horizon, and the passcode HUD:
+ * six presses of ↑ ↓ ← → shown only as dots (Android's PasscodePad, docs/notes/DESIGN-PASSCODE.md), or for older PINs four dots and
  * a glass 0–9 row (the remote's number keys type on both). Guest and profiles without a PIN go straight in; a right PIN pulses
  * the dots pulse and the avatar flies into the status pill. Back does nothing on the cards (it's the gate), unless the
  * lock was opened only to switch profile. Lock.ask() puts the same PIN pad over Settings (change a PIN, the manager's).
@@ -9,7 +9,7 @@ var Lock = (function () {
   'use strict';
 
   var CARD = 240, GAP = 96, CARD_TOP = 380, PIN_TOP = 120;
-  // The entrance from the startup (TVOS-LAUNCHER-MERGE-SPEC.md Part 2 §1.5): the header rises 24 px, each card 48 px
+  // The entrance from the startup (docs/notes/TVOS-LAUNCHER-MERGE-SPEC.md Part 2 §1.5): the header rises 24 px, each card 48 px
   // from 0.92×, 30 ms after the one before; the Horizon behind them is already there.
   var TITLE_RISE = 24, CARD_RISE = 48, CARD_FROM = 0.92, STAGGER = 0.032;
   var P = Motion.P, BUMP = Motion.BUMP_VELOCITY;

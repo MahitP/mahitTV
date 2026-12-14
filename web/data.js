@@ -69,7 +69,7 @@ var Prefs = (function () {
     if (OWN.indexOf(name) >= 0 && window.Profiles) return Profiles.store().get(name, fallback);
     return v[name] === undefined ? fallback : v[name];
   }
-  // Kept per profile (MAHITTV-PROFILES-SPEC.md §1.3); the rest is for the whole TV.
+  // Kept per profile (docs/notes/MAHITTV-PROFILES-SPEC.md §1.3); the rest is for the whole TV.
   var OWN = ['theme', 'shelf', 'shelfConfig', 'wallpaper', 'clockScenes', 'clockColor', 'sounds', 'layout'];   // clockColor per profile, as Android's
   return {
     version: 0,
@@ -1050,7 +1050,7 @@ var Data = (function () {
 })();
 
 /**
- * Holiday Look (Holiday.java, after couch-tv's Christmas look, kept within TODO.md §0): a warm glow on the TV tab's
+ * Holiday Look (Holiday.java, after couch-tv's Christmas look, kept within docs/notes/TODO.md §0): a warm glow on the TV tab's
  * art, and on the screensaver the date's holiday line and gentle snow. Off by default.
  */
 var Holiday = {

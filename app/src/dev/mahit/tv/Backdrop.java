@@ -180,7 +180,7 @@ final class Backdrop {
         // The glass reads the photo as it is (its colors bleed through the dock), not the scrims below.
         int[] frost = reduce(out, FW, FH, 3, 3);
         int[] glass = reduce(out, GW, GH, 2, 2);
-        // tvOS Top Shelf (Apple's photo, DESIGN-TVOS.md §5): the art almost untouched; only a soft radial behind the
+        // tvOS Top Shelf (Apple's photo, docs/notes/DESIGN-TVOS.md §5): the art almost untouched; only a soft radial behind the
         // title logo at the top left, a faint band under the status pill, and a light one under the Dock.
         if (!scrims) {
             // A clock scene's copy behind Home, Welly and the grid: blurred as the iPhone's Home Screen blurs its

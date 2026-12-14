@@ -163,7 +163,7 @@ On Samsung it's an app too (Tizen 2.3+: 2015 and newer, one 2015 TV reported, #3
 Developer Mode; Samsung's home screen stays. Two ways:
 
 - **The release, no tools:** TizenBrew Installer (github.com/reisxd/TizenBrewInstaller) installs the latest GitHub
-  release when they type `simbasjungles/free-my-tv`, and on 2023+ TVs signs it with their Samsung account. That build
+  release when they type `MahitP/welly`, and on 2023+ TVs signs it with their Samsung account. That build
   has no TMDB key built in (they type theirs in *Settings › Location & Media › TMDB Key*) and takes the city from the TV's time
   zone. Walk them through the README's steps.
 - **Their own build** (their city, their TMDB key), below.
@@ -495,7 +495,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   `WellyTools`, from port 7080, `GET /<secret>/tools` and `POST /<secret>/tool/<name>`, behind Phone Remote's secret and
   only while it's on, only private addresses; `tools/tv_mcp.py` (stdlib, `WELLY_URL` = the Phone Remote address) is the
   MCP server over stdio. The address is a key: it goes only in the person's own MCP config, never in the chat.
-  Connect Claude (CLAUDE-MCP-PLAN.md, owner's wish 2026-12-14): Settings > System > Connect Claude > Allow Claude (off by
+  Connect Claude (docs/notes/CLAUDE-MCP-PLAN.md, owner's wish 2026-12-14): Settings > System > Connect Claude > Allow Claude (off by
   default, manager only) opens ToolServer's `POST /mcp` (MCP itself on the TV, `Mcp`: 2026-07-28 and the older
   initialize kind) and `POST /pair`, and answers UDP `welly?` on 7081 (`Discovery`) with the TV's random id. Pair a
   Computer shows a 6-digit code (2 minutes, 3 tries); `python3 tools/tv_mcp.py pair` sends it and keeps the computer's
@@ -528,44 +528,44 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   standby; iOS sends broadcasts only with Apple's multicast entitlement, so without it only the TV's last address gets it. Xcode 27.1+; not built by
   check.sh (Linux CI): build it with `xcodebuild -project duoremote/DuoRemote.xcodeproj -scheme DuoRemote -destination
   'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build` after a change, and run its `Tests/main.swift`.
-  Peek-A-Boo Welly (`WellyPeek`, TODO.md Phase 4): the Mic on the TV or Home tab, with nothing open, doesn't switch tabs:
+  Peek-A-Boo Welly (`WellyPeek`, docs/notes/TODO.md Phase 4): the Mic on the TV or Home tab, with nothing open, doesn't switch tabs:
   Welly rises halfway out of the bottom edge with curious eyes and listens (its own recognizer, only while listening),
   asks Welly's own brain (`WellyView.askAside`, one conversation), shows the answer's first sentence (`quip`) in a bubble
   and ducks back down (`readFor`); OK on the bubble opens the whole answer and its cards on the Welly tab
   (`WellyView.adopt`), Back sends it away. Where it can't listen (no recognizer, microphone not allowed yet) the Welly tab
   takes the Mic as before. Not on the web: LG and Samsung give a web app no Mic button and no speech recognition.
-  InSight (`WellyTools.insight`, TODO.md Phase 4): "who is that", "what's this music": the title from what's playing
+  InSight (`WellyTools.insight`, docs/notes/TODO.md Phase 4): "who is that", "what's this music": the title from what's playing
   (its media session's title), else the newest Continue Watching entry (its TMDB id), else a title named; then TMDB's
   cast with their characters and the music credits (`musicCredits`: composer, music supervisor; a film's crew has `job`,
   a show's aggregate one `jobs`), with a card. TMDB has no song lists, so the tool tells the brain to name songs only when
   sure. Google TV only (the web's Welly has no TMDB tools). `InsightTest` checks the credits.
-  Catch Me Up (`WellyTools.catchUp`, TODO.md Phase 4): "catch me up" before resuming a show: where they are comes from
+  Catch Me Up (`WellyTools.catchUp`, docs/notes/TODO.md Phase 4): "catch me up" before resuming a show: where they are comes from
   Watch Next's newest show with a season (`WatchNext.Item.seasonNo`/`episodeNo`, the apps' display numbers), else the
   season and episode they say; `catchUpRange` recaps only the episodes before that one (the season before, whole, at an
   E1), the last 8 at most, never it or later. The card is the show's Continue Watching entry, so OK resumes it.
   `InsightTest` checks the range. Google TV only.
-  Family Pick (`WellyTools.familyPick`, TODO.md Phase 4): "something for me and Dhruvin", "a film for everyone": two or
+  Family Pick (`WellyTools.familyPick`, docs/notes/TODO.md Phase 4): "something for me and Dhruvin", "a film for everyone": two or
   more profiles (not Guest; by name, or everyone); each one's genres from its own Continue Watching (the newest 10 with
   a TMDB id; a show's genre as the nearest film one, `movieGenre`), ranked by how many share them (`sharedGenres`); TMDB's
   well-rated films in the two most shared, then the first, then any, on this TV's apps, leaving out what any of them
   watched (their logs and imported history). A kids profile in the group means Family and US PG at most. It tells only
   the shared genres, never what another profile watched. `InsightTest` checks the ranking. Google TV only.
-  Phone Remote's Lights and Ask Welly cards (TODO.md Phase 5): the page (served from `:keys`) finds ToolServer (7080, or
+  Phone Remote's Lights and Ask Welly cards (docs/notes/TODO.md Phase 5): the page (served from `:keys`) finds ToolServer (7080, or
   the next nine) and calls it cross-origin; ToolServer allows only an Origin on its own address (`sameTv`). Lights:
   the hidden `lights_state` tool (fresh Kasa state, house.json's names) and `lights`. Ask Welly: `POST /<secret>/ask`
   sends the question to Welly's brain (`WellyView.askAside`, one conversation; nothing shows on the TV) and waits up to
   45 s; only "ask" is logged, never the words.
-  The Top Shelf's trailer (`TrailerView`, TODO.md Phase 6): once a title has shown 6 s (`TRAILER_MS`) with no key
+  The Top Shelf's trailer (`TrailerView`, docs/notes/TODO.md Phase 6): once a title has shown 6 s (`TRAILER_MS`) with no key
   pressed, its TMDB trailer (`Recs.trailer`, `TrailerView.pickTrailer`: an official YouTube Trailer, else a Teaser) plays
   muted in YouTube's embedded player (youtube-nocookie, a WebView under `HomeView`, 20 % larger than the screen so its
   corners are cut off), and the photo fades out over it once it plays (`trailerMix`); any key, another title or tab fades
   the photo back first, then stops it. The page's base is https://tv.mahit.dev/ (YouTube refuses embeds with no Referer,
   error 153). The WebView is made on the first trailer and destroyed when the home screen leaves. Rotation waits while one
   plays; a title whose trailer ended doesn't play again until another one showed. `InsightTest` checks the choice.
-  SmartTube (TODO.md Phase 6): a YouTube video link (`TrailerView.youTubeVideo`: a YouTube-channel pick) and Welly's
+  SmartTube (docs/notes/TODO.md Phase 6): a YouTube video link (`TrailerView.youTubeVideo`: a YouTube-channel pick) and Welly's
   `youtube` search open in SmartTube where one of `HomeApps.SMART_TUBE` takes the intent (`smartTube`), else in
   YouTube as before. The remote's YouTube button stays YouTube unless Remote Buttons picks SmartTube.
-  Pitched Dock ticks (TODO.md Phase 6): on the TV tab's Dock the focus tick plays at its column's pitch (`Click.DOCK`,
+  Pitched Dock ticks (docs/notes/TODO.md Phase 6): on the TV tab's Dock the focus tick plays at its column's pitch (`Click.DOCK`,
   web `DOCK` in sound.js: 4/5 × C D E G A C, just intonation, again past six), without the usual small detune; elsewhere
   it's unchanged. A game controller connecting (an input device with gamepad buttons and sticks: TV remotes that call
   themselves gamepads have none; the web's `gamepadconnected`) shows "{name} connected" with a rising arpeggio
@@ -588,7 +588,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   read. One exact alarm for the earliest wakes `Reminders$Alarm` in `:keys`, whose pop-up shows over any app in the key
   service's window (OK: done, Back: again in 10 min); without the service it waits until the service starts. The
   dynamic dot shows the next one, after the sleep timer. On LG and Samsung, Welly says they're only on Google TV.
-- Lyrics (`LyricsActivity`, `LyricsView`, `LyricsSource`, `WordIcons`, DESIGN-LYRICS.md, after the Mac app Verci): what a
+- Lyrics (`LyricsActivity`, `LyricsView`, `LyricsSource`, `WordIcons`, docs/notes/DESIGN-LYRICS.md, after the Mac app Verci): what a
   music app plays, its words lit one at a time as sung, in the art's colours; Words (a stack with the sung word on a pill
   and icons beside words) or Lens. All Apps → Lyrics (`HomeApps.LYRICS`), and the screensaver while a song plays
   (`Prefs.saverLyrics`, `Screensaver`). Lyrics come from NetEase's word-timed `yrc`, else LRC, else LRCLIB, with the
@@ -636,7 +636,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   Hide from Continue Watching (owner's wish, 2026-12-10): Welly's `continue_watching` with `hide` (the hold menu no
   longer offers it, owner's wish 2026-12-12; only a Kids poster's Hide is left there) marks it hidden in the profile's `WatchLog` (`hid`) and in Up Next's
   `Prefs.watchHidden` (`pkg|title|when`); opening or playing it again brings it back. Web: `Profiles.hide`.
-- Daylight on the Home tab's house (`HouseView.setSun`, web `House.sun`, TODO.md Phase 2): by the forecast's sunrise
+- Daylight on the Home tab's house (`HouseView.setSun`, web `House.sun`, docs/notes/TODO.md Phase 2): by the forecast's sunrise
   and sunset (`AmbientView.sunPhase`), what the lamps don't reach is cool after sunrise, neutral at midday, warm at
   golden hour and sunset and dim blue at night, and the east (+x) or west sides get more of the sun as it crosses. A lit
   lamp's warmth wins over it. Keep `sunTint` the same on both sides; `AmbientTest` checks it.
@@ -650,24 +650,24 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   Guest) and kept in the profile's own file (`character`); `ProfileManager.avatar` shows it wherever the photo was, the
   Picture list shows each face and the focused one big on the left. Keep the two tables in step: `tools/test_welly_bot.js`
   compares them.
-- ↑ over the screensaver (TODO.md Phase 3, owner's choice 2026-12-13: ← → stay the place) goes to the next look in
+- ↑ over the screensaver (docs/notes/TODO.md Phase 3, owner's choice 2026-12-13: ← → stay the place) goes to the next look in
   Settings' order (`DreamView.nextLook`/`LOOKS`, web `LOOKS` in saver.js, which has no Landscapes) for the rest of that
   run, Shuffle's turns paused; the next screensaver is the chosen look again. Settings' Preview takes ↑ the same way.
 - Sleepy Welly (`WellyNap`, screensaver look `welly`; web `welly()` in `saver.js`; tvOS's Snoopy, our way): a flat
   illustration of Welly napping on a hill, breathing, z's rising, one eye peeking about once a minute (`WellyNap.peek`,
   tested in `WellyBotTest`); night (stars, crescent moon) or day (sun, slow clouds) by the real sun (`HomeData.sunDown`, not the Theme), the clock top
   left. Welly's drawing is shared: `WellyDraw` on Android (WellyView uses it too), `WellyBot.draw` on the web.
-- Music Glow (`GlowRing`, `GlowRingView`, DESIGN-MUSIC-GLOW.md, after the Mac app Lumn): while a music app plays (never a
+- Music Glow (`GlowRing`, `GlowRingView`, docs/notes/DESIGN-MUSIC-GLOW.md, after the Mac app Lumn): while a music app plays (never a
   video app, IPTV or YouTube), a ring of light around the picture in the album art's two colours, pulsing with the beat,
   in the key service's own overlay window (so `:keys` runs it, and only while it glows). The beat comes from Android's
   `Visualizer` on the output mix (FFT magnitudes, RECORD_AUDIO, never the microphone), the colours from the session's
   art; one AGSL shader draws only the bands along the edges (plain edge gradients before Android 13). Settings →
   Appearance & Startup → Music Glow (`glow.txt`, read by `:keys`; Settings broadcasts `GlowRing.ACTION_SETTINGS`).
-- Passcodes are typed with the arrows (`PasscodePad`, DESIGN-PASSCODE.md): six presses of ↑ ↓ ← →, shown only as dots, as
+- Passcodes are typed with the arrows (`PasscodePad`, docs/notes/DESIGN-PASSCODE.md): six presses of ↑ ↓ ← →, shown only as dots, as
   Fire TV and Xbox do; older four-digit PINs keep the 0–9 row until changed (`ProfileManager.remotePin`). App Lock
   (`AppLock`, `AppLockView`) asks for one before a profile's locked apps open from Welly (`HomeApps.open` checks), with
   the profile's passcode or one App Passcode that the profile's resets; the remote's buttons read `locked-apps.txt`.
-  Kids mode (a `kids` profile, `config.properties`; FEATURES-PLAN.md): App Lock turned around. Only the apps in Settings >
+  Kids mode (a `kids` profile, `config.properties`; docs/notes/FEATURES-PLAN.md): App Lock turned around. Only the apps in Settings >
   Profiles > Allowed Apps (`kidsApps`) show (`AppLock.shown`: the Dock, All Apps) and open; everything else, Welly's
   Settings (`AppLock.SETTINGS_KEY`) and leaving the profile (`ProfileManager.keeper`, LockView) take the manager's
   passcode. `locked-apps.txt` starts with `!kids` and lists the allowed ones. The Dock is `Kids.DOCK_SCALE` bigger and
@@ -708,7 +708,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   It unbinds itself as soon as it connects (the permission is all it's for), and the home screen and the screensaver
   watch the sessions only while they show. The line is cut to fit when the title changes, never while drawing; the
   status pill shows nothing for it (no bars, no wider pill), and TalkBack announces a new title (`Watch.title`).
-  The dynamic dot (`DESIGN-DYNAMIC-DOT.md`): one Liquid Glass dot beside the tab bar while any live activity runs
+  The dynamic dot (`docs/notes/DESIGN-DYNAMIC-DOT.md`): one Liquid Glass dot beside the tab bar while any live activity runs
   (what plays, Focus/Do Not Disturb, AirPods connected, the sleep timer, in that order), showing the first one's white
   symbol; → from Welly opens it into a capsule, ↓ ↑ step through the others (a knock past either end), OK is the
   activity's one control. AirPods joining opens it by itself. It never comes near the right cluster or the logo.

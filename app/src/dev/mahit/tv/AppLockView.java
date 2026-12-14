@@ -13,7 +13,7 @@ import android.view.KeyEvent;
 import android.view.View;
 
 /**
- * App Lock's passcode sheet (DESIGN-PASSCODE.md): a Liquid Glass card over the home screen, not a page. The app's card
+ * App Lock's passcode sheet (docs/notes/DESIGN-PASSCODE.md): a Liquid Glass card over the home screen, not a page. The app's card
  * with a lock on it, "Enter Passcode", "{app} is locked.", the passcode's six lines (PasscodePad), how to type it, and
  * a blue "Forgot Passcode?" that OK opens. Forgot: the App Passcode is reset with the profile's passcode (then a new
  * one, twice); the profile's own is let through with the manager's. Right: the dots light up, the card swells and fades

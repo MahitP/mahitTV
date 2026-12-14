@@ -1,5 +1,5 @@
 /*
- * The motion engine shared by home.js, rooms.js and welly.js (ANIMATIONS-SPEC.md §1): Apple's springs (response,
+ * The motion engine shared by home.js, rooms.js and welly.js (docs/notes/ANIMATIONS-SPEC.md §1): Apple's springs (response,
  * damping; k = (2π/response)², c = 4π·damping/response), stepped with the exact solution so they're the same at any
  * frame rate, retargeted without losing velocity, and one requestAnimationFrame loop that runs only while something
  * moves. The same solver and presets as the Android app's Spring.java.
@@ -76,7 +76,7 @@
 
   var Motion = window.Motion = {
     Spring: Spring,
-    /** The presets (ANIMATIONS-SPEC.md §1.2): [response, damping]. */
+    /** The presets (docs/notes/ANIMATIONS-SPEC.md §1.2): [response, damping]. */
     P: {
       MICRO_PRESS: [0.18, 0.92], SNAPPY_FOCUS: [0.30, 0.80], FAST_FOCUS: [0.16, 0.95], BOUNDARY_BUMP: [0.24, 0.76],
       TILT: [0.42, 0.60], LIQUID_PILL: [0.36, 0.84], TAB_SWAP: [0.30, 0.92], SHEET_OPEN: [0.36, 0.90],

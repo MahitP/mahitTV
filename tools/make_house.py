@@ -483,7 +483,7 @@ def palette():
 
 def main():
     house = {
-        'about': ("The Home tab's house (WELLY-HOME-REMOTE-SPEC.md §4): the apartment's blueprint and photos, written by "
+        'about': ("The Home tab's house (docs/notes/WELLY-HOME-REMOTE-SPEC.md §4): the apartment's blueprint and photos, written by "
                   "tools/make_house.py (edit that, not this; its docstring describes the schema). Metres; x to the "
                   "right, y toward the viewer, z up; origin at the back-left corner, as on the blueprint."),
         'camera': {'yaw': 14, 'pitch': 60, 'box': [160, 150, 1760, 985]},

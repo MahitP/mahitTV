@@ -17,7 +17,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * "Clean Up This TV" (TVOS-LAUNCHER-MERGE-SPEC.md S1): CleanYourTV's per-model debloat profiles
+ * "Clean Up This TV" (docs/notes/TVOS-LAUNCHER-MERGE-SPEC.md S1): CleanYourTV's per-model debloat profiles
  * (assets/cleanyourtv, MIT, Gathin23/cleanyourtv) matched to this TV, and the plan of what may go off. The matching is
  * adapted from tvOS-Launcher (Apache-2.0); what may go off is decided only by HomeMode's own rules (mayTurnOff, the
  * TV's inputs, the Wi-Fi owners, the home screens), and HomeMode turns them off with `pm disable-user` and records

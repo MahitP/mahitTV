@@ -1,4 +1,4 @@
-# Every part of Welly and the MCP tools that reach it (CLAUDE-MCP-PLAN.md §4.3e). test_mcp_coverage.py checks that
+# Every part of Welly and the MCP tools that reach it (docs/notes/CLAUDE-MCP-PLAN.md §4.3e). test_mcp_coverage.py checks that
 # each tool named here exists (on the TV in McpTools.java, or on the Mac in tv_mcp.py) and that every tool is named.
 # "settings" means the Settings catalog's tools (tv_find_setting, tv_get_setting, tv_set_setting, tv_show_setting, tv_undo).
 Settings: settings

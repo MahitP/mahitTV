@@ -1,5 +1,5 @@
 /*
- * The Welly tab: a witty roommate who runs the TV (WELLY-HOME-REMOTE-SPEC.md §3, ANIMATIONS-SPEC.md §4). Welly's orb
+ * The Welly tab: a witty roommate who runs the TV (docs/notes/WELLY-HOME-REMOTE-SPEC.md §3, docs/notes/ANIMATIONS-SPEC.md §4). Welly's orb
  * sits centre stage over the greeting while idle, listening and thinking; when an answer arrives it shrinks beside
  * "Welly · mood", the reply is revealed word by word and its cards (plain fills) rise out of the orb. Below: a row of
  * prompt pills and an "Ask Welly…" capsule with the mic. With a Gemini key (gemini_key) or an Ollama on the LAN
@@ -48,7 +48,7 @@
   var shown = false, focused = false, busy = false, listening = false, recognizer = null, history = [], skipUntil = {};
   var thinkingNow = false, userWords = '';
 
-  // Motion (ANIMATIONS-SPEC.md §1, §4).
+  // Motion (docs/notes/ANIMATIONS-SPEC.md §1, §4).
   var S = Motion.P;
   var dock = Motion.spring(S.ORB, 0), listenS = Motion.spring(S.ORB, 0), think = Motion.spring(S.ORB, 0);
   var speak = Motion.spring(S.ORB, 0), level = new Motion.Spring(0.12, 1, 0), press = Motion.spring(S.MICRO_PRESS, 0);
@@ -84,7 +84,7 @@
 
   function preview() { return !!window.PREVIEW_PICKS && !CONFIG.geminiKey && !CONFIG.ollamaUrl; }
 
-  // MARK: - Who's watching (MAHITTV-PROFILES-SPEC.md §4): Welly knows the profile in use and only its own history.
+  // MARK: - Who's watching (docs/notes/MAHITTV-PROFILES-SPEC.md §4): Welly knows the profile in use and only its own history.
 
   function profile() {
     if (window.Profiles) return Profiles.current();

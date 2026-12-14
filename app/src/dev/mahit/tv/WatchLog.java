@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What each profile watched (MAHITTV-PROFILES-SPEC.md §4): every title or app opened from Welly, newest first, with
+ * What each profile watched (docs/notes/MAHITTV-PROFILES-SPEC.md §4): every title or app opened from Welly, newest first, with
  * the position the app reported (NowPlaying, when its access is on). Private to the profile, in its own preferences;
  * nothing for Guest. Welly and the focused streaming app's artwork read it.
  */

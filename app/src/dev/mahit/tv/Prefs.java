@@ -152,7 +152,7 @@ final class Prefs {
         version++;
     }
 
-    // MARK: - Per profile (MAHITTV-PROFILES-SPEC.md §1.3)
+    // MARK: - Per profile (docs/notes/MAHITTV-PROFILES-SPEC.md §1.3)
 
     /** Keys each profile keeps for itself (ProfileManager.prefs); everything else is for the whole TV. */
     private static final String[] PER_PROFILE = {"theme", "sounds", "photos", "shelf", "topButtons", "wallpaper"};
@@ -671,7 +671,7 @@ final class Prefs {
     static String clockColor() { return ClockInk.normalize(pp().getString("clockColor", ClockInk.AUTO)); }
     static void setClockColor(String id) { putOwn("clockColor", ClockInk.normalize(id)); }
 
-    /** The golden Welly intro at power-on (MAHITTV-PROFILES-SPEC.md §2); for the whole TV. */
+    /** The golden Welly intro at power-on (docs/notes/MAHITTV-PROFILES-SPEC.md §2); for the whole TV. */
     static boolean intro() { return sp().getBoolean("intro", true); }
     static void setIntro(boolean on) { put("intro", on); }
 

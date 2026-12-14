@@ -24,7 +24,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The people who use the TV (MAHITTV-PROFILES-SPEC.md §1): their accounts, PINs, who is in, and each one's own
+ * The people who use the TV (docs/notes/MAHITTV-PROFILES-SPEC.md §1): their accounts, PINs, who is in, and each one's own
  * settings. `profiles=id:Name:role:PIN,…` in config.properties; build.sh only ever puts sha256(salt + PIN) in the app.
  * Each profile keeps its Dock, theme, wallpaper, top buttons, Welly memory and watch log in its own preferences file
  * (`profile_<id>`); Guest keeps them in memory only, wiped when it locks. "Who's Watching?" comes back only when the TV

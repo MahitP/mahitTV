@@ -16,7 +16,7 @@ import android.text.TextUtils;
 import java.util.List;
 
 /**
- * Welly's answer cards (WELLY-HOME-REMOTE-SPEC.md §3.4): media, score, weather, schedule, home and music. Plain fills
+ * Welly's answer cards (docs/notes/WELLY-HOME-REMOTE-SPEC.md §3.4): media, score, weather, schedule, home and music. Plain fills
  * with Apple's continuous corners (never glass: they sit over the frosted wallpaper, the pills are the one glass).
  * Sizes are in the 1920 × 1080 design; `prepare` fits the text and builds each card's path and image shader once, so
  * `draw` allocates nothing.

@@ -28,7 +28,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Lyrics (DESIGN-LYRICS.md): what's playing, its words lit one at a time as they're sung, in the album art's colours,
+ * Lyrics (docs/notes/DESIGN-LYRICS.md): what's playing, its words lit one at a time as they're sung, in the album art's colours,
  * after the Mac app Verci. The Lyrics app (LyricsActivity) and the screensaver while music plays (Screensaver) show it.
  * - Words (Verci's "Visual"): the line being sung as a stack of big heavy words, each row its own size and a little
  *   turned, drifting slowly in space; the word being sung white on a pill of the song's colour, the sung ones in its

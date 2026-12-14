@@ -65,10 +65,10 @@ ANIMATION=false; [ "$(prop hide_animation false)" = "true" ] && ANIMATION=true
 SAVER=true; [ "$(prop screensaver true)" = "false" ] && SAVER=false
 # preview=true: sample picks with generated photos (preview/art) instead of TMDB, to see the Top Shelf without a key.
 PREVIEW=false; [ "$(prop preview false)" = "true" ] && PREVIEW=true
-# Welly (WELLY-HOME-REMOTE-SPEC.md §3.2) and the Home tab's Kasa devices (§4.2).
+# Welly (docs/notes/WELLY-HOME-REMOTE-SPEC.md §3.2) and the Home tab's Kasa devices (§4.2).
 WELLY_MODEL="$(prop welly_model gemini-3.8-flash)"; WELLY_LITE="$(prop welly_lite_model gemini-3.5-flash-lite)"
 OLLAMA_MODEL="$(prop ollama_model qwen3:8b)"
-# Profiles (MAHITTV-PROFILES-SPEC.md §1): id:Name:role:PIN[:avatar],… The PINs never go into the app: each becomes
+# Profiles (docs/notes/MAHITTV-PROFILES-SPEC.md §1): id:Name:role:PIN[:avatar],… The PINs never go into the app: each becomes
 # sha256(salt + PIN) with a salt made for this build. The old form Name:avatar.png still works (no PIN).
 sha256() {
   if command -v sha256sum >/dev/null 2>&1; then printf '%s' "$1" | sha256sum | cut -d' ' -f1

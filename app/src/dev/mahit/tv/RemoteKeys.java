@@ -31,11 +31,11 @@ import android.view.KeyEvent;
  * On Google TV Streamer, YouTube and the custom star button go to that home app too; Netflix goes to Google's service.
  * On the JVC G24 (Skyworth Android 11), the input shortcut's vendor receiver crashes without Google TV's content
  * provider, and Quick Settings targets its disabled notification panel. Open the native TV menus directly.
- * Double press and long press (TVOS-LAUNCHER-MERGE-SPEC.md S6 and Part 2 §4, the idea adapted from tvOS-Launcher
+ * Double press and long press (docs/notes/TVOS-LAUNCHER-MERGE-SPEC.md S6 and Part 2 §4, the idea adapted from tvOS-Launcher
  * (Apache-2.0)): a button can open a second app when pressed twice within DOUBLE_MS, and a third when held LONG_MS.
  * Only a button with a second app waits DOUBLE_MS before opening its first one; only one with a held app acts on its
  * release instead of its press. Neither on Xiaomi, whose remote already sends one press as a burst.
- * Home, as the Siri Remote's TV button (TVOS-LAUNCHER-MERGE-SPEC.md Part 3 §B): a press is Home (the system's own,
+ * Home, as the Siri Remote's TV button (docs/notes/TVOS-LAUNCHER-MERGE-SPEC.md Part 3 §B): a press is Home (the system's own,
  * through the service: the home screen's double press still works), held HOME_LONG_MS it opens Recent Apps. Only while
  * Welly is the home screen; otherwise, or if anything is off, Home passes on untouched.
  * Volume: a TV's system never gives the volume keys to the app in front (PhoneWindowManager's TV routing), so while

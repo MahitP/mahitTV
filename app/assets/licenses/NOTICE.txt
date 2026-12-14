@@ -1,6 +1,10 @@
-Welly (Welly)
+Welly
 
 This product includes work from these projects, under their own licences:
+
+- Free My TV (https://github.com/simbasjungles/free-my-tv), Copyright (c) 2026 Free My TV contributors, MIT License.
+  Welly started as a fork of it: the Google TV home screen switch and its safety rules (HomeMode, the watchdog, the
+  Original mode), the LG and Samsung web app, the build and install tools.
 
 - tvOS Launcher (https://github.com/techgenius1/tvOS-Launcher), Copyright 2026 techgenius, Apache License 2.0.
   Adapted: the Liquid Glass lens and rim fallback, the app icon composer ideas, the weather overlay layout and

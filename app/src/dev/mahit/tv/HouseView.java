@@ -31,13 +31,13 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * The Home tab (WELLY-HOME-REMOTE-SPEC.md §4): the apartment as a clay diorama, from app/assets/house.json (written by
+ * The Home tab (docs/notes/WELLY-HOME-REMOTE-SPEC.md §4): the apartment as a clay diorama, from app/assets/house.json (written by
  * tools/make_house.py; web/rooms.js draws the same). Its four lights take the focus and OK turns them on or off
  * (SmartHome). Lights off, the house is cool; a lit light warms what's near it, pools on the floor, and a lamp casts a
  * cone. The camera swings to the focused light's room on a spring (outside walls lower themselves when they face it)
  * and the other rooms fade back. Each light has a dot on a stem; the focused one carries a pill with its name and state.
  * Everything is projected again each frame into buffers made once, so drawing allocates nothing.
- * Motion follows ANIMATIONS-SPEC.md §3: the springs step in this view's own frame callback (not in onDraw), which stops
+ * Motion follows docs/notes/ANIMATIONS-SPEC.md §3: the springs step in this view's own frame callback (not in onDraw), which stops
  * when everything is at rest; while the house shows, the fans turn, the screens glint, a lit dot breathes and the camera
  * drifts after a while without keys (not with animations off, nor on Android 8–11, whose GPUs redraw it slowly).
  * Daylight (`setSun`): what the lamps don't reach takes the sky's light, cool after sunrise, a little brighter at midday,

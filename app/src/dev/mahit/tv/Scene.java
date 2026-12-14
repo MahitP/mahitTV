@@ -78,7 +78,7 @@ final class Scene {
     private float paletteLum = 0.5f, imageLum = 0.5f;
     private int[] glassPx, frostPx;   // the pictures the glass reads now, for legible()
     private float squircleW = -1, squircleH = -1, squircleR = -1;
-    /** The corners' superellipse exponent: 4, as in Shaders.LIQUID (DESIGN-TVOS.md §2). */
+    /** The corners' superellipse exponent: 4, as in Shaders.LIQUID (docs/notes/DESIGN-TVOS.md §2). */
     private final Matrix softMatrix = new Matrix();
     private final RectF sheenRect = new RectF();
     private int[] softPxA, softPxB, softPxFrost, softPxFrostB;         // reused pixel buffers
