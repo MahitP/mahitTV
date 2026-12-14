@@ -109,7 +109,8 @@ final class Intro extends View implements Choreographer.FrameCallback {
     static final float INTRO_RIPPLE_FROM = 2.25f, INTRO_RIPPLE_TO = 3.15f, INTRO_RIPPLE_R0 = 80f, INTRO_RIPPLE_R1 = 980f;
     static final float INTRO_RIPPLE_WIDTH = 48f, INTRO_RIPPLE_AMP = 5f, INTRO_RIPPLE_LIGHT = 0.50f;
 
-    private static final int GLYPHS = 7;
+    /** One spring per letter of the wordmark (Shaders.GLASS_WORD sizes its uniforms by it). */
+    static final int GLYPHS = INTRO_WORDMARK.length();
 
     interface Listener {
         /** The handover: "Who's Watching?" should appear now, under this view (its Horizon at 1:1). */

@@ -320,7 +320,7 @@ final class Shaders {
 
     /**
      * The startup's Liquid Glass wordmark ("Anamorphic Horizon & Optical Liquid Glass Ignition", Act II–III): GLASS_TEXT's
-     * refractive letters over the Frosted Horizon (`sky`, in screen space), seven glyphs that each condense on their own
+     * refractive letters over the Frosted Horizon (`sky`, in screen space), one glyph per letter (Intro.GLYPHS), each condensing on their own
      * spring. `glyph[i]` = (cell left, cell right in the bitmaps' px, the glyph's pivot x on screen, its scale) and
      * `glyphB[i]` = (its rise in px, its alpha): a pixel is the glyph whose cell it lands in once that glyph's transform
      * is undone, composited front to back. Layer 1, the refractive body: the sky bent `refraction` px along the surface
@@ -337,8 +337,8 @@ final class Shaders {
         "uniform shader cover;\n" +
         "uniform float2 origin;\n" +
         "uniform float2 pivot;\n" +
-        "uniform float4 glyph[7];\n" +
-        "uniform float4 glyphB[7];\n" +
+        "uniform float4 glyph[" + Intro.GLYPHS + "];\n" +
+        "uniform float4 glyphB[" + Intro.GLYPHS + "];\n" +
         "uniform float zoom;\n" +
         "uniform float refraction;\n" +
         "uniform float fringe;\n" +
@@ -390,7 +390,7 @@ final class Shaders {
         "half4 main(float2 xy) {\n" +
         "  float2 w = (xy - pivot) / zoom + pivot;\n" +
         "  half4 acc = half4(0.0);\n" +
-        "  for (int i = 0; i < 7; i++) {\n" +
+        "  for (int i = 0; i < " + Intro.GLYPHS + "; i++) {\n" +
         "    float4 g = glyph[i];\n" +
         "    float4 b = glyphB[i];\n" +
         "    if (b.y > 0.002) {\n" +
