@@ -535,6 +535,9 @@ final class Prefs {
     // The widgets on the TV tab (GlanceView): Weather, Date, Analog Clock, Hourly and the month are on by default.
     static boolean glanceGreeting() { return sp().getBoolean("glanceGreeting", false); }
     /** Show Widgets: the widgets as a whole, off by default; each widget's own switch is kept for when they're back. */
+    /** Reduce Motion in mahitTV's own Settings (audit 5.10): springs jump, drifts stop, as with the TV's animations off. */
+    static boolean reduceMotion() { return sp().getBoolean("reduceMotion", false); }
+    static void setReduceMotion(boolean on) { put("reduceMotion", on); }
     static boolean widgets() { return sp().getBoolean("widgets", false); }
     static void setWidgets(boolean on) { put("widgets", on); }
     static boolean glanceHourly() { return sp().getBoolean("glanceHourly", true); }

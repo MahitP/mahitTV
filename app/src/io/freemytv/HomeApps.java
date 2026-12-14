@@ -1200,7 +1200,11 @@ final class HomeApps {
      * from 0.97 and 65% and the home recedes to 1.025 and 25% (200 ms). Adapted from tvOS-Launcher (Apache-2.0).
      */
     private static void softEnter(Context c, Item it, android.os.Bundle options) {
-        if (options != null || it.kind != APP || !(c instanceof Activity)) return;
+        if (options != null || (it.kind != APP && it.kind != SETTINGS) || !(c instanceof Activity)) return;
+        if (it.kind == SETTINGS && "sidebar".equals(Prefs.settingsStyle())) {
+            ((Activity) c).overridePendingTransition(0, 0);   // the Floating Sidebar slides in by itself (audit 5.2)
+            return;
+        }
         ((Activity) c).overridePendingTransition(R.anim.app_open_enter, R.anim.app_open_exit);
     }
 

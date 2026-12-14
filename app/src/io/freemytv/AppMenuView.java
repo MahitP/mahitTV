@@ -135,7 +135,7 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
         bringToFront();
         capture();
         Click c = Click.current();
-        if (c != null) c.open();
+        if (c != null) c.sheet(true, 0.5f);   // after the hold's snap: a whoosh, no ping (audit 5.5)
         announceForAccessibility(it.label + ". " + labels.get(index));
     }
 
@@ -323,6 +323,8 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
         if (!showing() || leaving) return;
         leaving = true;
         ++generation;   // a copy still on its way is dropped
+        Click c = Click.current();
+        if (c != null) c.sheet(false, 0.5f);
         appear.tune(Spring.SHEET_CLOSE);
         appear.target = 0;
         wake();

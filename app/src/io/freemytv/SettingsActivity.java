@@ -68,6 +68,7 @@ public class SettingsActivity extends Activity {
         if (openFireHome(getIntent())) return;
         Watchdog.install(this);
         Ui.init(this);
+        Spring.instant = Spring.reduced(this);   // Reduce Motion, even when opened before the home screen
         SleepTimer.listen(this);   // :home may start here, from the launcher icon
         SleepTimer.check(this);
         view = new SettingsView(this);
@@ -95,7 +96,14 @@ public class SettingsActivity extends Activity {
             finish();
             return;
         }
+        if (view != null && view.slideOut()) return;   // the Floating Sidebar slides away first, then finishes
         super.onBackPressed();
+    }
+
+    /** Leaving: the sidebar has already slid away in its view; full screen recedes as an app's window does (audit 5.2). */
+    @Override public void finish() {
+        super.finish();
+        overridePendingTransition(0, this instanceof SettingsSidebar ? 0 : R.anim.settings_close);
     }
 
     /**
@@ -438,7 +446,7 @@ public class SettingsActivity extends Activity {
                     });
                 }
             }, id -> { Prefs.setWallpaper(id); HomeData.get(getContext()).settingsChanged(); }, SettingsView::releasePreview);
-            for (int i = 0; i < pop.length; i++) pop[i] = new Spring(0.28f, 0.85f, 0);
+            for (int i = 0; i < pop.length; i++) pop[i] = new Spring(Spring.SNAPPY_FOCUS, 0);
             for (int i = 0; i < knobs.length; i++) knobs[i] = new Spring(Spring.SNAPPY_FOCUS, 0);
             versionText = versionName(a);
             HomeData.Weather wx = HomeData.get(a).weather;
@@ -589,7 +597,14 @@ public class SettingsActivity extends Activity {
             whyRows = null;
             startedAt = SystemClock.uptimeMillis();
             lastNanos = 0;
+            sheetNanos = 0;
+            if (sidebar && !leaving) {
+                sheet.target = 1;
+                if (Spring.instant) sheet.snap(1);
+                else if (sheet.value == 0) setAlpha(0);   // nothing shows before its first step
+            }
             handler.post(poll);
+            framePosted = true;
             Choreographer.getInstance().postFrameCallback(this);
             spoken.readAgain();
             loadOwnWall();
@@ -618,6 +633,7 @@ public class SettingsActivity extends Activity {
 
         void pause() {
             running = false;
+            framePosted = false;
             handler.removeCallbacks(poll);
             Choreographer.getInstance().removeFrameCallback(this);
             if (keyPage != null) {   // the phone's page answers only while its code shows
@@ -640,21 +656,76 @@ public class SettingsActivity extends Activity {
             }
         }
 
+        /**
+         * Frames only while something moves, or while the slow sky (10 a second) shows: the Horizon with no wallpaper
+         * behind, or About's. At rest, nothing is drawn until invalidate() wakes it (audit 5.1).
+         */
         @Override public void doFrame(long frameTimeNanos) {
             if (!running) return;
-            boolean moving = busy() || !shake.settled() || !scroll.settled();
-            for (Spring s : pop) moving |= !s.settled();
+            stepSheet(frameTimeNanos);
+            boolean moving = busy() || !shake.settled() || !scroll.settled() || !sheet.settled()
+                    || SystemClock.uptimeMillis() - pageAt < PAGE_FADE_MS;
+            for (Spring s : pop) moving |= !s.settled();   // a key moves the focus through invalidate(), which wakes this
             for (Spring s : dots) moving |= !s.settled();
             for (Spring s : knobs) moving |= !s.settled();
+            if (cellSpin != null) for (boolean spin : cellSpin) moving |= spin;   // a spinner turns with the clock
+            moving |= screen == CLEAN && cleanPlanAt < 0;
+            boolean sky = skyShows();
             // Only a new frame: the rows' text stays as it was made (invalidate() below makes it again).
-            if (moving || SystemClock.uptimeMillis() - lastSky >= 100) super.invalidate();
-            Choreographer.getInstance().postFrameCallback(this);
+            if (moving || sky && SystemClock.uptimeMillis() - lastSky >= 100) super.invalidate();
+            if (moving || sky) Choreographer.getInstance().postFrameCallback(this);
+            else framePosted = false;
+        }
+
+        private boolean framePosted;
+
+        // The Floating Sidebar slides in 480 px from its edge on SHEET_OPEN and out on SHEET_CLOSE (as the Quick Panel);
+        // the RenderThread moves it (translation and alpha), so nothing is drawn again for it.
+        private final Spring sheet = new Spring(Spring.SHEET_OPEN, 0);
+        private boolean leaving;
+        private long sheetNanos;
+
+        private void stepSheet(long now) {
+            if (!sidebar) return;
+            float dt = sheetNanos == 0 ? 1 / 60f : Math.min(1 / 30f, (now - sheetNanos) / 1e9f);
+            sheetNanos = now;
+            sheet.step(dt);
+            float v = Math.max(0, Math.min(1, sheet.value));
+            setTranslationX((1 - sheet.value) * 480 * k);
+            setAlpha(v);
+            if (leaving && sheet.settled()) activity.finish();
+        }
+
+        /** Back on the sidebar's first screen: slides it out, then finishes. False when there's nothing to slide. */
+        boolean slideOut() {
+            if (!sidebar || !running || Spring.instant) return false;
+            if (!leaving) {
+                leaving = true;
+                sheet.tune(Spring.SHEET_CLOSE);
+                sheet.target = 0;
+                invalidate();
+            }
+            return true;
+        }
+
+        // A new page fades in over 150 ms instead of cutting (audit 5.2).
+        private static final long PAGE_FADE_MS = 150;
+        private long pageAt;
+        private int shownPage = -1;
+
+        private boolean skyShows() {
+            return screen == ABOUT || !sidebar && Backdrop.shown == null && ownWall == null;
         }
 
         /** Something changed (a key, the state, an answer): the rows' text is made again before the next frame. */
         @Override public void invalidate() {
             cellsDirty = true;
             super.invalidate();
+            if (running && !framePosted) {   // at rest: frames again, from one frame's step
+                framePosted = true;
+                lastNanos = 0;
+                Choreographer.getInstance().postFrameCallback(this);
+            }
         }
 
         @Override protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
@@ -771,7 +842,7 @@ public class SettingsActivity extends Activity {
         @Override protected void onDraw(Canvas c) {
             if (w == 0) return;
             long now = System.nanoTime();
-            float dt = lastNanos == 0 ? 1 / 60f : Math.min(0.05f, (now - lastNanos) / 1e9f);
+            float dt = lastNanos == 0 ? 1 / 60f : Math.min(1 / 30f, (now - lastNanos) / 1e9f);
             lastNanos = now;
             int n = rowCount();
             for (int i = 0; i < pop.length; i++) {
@@ -807,13 +878,22 @@ public class SettingsActivity extends Activity {
             }
             if (screen == CLEAN) syncClean();
             if (cellsDirty) refreshCells();
+            int page = screen * 1000 + section;
+            if (page != shownPage) {
+                if (shownPage != -1 && !Spring.instant) pageAt = up;   // not on opening: the window brings it in
+                shownPage = page;
+            }
+            float fade = Math.min(1, (up - pageAt) / (float) PAGE_FADE_MS);
+            int layer = fade < 1 ? c.saveLayerAlpha(0, 0, w, h, Math.round(255 * fade)) : -1;
             if (!sidebar || screen == MAIN) drawLeftPane(c);
-            if (sidebar && screen == MAIN) return;   // the sidebar: the sections alone, a section's rows on their own
-            if (screen == ABOUT) drawOverview(c, seconds);
+            if (sidebar && screen == MAIN) {
+                // the sidebar: the sections alone, a section's rows on their own
+            } else if (screen == ABOUT) drawOverview(c, seconds);
             else if (screen == WALLPAPER_PICKER) drawWallpaperPicker(c);
             else if (screen == PIN_PAD) drawPinPad(c, dt);
             else if (screen == SECTION) drawSection(c, seconds);
             else drawPushed(c, seconds);
+            if (layer >= 0) c.restoreToCount(layer);
         }
 
         // MARK: - The left pane: the emblem, the title and the description, then the sections
@@ -2684,7 +2764,7 @@ public class SettingsActivity extends Activity {
                 }
                 case R_INTRO: return onOff(Prefs.intro());
                 case R_SOUNDS: return onOff(Prefs.sounds());
-                case R_MOTION: return onOff(reduceMotion);
+                case R_MOTION: return onOff(Prefs.reduceMotion() || reduceMotion);
                 case R_TRANSPARENCY: return onOff(highContrast);
                 case R_CITY: return !cityStatus.isEmpty() ? cityStatus : Prefs.city().isEmpty() ? "—" : Prefs.city();
                 case R_DATE_TIME: return zoneWrong ? Ui.tr("Check the Time Zone") : zoneName;
@@ -2775,7 +2855,7 @@ public class SettingsActivity extends Activity {
             switch (id) {
                 case R_CHANGE_PIN: case R_DOCK: case R_HOME: case R_TOP_BUTTONS: case R_REMOTE: case R_PHONE_REMOTE: case R_SLEEP: case R_WALLPAPER:
                 case R_LOCKED_APPS: case R_APP_CODE:
-                case R_TV_SETTINGS: case R_LANGUAGE: case R_MOTION: case R_TRANSPARENCY: case R_RESET: case R_RESTORE:
+                case R_TV_SETTINGS: case R_LANGUAGE: case R_TRANSPARENCY: case R_RESET: case R_RESTORE:
                 case R_CLEAN: case R_CITY: case R_DATE_TIME: case R_SCREENSAVER: case R_SETUP: case R_PICKS_FROM: case R_TRAKT: case R_INTRO_PREVIEW:
                 case R_TV_CHANNELS: case R_TV_DISPLAY: case R_TV_NETWORK: case R_TV_ACCOUNTS: case R_TV_PRIVACY: case R_TV_APPS:
                 case R_TV_SYSTEM: case R_TV_ACCESSIBILITY: case R_TV_REMOTES:
@@ -2791,7 +2871,7 @@ public class SettingsActivity extends Activity {
             switch (id) {
                 case R_PHOTOS: return !Photos.files(getContext()).isEmpty();   // with none, it only says so
                 case R_CARTOONS: return true;
-                case R_INTRO: case R_SOUNDS: case R_WEATHER: case R_PLAYING: case R_QUOTES: case R_SAVER: case R_SYSTEM_APPS:
+                case R_INTRO: case R_SOUNDS: case R_MOTION: case R_WEATHER: case R_PLAYING: case R_QUOTES: case R_SAVER: case R_SYSTEM_APPS:
                 case R_GLOW: case R_SAVER_LYRICS: case R_KEEP_DEBUG: case R_HOLIDAY_LIGHTS: case R_HOLIDAY_GREETING: case R_HOLIDAY_SNOW:
                 case R_SUN_TINT: case R_GLANCE_GREETING: case R_GLANCE_WORD: case R_GLANCE_QUOTE: case R_GLANCE_MOON:
                 case R_GLANCE_RECYCLE: case R_GLANCE_FORECAST: case R_GLANCE_RAIN: case R_GLANCE_UV: case R_GLANCE_AIR:
@@ -2812,6 +2892,7 @@ public class SettingsActivity extends Activity {
                 case R_CARTOONS: return !Prefs.hideAnimation();
                 case R_INTRO: return Prefs.intro();
                 case R_SOUNDS: return Prefs.sounds();
+                case R_MOTION: return Prefs.reduceMotion() || reduceMotion;
                 case R_WEATHER: return Prefs.weather();
                 case R_PLAYING: return Prefs.nowPlaying();
                 case R_QUOTES: return Prefs.quotes();
@@ -3352,7 +3433,6 @@ public class SettingsActivity extends Activity {
                 case R_PHOTOS_REMOVE:
                     askRemovePhotos();
                     return false;
-                case R_MOTION:
                 case R_TRANSPARENCY:
                     openAccessibility();
                     return false;
@@ -4431,6 +4511,10 @@ public class SettingsActivity extends Activity {
                 case R_INTRO: Prefs.setIntro(!Prefs.intro()); return;
                 case R_CARTOONS: Prefs.setHideAnimation(!Prefs.hideAnimation()); return;
                 case R_SOUNDS: Prefs.setSounds(!Prefs.sounds()); break;
+                case R_MOTION:
+                    Prefs.setReduceMotion(!Prefs.reduceMotion());
+                    Spring.instant = Spring.reduced(getContext());   // this process's springs, now
+                    break;
                 case R_SAVER: Prefs.setSaverWatch(!Prefs.saverWatch()); break;
                 case R_WEATHER: Prefs.setWeather(!Prefs.weather()); break;
                 case R_PLAYING:   // the listener follows the widget: allowed while it's on, taken back when it goes off

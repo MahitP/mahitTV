@@ -395,7 +395,6 @@ final class LockView extends View implements Choreographer.FrameCallback {
         }
         for (Spring s : focus) moving |= s.step(dt);
         moving |= pad.step(dt, mode == PIN);
-        if (DRIFT && wall != null) moving = true;
         applyEnter();
         updateCover();
         invalidate();
@@ -410,6 +409,10 @@ final class LockView extends View implements Choreographer.FrameCallback {
         if (moving) {
             posted = true;
             Choreographer.getInstance().postFrameCallback(this);
+        } else if (DRIFT && !Spring.instant && wall != null) {
+            // The drift alone moves about 0.1 px a frame: 15 frames a second are plenty (audit 5.4).
+            posted = true;
+            Choreographer.getInstance().postFrameCallbackDelayed(this, 66);
         }
     }
 
@@ -598,8 +601,8 @@ final class LockView extends View implements Choreographer.FrameCallback {
         float wi = wall == null ? 0 : Ui.clamp(wallIn.value);
         if (wi < 0.999f) Horizon.draw(c, horizon, screen, frostPaint, alpha);
         if (wi > 0.004f) {
-            float t = DRIFT ? (android.os.SystemClock.uptimeMillis() % 120000) / 1000f : 0;
-            float z = 1.05f + 0.02f * (float) Math.sin(t * Math.PI / 20), dx = DRIFT ? 16 * k * (float) Math.sin(t * Math.PI / 60) : 0;
+            float t = DRIFT && !Spring.instant ? (android.os.SystemClock.uptimeMillis() % 120000) / 1000f : 0;
+            float z = 1.05f + 0.02f * (float) Math.sin(t * Math.PI / 20), dx = t != 0 ? 16 * k * (float) Math.sin(t * Math.PI / 60) : 0;
             wallRect.set(w / 2 - w * z / 2 + dx, h / 2 - h * z / 2, w / 2 + w * z / 2 + dx, h / 2 + h * z / 2);
             frostPaint.setAlpha(Math.round(255 * alpha * wi));
             Rtl.bitmap(c, wall, null, wallRect, frostPaint);

@@ -61,6 +61,7 @@ public class QuickPanelActivity extends Activity {
         super.onCreate(savedInstanceState);
         Ui.init(this);
         click = Click.acquire(this);
+        Spring.instant = Spring.reduced(this);   // Reduce Motion, even when opened before the home screen
         DisplayMetrics dm = getResources().getDisplayMetrics();
         float k = dm.widthPixels / 1920f;
         WindowManager.LayoutParams lp = getWindow().getAttributes();
@@ -162,7 +163,7 @@ public class QuickPanelActivity extends Activity {
         private int focus, inputFocus;
 
         // Motion: the panel coming in, the focus lens (position and size), a press, the grid / Inputs list swap.
-        private final Spring show = new Spring(0.5f, 0.78f, 0);
+        private final Spring show = new Spring(Spring.SHEET_OPEN, 0);   // the presets every sheet uses (audit 5.3)
         private final Spring lensX = new Spring(0.36f, 0.72f, 0), lensY = new Spring(0.36f, 0.72f, 0);
         private final Spring lensW = new Spring(0.36f, 0.8f, 0), lensH = new Spring(0.36f, 0.8f, 0);
         private final Spring press = new Spring(0.22f, 0.6f, 0);
@@ -262,6 +263,7 @@ public class QuickPanelActivity extends Activity {
             for (Tile t : tiles) Symbols.warm(c, t.symbol, SYMBOL * k);
             Symbols.warm(c, "tv", SYMBOL * k);
             show.target = 1;
+            click.sheet(true, 0.9f);   // it comes from the right
         }
 
         @Override public AccessibilityNodeProvider getAccessibilityNodeProvider() {
@@ -307,7 +309,9 @@ public class QuickPanelActivity extends Activity {
         void close() {
             if (closing) return;
             closing = true;
+            show.tune(Spring.SHEET_CLOSE);
             show.target = 0;
+            click.sheet(false, 0.9f);
             invalidate();
         }
 
@@ -349,7 +353,7 @@ public class QuickPanelActivity extends Activity {
 
         @Override protected void onDraw(Canvas c) {
             long now = SystemClock.uptimeMillis();
-            float dt = lastFrame == 0 ? 0.016f : Math.min(0.05f, (now - lastFrame) / 1000f);
+            float dt = lastFrame == 0 ? 0.016f : Math.min(1 / 30f, (now - lastFrame) / 1000f);
             lastFrame = now;
             boolean moving = show.step(dt);
             moving |= lensX.step(dt) | lensY.step(dt) | lensW.step(dt) | lensH.step(dt);

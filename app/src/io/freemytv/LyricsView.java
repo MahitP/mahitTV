@@ -102,10 +102,10 @@ final class LyricsView extends View implements Choreographer.FrameCallback, Medi
 
     // Words: the stack being sung and the one lifting away.
     private Stack current, outgoing;
-    private final Spring enter = new Spring(0.55f, 0.86f, 1), leave = new Spring(0.45f, 1f, 1);
+    private final Spring enter = new Spring(Spring.TITLE_SETTLE, 1), leave = new Spring(Spring.ROOM_FADE, 1);
     // Lens: every line laid out once, and the scroll (in lines).
     private LensLine[] lens = new LensLine[0];
-    private final Spring scroll = new Spring(0.62f, 0.9f, 0);
+    private final Spring scroll = new Spring(Spring.SPATIAL_SCROLL, 0);
     private float[] lit = new float[0];   // per word of the line: the pill (Words) or the light (Lens), 0–1
 
     LyricsView(Context c, boolean saver, Listener listener) {
@@ -266,6 +266,7 @@ final class LyricsView extends View implements Choreographer.FrameCallback, Medi
         stateIn.snap(0);
         stateIn.target = 1;
         status = s == LOADING ? Ui.tr("Finding lyrics…") : s == NONE ? Ui.tr("No lyrics for this song") : "";
+        wake();
     }
 
     // MARK: - Art and colours
@@ -376,9 +377,9 @@ final class LyricsView extends View implements Choreographer.FrameCallback, Medi
     @Override public void doFrame(long nanos) {
         posted = false;
         if (!running) return;
-        float dt = lastNanos == 0 ? 1 / 60f : Math.min(0.05f, (nanos - lastNanos) / 1e9f);
+        float dt = lastNanos == 0 ? 1 / 60f : Math.min(1 / 30f, (nanos - lastNanos) / 1e9f);
         lastNanos = nanos;
-        clock += dt;
+        clock += Ui.LEGACY || Spring.instant ? 0 : dt;   // the art's slow drift: not on LEGACY TVs or with animations off
         colorIn.step(dt);
         stepColors();
         enter.step(dt);
@@ -399,8 +400,16 @@ final class LyricsView extends View implements Choreographer.FrameCallback, Medi
             listener.onMusicGone();
         }
         invalidate();
+        // Frames only while a song plays or something moves (audit 5.6): paused, without lyrics or on an error, it rests;
+        // a key, the player or new lyrics wake it. The screensaver's clock and the music-gone check still look in now and then.
+        boolean moving = playing && state == READY || !colorIn.settled() || !enter.settled() || !leave.settled() || !scroll.settled()
+                || !stateIn.settled() || !styleLabel.settled() || styleLabel.target == 1;
         posted = true;
-        Choreographer.getInstance().postFrameCallback(this);
+        if (moving) Choreographer.getInstance().postFrameCallback(this);
+        else if (saver || goneSince != 0) {
+            lastNanos = 0;   // the drift doesn't jump on waking
+            Choreographer.getInstance().postFrameCallbackDelayed(this, 500);
+        } else posted = false;
     }
 
     /** The line being sung now (the last one started), and the words' light. */
