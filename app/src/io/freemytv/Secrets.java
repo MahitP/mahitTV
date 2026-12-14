@@ -14,6 +14,7 @@ import android.os.ParcelFileDescriptor;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
@@ -34,7 +35,12 @@ public class Secrets extends ContentProvider {
     static final String TOMTOM_KEY = "tomtom_key", COMMUTE_FROM = "commute_from", COMMUTE_TO = "commute_to";
     /** The other Wellys that Move to another TV can carry on on (MoveTv): their Phone Remote addresses, which run them. */
     static final String MOVE_TO = "move_to";
-    private static final List<String> NAMES = Arrays.asList(IMMICH_KEY, HOME_ASSISTANT_TOKEN, ICAL_URL, TOMTOM_KEY, COMMUTE_FROM, COMMUTE_TO, MOVE_TO);
+    /**
+     * Not a key: read only. What moves to Welly (dev.mahit.tv), as a zip (WellyMove, never the keys):
+     * `adb exec-out content read --uri content://io.freemytv.secrets/export`, which tools/move_to_welly.py runs.
+     */
+    static final String EXPORT = "export";
+    private static final List<String> NAMES = Arrays.asList(IMMICH_KEY, HOME_ASSISTANT_TOKEN, ICAL_URL, TOMTOM_KEY, COMMUTE_FROM, COMMUTE_TO, MOVE_TO, EXPORT);
 
     private static File file(Context c, String name) {
         return new File(new File(c.getFilesDir(), "secrets"), name);
@@ -74,6 +80,7 @@ public class Secrets extends ContentProvider {
 
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         String name = name(uri);
+        if (name.equals(EXPORT)) return export(mode);
         if (!mode.contains("w")) throw new FileNotFoundException("write only");
         File done = file(getContext(), name), dir = done.getParentFile();
         if (!dir.isDirectory() && !dir.mkdirs()) throw new FileNotFoundException("can't create " + dir);
@@ -87,6 +94,25 @@ public class Secrets extends ContentProvider {
                         if (!ok) part.delete();
                         AppLog.w("secrets: " + name + (ok ? " received" : " not received"));
                     });
+        } catch (IOException e) {
+            throw new FileNotFoundException(e.getMessage());
+        }
+    }
+
+    /** The zip, written into a pipe as adb reads it. */
+    private ParcelFileDescriptor export(String mode) throws FileNotFoundException {
+        if (mode.contains("w")) throw new FileNotFoundException("read only");
+        File data = getContext().getFilesDir().getParentFile();
+        try {
+            ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
+            new Thread(() -> {
+                try (OutputStream out = new ParcelFileDescriptor.AutoCloseOutputStream(pipe[1])) {
+                    AppLog.w("secrets: exported " + WellyMove.pack(data, out) + " files");
+                } catch (IOException e) {
+                    AppLog.w("secrets: export failed: " + e.getMessage());
+                }
+            }, "export").start();
+            return pipe[0];
         } catch (IOException e) {
             throw new FileNotFoundException(e.getMessage());
         }
