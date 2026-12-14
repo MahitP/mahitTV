@@ -18,7 +18,7 @@ GENERIC = {'tmdbKey': '', 'tmdbRegion': '', 'latitude': '', 'longitude': '', 'ci
            'currency': '', 'temperature': 'auto', 'theme': 'auto', 'showCrypto': False, 'hideAnimation': False, 'hideApps': [],
            'shelfApps': [], 'defaultDock': [], 'profiles': [], 'pinSalt': '', 'geminiKey': '', 'wellyModel': 'gemini-3.8-flash',
            'wellyLiteModel': 'gemini-3.5-flash-lite', 'ollamaUrl': '', 'ollamaModel': 'qwen3:8b',
-           'previewWifi': '', 'previewBluetooth': [], 'openPicksIn': 'apps'}
+           'previewWifi': '', 'previewBluetooth': [], 'openPicksIn': 'apps', 'generic': True}
 
 
 def config_from_args(args):
@@ -132,12 +132,14 @@ def catalogues():
 def files(config, made_by):
     """The web app's files, {path inside the app: bytes}: web/, the settings, the catalogues, the app's symbols and font."""
     out = {}
+    # Your Memoji and your family's photos (git-ignored) never go in a --generic build: that's what releases ship.
+    personal = not config.get('generic')
     # Your Memoji, when you dropped app/assets/avatars/memoji.png in: the default profile's avatar.
-    memoji = os.path.exists(os.path.join(ROOT, 'app', 'assets', 'avatars', 'memoji.png'))
+    memoji = personal and os.path.exists(os.path.join(ROOT, 'app', 'assets', 'avatars', 'memoji.png'))
     config = dict(config, defaultAvatar='memoji.png' if memoji else 'default-1.png')
     # Your family's avatars by profile id (app/assets/profiles/<id>.png, personal), packed as profiles/<id>.png.
     own = os.path.join(ROOT, 'app', 'assets', 'profiles')
-    config['profileAvatars'] = sorted(n for n in os.listdir(own) if n.endswith('.png')) if os.path.isdir(own) else []
+    config['profileAvatars'] = sorted(n for n in os.listdir(own) if n.endswith('.png')) if personal and os.path.isdir(own) else []
     web = os.path.join(ROOT, 'web')
     for name in sorted(os.listdir(web)):
         if os.path.isdir(os.path.join(web, name)):
@@ -162,6 +164,8 @@ def files(config, made_by):
     for folder in ('aerials', 'avatars', 'profiles', 'qr'):
         src = os.path.join(ROOT, 'app', 'assets', folder)
         for name in sorted(os.listdir(src)) if os.path.isdir(src) else []:
+            if not personal and (folder == 'profiles' or name == 'memoji.png'):
+                continue
             if name.lower().endswith(('.jpg', '.png')):
                 with open(os.path.join(src, name), 'rb') as f:
                     out[folder + '/' + name] = f.read()

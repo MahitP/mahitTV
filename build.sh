@@ -222,6 +222,12 @@ mkdir -p $OUT/res-gen/xml
 "$BT/aapt2" compile --dir app/res -o $OUT/res.zip
 "$BT/aapt2" compile --dir $OUT/res-gen -o $OUT/res-gen.zip
 ASSETS=(-A app/assets)
+if $GENERIC; then
+  # A release never carries the owner's Memoji or family photos (git-ignored, but on this disk).
+  rm -rf $OUT/generic-assets && mkdir -p $OUT/generic-assets
+  tar -cf - -C app --exclude 'assets/profiles' --exclude 'assets/avatars/memoji.png' assets | tar -xf - -C $OUT/generic-assets
+  ASSETS=(-A $OUT/generic-assets/assets)
+fi
 if $PREVIEW; then
   mkdir -p $OUT/preview-assets/preview
   cp preview/art/*.jpg $OUT/preview-assets/preview/

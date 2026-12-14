@@ -151,6 +151,8 @@ if [ "$what" = all ] || [ "$what" = web ]; then
 
   python3 webos/build.py --generic
   python3 tizen/build.py --generic
+  # Releases are --generic: never the owner's Memoji or family photos (git-ignored, but on this disk).
+  python3 -c "import zipfile,sys; bad=[n for n in zipfile.ZipFile('Welly-tizen.wgt').namelist() if n.startswith('profiles/') or n.endswith('memoji.png')]; sys.exit('Personal photos in the generic package: %s' % bad if bad else 0)"
 
   # webOS 3 and Tizen 3 run a Chromium from 2015 to 2017: web/ has to be ES5, in syntax...
   for f in web/*.js webos/service/*.js; do npx --yes acorn@8.14.0 --ecma5 --silent "$f"; done
