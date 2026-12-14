@@ -470,7 +470,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   gear as `KEYCODE_NOTIFICATION` (`SkyworthRemote`; `BUTTON_16` with other scan codes is its app buttons, which stay
   with the system). In Free My TV mode the Inputs button's vendor receiver crashes on Google TV's disabled provider and
   the gear asks for Google TV's disabled panel, so Inputs opens `com.smartdevice.dailyshortcut` directly
-  (`Prefs.TV_SHORTCUTS`) and the gear our own small Quick Settings panel (`QuickSettingsActivity`). Leaving Google TV's
+  (`Prefs.TV_SHORTCUTS`) and the gear the same Quick Panel as TCL's (`QuickPanelActivity`, whose Inputs tile opens `dailyshortcut` there). Leaving Google TV's
   home app on is no way around it there: its Home priority wins over ours. `tools/test-remote.sh` (run by
   `tools/check.sh`) checks which TVs and keys match.
   `adb shell input keyevent` doesn't test any of these: injected keys skip the accessibility key filter.

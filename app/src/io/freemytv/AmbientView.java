@@ -47,7 +47,7 @@ final class AmbientView extends View {
         setFocusable(false);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         text.setColor(0xFFFFF4DF);
-        text.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        text.setTypeface(Ui.displaySemibold != null ? Ui.displaySemibold : Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
     }
 
     /** What the weather effect shows for `mode` (off, live, rain, snow) and WMO weather `code`. */

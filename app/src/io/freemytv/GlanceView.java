@@ -130,12 +130,10 @@ final class GlanceView extends View {
         super(c);
         setFocusable(false);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        fill.setColor(0x52000000);
         stroke.setStyle(Paint.Style.STROKE);
-        stroke.setColor(0x33FFFFFF);
         moonDark.setColor(0x33FFFFFF);
         moonLit.setColor(0xFFF2EBDD);
-        fill.setColor(0x6116121A);     // couch-tv's glass: rgba(22, 18, 26, 0.38)
+        fill.setColor(0x61111113);     // the toast's smoke glass, see-through: rgba(17, 17, 19, 0.38)
         stroke.setColor(0x24FFFFFF);   // its rim: 1.5 px at 0.14
         track.setColor(0x2EFFFFFF);
         bar.setStrokeCap(Paint.Cap.ROUND);

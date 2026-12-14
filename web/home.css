@@ -854,28 +854,40 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 .toggle.on::after { -webkit-transform: translateX(34px); transform: translateX(34px); }
 
 #wallpaperpick .box { left: 280px; top: 110px; width: 1360px; min-height: 790px; }
-/* At 1360 px it's half the screen: light glass instead of a dark slab, with dark ink by day. It sits over the Dock and
- * old TVs can't blur, so a solid base under the glass keeps the tiles from reading through (as Control Center's). */
-#wallpaperpick .box {
+/* Every picker (the Dock editor, Language, City, TMDB key, Wallpaper, About): light glass with dark ink by day, dark
+ * glass at night, and the white platter for focus, as Settings (audit 2.1). They sit over the Dock and old TVs can't
+ * blur, so a solid base under the glass keeps the tiles from reading through (as Control Center's). */
+#shelfedit .box, #langpick .box, #citypick .box, #keypick .box, #wallpaperpick .box, #about .box {
   color: #1D1D1F;
   background: #EEF1F5 -webkit-linear-gradient(top, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.2));
   background: #EEF1F5 linear-gradient(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.2));
   box-shadow: 0 40px 90px rgba(22, 33, 45, 0.22), inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.4);
 }
-#wallpaperpick .box .title .sym { color: rgba(29, 29, 31, 0.8); }
-#wallpaperpick .box .row.focus { background: rgba(255, 255, 255, 0.86); box-shadow: 0 8px 20px rgba(22, 33, 45, 0.14); }
-#wallpaperpick .box .row.dim { color: rgba(29, 29, 31, 0.4); }
-#wallpaperpick .box .hint { color: rgba(29, 29, 31, 0.55); }
-.night #wallpaperpick .box {
+#shelfedit .box .title .sym, #langpick .box .title .sym, #citypick .box .title .sym, #keypick .box .title .sym, #wallpaperpick .box .title .sym, #about .box .title .sym { color: rgba(29, 29, 31, 0.8); }
+#shelfedit .box .row .value, #langpick .box .row .value, #citypick .box .row .value, #keypick .box .row .value, #wallpaperpick .box .row .value, #about .box .row .value { color: rgba(29, 29, 31, 0.72); }
+#shelfedit .box .row .value .chev, #langpick .box .row .value .chev, #citypick .box .row .value .chev, #keypick .box .row .value .chev, #wallpaperpick .box .row .value .chev, #about .box .row .value .chev { color: rgba(29, 29, 31, 0.3); }
+#shelfedit .box .row.dim, #langpick .box .row.dim, #citypick .box .row.dim, #keypick .box .row.dim, #wallpaperpick .box .row.dim, #about .box .row.dim { color: rgba(29, 29, 31, 0.4); }
+#shelfedit .box .hint, #langpick .box .hint, #citypick .box .hint, #keypick .box .hint, #wallpaperpick .box .hint, #about .box .hint { color: rgba(29, 29, 31, 0.55); }
+#shelfedit .box .hint.warn, #langpick .box .hint.warn, #citypick .box .hint.warn, #keypick .box .hint.warn, #wallpaperpick .box .hint.warn, #about .box .hint.warn { color: #C45500; }
+#shelfedit .box .toggle, #langpick .box .toggle, #citypick .box .toggle, #keypick .box .toggle, #wallpaperpick .box .toggle, #about .box .toggle { background: rgba(120, 120, 128, 0.32); }
+#shelfedit .box .toggle.on, #langpick .box .toggle.on, #citypick .box .toggle.on, #keypick .box .toggle.on, #wallpaperpick .box .toggle.on, #about .box .toggle.on { background: #34C759; }
+.night #shelfedit .box, .night #langpick .box, .night #citypick .box, .night #keypick .box, .night #wallpaperpick .box, .night #about .box {
   color: #FFF;
   background: #1B2130 -webkit-linear-gradient(top, rgba(44, 52, 70, 0.6), rgba(20, 26, 38, 0.2));
   background: #1B2130 linear-gradient(rgba(44, 52, 70, 0.6), rgba(20, 26, 38, 0.2));
   box-shadow: 0 40px 90px rgba(0, 0, 0, 0.35), inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
-.night #wallpaperpick .box .title .sym { color: rgba(255, 255, 255, 0.85); }
-.night #wallpaperpick .box .row.focus { background: rgba(255, 255, 255, 0.13); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14); }
-.night #wallpaperpick .box .row.dim { color: rgba(255, 255, 255, 0.4); }
-.night #wallpaperpick .box .hint { color: rgba(255, 255, 255, 0.5); }
+.night #shelfedit .box .title .sym, .night #langpick .box .title .sym, .night #citypick .box .title .sym, .night #keypick .box .title .sym, .night #wallpaperpick .box .title .sym, .night #about .box .title .sym { color: rgba(255, 255, 255, 0.85); }
+.night #shelfedit .box .row .value, .night #langpick .box .row .value, .night #citypick .box .row .value, .night #keypick .box .row .value, .night #wallpaperpick .box .row .value, .night #about .box .row .value { color: rgba(255, 255, 255, 0.92); }
+.night #shelfedit .box .row .value .chev, .night #langpick .box .row .value .chev, .night #citypick .box .row .value .chev, .night #keypick .box .row .value .chev, .night #wallpaperpick .box .row .value .chev, .night #about .box .row .value .chev { color: rgba(255, 255, 255, 0.35); }
+.night #shelfedit .box .row.dim, .night #langpick .box .row.dim, .night #citypick .box .row.dim, .night #keypick .box .row.dim, .night #wallpaperpick .box .row.dim, .night #about .box .row.dim { color: rgba(255, 255, 255, 0.4); }
+.night #shelfedit .box .hint, .night #langpick .box .hint, .night #citypick .box .hint, .night #keypick .box .hint, .night #wallpaperpick .box .hint, .night #about .box .hint { color: rgba(255, 255, 255, 0.5); }
+.night #shelfedit .box .hint.warn, .night #langpick .box .hint.warn, .night #citypick .box .hint.warn, .night #keypick .box .hint.warn, .night #wallpaperpick .box .hint.warn, .night #about .box .hint.warn { color: #FFC266; }
+.night #shelfedit .box .toggle, .night #langpick .box .toggle, .night #citypick .box .toggle, .night #keypick .box .toggle, .night #wallpaperpick .box .toggle, .night #about .box .toggle { background: #3A3D45; }
+.night #shelfedit .box .toggle.on, .night #langpick .box .toggle.on, .night #citypick .box .toggle.on, .night #keypick .box .toggle.on, .night #wallpaperpick .box .toggle.on, .night #about .box .toggle.on { background: #3FD69B; }
+#shelfedit .box .row.focus, #langpick .box .row.focus, #citypick .box .row.focus, #keypick .box .row.focus, #wallpaperpick .box .row.focus, #about .box .row.focus, .night #shelfedit .box .row.focus, .night #langpick .box .row.focus, .night #citypick .box .row.focus, .night #keypick .box .row.focus, .night #wallpaperpick .box .row.focus, .night #about .box .row.focus { background: #FFF; color: #1C1C1E; box-shadow: 0 8px 20px rgba(22, 33, 45, 0.16); }
+#shelfedit .box .row.focus .value, #langpick .box .row.focus .value, #citypick .box .row.focus .value, #keypick .box .row.focus .value, #wallpaperpick .box .row.focus .value, #about .box .row.focus .value, .night #shelfedit .box .row.focus .value, .night #langpick .box .row.focus .value, .night #citypick .box .row.focus .value, .night #keypick .box .row.focus .value, .night #wallpaperpick .box .row.focus .value, .night #about .box .row.focus .value { color: rgba(28, 28, 30, 0.72); }
+#shelfedit .box .row.focus .value .chev, #langpick .box .row.focus .value .chev, #citypick .box .row.focus .value .chev, #keypick .box .row.focus .value .chev, #wallpaperpick .box .row.focus .value .chev, #about .box .row.focus .value .chev, .night #shelfedit .box .row.focus .value .chev, .night #langpick .box .row.focus .value .chev, .night #citypick .box .row.focus .value .chev, .night #keypick .box .row.focus .value .chev, .night #wallpaperpick .box .row.focus .value .chev, .night #about .box .row.focus .value .chev { color: rgba(28, 28, 30, 0.3); }
 #wallpaperpick .panes { position: relative; height: 570px; }
 #wallpaperpick .categories, #wallpaperpick .options { position: absolute; top: 0; width: 410px; }
 #wallpaperpick .categories { left: 0; } #wallpaperpick .options { left: 440px; }
@@ -1166,13 +1178,16 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
   border: 0;
   outline: none;
   background: transparent;
-  color: #FFF;
+  color: inherit;
   font: inherit;
   line-height: 70px;
 }
-#citypick .row.field, #keypick .row.field { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.18); }
-#citypick .row.field input::-webkit-input-placeholder, #keypick .row.field input::-webkit-input-placeholder { color: rgba(255, 255, 255, 0.4); }
-#citypick .row.field input::placeholder, #keypick .row.field input::placeholder { color: rgba(255, 255, 255, 0.4); }
+#citypick .row.field, #keypick .row.field { box-shadow: inset 0 0 0 2px rgba(29, 29, 31, 0.18); }
+.night #citypick .row.field, .night #keypick .row.field { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.18); }
+#citypick .row.field input::-webkit-input-placeholder, #keypick .row.field input::-webkit-input-placeholder { color: rgba(29, 29, 31, 0.4); }
+#citypick .row.field input::placeholder, #keypick .row.field input::placeholder { color: rgba(29, 29, 31, 0.4); }
+.night #citypick .row.field input::-webkit-input-placeholder, .night #keypick .row.field input::-webkit-input-placeholder { color: rgba(255, 255, 255, 0.4); }
+.night #citypick .row.field input::placeholder, .night #keypick .row.field input::placeholder { color: rgba(255, 255, 255, 0.4); }
 #citypick .row { overflow: hidden; text-overflow: ellipsis; }
 .box .hint.warn { color: #FFC266; }
 .box .hint.steps { white-space: pre-line; line-height: 1.4; }
@@ -1411,7 +1426,7 @@ body.holiday #holiday { opacity: 1; }
 #glance .gcol.r { right: 64px; }
 #glance .grow { margin-bottom: 20px; height: auto; overflow: hidden; }
 #glance .gtile { position: relative; box-sizing: border-box; padding: 26px 28px 28px; border-radius: 36px; overflow: hidden;
-  background: rgba(22, 18, 26, 0.38); border: 1.5px solid rgba(255, 255, 255, 0.14);
+  background: rgba(17, 17, 19, 0.38); border: 1.5px solid rgba(255, 255, 255, 0.14);
   background-image: -webkit-linear-gradient(top, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 55%);
   background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 55%); }
 #glance .gtile.half { float: left; width: 210px; min-height: 222px; margin-right: 20px; }
