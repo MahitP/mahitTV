@@ -560,6 +560,8 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   came since it was opened and OK lists the latest. Kids Daily Limit (`AppLock.dailyLimit`, "!kids <minutes>" on the
   lock file's first line): `KeysOverlay.checkLimit` sums today's Screen Time each minute and, once past it, brings the
   home screen back with "Time’s Up" (`HomeActivity.EXTRA_TIMES_UP`). Google TV only.
+  For You (All Apps, after Search; audit 9.14): this hour's picks, the Top Shelf's, as Welly cards without asking the
+  brain (`WellyTools` `for_you`, kept out of `schema()`; web `Welly.forYou`).
   Reminders (`Reminders`): Welly's `reminder` tool sets, lists and cancels them from what was said ("in 20 minutes", "at 8
   pm"; `Reminders.Plan` parses it, `tools/RemindersTest.java`), kept in `reminders.txt`, which `:home` and `:keys` both
   read. One exact alarm for the earliest wakes `Reminders$Alarm` in `:keys`, whose pop-up shows over any app in the key

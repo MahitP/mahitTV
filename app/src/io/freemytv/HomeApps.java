@@ -97,6 +97,7 @@ final class HomeApps {
     static final int SEARCH = 29;
     /** Control Center's Notifications card (Inbox). */
     static final int INBOX = 30;
+    static final int FOR_YOU = 31;   // All Apps' For You tile: this hour's picks on the Welly tab (audit 9.14)
     /** Image size of each card (16:9; on screen it shows up to ~330 px wide). */
     static final int TILE_W = 384, TILE_H = 216;
 
@@ -566,6 +567,18 @@ final class HomeApps {
         out.style = new int[] {0xFFE0457B, 0xFF5B2A9E, 1};
         out.logo = symbolLogo(c, "lyrics");
         out.emblemHeight = 0.5f;
+        out.ink = 0.4f;
+        if (out.logo != null) out.applyTo(it);
+        return it;
+    }
+
+    /** For You's tile: sparkles in white on purple. */
+    private static Item forYouItem(Context c) {
+        Item it = shortcut(FOR_YOU, "mahittv-foryou", Ui.tr("For You"), "sparkles");
+        Composed out = new Composed();
+        out.style = new int[] {0xFFBF5AF2, 0xFF7D2AE8, 1};
+        out.logo = symbolLogo(c, "sparkles");
+        out.emblemHeight = 0.45f;
         out.ink = 0.4f;
         if (out.logo != null) out.applyTo(it);
         return it;
@@ -1064,6 +1077,7 @@ final class HomeApps {
         items.add(settingsItem(c));
         items.add(lyricsItem(c));
         items.add(searchItem(c));
+        items.add(forYouItem(c));
         warmGuides(c);
         return items;
     }

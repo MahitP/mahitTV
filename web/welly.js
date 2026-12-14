@@ -1124,6 +1124,17 @@
       return 'native';
     },
     listen: function () { row = 'input'; index = 0; paint(); listen(); },
+    /** For You (the All Apps tile): this hour's picks as cards, no brain (Android's WellyView.forYou). */
+    forYou: function () {
+      if (busy) return;
+      var data = typeof Data !== 'undefined' ? Data : null, all = data ? data.picks(null) || [] : [], cards = [];
+      for (var i = 0; i < all.length && cards.length < 6; i++) if (all[i] && all[i].backdrop) cards.push({type: 'media', pickData: all[i]});
+      var you = tr('For You'), reply = cards.length ? tr('Picked for you, from the apps on this TV.')
+          : !(data && data.hasKey()) ? tr('For You needs a TMDB key: add one in Settings › Location & Media.')
+          : tr('Nothing to pick yet. Try again in a moment.');
+      remember(you, reply);
+      say(you, reply, cards.length ? 'Smug' : 'Curious', cards);
+    },
     /** Search (the All Apps tile): the text field, ready to type. */
     type: function () {
       row = 'input'; index = 1; paint();

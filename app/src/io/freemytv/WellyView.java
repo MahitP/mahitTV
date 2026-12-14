@@ -63,7 +63,8 @@ final class WellyView extends View implements Choreographer.FrameCallback {
     // The orb centre stage (and the lines under it), then small beside "Welly · mood".
     private static final float ORB_CY = 296, ORB_R = 104, DOCK_R = 21, DOCK_CY = 232, CAP_DOCK_Y = 240, CAP_DOCK_X = 56;
     private static final float CENTRE_Y = 492, CAP_FRESH_Y = 546, BELOW_Y = 600;
-    private static final int ROW_BOT = 0, ROW_CARDS = 1, ROW_PILLS = 2, ROW_INPUT = 3, MAX_CARDS = 6;
+    private static final int ROW_BOT = 0, ROW_CARDS = 1, ROW_PILLS = 2, ROW_INPUT = 3;
+    static final int MAX_CARDS = 6;
     private static final int WHITE = 0xFFF5F5F7, INK = 0xFF1C1C1E, SMOKE = 0xFF111113;
     private static final int[] RIM = {0xFFFF9F0A, 0xFFFF375F, 0xFFBF5AF2, 0xFF0A84FF, 0xFF64D2FF, 0xFFFF9F0A};
     private static final int[] BLOB = {0xFF64D2FF, 0xFFBF5AF2, 0xFFFF9F0A, 0xFF0A84FF};
@@ -455,6 +456,31 @@ final class WellyView extends View implements Choreographer.FrameCallback {
                         : got.cards.isEmpty() ? Ui.trf("Nothing found for “{words}”.", "words", words)
                         : Ui.trf("Here’s what I found for “{words}”.", "words", words);
                 showReply(text, failed ? "Embarrassed" : "Curious", got == null ? new ArrayList<>() : got.cards, failed);
+            });
+        });
+    }
+
+    /** For You (All Apps): this hour's picks as cards, as the Top Shelf has them; the brain isn't asked. */
+    void forYou() {
+        if (listening) stopListening();
+        setUser(Ui.tr("For You"));
+        int asked = ++ask;
+        thinking(true);
+        loader.execute(() -> {
+            WellyTools.Result r;
+            try {
+                r = tools.run("for_you", new JSONObject());
+            } catch (RuntimeException e) {
+                r = null;
+            }
+            WellyTools.Result got = r;
+            main.post(() -> {
+                if (asked != ask) return;
+                boolean none = got == null || got.cards.isEmpty();
+                String text = !none ? Ui.tr("Picked for you, from the apps on this TV.")
+                        : Recs.key().isEmpty() ? Ui.tr("For You needs a TMDB key: add one in Settings › Location & Media.")
+                        : Ui.tr("Nothing to pick yet. Try again in a moment.");
+                showReply(text, none ? "Curious" : "Smug", none ? new ArrayList<>() : got.cards, got == null);
             });
         });
     }

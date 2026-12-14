@@ -6221,6 +6221,12 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 openSearch();
                 return;
             }
+            if (it.kind == HomeApps.FOR_YOU) {
+                click.open();
+                toWelly();
+                welly.forYou();
+                return;
+            }
         } else if (zone == Z_HERO) {
             Recs.Pick p = currentPick();
             if (p == null || p.pkg == null || !playNow(p)) return;

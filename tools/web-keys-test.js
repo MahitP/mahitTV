@@ -311,9 +311,24 @@ var browser = null;
   // The demo's apps: the built-in Dock (the first six of SHELF found) and All Apps in the sample's order.
   var lists = await page.evaluate(function () { localStorage.removeItem('mahittv.profile.' + Profiles.current().id); return FreeMyTV.apps(); });
   var wantGrid = ['Apple', 'YouTube Music', 'Spotify', 'Tubi', 'YouTube TV', 'Twitch', 'Hulu', 'HBO Max',
-    'Peacock TV', 'Paramount+', 'Instagram', 'Roblox', 'Search', 'TV & Utilities'];
+    'Peacock TV', 'Paramount+', 'Instagram', 'Roblox', 'Search', 'For You', 'TV & Utilities'];
   assert.deepStrictEqual(lists.grid, wantGrid, 'All Apps follows the TV\'s order, the folders at its end: ' + JSON.stringify(lists.grid));
   assert.ok(lists.grid.length <= 18, 'All Apps fits one screen (3 rows of 6 under the Dock): ' + lists.grid.length);
+
+  // For You (audit 9.14): OK on its tile opens the Welly tab with the picks as cards, without asking a brain.
+  var forYou = await page.evaluate(function () {
+    FreeMyTV.home();
+    var s = FreeMyTV.state;
+    s.zone = 'apps'; s.grid = FreeMyTV.apps().grid.indexOf('For You');
+    FreeMyTV.activate();
+    return {tab: s.tab, zone: s.zone};
+  });
+  await page.waitForTimeout(900);
+  var forYouShown = await page.evaluate(function () {
+    return {reply: (document.querySelector('#welly .reply') || {}).textContent || '', cards: document.querySelectorAll('#welly .cards .card').length};
+  });
+  assert.ok(forYou.tab === 2 && forYouShown.reply.length > 0 && forYouShown.cards > 0, 'For You opens Welly with a reply: ' + JSON.stringify([forYou, forYouShown]));
+  await page.evaluate(function () { FreeMyTV.home(); });
   assert.ok(!lists.tcl || !lists.tcl.length, 'no TCL folder in the demo: ' + JSON.stringify(lists.tcl));
   assert.deepStrictEqual(lists.utilities.slice(0, 2), ['Live TV', 'Google TV Freeplay'],
     'TV & Utilities starts with what\'s for watching: ' + JSON.stringify(lists.utilities));
