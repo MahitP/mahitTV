@@ -114,7 +114,7 @@ final class Recs {
     /** How often Trakt is asked whether the account changed (marked watched, the watchlist): one small request. */
     private static final long TRAKT_EVERY = 10 * 60_000L;
     /** Bump when what is saved for each title changes (the saved list is discarded and fetched again). */
-    static final int CACHE_VERSION = 7;   // 7: mahitTV's fields and upstream's lists together (6 meant either)
+    static final int CACHE_VERSION = 7;   // 7: Welly's fields and upstream's lists together (6 meant either)
     /** TMDB's titles in the list (trending, then the new releases), as on main. */
     private static final int POOL = 24;
     /** Trakt's titles in the list: about what the tabs show of them (now(): up to 2 in 5 in progress, 3 in 5 liked). */

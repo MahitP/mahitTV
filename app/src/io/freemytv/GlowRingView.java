@@ -158,7 +158,7 @@ final class GlowRingView {
                         WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, flags, PixelFormat.TRANSLUCENT);
                 lp.gravity = side == TOP ? Gravity.TOP | Gravity.LEFT : side == BOTTOM ? Gravity.BOTTOM | Gravity.LEFT
                         : side == LEFT ? Gravity.TOP | Gravity.LEFT : Gravity.TOP | Gravity.RIGHT;
-                lp.setTitle("mahitTV Music Glow");
+                lp.setTitle("Welly Music Glow");
                 Edge e = new Edge(service, side, band);
                 wm.addView(e, lp);
                 edges[side] = e;

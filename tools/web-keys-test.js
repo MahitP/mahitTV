@@ -48,8 +48,8 @@ var server = http.createServer(function (req, res) {
 function state(page) {
   return page.evaluate(function () {
     var recents = document.querySelector('#recents');
-    return {zone: FreeMyTV.state.zone, tab: FreeMyTV.state.tab, recents: recents.className.indexOf('open') >= 0,
-      saver: FreeMyTV.saverOn(), volume: FreeMyTV.volume()};
+    return {zone: WellyHooks.state.zone, tab: WellyHooks.state.tab, recents: recents.className.indexOf('open') >= 0,
+      saver: WellyHooks.saverOn(), volume: WellyHooks.volume()};
   });
 }
 
@@ -70,30 +70,30 @@ var browser = null;
   var s;
 
   // The profile panel (the pill): one Inputs pill (its sheet lists the ports), no All Apps, no Recent Apps, no port per tile.
-  await page.evaluate(function () { FreeMyTV.profile(); });
+  await page.evaluate(function () { WellyHooks.profile(); });
   await page.waitForTimeout(300);
-  var cc = await page.evaluate(function () { return FreeMyTV.cc(); });
+  var cc = await page.evaluate(function () { return WellyHooks.cc(); });
   var labels = cc.map(function (it) { return it.label; });
   assert.strictEqual(labels.filter(function (l) { return l === 'Inputs'; }).length, 1, 'one Inputs tile: ' + JSON.stringify(labels));
   assert.ok(labels.indexOf('All Apps') < 0 && labels.indexOf('Recent Apps') < 0, 'no All Apps or Recent Apps tile: ' + JSON.stringify(labels));
   assert.ok(!labels.some(function (l) { return /^HDMI|^Live TV$/.test(l); }), 'no tile per input: ' + JSON.stringify(labels));
   await page.keyboard.press('Escape');
   await page.waitForTimeout(400);
-  await page.evaluate(function () { FreeMyTV.drawer(); });
+  await page.evaluate(function () { WellyHooks.drawer(); });
   await page.waitForTimeout(1600);   // SHEET_OPEN's spring is still a few px out at 800 ms
   var panel = await page.evaluate(function () {
     var r = document.querySelector('#drawer').getBoundingClientRect();
-    return {zone: FreeMyTV.state.zone, left: r.left, top: r.top, width: r.width, bottom: r.bottom, opacity: parseFloat(getComputedStyle(document.querySelector('#drawer')).opacity)};
+    return {zone: WellyHooks.state.zone, left: r.left, top: r.top, width: r.width, bottom: r.bottom, opacity: parseFloat(getComputedStyle(document.querySelector('#drawer')).opacity)};
   });
   assert.ok(panel.zone === 'drawer' && panel.opacity > 0.9, 'Control Center opens: ' + JSON.stringify(panel));
   assert.ok(Math.abs(panel.left - 1300) < 2 && Math.abs(panel.width - 560) < 2 && panel.top >= 120 && panel.bottom <= 1080,
     'Control Center floats at the right and fits the screen: ' + JSON.stringify(panel));
-  await page.evaluate(function () { FreeMyTV.inputs(); });
+  await page.evaluate(function () { WellyHooks.inputs(); });
   await page.waitForTimeout(700);
   var sheet = await page.evaluate(function () {
     var rows = document.querySelectorAll('#drawer .ccinputs .inrow'), checks = 0;
     for (var i = 0; i < rows.length; i++) if (rows[i].querySelector('.check')) checks++;
-    return {zone: FreeMyTV.state.zone, rows: rows.length, checks: checks, opacity: parseFloat(getComputedStyle(document.querySelector('#drawer .ccinputs')).opacity)};
+    return {zone: WellyHooks.state.zone, rows: rows.length, checks: checks, opacity: parseFloat(getComputedStyle(document.querySelector('#drawer .ccinputs')).opacity)};
   });
   assert.ok(sheet.zone === 'drawer' && sheet.rows > 0 && sheet.checks === 1 && sheet.opacity > 0.9,
     'Inputs opens its sheet with one ✓ on the current input: ' + JSON.stringify(sheet));
@@ -107,7 +107,7 @@ var browser = null;
   assert.notStrictEqual(s.zone, 'drawer', 'Back again closes Control Center');
 
   // Home pressed: the TV tab, the Dock focused, from anywhere.
-  await page.evaluate(function () { FreeMyTV.tab(1); });
+  await page.evaluate(function () { WellyHooks.tab(1); });
   await page.keyboard.down('h');
   await page.waitForTimeout(120);
   await page.keyboard.up('h');
@@ -167,7 +167,7 @@ var browser = null;
   var place = async function () {
     return page.evaluate(function () {
       var n = document.querySelector('#saver .place'), r = n ? n.getBoundingClientRect() : null;
-      return {saver: FreeMyTV.saverOn(), text: n ? n.textContent : '', on: !!n && n.className.indexOf('on') >= 0, left: r && r.left, bottom: r && r.bottom};
+      return {saver: WellyHooks.saverOn(), text: n ? n.textContent : '', on: !!n && n.className.indexOf('on') >= 0, left: r && r.left, bottom: r && r.bottom};
     });
   };
   await page.keyboard.press('ArrowDown');
@@ -181,7 +181,7 @@ var browser = null;
   assert.ok(pl2.saver && pl2.on && pl2.text !== pl.text, '→ goes to the next place and names it: ' + JSON.stringify([pl, pl2]));
   // ↑ the next look in Settings' order, for this run only: Aerials → the clock on black → Sleepy Welly.
   var look = function () {
-    return page.evaluate(function () { return {saver: FreeMyTV.saverOn(), cls: document.getElementById('saver').className}; });
+    return page.evaluate(function () { return {saver: WellyHooks.saverOn(), cls: document.getElementById('saver').className}; });
   };
   await page.keyboard.press('ArrowUp');
   await page.waitForTimeout(400);
@@ -211,13 +211,13 @@ var browser = null;
 
   // Control Center's Sleep Timer: tvOS 17's presets, Off → 15 min → 30 min → 1 h → 2 h → Off.
   var sleeps = await page.evaluate(function () {
-    FreeMyTV.drawer();
-    var cc = FreeMyTV.cc(), out = [], i, k;
+    WellyHooks.drawer();
+    var cc = WellyHooks.cc(), out = [], i, k;
     for (i = 0; i < cc.length; i++) if (cc[i].label === 'Sleep Timer') {
-      FreeMyTV.state.drawer = i;
+      WellyHooks.state.drawer = i;
       var tiles = document.querySelectorAll('#drawer .cctile'), tile = null;
       for (k = 0; k < tiles.length; k++) if (tiles[k].textContent.indexOf('Sleep Timer') === 0) tile = tiles[k];
-      for (k = 0; k < 5; k++) { FreeMyTV.activate(); out.push(tile.querySelector('.detail').textContent); }
+      for (k = 0; k < 5; k++) { WellyHooks.activate(); out.push(tile.querySelector('.detail').textContent); }
     }
     return out;
   });
@@ -230,10 +230,10 @@ var browser = null;
     var out = {};
     ['small', 'default', 'large'].forEach(function (v) {
       Prefs.set('textSize', v);
-      FreeMyTV.openSettings();
+      WellyHooks.openSettings();
       var row = document.querySelector('#settings .cat');
       out[v] = row ? parseFloat(getComputedStyle(row).fontSize) : 0;
-      FreeMyTV.home();
+      WellyHooks.home();
     });
     Prefs.set('textSize', 'default');
     return out;
@@ -289,27 +289,27 @@ var browser = null;
 
   // The channel keys (PageUp / PageDown on LG; [ and ] in a browser): the brightness the same way, with the sun.
   await page.waitForTimeout(2600);
-  var b0 = await page.evaluate(function () { return FreeMyTV.brightness(); });
+  var b0 = await page.evaluate(function () { return WellyHooks.brightness(); });
   assert.strictEqual(b0, 100, 'the brightness starts at 100');
   await page.keyboard.press('PageDown');
   await page.keyboard.press('[');
   await page.waitForTimeout(450);
   var bright = await page.evaluate(function () {
     var d = document.querySelector('#bright'), h = document.querySelector('#volhud');
-    return {level: FreeMyTV.brightness(), dim: parseFloat(getComputedStyle(d).opacity), mode: h.className, hud: FreeMyTV.volume().shown};
+    return {level: WellyHooks.brightness(), dim: parseFloat(getComputedStyle(d).opacity), mode: h.className, hud: WellyHooks.volume().shown};
   });
   assert.ok(bright.level === 98 && Math.abs(bright.dim - 0.013) < 0.005 && /bright/.test(bright.mode) && bright.hud,
     'channel down and [ dim the screen by 1 each, with the brightness HUD: ' + JSON.stringify(bright));
   await held('PageDown', 4);
-  bright = await page.evaluate(function () { return {level: FreeMyTV.brightness()}; });
+  bright = await page.evaluate(function () { return {level: WellyHooks.brightness()}; });
   assert.ok(bright.level <= 98 - 1 - 3 * 4 && bright.level >= 98 - 1 - 3 * 12, 'held channel down: 1, then several a step: ' + bright.level);
   await held('PageUp', 8);
   await page.waitForTimeout(300);
-  bright = await page.evaluate(function () { return {level: FreeMyTV.brightness(), dim: parseFloat(getComputedStyle(document.querySelector('#bright')).opacity)}; });
+  bright = await page.evaluate(function () { return {level: WellyHooks.brightness(), dim: parseFloat(getComputedStyle(document.querySelector('#bright')).opacity)}; });
   assert.ok(bright.level === 100 && bright.dim < 0.001, 'held channel up brings it back and stops at 100: ' + JSON.stringify(bright));
 
   // The demo's apps: the built-in Dock (the first six of SHELF found) and All Apps in the sample's order.
-  var lists = await page.evaluate(function () { localStorage.removeItem('mahittv.profile.' + Profiles.current().id); return FreeMyTV.apps(); });
+  var lists = await page.evaluate(function () { localStorage.removeItem('mahittv.profile.' + Profiles.current().id); return WellyHooks.apps(); });
   var wantGrid = ['Apple', 'YouTube Music', 'Spotify', 'Tubi', 'YouTube TV', 'Twitch', 'Hulu', 'HBO Max',
     'Peacock TV', 'Paramount+', 'Instagram', 'Roblox', 'Search', 'For You', 'TV & Utilities'];
   assert.deepStrictEqual(lists.grid, wantGrid, 'All Apps follows the TV\'s order, the folders at its end: ' + JSON.stringify(lists.grid));
@@ -317,10 +317,10 @@ var browser = null;
 
   // For You (audit 9.14): OK on its tile opens the Welly tab with the picks as cards, without asking a brain.
   var forYou = await page.evaluate(function () {
-    FreeMyTV.home();
-    var s = FreeMyTV.state;
-    s.zone = 'apps'; s.grid = FreeMyTV.apps().grid.indexOf('For You');
-    FreeMyTV.activate();
+    WellyHooks.home();
+    var s = WellyHooks.state;
+    s.zone = 'apps'; s.grid = WellyHooks.apps().grid.indexOf('For You');
+    WellyHooks.activate();
     return {tab: s.tab, zone: s.zone};
   });
   await page.waitForTimeout(900);
@@ -328,7 +328,7 @@ var browser = null;
     return {reply: (document.querySelector('#welly .reply') || {}).textContent || '', cards: document.querySelectorAll('#welly .cards .card').length};
   });
   assert.ok(forYou.tab === 2 && forYouShown.reply.length > 0 && forYouShown.cards > 0, 'For You opens Welly with a reply: ' + JSON.stringify([forYou, forYouShown]));
-  await page.evaluate(function () { FreeMyTV.home(); });
+  await page.evaluate(function () { WellyHooks.home(); });
   assert.ok(!lists.tcl || !lists.tcl.length, 'no TCL folder in the demo: ' + JSON.stringify(lists.tcl));
   assert.deepStrictEqual(lists.utilities.slice(0, 2), ['Live TV', 'Google TV Freeplay'],
     'TV & Utilities starts with what\'s for watching: ' + JSON.stringify(lists.utilities));
@@ -336,21 +336,21 @@ var browser = null;
   // Arrow keys: ↓ onto All Apps' shorter last row lands on its last app; ↑ from the tabs reaches Control Center's
   // bubble without switching tabs; ← goes back to that tab, or, while the dynamic dot shows, to the dot, then Welly.
   var nav = await page.evaluate(function () {
-    FreeMyTV.home();
-    var out = {}, s = FreeMyTV.state, n = FreeMyTV.apps().grid.length;
+    WellyHooks.home();
+    var out = {}, s = WellyHooks.state, n = WellyHooks.apps().grid.length;
     s.zone = 'apps'; s.grid = Math.min(n - 1, 6 + 5);   // row 2, column 6 (or the last one)
-    FreeMyTV.move(0, 1);
+    WellyHooks.move(0, 1);
     out.down = s.grid; out.last = n - 1;
-    FreeMyTV.home();
+    WellyHooks.home();
     s.zone = 'tabs'; s.tab = 0;
-    FreeMyTV.move(0, -1);
+    WellyHooks.move(0, -1);
     out.up = s.zone + ' ' + s.top + ' ' + s.tab;
-    FreeMyTV.move(-1, 0);   // the preview's sample song plays: the dynamic dot (beside the tab bar) first
+    WellyHooks.move(-1, 0);   // the preview's sample song plays: the dynamic dot (beside the tab bar) first
     out.dot = s.zone + ' ' + s.top;
-    FreeMyTV.move(-1, 0);   // on the song: ⏯ → ⏮
-    FreeMyTV.move(-1, 0);   // past ⏮: out of the dot
+    WellyHooks.move(-1, 0);   // on the song: ⏯ → ⏮
+    WellyHooks.move(-1, 0);   // past ⏮: out of the dot
     out.left = s.zone + ' ' + s.tab;
-    FreeMyTV.home();
+    WellyHooks.home();
     return out;
   });
   assert.ok(nav.down === nav.last || nav.last < 12, '↓ onto a shorter row: its last app: ' + JSON.stringify(nav));
@@ -362,45 +362,45 @@ var browser = null;
     'the Dock, in the TV\'s order: Netflix, Prime Video, YouTube, Apple TV, Disney+, Crunchyroll: ' + JSON.stringify(lists.dock));
   // The top right: the dynamic dot (the sample song plays), Control Center's bubble, then the pill. The bubble opens
   // Control Center (its pills in a fixed order, the volume under them); the pill opens the profile panel.
-  await page.evaluate(function () { FreeMyTV.home(); FreeMyTV.tab(2); });
+  await page.evaluate(function () { WellyHooks.home(); WellyHooks.tab(2); });
   await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(300);
-  assert.strictEqual(await page.evaluate(function () { return FreeMyTV.state.top; }), 2, '→ from Welly reaches the dynamic dot first');
+  assert.strictEqual(await page.evaluate(function () { return WellyHooks.state.top; }), 2, '→ from Welly reaches the dynamic dot first');
   await page.keyboard.press('ArrowRight');   // the song's ⏯ → ⏭
   await page.waitForTimeout(200);
   await page.keyboard.press('ArrowRight');   // past ⏭: out of the dot
   await page.waitForTimeout(300);
   var top = await page.evaluate(function () {
     var b = document.querySelector('#ccbtn').getBoundingClientRect(), p = document.querySelector('#pill').getBoundingClientRect();
-    return {zone: FreeMyTV.state.zone, top: FreeMyTV.state.top, bubble: document.querySelector('#ccbtn').className, left: b.right <= p.left};
+    return {zone: WellyHooks.state.zone, top: WellyHooks.state.top, bubble: document.querySelector('#ccbtn').className, left: b.right <= p.left};
   });
   assert.ok(top.zone === 'top' && top.top === 3 && /focus/.test(top.bubble) && top.left, '→ from Welly reaches the bubble, left of the pill: ' + JSON.stringify(top));
   await page.keyboard.press('Enter');
   await page.waitForTimeout(800);
   s = await state(page);
   assert.strictEqual(s.zone, 'drawer', 'OK on the bubble opens Control Center');
-  var controls = await page.evaluate(function () { return FreeMyTV.cc().filter(function (it) { return it.kind === 'tile'; }).map(function (it) { return it.label; }); });
+  var controls = await page.evaluate(function () { return WellyHooks.cc().filter(function (it) { return it.kind === 'tile'; }).map(function (it) { return it.label; }); });
   assert.deepStrictEqual(controls, ['Power', 'Audio Output', 'Wi-Fi', 'Bluetooth', 'Dark Mode', 'Do Not Disturb', 'Sleep Timer', 'Brightness', 'Speaker Mode', 'Listen Alone', 'Sounds'],
     'Control Center: its pills in order, two a row (Speaker Mode | Listen Alone, then Sounds)');
   // The playback card, first: OK plays and pauses, ← → skip, and it never leaves the panel.
   var media = await page.evaluate(function () {
-    FreeMyTV.state.drawer = 0;
+    WellyHooks.state.drawer = 0;
     var card = document.querySelector('#drawer .ccmedia'), play = card.querySelector('.mb.play'), out = {top: card.getBoundingClientRect().top < document.querySelector('#drawer .cctile').getBoundingClientRect().top};
     out.before = card.querySelector('.line').textContent;
     out.pausedBefore = play.className.indexOf('paused') >= 0;
-    FreeMyTV.activate();
+    WellyHooks.activate();
     out.pausedAfter = play.className.indexOf('paused') >= 0;
-    FreeMyTV.activate();
+    WellyHooks.activate();
     return out;
   });
   assert.ok(media.top && media.pausedBefore === false && media.pausedAfter === true, 'the card is first, and OK pauses it: ' + JSON.stringify(media));
   await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(150);
-  var skipped = await page.evaluate(function () { return {song: document.querySelector('#drawer .ccmedia .line').textContent, zone: FreeMyTV.state.zone}; });
+  var skipped = await page.evaluate(function () { return {song: document.querySelector('#drawer .ccmedia .line').textContent, zone: WellyHooks.state.zone}; });
   assert.ok(skipped.song !== media.before && skipped.zone === 'drawer', '→ skips, in place: ' + JSON.stringify(skipped));
   await page.keyboard.press('ArrowLeft');
   await page.waitForTimeout(150);
-  skipped = await page.evaluate(function () { return {song: document.querySelector('#drawer .ccmedia .line').textContent, zone: FreeMyTV.state.zone}; });
+  skipped = await page.evaluate(function () { return {song: document.querySelector('#drawer .ccmedia .line').textContent, zone: WellyHooks.state.zone}; });
   assert.ok(skipped.song === media.before && skipped.zone === 'drawer', '← skips back, and doesn\'t close the panel: ' + JSON.stringify(skipped));
   // As TimeCheckTest, on the web's copy: New Jersey in GMT is wrong; the sun's day is the same whatever the zone.
   var zone = await page.evaluate(function () {
@@ -418,11 +418,11 @@ var browser = null;
   assert.ok(grid.tiles.every(function (p, i) { return i % 2 === 0 || (Math.abs(p[1] - grid.tiles[i - 1][1]) < 8 && p[0] > grid.tiles[i - 1][0]); }) && grid.volumeTop > grid.lastBottom,
     'two pills a row, the volume under them: ' + JSON.stringify(grid));
   var dark = await page.evaluate(function () {
-    var cc = FreeMyTV.cc(), out = [document.body.className.indexOf('night') >= 0], i;
+    var cc = WellyHooks.cc(), out = [document.body.className.indexOf('night') >= 0], i;
     for (i = 0; i < cc.length; i++) if (cc[i].label === 'Dark Mode') {
-      FreeMyTV.state.drawer = i;
-      FreeMyTV.activate(); out.push(Prefs.theme(), document.body.className.indexOf('night') >= 0);
-      FreeMyTV.activate(); out.push(Prefs.theme(), document.body.className.indexOf('night') >= 0);
+      WellyHooks.state.drawer = i;
+      WellyHooks.activate(); out.push(Prefs.theme(), document.body.className.indexOf('night') >= 0);
+      WellyHooks.activate(); out.push(Prefs.theme(), document.body.className.indexOf('night') >= 0);
     }
     return out;
   });
@@ -430,18 +430,18 @@ var browser = null;
   assert.deepStrictEqual(dark.slice(1), dark[0] ? ['light', false, 'dark', true] : ['dark', true, 'light', false],
     'Dark Mode switches the look and back: ' + JSON.stringify(dark));
   var bright = await page.evaluate(function () {
-    var cc = FreeMyTV.cc(), out = [], i, k;
-    for (i = 0; i < cc.length; i++) if (cc[i].label === 'Brightness') { FreeMyTV.state.drawer = i; for (k = 0; k < 4; k++) { FreeMyTV.activate(); out.push(FreeMyTV.brightness()); } }
+    var cc = WellyHooks.cc(), out = [], i, k;
+    for (i = 0; i < cc.length; i++) if (cc[i].label === 'Brightness') { WellyHooks.state.drawer = i; for (k = 0; k < 4; k++) { WellyHooks.activate(); out.push(WellyHooks.brightness()); } }
     return out;
   });
   assert.deepStrictEqual(bright, [75, 50, 25, 100], 'Brightness steps 75, 50, 25, then back to 100');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(500);
-  await page.evaluate(function () { FreeMyTV.home(); FreeMyTV.tab(2); FreeMyTV.state.zone = 'top'; FreeMyTV.state.top = 4; });
+  await page.evaluate(function () { WellyHooks.home(); WellyHooks.tab(2); WellyHooks.state.zone = 'top'; WellyHooks.state.top = 4; });
   await page.keyboard.press('Enter');
   await page.waitForTimeout(800);
   var profile = await page.evaluate(function () {
-    return {zone: FreeMyTV.state.zone, labels: FreeMyTV.cc().map(function (it) { return it.label; }), faces: document.querySelectorAll('#drawer .who').length};
+    return {zone: WellyHooks.state.zone, labels: WellyHooks.cc().map(function (it) { return it.label; }), faces: document.querySelectorAll('#drawer .who').length};
   });
   assert.ok(profile.zone === 'drawer' && profile.faces >= 2 && profile.labels.indexOf('Lock') >= 0 && profile.labels.indexOf('Wi-Fi') < 0,
     'OK on the pill opens the profile panel (profiles, Lock; no Wi-Fi): ' + JSON.stringify(profile));
@@ -451,7 +451,7 @@ var browser = null;
   // The weather card: the next 6 hours, each label once (the night the clocks go back has 1 AM twice: data.js).
   // The card is built when it opens: first the weather itself (the sample can arrive late on a busy machine).
   await page.waitForFunction(function () { return !!Data.weather; }, null, {timeout: 15000}).catch(function () {});
-  await page.evaluate(function () { FreeMyTV.home(); FreeMyTV.forecast(); });
+  await page.evaluate(function () { WellyHooks.home(); WellyHooks.forecast(); });
   // Until its hours are in (the sample forecast can arrive late on a busy machine), then its spring settles.
   await page.waitForFunction(function () { return document.querySelectorAll('#forecast .hour .t').length > 0; }, null, {timeout: 5000})
     .catch(function () {});
@@ -469,7 +469,7 @@ var browser = null;
   await page.waitForTimeout(600);
 
   // A folder: OK opens it over All Apps, Back closes it onto the folder.
-  var opened = await page.evaluate(function () { return FreeMyTV.folder(); });
+  var opened = await page.evaluate(function () { return WellyHooks.folder(); });
   assert.ok(opened, 'All Apps has a folder (Apple, first)');
   await page.waitForTimeout(700);
   s = await state(page);
@@ -479,7 +479,7 @@ var browser = null;
   await page.waitForTimeout(500);
 
   // The Apple folder's FaceTime: OK opens its AirPlay guide (steps and a QR code that loads), OK closes it.
-  await page.evaluate(function () { FreeMyTV.folder(); });
+  await page.evaluate(function () { WellyHooks.folder(); });
   await page.waitForTimeout(700);
   await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(150);
@@ -504,7 +504,7 @@ var browser = null;
   var air = await page.evaluate(function () {
     var n = document.getElementById('island'), r = n.querySelector('.mid').getBoundingClientRect(), tabs = document.getElementById('tabs').getBoundingClientRect();
     return {a: parseFloat(getComputedStyle(n).opacity), state: Home.testIsland(), title: document.querySelector('#live-airpods .t').textContent,
-      wide: r.right - tabs.right, glyph: document.querySelector('#airglyph').className.indexOf('on') >= 0, body: document.body.className, zone: FreeMyTV.state.zone};
+      wide: r.right - tabs.right, glyph: document.querySelector('#airglyph').className.indexOf('on') >= 0, body: document.body.className, zone: WellyHooks.state.zone};
   });
   // Still in the app grid here: the tab bar is away, and the dot with it (as on Android, which draws them together).
   assert.strictEqual(air.zone, 'apps', 'still in the grid');
@@ -517,10 +517,10 @@ var browser = null;
   assert.ok(await page.evaluate(function () { return document.querySelector('#airglyph').className.indexOf('on') < 0; }), 'A again: the AirPods leave');
   s = await state(page);
   assert.strictEqual(s.zone, 'apps', 'Back closes the folder onto All Apps');
-  await page.evaluate(function () { FreeMyTV.home(); });
+  await page.evaluate(function () { WellyHooks.home(); });
 
   // The welcome setup: five steps, the theme shown as it's picked, then home (and it doesn't come back).
-  await page.evaluate(function () { Prefs.set('theme', 'light'); FreeMyTV.setup(); });
+  await page.evaluate(function () { Prefs.set('theme', 'light'); WellyHooks.setup(); });
   await page.waitForTimeout(600);
   await page.keyboard.press('Enter');   // Get Started
   await page.waitForTimeout(300);
@@ -549,7 +549,7 @@ var browser = null;
   assert.ok(done.done && done.shelf === 'picks' && done.showing < 0.2, 'the setup ends on the home screen with its choices: ' + JSON.stringify(done));
 
   // Settings as a floating sidebar (Appearance & Startup → Settings Style).
-  await page.evaluate(function () { Prefs.set('settingsStyle', 'sidebar'); FreeMyTV.openSettings(); });
+  await page.evaluate(function () { Prefs.set('settingsStyle', 'sidebar'); WellyHooks.openSettings(); });
   await page.waitForTimeout(600);
   var side = await page.evaluate(function () { var r = document.querySelector('#settings .side').getBoundingClientRect(); return {left: r.left, width: r.width, cls: document.querySelector('#settings').className}; });
   assert.ok(/sidebar/.test(side.cls) && Math.abs(side.left - 1080) < 20 && Math.abs(side.width - 760) < 20, 'Settings floats as a sidebar at x 1080: ' + JSON.stringify(side));
@@ -562,7 +562,7 @@ var browser = null;
   // field, then the sheet.
   await page.reload();
   await page.waitForTimeout(1500);
-  await page.evaluate(function () { FreeMyTV.openSettings(); });
+  await page.evaluate(function () { WellyHooks.openSettings(); });
   await page.waitForTimeout(300);
   await page.keyboard.press('ArrowDown');
   await page.waitForTimeout(150);
@@ -593,7 +593,7 @@ var browser = null;
     await page.waitForTimeout(300);
     var open = await page.evaluate(function (id) {
       var f = document.querySelector('#settings .srow.focus');
-      return {sheet: document.querySelector(id).className, tag: document.activeElement.tagName, zone: FreeMyTV.state.zone,
+      return {sheet: document.querySelector(id).className, tag: document.activeElement.tagName, zone: WellyHooks.state.zone,
         row: f ? f.textContent : '', title: (document.querySelector('#settings .rtitle') || {}).textContent};
     }, id);
     assert.ok(/\bopen\b/.test(open.sheet), id + ' opens from ' + focusText + ': ' + JSON.stringify(open));

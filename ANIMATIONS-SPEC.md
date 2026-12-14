@@ -1,4 +1,4 @@
-# Free My TV — motion specification
+# Welly — motion specification
 
 Every interaction across the three tabs (TV, Home, Welly) is driven by a spring: focus, press, dead ends, tabs,
 sheets, the Home camera, light toggles, Welly's replies. Nothing snaps, jumps or eases on a fixed curve, except short

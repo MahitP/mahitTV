@@ -15,7 +15,7 @@ case "$what" in
   *) echo "Usage: tools/check.sh [all|android|web]" >&2; exit 2 ;;
 esac
 
-packages="FreeMyTV-webos.ipk FreeMyTV-tizen.wgt"
+packages="Welly-webos.ipk Welly-tizen.wgt"
 kept=""
 wallpaper_classes=""
 watch_classes=""
@@ -35,7 +35,7 @@ cleanup() {
 trap cleanup EXIT
 
 if [ "$what" = all ] || [ "$what" = android ]; then
-  # mahitTV's Home hold and volume run on the key service, so it can't go off with the buttons, as upstream's does.
+  # Welly's Home hold and volume run on the key service, so it can't go off with the buttons, as upstream's does.
   if sed -n '/static boolean serviceWanted/,/^    }/p' app/src/io/freemytv/RemoteKeys.java | grep -q 'keyApp'; then
     echo "RemoteKeys.serviceWanted turns the key service off with the buttons: Home hold and volume need it." >&2
     exit 1
@@ -164,13 +164,13 @@ if [ "$what" = all ] || [ "$what" = web ]; then
     echo "web/ uses CSS older TVs don't have (above)." >&2
     exit 1
   fi
-  # On screen it's mahitTV: code and catalogues merged from upstream bring the old name back.
-  if grep -nE 'trf?\("[^"]*Free My TV|setContentDescription\("Free My TV|Free My TV</' app/src/io/freemytv/*.java; then
-    echo "On-screen text says Free My TV (above): it's mahitTV here." >&2
+  # On screen it's Welly: code and catalogues merged from upstream bring the old names back.
+  if grep -nE 'trf?\("[^"]*(Free My TV|mahitTV)|setContentDescription\("(Free My TV|mahitTV)|(Free My TV|mahitTV)</' app/src/io/freemytv/*.java; then
+    echo "On-screen text says an old name (above): it's Welly here." >&2
     exit 1
   fi
-  if grep -l 'Free My TV' app/assets/i18n/*.json; then
-    echo "A catalogue says Free My TV (above): python3 tools/merge_i18n.py rebrands them." >&2
+  if grep -lE 'Free My TV|mahitTV' app/assets/i18n/*.json; then
+    echo "A catalogue says an old name (above): python3 tools/merge_i18n.py rebrands them." >&2
     exit 1
   fi
 fi

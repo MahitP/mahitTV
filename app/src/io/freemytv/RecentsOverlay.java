@@ -26,11 +26,11 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Recent apps (TVOS-LAUNCHER-MERGE-SPEC.md S3), as tvOS's app switcher: the current profile's last apps, from mahitTV's
+ * Recent apps (TVOS-LAUNCHER-MERGE-SPEC.md S3), as tvOS's app switcher: the current profile's last apps, from Welly's
  * own launch history (WatchLog), over the Frosted Horizon. The focused card is 845×475 in front, its neighbours stacked
  * behind it, smaller and dimmed (the deck formula, deck()); each card has its app's icon and name above it. ← → move
  * the stack (SPATIAL_SCROLL, a bump at the ends); OK opens it; Back closes. ↑ lifts the card 40 px with "Close"; a second ↑ or OK within
- * ARM_MS closes that app (HomeMode.forceStop, mahitTV mode only, never a system or home app: Part 2 §4) and the card
+ * ARM_MS closes that app (HomeMode.forceStop, Welly mode only, never a system or home app: Part 2 §4) and the card
  * leaves the row. Guest has no history, so an empty state. HomeView adds it like LockView and sends it keys.
  * The cards are made off the UI thread when it opens; a frame only moves springs.
  * The switcher idea is adapted from tvOS-Launcher (Apache-2.0).
@@ -229,8 +229,8 @@ final class RecentsOverlay extends View implements Choreographer.FrameCallback {
         Click click = Click.current();
         if (click != null) click.open();
         new Thread(() -> {
-            boolean mahitTV = HomeMode.FREE.equals(HomeMode.state(c).optString("mode"));
-            boolean done = mahitTV && HomeMode.forceStop(c, it.pkg);
+            boolean Welly = HomeMode.FREE.equals(HomeMode.state(c).optString("mode"));
+            boolean done = Welly && HomeMode.forceStop(c, it.pkg);
             post(() -> {
                 closingApp = false;
                 if (done) {
@@ -240,8 +240,8 @@ final class RecentsOverlay extends View implements Choreographer.FrameCallback {
                 } else {
                     armed = -1;
                     lift.target = 0;
-                    Pill.show(getContext(), mahitTV ? Ui.trf("Couldn’t close {app}.", "app", it.label)
-                            : Ui.tr("Closing apps needs mahitTV mode."));
+                    Pill.show(getContext(), Welly ? Ui.trf("Couldn’t close {app}.", "app", it.label)
+                            : Ui.tr("Closing apps needs Welly mode."));
                 }
                 wake();
             });

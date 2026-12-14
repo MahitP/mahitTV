@@ -1,7 +1,7 @@
 import SwiftUI
 import VisionKit
 
-/// Pairing = scanning the QR code mahitTV shows in Settings › System › Phone Remote (or pasting its address).
+/// Pairing = scanning the QR code Welly shows in Settings › System › Phone Remote (or pasting its address).
 struct PairSheet: View {
     let tv: TV
     @Environment(\.dismiss) private var dismiss
@@ -43,7 +43,7 @@ struct PairSheet: View {
                 }
 
                 if wrong {
-                    Text("That isn't a mahitTV Phone Remote code.")
+                    Text("That isn't a Welly Phone Remote code.")
                         .font(.footnote)
                         .foregroundStyle(.orange)
                 }

@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The welcome setup ("Welcome to mahitTV"): on a new TV after the startup (before "Who's Watching?"), and from Settings →
+ * The welcome setup ("Welcome to Welly"): on a new TV after the startup (before "Who's Watching?"), and from Settings →
  * System → Run Setup Again. Four steps in one Liquid Glass card over the Frosted Horizon (never a flat black): Welcome;
  * the look (Light, Dark or Automatic, and Liquid or Frosted glass, both shown at once as they're picked); the Top Shelf;
  * the profiles and the weather (°F or °C), then "You're All Set". ← → pick in a row, ↑ ↓ move between rows, OK goes on,
@@ -324,7 +324,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
         switch (step) {
             case 0:
                 hero = true;
-                title = Ui.tr("Welcome to mahitTV");
+                title = Ui.tr("Welcome to Welly");
                 line = Ui.tr("A home screen for your TV, made like Apple TV.");
                 buttonText = Ui.tr("Get Started");
                 String[] langs = SettingsActivity.SettingsView.languageChoices(), langNames = new String[langs.length];

@@ -2,7 +2,7 @@
 /*
  * 1920×1080 screenshots of the web home screen (the LG/Samsung build, which follows HomeView) into previews/:
  * light and dark, the Dock focused, the Top Shelf focused, the app grid open, the clock without picks, and the Home and
- * Welly tabs (a light on, an answered prompt), and mahitTV's profiles: the Liquid Glass intro, "Who's Watching?", the PIN pad
+ * Welly tabs (a light on, an answered prompt), and Welly's profiles: the Liquid Glass intro, "Who's Watching?", the PIN pad
  * (mid-entry, a wrong PIN, the unlock), each profile's Dock and Welly's Continue Watching, and Settings' resets; and the
  * startup's six-frame motion strips (`node tools/screenshots.js startup` for only those).
  * The home screen shots open index.html?nolock (preview builds only), which skips the intro and the lock.
@@ -113,7 +113,7 @@ function themed(theme) {
   };
 }
 
-/** mahitTV's profiles in one session, from power-on: web-mahittv-<name>.png by day, web-mahittv-night-<name>.png. */
+/** Welly's profiles in one session, from power-on: web-mahittv-<name>.png by day, web-mahittv-night-<name>.png. */
 async function shootProfiles(browser, theme) {
   const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ theme, ids }) => {
@@ -145,12 +145,12 @@ async function shootProfiles(browser, theme) {
   await page.waitForTimeout(700);
   await type('212'); await key('3', 640); await shot('unlock');          // the avatar on its way to the pill
   await page.waitForTimeout(1500); await shot('home-mahit');
-  await page.evaluate('FreeMyTV.lock()'); await page.waitForTimeout(900);
+  await page.evaluate('WellyHooks.lock()'); await page.waitForTimeout(900);
   await key('ArrowRight', 400); await key('Enter', 700); await type('2013'); await page.waitForTimeout(2200);
   await shot('home-dhruvin');                                             // Dhruvin's own Dock
-  await page.evaluate('FreeMyTV.lock()'); await page.waitForTimeout(900);
+  await page.evaluate('WellyHooks.lock()'); await page.waitForTimeout(900);
   await key('ArrowLeft', 400); await key('Enter', 700); await type('2123'); await page.waitForTimeout(2000);
-  await page.evaluate('FreeMyTV.openSettings()'); await page.waitForTimeout(900); await shot('settings');
+  await page.evaluate('WellyHooks.openSettings()'); await page.waitForTimeout(900); await shot('settings');
   await key('Enter', 700); await shot('settings-profiles');
   await key('Escape', 500);
   for (let i = 0; i < 5; i++) await key('ArrowDown', 200);
@@ -208,7 +208,7 @@ async function shootStartupStrip(browser, theme) {
     figcaption { height: ${LABEL - 8}px; line-height: ${LABEL - 8}px; white-space: nowrap; overflow: hidden; color: #AEB7C6; }
     figcaption b { color: #FFF; margin-right: 10px; }
     img { display: block; width: ${W}px; height: ${H}px; border-radius: 10px; }
-  </style></head><body><h1>mahitTV startup · ${theme === 'dark' ? 'Night' : 'Day'} <span>Anamorphic Horizon &amp; Optical Liquid Glass Ignition</span></h1><main>${cells}</main></body></html>`);
+  </style></head><body><h1>Welly startup · ${theme === 'dark' ? 'Night' : 'Day'} <span>Anamorphic Horizon &amp; Optical Liquid Glass Ignition</span></h1><main>${cells}</main></body></html>`);
   await sp.waitForFunction(() => Array.from(document.images).every((i) => i.complete));
   const file = path.join(OUT, `startup-motion-strip-${theme === 'dark' ? 'night' : 'day'}.png`);
   await sp.screenshot({ path: file, fullPage: true });
@@ -270,9 +270,9 @@ async function shootWellyBloub(browser) {
 // (the page's test hooks), then `wait` ms; `saver` sets the screensaver style first.
 const MERGE_SHOTS = [
   { name: 'topshelf-recess', keys: ['ArrowUp'], wait: 1200 },     // the Dock stays, 36 px lower
-  { name: 'forecast', js: 'FreeMyTV.forecast()', wait: 1200 },
-  { name: 'recents', js: 'Profiles.unlock(Profiles.byId("mahit")); FreeMyTV.recents()', wait: 1400 },
-  { name: 'saver-nature', saver: 'nature', js: 'FreeMyTV.showSaver()', wait: 3500 },
+  { name: 'forecast', js: 'WellyHooks.forecast()', wait: 1200 },
+  { name: 'recents', js: 'Profiles.unlock(Profiles.byId("mahit")); WellyHooks.recents()', wait: 1400 },
+  { name: 'saver-nature', saver: 'nature', js: 'WellyHooks.showSaver()', wait: 3500 },
 ];
 
 async function shootMerge(browser, theme, shot) {
@@ -304,35 +304,35 @@ async function shootMerge(browser, theme, shot) {
 // folder, Recent Apps, the screensavers, Settings full screen and as a sidebar, the welcome setup):
 // web-tvos-<theme>-<name>.png. `prefs` go into fmtv.prefs; each step is a key ('x'), {down|up: key}, {js} or {wait}.
 const TVOS_SHOTS = [
-  { name: 'cc-bubble', steps: [{ js: 'FreeMyTV.tab(2)' }, { wait: 500 }, 'ArrowRight', { wait: 700 }] },
-  { name: 'control-center', steps: [{ js: "FreeMyTV.drawer('controls')" }, { wait: 1000 }] },
-  { name: 'profile-panel', steps: [{ js: 'FreeMyTV.profile()' }, { wait: 1000 }] },
-  { name: 'control-center-volume', steps: [{ js: "FreeMyTV.drawer('controls')" }, { wait: 800 }, 'ArrowDown', 'ArrowDown',
+  { name: 'cc-bubble', steps: [{ js: 'WellyHooks.tab(2)' }, { wait: 500 }, 'ArrowRight', { wait: 700 }] },
+  { name: 'control-center', steps: [{ js: "WellyHooks.drawer('controls')" }, { wait: 1000 }] },
+  { name: 'profile-panel', steps: [{ js: 'WellyHooks.profile()' }, { wait: 1000 }] },
+  { name: 'control-center-volume', steps: [{ js: "WellyHooks.drawer('controls')" }, { wait: 800 }, 'ArrowDown', 'ArrowDown',
     'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', { wait: 700 }] },
-  { name: 'control-center-dnd', steps: [{ js: "FreeMyTV.drawer('controls')" }, { wait: 800 }, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowRight',
+  { name: 'control-center-dnd', steps: [{ js: "WellyHooks.drawer('controls')" }, { wait: 800 }, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowRight',
     'Enter', { wait: 250 }] },
   { name: 'brightness-hud', steps: ['[', '[', '[', '[', '[', '[', { wait: 500 }] },
-  { name: 'weather-card', steps: [{ js: 'FreeMyTV.forecast()' }, { wait: 1100 }] },
-  { name: 'folder', steps: [{ js: 'FreeMyTV.folder()' }, { wait: 600 }, 'ArrowRight', { wait: 700 }] },
-  { name: 'setup-welcome', steps: [{ js: 'FreeMyTV.setup()' }, { wait: 1000 }] },
-  { name: 'setup-look', steps: [{ js: 'FreeMyTV.setup(1)' }, { wait: 1000 }] },
-  { name: 'setup-top-shelf', steps: [{ js: 'FreeMyTV.setup(2)' }, { wait: 800 }, 'ArrowDown', { wait: 500 }] },
-  { name: 'setup-privacy', steps: [{ js: 'FreeMyTV.setup(3)' }, { wait: 1000 }] },
-  { name: 'setup-done', steps: [{ js: 'FreeMyTV.setup(4)' }, { wait: 1000 }] },
-  { name: 'settings-sidebar', prefs: { settingsStyle: 'sidebar' }, steps: [{ js: 'FreeMyTV.openSettings()' }, { wait: 1000 }] },
-  { name: 'settings-sidebar-rows', prefs: { settingsStyle: 'sidebar' }, steps: [{ js: 'FreeMyTV.openSettings()' }, { wait: 700 },
+  { name: 'weather-card', steps: [{ js: 'WellyHooks.forecast()' }, { wait: 1100 }] },
+  { name: 'folder', steps: [{ js: 'WellyHooks.folder()' }, { wait: 600 }, 'ArrowRight', { wait: 700 }] },
+  { name: 'setup-welcome', steps: [{ js: 'WellyHooks.setup()' }, { wait: 1000 }] },
+  { name: 'setup-look', steps: [{ js: 'WellyHooks.setup(1)' }, { wait: 1000 }] },
+  { name: 'setup-top-shelf', steps: [{ js: 'WellyHooks.setup(2)' }, { wait: 800 }, 'ArrowDown', { wait: 500 }] },
+  { name: 'setup-privacy', steps: [{ js: 'WellyHooks.setup(3)' }, { wait: 1000 }] },
+  { name: 'setup-done', steps: [{ js: 'WellyHooks.setup(4)' }, { wait: 1000 }] },
+  { name: 'settings-sidebar', prefs: { settingsStyle: 'sidebar' }, steps: [{ js: 'WellyHooks.openSettings()' }, { wait: 1000 }] },
+  { name: 'settings-sidebar-rows', prefs: { settingsStyle: 'sidebar' }, steps: [{ js: 'WellyHooks.openSettings()' }, { wait: 700 },
     'ArrowDown', 'ArrowRight', { wait: 900 }] },
-  { name: 'inputs', steps: [{ js: 'FreeMyTV.profile()' }, { wait: 700 }, { js: 'FreeMyTV.inputs()' }, { wait: 1000 }] },
+  { name: 'inputs', steps: [{ js: 'WellyHooks.profile()' }, { wait: 700 }, { js: 'WellyHooks.inputs()' }, { wait: 1000 }] },
   { name: 'volume-hud', steps: ['+', '+', '+', '+', '-', { wait: 500 }] },
   { name: 'airpods-toast', steps: ['a', { wait: 900 }] },
   { name: 'airpods-volume-hud', steps: ['a', { wait: 300 }, '+', '+', '-', { wait: 600 }] },
-  { name: 'airpods-control-center', steps: ['a', { wait: 3900 }, { js: "FreeMyTV.drawer('controls')" }, { wait: 1000 }] },
-  { name: 'apple-folder', steps: [{ js: 'FreeMyTV.folder()' }, { wait: 900 }] },
-  { name: 'guide-facetime', steps: [{ js: "FreeMyTV.guide('facetime')" }, { wait: 800 }] },
-  { name: 'guide-fitness', steps: [{ js: "FreeMyTV.guide('fitness')" }, { wait: 800 }] },
-  { name: 'guide-podcasts', steps: [{ js: "FreeMyTV.guide('podcasts')" }, { wait: 800 }] },
-  { name: 'guide-music', steps: [{ js: "FreeMyTV.guide('music')" }, { wait: 800 }] },
-  { name: 'home-dock', steps: [{ js: 'FreeMyTV.tab(1)' }, { wait: 700 }, 'h', { wait: 1100 }] },
+  { name: 'airpods-control-center', steps: ['a', { wait: 3900 }, { js: "WellyHooks.drawer('controls')" }, { wait: 1000 }] },
+  { name: 'apple-folder', steps: [{ js: 'WellyHooks.folder()' }, { wait: 900 }] },
+  { name: 'guide-facetime', steps: [{ js: "WellyHooks.guide('facetime')" }, { wait: 800 }] },
+  { name: 'guide-fitness', steps: [{ js: "WellyHooks.guide('fitness')" }, { wait: 800 }] },
+  { name: 'guide-podcasts', steps: [{ js: "WellyHooks.guide('podcasts')" }, { wait: 800 }] },
+  { name: 'guide-music', steps: [{ js: "WellyHooks.guide('music')" }, { wait: 800 }] },
+  { name: 'home-dock', steps: [{ js: 'WellyHooks.tab(1)' }, { wait: 700 }, 'h', { wait: 1100 }] },
   { name: 'recents', steps: [{ down: 'h' }, { wait: 700 }, { up: 'h' }, { wait: 1100 }] },
   { name: 'saver-photos', prefs: { saverStyle: 'photos' }, steps: ['s', { wait: 3500 }] },
   { name: 'saver-nature', prefs: { saverStyle: 'nature', saverScene: 'golden' }, steps: ['s', { wait: 3500 }] },
@@ -343,11 +343,11 @@ const TVOS_SHOTS = [
   { name: 'saver-shuffle', prefs: { saverStyle: 'shuffle' }, steps: ['s', { wait: 3500 }] },
   { name: 'saver-aerials-place', prefs: { saverStyle: 'aerials' }, steps: ['s', { wait: 3500 }, 'ArrowDown', { wait: 900 }] },
   { name: 'saver-nature-place', prefs: { saverStyle: 'nature', saverScene: 'fog' }, steps: ['s', { wait: 3500 }, 'ArrowDown', { wait: 900 }] },
-  { name: 'text-size-large', prefs: { textSize: 'large' }, steps: [{ js: 'FreeMyTV.openSettings()' }, { wait: 700 }, 'ArrowDown', 'ArrowRight', { wait: 900 }] },
-  { name: 'text-size-small', prefs: { textSize: 'small' }, steps: [{ js: 'FreeMyTV.openSettings()' }, { wait: 700 }, 'ArrowDown', 'ArrowRight', { wait: 900 }] },
-  { name: 'settings', steps: [{ js: 'FreeMyTV.openSettings()' }, { wait: 1000 }] },
-  { name: 'settings-appearance', steps: [{ js: 'FreeMyTV.openSettings()' }, { wait: 700 }, 'ArrowDown', 'ArrowRight', { wait: 900 }] },
-  { name: 'settings-choice', steps: [{ js: 'FreeMyTV.openSettings()' }, { wait: 700 }, 'ArrowDown', 'ArrowRight',
+  { name: 'text-size-large', prefs: { textSize: 'large' }, steps: [{ js: 'WellyHooks.openSettings()' }, { wait: 700 }, 'ArrowDown', 'ArrowRight', { wait: 900 }] },
+  { name: 'text-size-small', prefs: { textSize: 'small' }, steps: [{ js: 'WellyHooks.openSettings()' }, { wait: 700 }, 'ArrowDown', 'ArrowRight', { wait: 900 }] },
+  { name: 'settings', steps: [{ js: 'WellyHooks.openSettings()' }, { wait: 1000 }] },
+  { name: 'settings-appearance', steps: [{ js: 'WellyHooks.openSettings()' }, { wait: 700 }, 'ArrowDown', 'ArrowRight', { wait: 900 }] },
+  { name: 'settings-choice', steps: [{ js: 'WellyHooks.openSettings()' }, { wait: 700 }, 'ArrowDown', 'ArrowRight',
     'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter', { wait: 900 }] },
 ];
 
@@ -522,7 +522,7 @@ async function shootAppleWallpapers(browser) {
   BASE = 'http://127.0.0.1:' + server.address().port + '/index.html';
   PAGE = BASE + '?nolock';
   const browser = await chromium.launch();
-  const only = process.argv[2];   // "profiles" shoots only mahitTV's, "merge" the tvOS-Launcher merge's, "tvos" the tvOS pass
+  const only = process.argv[2];   // "profiles" shoots only Welly's, "merge" the tvOS-Launcher merge's, "tvos" the tvOS pass
   if (only === 'tvos') {
     for (const theme of ['light', 'dark']) {
       for (const shot of TVOS_SHOTS) console.log('wrote', path.relative(ROOT, await shootTvos(browser, theme, shot)));

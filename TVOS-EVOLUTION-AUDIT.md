@@ -1,8 +1,8 @@
-# tvOS evolution audit: 9.2 → 27.2, and what mahitTV does with it
+# tvOS evolution audit: 9.2 → 27.2, and what Welly does with it
 
-mahitTV keeps its own layout (TV · Home · Welly, the clay house, Welly, the five profiles) and takes tvOS's look and
+Welly keeps its own layout (TV · Home · Welly, the clay house, Welly, the five profiles) and takes tvOS's look and
 behaviour wherever there's an Apple equivalent. This file lists, version by version, what tvOS did, where it came from,
-and where it is in mahitTV (Android `app/src/`, web `web/`). The last section is the checklist for a side-by-side with
+and where it is in Welly (Android `app/src/`, web `web/`). The last section is the checklist for a side-by-side with
 Xcode's tvOS Simulator.
 
 ## How this was researched, and how sure each point is
@@ -32,7 +32,7 @@ Xcode's tvOS Simulator.
 - **Folders** `[reported]`: hold an app until it wiggles, then drag it onto another, or press Play/Pause for a menu
   (New Folder, Move to…, Move to Home Screen, Delete, Cancel). A folder shows nine apps at a time and scrolls for more.
 - **App switcher** `[reported]`: double press Home; previews stacked like cards, swiped between.
-- **In mahitTV:**
+- **In Welly:**
   - Folders open as a frosted card with a white title badge, springing out of the folder's tile. They now show 3
     columns and 9 apps, and the apps slide up a row at a time past that (`FOLDER_COLUMNS = 3, FOLDER_ROWS = 3` in
     `HomeView.java`, `FOLDER_COLS` / `FOLDER_ROWS` and `folderScroll()` in `web/home.js`).
@@ -47,7 +47,7 @@ Xcode's tvOS Simulator.
 ### tvOS 10 to 11 (2016–17): dark mode, automatic switching
 
 - Dark mode `[reported]` (10), then Automatic, by time of day (11).
-- **In mahitTV:** Theme is Automatic / Light / Dark (Settings → Appearance), and Control Center's Dark Mode tile flips
+- **In Welly:** Theme is Automatic / Light / Dark (Settings → Appearance), and Control Center's Dark Mode tile flips
   between Light and Dark.
 
 ### tvOS 12 (2018): Aerials' location
@@ -55,7 +55,7 @@ Xcode's tvOS Simulator.
 - **Location name** `[documented]` (Apple's tvOS 12 notes): during an Aerial, tap the remote for the place's name, and
   swipe left or right for another place. MacStories: the name is "a line of text in the lower-left corner", fading after
   a moment. On today's remotes, a tap on the clickpad, or the Down button `[reported]`.
-- **In mahitTV:** over Apple Aerials and Nature Clock, **↓** shows the name and **← / →** go to the previous or next
+- **In Welly:** over Apple Aerials and Nature Clock, **↓** shows the name and **← / →** go to the previous or next
   place. The name sits bottom left, 80 px in and 32 px above the 60 px safe area, at 30 px semibold white with a soft
   shadow. It fades in over 0.4–0.5 s, stays 4 s, and fades out. Any other key still wakes the TV.
   - Web: `Saver.key()` and `caption()` in `web/saver.js`, `#saver .place` in `web/home.css`, and the key path in
@@ -71,7 +71,7 @@ Xcode's tvOS Simulator.
 
 - **Control Center** `[reported]` arrives in 13, redesigned in 14. Also full-screen previews on the home screen,
   rounder icons, and scrolling lyrics.
-- **In mahitTV:** the Top Shelf is full screen behind the Dock, the tiles are 5:3 rounded squircles, and Control Center
+- **In Welly:** the Top Shelf is full screen behind the Dock, the tiles are 5:3 rounded squircles, and Control Center
   is described under 17 and 27.
 
 ### tvOS 17 (2023): Control Center top right, Sleep Timer, profiles
@@ -79,7 +79,7 @@ Xcode's tvOS Simulator.
 - **Control Center** `[reported]` lives top right on the home screen, with pages.
 - **Sleep Timer** `[documented]` (Apple's tvOS 17 guide): 15 Minutes, 30 Minutes, 1 Hour, 2 Hours, and Cancel.
 - **Do Not Disturb** `[documented]` turns off notifications while you watch. Profiles switch from Control Center.
-- **In mahitTV:**
+- **In Welly:**
   - Control Center has its own round button left of the time-and-avatar pill. The pill opens the profile menu
     (profiles, weather, Inputs, Screensaver, Lock, Home Settings, TV Settings).
   - Control Center is the fixed grid you chose: Power | Audio Output, Wi-Fi | Bluetooth, Dark Mode | Do Not Disturb,
@@ -96,13 +96,13 @@ Xcode's tvOS Simulator.
 - **Screensavers** `[documented]` (Apple Newsroom): Portraits (depth-layered photos and clock), and Snoopy later in
   the year.
 - **InSight and Enhance Dialogue** belong to the TV app and audio, with no home screen equivalent.
-- **In mahitTV:** Nature Clock plays Portraits' part: a giant clock between the scene and its cut-out foreground. There
+- **In Welly:** Nature Clock plays Portraits' part: a giant clock between the scene and its cut-out foreground. There
   is no Snoopy, because Peanuts characters are licensed, and drawing a Welly screensaver is a design job of its own.
 
 ### tvOS 26 (2025): Liquid Glass
 
 - **Liquid Glass** `[reported]` (Wikipedia; the version numbers jump to the year).
-- **In mahitTV:** the Dock, the panels, the pill, the tab bar and the Settings sidebar are glass. On Android it's an
+- **In Welly:** the Dock, the panels, the pill, the tab bar and the Settings sidebar are glass. On Android it's an
   AGSL shader from Android 13 (`Shaders`, `Scene.liquid`), with blurred stand-ins before that. On the web it's a blurred
   copy of the backdrop under a tint, with no `backdrop-filter` (see 27). Focused tiles carry a moving sheen with their
   tilt.
@@ -116,7 +116,7 @@ Xcode's tvOS Simulator.
 - **Hi-Res Lossless and a new Podcasts app** `[reported]`: apps, not home screen.
 - **"Liquid Glass refinement", "specular wiggle", "hues bleeding through"** `[brief]`: not found in writing. Several
   sites call Liquid Glass new in 27, which contradicts 26.
-- **In mahitTV:**
+- **In Welly:**
   - **Control Center opens faster:** its own spring, `CC_OPEN` (response 0.32, damping 0.86), instead of a sheet's
     0.44 / 0.88, with its rows 18 ms apart instead of 25. `Spring.CC_OPEN`, `P.CC_OPEN`.
   - **Text Size** (Settings → Appearance & Startup, under Theme): Small 90 %, Default, Large 115 %, for the whole TV.
@@ -140,14 +140,14 @@ Xcode's tvOS Simulator.
 - **New profile characters** `[reported]` (Snoopy, Frog & Toad, Stillwater), and sign language in the TV app.
 - **"AutoMix pill" and an album-coloured Music background** `[brief]`: AutoMix is Apple Music's own player.
   `[brief]` also: the avatar-tinted profile glow.
-- **In mahitTV:**
+- **In Welly:**
   - **Shuffle** is the first choice under Screensaver. It shows Aerials, Nature Clock, Photos and Aurora in turn,
     20 minutes each through the day, and changes over while it shows. Web: `styleNow()` and `SHUFFLE` in `saver.js`.
     Android: `shuffleMode()` in `DreamView`, which restarts the look when its 20 minutes are up.
   - **The Music tile** is a white note on black glass (#3A3A3C → #000000) in light and dark. `BRANDS` in
     `web/home.js`, `TILE_STYLE` in `HomeView.java`, and the colours in `HomeApps` and `web/tv.js`. The note is
-    mahitTV's own drawing, not Apple's artwork.
-  - **Not done:** an album-tinted Music screen and an AutoMix pill (mahitTV has no music player; Apple Music runs as its
+    Welly's own drawing, not Apple's artwork.
+  - **Not done:** an album-tinted Music screen and an AutoMix pill (Welly has no music player; Apple Music runs as its
     own app), and the avatar-coloured glow (no source found).
 
 ## Still open
@@ -177,9 +177,9 @@ python3 tools/simulator_compare.py sim-home.png previews/web-tvos-light-home-doc
 compares one region. The Simulator's own apps differ from yours, so compare **layout, type, materials and motion**, not
 the icons.
 
-**Frames to capture**, with the mahitTV screenshot each one goes against:
+**Frames to capture**, with the Welly screenshot each one goes against:
 
-| # | Simulator | mahitTV (`previews/web-tvos-<theme>-…`) | Check |
+| # | Simulator | Welly (`previews/web-tvos-<theme>-…`) | Check |
 | --- | --- | --- | --- |
 | 1 | Home screen, Dock row focused | `home-dock` | tile size and corner radius; gap (57 px); focused scale (1.23×) and shadow; name under the focused tile |
 | 2 | Home, ↑ to the Top Shelf | `topshelf-recess` | how far the Dock recesses; Top Shelf title position and type |
@@ -252,7 +252,7 @@ time it takes to settle) and its damping (1 = no bounce, lower = some overshoot)
 | App tiles | Partly | On the TV, each tile uses the app's own artwork in a glass tile; the web preview uses each brand's color and name, plus the bundled logos |
 | Wi-Fi name, Bluetooth headphones, remote | Partly | Android shows the Wi-Fi name where Android allows it, and the playing headphones' name; the remote's name isn't read (Android hides paired-device names without Bluetooth permission); the preview reads `preview_wifi` / `preview_bluetooth` |
 | The TV's Settings pages | Code paths only | Each Google TV Settings row tries the public Android action, then the TV's Settings |
-| Build and checks | Yes | `./build.sh` → Built FreeMyTV.apk; `tools/check.sh` → All checks passed |
+| Build and checks | Yes | `./build.sh` → Built Welly.apk; `tools/check.sh` → All checks passed |
 
 **Ready for the TV, after one check on the TV itself.** Everything above builds and passes its tests. This build machine
 can't run an Android emulator, so before calling it done, check these on the TCL:
@@ -264,7 +264,7 @@ can't run an Android emulator, so before calling it done, check these on the TCL
 
 ## Part 4: Apple apps and AirPods on a Google TV
 
-What's real here and what isn't. Nothing in mahitTV pretends to be an Apple app.
+What's real here and what isn't. Nothing in Welly pretends to be an Apple app.
 
 ### Built
 
@@ -288,7 +288,7 @@ What's real here and what isn't. Nothing in mahitTV pretends to be an Apple app.
 | FaceTime on the TV | FaceTime on the web needs Chrome or Edge with a camera, and someone with an Apple device has to start the call. The TV has no camera, and Android TV's WebView isn't Chrome. |
 | Continuity Camera (iPhone as webcam) | This only works between an iPhone and an Apple TV or Mac. A web page on the iPhone can't use its camera over plain HTTP: browsers require HTTPS for that, and a TV on the home network has no certificate. |
 | Fitness+ rings and heart rate | Your Activity data stays on your iPhone and Apple Watch, and Android has no way to read it. Showing rings would mean showing made-up numbers. |
-| An Apple Music player inside mahitTV | There's no Apple Music API for Android TV apps. Use the Apple Music app itself, or AirPlay from an iPhone. |
+| An Apple Music player inside Welly | There's no Apple Music API for Android TV apps. Use the Apple Music app itself, or AirPlay from an iPhone. |
 | Starting AirPlay from the home screen | Apps can't control the TV's AirPlay receiver. It's part of the TV's firmware, and only some TCL models have it. |
 
 ### Installing Apple Music yourself
@@ -297,11 +297,11 @@ What's real here and what isn't. Nothing in mahitTV pretends to be an Apple app.
 - **Sideloading:** `tools/sideload.sh <TV IP> <file>` installs an `.apk` or a split bundle (`.apks`, `.apkm`, `.xapk`)
   over ADB. It first refuses any file whose certificate doesn't name Apple Inc., since a repackaged APK from a mirror
   is how malware gets onto a TV, and it installs only the pieces for the TV's processor. The phone build runs, but it
-  isn't made for a remote. mahitTV finds it by its package, `com.apple.android.music`, and the Apple folder opens it.
+  isn't made for a remote. Welly finds it by its package, `com.apple.android.music`, and the Apple folder opens it.
   FaceTime, Fitness+ and Podcasts have no Android app to sideload, so their guides stay.
 - **Cider and similar:** these are desktop apps, with no Android TV build.
 - **AirPlay on TCL:** where the model has it, turn it on in the TV's own settings (*Settings › Channels & Inputs ›
-  Apple AirPlay & HomeKit*). mahitTV doesn't change it, per the rule against changing the TV's own settings.
+  Apple AirPlay & HomeKit*). Welly doesn't change it, per the rule against changing the TV's own settings.
 
 ## Sources
 

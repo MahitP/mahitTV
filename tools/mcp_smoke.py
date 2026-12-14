@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Smoke test for a paired mahitTV (CLAUDE-MCP-PLAN.md Phase 7): read-only calls through the real /mcp, nothing changes.
+"""Smoke test for a paired Welly (CLAUDE-MCP-PLAN.md Phase 7): read-only calls through the real /mcp, nothing changes.
 
-    python3 tools/mcp_smoke.py          # the paired TV (MAHITTV_TV=<name> picks one)
+    python3 tools/mcp_smoke.py          # the paired TV (WELLY_TV=<name> picks one)
     python3 tools/mcp_smoke.py --self-test
 """
 import os
@@ -51,8 +51,8 @@ def run(link):
     r, ms = tool('tv_set_setting', {'key': 'appearance.clock_colour', 'value': value, 'preview': True})
     assert r['structuredContent']['preview'] is True
     checks.append('preview %d ms (nothing changed)' % ms)
-    res, ms = ask('resources/read', {'uri': 'mahittv://settings'})
-    checks.append('mahittv://settings %d ms' % ms)
+    res, ms = ask('resources/read', {'uri': 'welly://settings'})
+    checks.append('welly://settings %d ms' % ms)
     prompts, ms = ask('prompts/list')
     assert any(p['name'] == 'diagnose' for p in prompts['prompts'])
     for c in checks:
@@ -84,7 +84,7 @@ class Stub:
 def main():
     if '--self-test' in sys.argv:
         return run(Stub())
-    t = tv_mcp.pick(tv_mcp.load_tvs(), os.environ.get('MAHITTV_TV'))
+    t = tv_mcp.pick(tv_mcp.load_tvs(), os.environ.get('WELLY_TV'))
     token = t and tv_mcp.read_token(t['tv'])
     if not token:
         sys.exit('mcp_smoke: not paired yet: python3 tools/tv_mcp.py pair')

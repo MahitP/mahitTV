@@ -239,7 +239,7 @@ final class Debloat {
      * The profile's packages that are installed and on, each with why it stays on, in the profile's order.
      * `needed`: what the TV's inputs and remote need (null: the check didn't finish, so none goes off); `owners`: the
      * apps that saved a Wi-Fi network (null: unknown, so none goes off while on Wi-Fi: `onWifi`); `home`: the home
-     * screens, the setup app and the screensaver, which only the mahitTV/Original switch turns off.
+     * screens, the setup app and the screensaver, which only the Welly/Original switch turns off.
      */
     static List<Item> plan(List<String> profile, Set<String> enabled, Set<String> needed, Set<String> owners,
                            boolean onWifi, Set<String> home) {

@@ -304,7 +304,7 @@ final class Mcp {
     }
 
     private static JSONObject serverInfo(Host host) throws JSONException {
-        return new JSONObject().put("name", "mahittv").put("title", host.title()).put("version", host.version());
+        return new JSONObject().put("name", "welly").put("title", host.title()).put("version", host.version());
     }
 
     private static void cache(JSONObject result, long ttlMs) throws JSONException {

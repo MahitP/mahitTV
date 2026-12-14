@@ -11,7 +11,7 @@ out/
 out-*/
 *.apk
 *.ipk
-!docs/webos/FreeMyTV-webos-*.ipk
+!docs/webos/Welly-webos-*.ipk
 *.wgt
 __pycache__/
 

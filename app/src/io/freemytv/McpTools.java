@@ -60,21 +60,21 @@ final class McpTools implements Mcp.Host {
         String E = Mcp.EVERYDAY, H = Mcp.HOME, D = Mcp.DEVELOPER;
         add("tv_status", "TV Status", R, E, "What the TV is doing now: what's playing, the volume, brightness, sleep timer, Do Not "
                 + "Disturb, the network, who's watching, and the TV itself (model, Android, IP address, storage). Start here.");
-        add("tv_find_setting", "Find a Setting", R, E, "Find mahitTV settings by what someone calls them (\"clock colour\", \"dark mode\", "
+        add("tv_find_setting", "Find a Setting", R, E, "Find Welly settings by what someone calls them (\"clock colour\", \"dark mode\", "
                 + "\"screensaver\"): each match's key, where it is on the TV, its value and its choices. Use it before tv_set_setting.",
                 "!query:string:Words for the setting", "limit:integer:How many matches, 1 to 10 (default 5)");
         add("tv_get_setting", "Read a Setting", R, E, "One setting by its key (from tv_find_setting): its value, choices and where it is.",
                 "!key:string:The setting's key, such as appearance.clock_colour");
-        add("tv_set_setting", "Change a Setting", A, E, "Change one or more mahitTV settings by key, exactly as the remote would. "
+        add("tv_set_setting", "Change a Setting", A, E, "Change one or more Welly settings by key, exactly as the remote would. "
                 + "Switches take on or off, choices take a value or its name from tv_find_setting. Several at once are one Undo. "
                 + "preview: true says what would change without changing it.",
                 "key:string:The setting's key", "value:string:The new value", "changes:object:Several at once: {key: value, …}",
                 "preview:boolean:Only say what would change");
-        add("tv_show_setting", "Show a Setting on the TV", A, E, "Open mahitTV's Settings on the TV at one setting, focused, so the "
+        add("tv_show_setting", "Show a Setting on the TV", A, E, "Open Welly's Settings on the TV at one setting, focused, so the "
                 + "person can see or change it with the remote (and the ones only they can change: passcodes, keys).",
                 "!key:string:The setting's key");
         add("tv_undo", "Undo", A, E, "Put back the last settings change this computer made (each tv_set_setting call is one step).");
-        add("tv_open", "Open", A, E, "Open an app (by name), an input (HDMI 1, Live TV), one of mahitTV's own screens (home, all apps, "
+        add("tv_open", "Open", A, E, "Open an app (by name), an input (HDMI 1, Live TV), one of Welly's own screens (home, all apps, "
                 + "recents, welly, lyrics, quick panel, screensaver, settings) or a page of the TV's own settings (wifi, bluetooth, "
                 + "picture, sound, apps, date, accessibility, about).",
                 "!what:string:The app, input or screen", "kind:enum=app|input|screen|tv_settings:What it is, if you know (else it's found)");
@@ -110,14 +110,14 @@ final class McpTools implements Mcp.Host {
         add("tv_reminder", "Reminders", A, E, "Set, list or cancel reminders; one that's due pops up over any app.",
                 "!action:enum=set|list|cancel:What to do", "when:string:For set, in English: in 20 minutes, at 8 pm, tomorrow at 9 am",
                 "text:string:For set, what to remind them of; for cancel, a word from it, or all");
-        add("tv_move_to_tv", "Move to Another TV", A, E, "Move what's playing to another mahitTV in the house.", "!tv:string:Which TV (bedroom, kitchen…)");
+        add("tv_move_to_tv", "Move to Another TV", A, E, "Move what's playing to another Welly in the house.", "!tv:string:Which TV (bedroom, kitchen…)");
         add("tv_say", "Say on the TV", A, E, "Show a short message on the TV (the home screen's notice, and Notifications).",
                 "!text:string:Up to 120 characters");
         add("tv_notifications", "Notifications", R, E, "The TV's latest notifications (reminders, the doorbell, updates, low batteries).");
         add("tv_profiles", "Profiles", R, E, "The TV's profiles and who's watching. Switching takes the person's passcode on the TV.");
         add("tv_screen_time", "Screen Time", R, E, "Today's time in each app on this TV.");
         add("tv_capabilities", "What This TV Can Do", R, E, "What works here (the TV's own ADB, the remote's buttons, Now Playing), the "
-                + "tool sets this computer has, and mahitTV's version.");
+                + "tool sets this computer has, and Welly's version.");
         add("tv_lights", "Lights", A, H, "Turn lights on or off.", "!room:enum=parents|mine|living|all:Which room",
                 "fixture:enum=lamp|bulb:Leave out for every light in the room", "!on:boolean:true to turn on");
         add("tv_scene", "Lighting Scene", A, H, "movie (lamps on, ceiling off), bright, off, or sleep (all off and a 30 minute sleep timer).",
@@ -132,22 +132,22 @@ final class McpTools implements Mcp.Host {
         add("tv_dock", "Dock", A, E, "The TV tab's Dock (the current profile's): get it, add an app, remove one, or move one to a place. "
                 + "preview: true says what would change.", "!action:enum=get|add|remove|move:What to do", "app:string:The app's name",
                 "to:integer:move or add: its place, 1 = first", "preview:boolean:Only say what would change");
-        add("tv_recents", "Recent Apps", R, E, "The apps the person opened lately from mahitTV, newest first (tv_open screen=recents shows the deck).");
+        add("tv_recents", "Recent Apps", R, E, "The apps the person opened lately from Welly, newest first (tv_open screen=recents shows the deck).");
         add("tv_welly", "Welly's Memory", A, E, "What Welly remembers about the person watching (facts they told it): list, add one, or forget the newest.",
                 "!action:enum=list|add|forget:What to do", "fact:string:add: one short sentence");
-        add("tv_updates", "Updates", R, E, "mahitTV's version and whether an update is ready (installing it is done on the TV: Settings › Updates).");
+        add("tv_updates", "Updates", R, E, "Welly's version and whether an update is ready (installing it is done on the TV: Settings › Updates).");
         add("tv_photos", "My Photos", R, E, "How many photos My Photos holds (the Photo Frame and the screensaver use them). Send more with tools/photos.py.");
         add("tv_lock", "Lock Screen", A, E, "Show the lock screen and the profile picker on the TV, as leaving it for the night does.");
-        // The TV Remote card in Claude Desktop (ui://mahittv/remote): only the card calls these.
+        // The TV Remote card in Claude Desktop (ui://welly/remote): only the card calls these.
         add("tv_ui_frame", "Remote Card: Picture", R, E, "The card's mirror: a small picture of the TV and what's playing.").appOnly = true;
         add("tv_ui_press", "Remote Card: Key", A, E, "The card's d-pad.", "!key:enum=up|down|left|right|ok|back|home|play_pause|menu:The key").appOnly = true;
         add("tv_ui_volume", "Remote Card: Volume", A, E, "The card's volume buttons.", "!action:enum=up|down|mute:What to do").appOnly = true;
         add("tv_ui_find", "Remote Card: Find a Setting", R, E, "The card's setting search.", "!query:string:Words for the setting").appOnly = true;
         add("tv_screen", "Screenshot", R, D, "A picture of what's on the TV now (DRM video shows black).");
-        add("tv_press", "Press a Key", A, D, "Press a remote key on the TV (as ADB sends it: it skips mahitTV's remote buttons).",
+        add("tv_press", "Press a Key", A, D, "Press a remote key on the TV (as ADB sends it: it skips Welly's remote buttons).",
                 "!key:enum=up|down|left|right|ok|back|home|play_pause|menu:The key", "times:integer:1 to 10 (default 1)");
         add("tv_type", "Type Text", A, D, "Type text into the field that has focus on the TV.", "!text:string:Up to 200 characters, plain");
-        add("tv_logs", "Logs", R, D, "mahitTV's recent log lines (never keys or personal words).", "lines:integer:Up to 300 (default 120)");
+        add("tv_logs", "Logs", R, D, "Welly's recent log lines (never keys or personal words).", "lines:integer:Up to 300 (default 120)");
         add("tv_diagnose", "Diagnose", R, D, "Health: recent home screen crashes, the performance measurement, what's unavailable and why.");
     }
 
@@ -165,7 +165,7 @@ final class McpTools implements Mcp.Host {
         }
     }
 
-    static final String REMOTE_CARD = "ui://mahittv/remote";
+    static final String REMOTE_CARD = "ui://welly/remote";
 
     private String dataUri(String asset) {
         try (java.io.InputStream in = context.getAssets().open(asset)) {
@@ -282,9 +282,9 @@ final class McpTools implements Mcp.Host {
 
     @Override public JSONArray resources() throws JSONException {
         return new JSONArray()
-                .put(resource("mahittv://status", "status", "TV Status", "What the TV is doing now."))
-                .put(resource("mahittv://settings", "settings", "Every Setting", "Every mahitTV setting: key, place, kind and value."))
-                .put(resource("mahittv://apps", "apps", "Apps", "The apps on this TV."))
+                .put(resource("welly://status", "status", "TV Status", "What the TV is doing now."))
+                .put(resource("welly://settings", "settings", "Every Setting", "Every Welly setting: key, place, kind and value."))
+                .put(resource("welly://apps", "apps", "Apps", "The apps on this TV."))
                 .put(resource(REMOTE_CARD, "remote", "TV Remote", "The TV Remote card: the TV's picture, a d-pad, volume and setting search.")
                         .put("mimeType", "text/html;profile=mcp-app"));
     }
@@ -296,11 +296,11 @@ final class McpTools implements Mcp.Host {
 
     @Override public JSONArray read(Mcp.Caller who, String uri) throws JSONException {
         String text;
-        if (uri.equals("mahittv://status")) text = structured(status());
-        else if (uri.equals("mahittv://apps")) text = structured(apps());
-        else if (uri.equals("mahittv://settings")) text = allSettings().toString();
-        else if (uri.startsWith("mahittv://setting/")) {
-            SettingsActivity.SettingsView.Catalog.Entry x = SettingsActivity.SettingsView.Catalog.entry(uri.substring("mahittv://setting/".length()));
+        if (uri.equals("welly://status")) text = structured(status());
+        else if (uri.equals("welly://apps")) text = structured(apps());
+        else if (uri.equals("welly://settings")) text = allSettings().toString();
+        else if (uri.startsWith("welly://setting/")) {
+            SettingsActivity.SettingsView.Catalog.Entry x = SettingsActivity.SettingsView.Catalog.entry(uri.substring("welly://setting/".length()));
             if (x == null) return null;
             text = describe(x, true).toString();
         } else if (uri.equals(REMOTE_CARD)) {
@@ -320,8 +320,8 @@ final class McpTools implements Mcp.Host {
     }
 
     @Override public JSONArray templates() throws JSONException {
-        return new JSONArray().put(new JSONObject().put("uriTemplate", "mahittv://setting/{key}").put("name", "setting")
-                .put("title", "A Setting").put("description", "One mahitTV setting by its key.").put("mimeType", "application/json"));
+        return new JSONArray().put(new JSONObject().put("uriTemplate", "welly://setting/{key}").put("name", "setting")
+                .put("title", "A Setting").put("description", "One Welly setting by its key.").put("mimeType", "application/json"));
     }
 
     @Override public JSONArray prompts() throws JSONException {
@@ -348,8 +348,8 @@ final class McpTools implements Mcp.Host {
             {"diagnose", "What's Wrong?", "Find out why something on the TV isn't working.",
                     "Something on my TV isn't working right: {problem}. Look at tv_status, tv_capabilities and (if you have it) "
                             + "tv_diagnose, then tell me plainly what's wrong and what to do.", "problem", "What isn't working"},
-            {"whats-new", "What's New", "What changed in mahitTV, and settings worth trying.",
-                    "Tell me what mahitTV can do that I might not use yet: look through the settings (resource mahittv://settings) "
+            {"whats-new", "What's New", "What changed in Welly, and settings worth trying.",
+                    "Tell me what Welly can do that I might not use yet: look through the settings (resource welly://settings) "
                             + "and suggest three worth trying, each with where it is on the TV."},
     };
 
@@ -380,7 +380,7 @@ final class McpTools implements Mcp.Host {
     }
 
     @Override public String instructions() {
-        return "This is mahitTV, the home screen of a TV in someone's home. Use tv_status first. For settings: tv_find_setting, then "
+        return "This is Welly, the home screen of a TV in someone's home. Use tv_status first. For settings: tv_find_setting, then "
                 + "tv_set_setting with the key it gives (several at once in changes, one Undo); tv_undo puts the last change back, and "
                 + "tv_show_setting opens a setting on the TV for the person. Settings marked only-at-the-TV (passcodes, keys, the "
                 + "switch back to the original TV) are never changed from here: show them instead. Tools marked destructive ask "
@@ -394,7 +394,7 @@ final class McpTools implements Mcp.Host {
 
     @Override public String title() {
         String name = Prefs.tvName();
-        return name == null || name.isEmpty() ? "mahitTV" : name;
+        return name == null || name.isEmpty() ? "Welly" : name;
     }
 
     // MARK: - Settings
@@ -409,7 +409,7 @@ final class McpTools implements Mcp.Host {
             text.append(d.optString("key")).append(" — ").append(d.optString("path")).append(": ").append(d.optString("shows"))
                     .append(d.has("refusal") ? " (" + d.optString("refusal") + ")" : "").append('\n');
         }
-        if (found.isEmpty()) text.append("Nothing matches \"").append(query).append("\". Try other words, or read mahittv://settings.");
+        if (found.isEmpty()) text.append("Nothing matches \"").append(query).append("\". Try other words, or read welly://settings.");
         return result(text.toString().trim(), new JSONObject().put("matches", list));
     }
 
@@ -586,7 +586,7 @@ final class McpTools implements Mcp.Host {
     private static final String[][] SCREENS = {   // words, then what opens
             {"home", "home screen", "home"}, {"all apps", "apps", "app grid", "all_apps"}, {"recents", "recent apps", "app switcher", "recents"},
             {"welly", "assistant", "welly"}, {"lyrics", "lyrics"}, {"quick panel", "control center", "quick settings", "quick_panel"},
-            {"screensaver", "screen saver", "screensaver"}, {"settings", "mahittv settings", "settings"},
+            {"screensaver", "screen saver", "screensaver"}, {"settings", "welly settings", "settings"},
     };
     private static final String[] TV_PAGES = {"wifi", "network", "bluetooth", "picture", "sound", "apps", "date", "accessibility", "about"};
 
@@ -600,7 +600,7 @@ final class McpTools implements Mcp.Host {
             for (String[] s : SCREENS) {
                 for (int i = 0; i < s.length - 1; i++) if (w.equals(s[i])) return openScreen(s[s.length - 1]);
             }
-            if (kind.equals("screen")) return Mcp.failure("mahitTV's screens: home, all apps, recents, welly, lyrics, quick panel, screensaver, settings.");
+            if (kind.equals("screen")) return Mcp.failure("Welly's screens: home, all apps, recents, welly, lyrics, quick panel, screensaver, settings.");
         }
         if (kind.equals("input") || (kind.isEmpty() && (w.startsWith("hdmi") || w.equals("live tv") || w.startsWith("av")))) {
             return welly("input", new JSONObject().put("name", what));
@@ -640,7 +640,7 @@ final class McpTools implements Mcp.Host {
         return result(text.toString(), new JSONObject().put("apps", list));
     }
 
-    // MARK: - The rest of mahitTV
+    // MARK: - The rest of Welly
 
     /** An app on this TV by its name (exact first, then a part of it): {package, name}, or null. */
     private String[] app(String name) {
@@ -735,7 +735,7 @@ final class McpTools implements Mcp.Host {
         boolean ready = Updates.ready(state, installed);
         JSONObject o = new JSONObject().put("installed", installed).put("state", state.optString("state")).put("ready", ready)
                 .put("available", state.optString("version")).put("takes_releases", Updates.takesReleases(context));
-        return result("mahitTV " + installed + ". " + (ready ? "Version " + state.optString("version") + " is ready: install it on the TV in Settings › Updates."
+        return result("Welly " + installed + ". " + (ready ? "Version " + state.optString("version") + " is ready: install it on the TV in Settings › Updates."
                 : Updates.takesReleases(context) ? "No update waiting." : "This build updates from the computer it was built on."), o);
     }
 
@@ -782,7 +782,7 @@ final class McpTools implements Mcp.Host {
         return out;
     }
 
-    // MARK: - mahitTV's own
+    // MARK: - Welly's own
 
     private JSONObject status() throws JSONException {
         JSONObject s = welly("tv_status", new JSONObject()).optJSONObject("structuredContent");
@@ -790,7 +790,7 @@ final class McpTools implements Mcp.Host {
         JSONObject playing = welly("whats_playing", new JSONObject()).optJSONObject("structuredContent");
         if (playing != null) s.put("playing", playing);
         ProfileManager.Profile me = ProfileManager.current(context);
-        s.put("profile", me.name).put("kids", me.kids()).put("mahittv", version()).put("tv_name", title());
+        s.put("profile", me.name).put("kids", me.kids()).put("welly", version()).put("tv_name", title());
         return result(s.toString(), s);
     }
 
@@ -842,7 +842,7 @@ final class McpTools implements Mcp.Host {
     }
 
     private JSONObject capabilities(Mcp.Caller who) throws JSONException {
-        JSONObject o = new JSONObject().put("mahittv", version()).put("tv_name", title())
+        JSONObject o = new JSONObject().put("welly", version()).put("tv_name", title())
                 .put("tv_adb", Capabilities.missing(context, Capabilities.NEED_ADB) == null)
                 .put("remote_buttons", Capabilities.missing(context, Capabilities.NEED_REMOTE_BUTTONS) == null)
                 .put("now_playing", Capabilities.missing(context, Capabilities.NEED_LISTENER) == null)
@@ -922,7 +922,7 @@ final class McpTools implements Mcp.Host {
     private JSONObject logs(int lines) throws JSONException {
         String out;
         try (Adb a = adb()) {
-            out = a.shell("logcat -d -v time -t " + lines + " -s FreeMyTV:I");
+            out = a.shell("logcat -d -v time -t " + lines + " -s Welly:I");
         } catch (java.io.IOException e) {
             return Mcp.failure("No logs: " + e.getMessage());
         }

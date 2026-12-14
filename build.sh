@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds FreeMyTV.apk without Gradle: aapt2 -> javac -> d8 -> zipalign -> apksigner.
+# Builds Welly.apk without Gradle: aapt2 -> javac -> d8 -> zipalign -> apksigner.
 # Needs a JDK (17+) and the Android SDK command-line tools (build-tools 34+, platform android-34). See README.md.
 #   ./build.sh             with config.properties (your city, your TMDB key)
 #   ./build.sh --generic   without it, as the APK on GitHub's releases: no key, and the TV's time zone gives the city
@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 # FREEMYTV_OUT / FREEMYTV_APK: another build folder and APK name, so two builds can run side by side.
 OUT="${FREEMYTV_OUT:-out}"
-APK="${FREEMYTV_APK:-FreeMyTV.apk}"
+APK="${FREEMYTV_APK:-Welly.apk}"
 GENERIC=false
 for arg in "$@"; do [ "$arg" = "--generic" ] && GENERIC=true; done
 
@@ -301,7 +301,7 @@ if [ -n "${FREEMYTV_KEYSTORE:-}" ]; then
 else
   if [ ! -f freemytv.keystore ]; then
     "$KEYTOOL" -genkeypair -keystore freemytv.keystore -alias freemytv -keyalg RSA -keysize 2048 -validity 20000 \
-      -storepass freemytv -keypass freemytv -dname "CN=Free My TV" >/dev/null 2>&1
+      -storepass freemytv -keypass freemytv -dname "CN=Welly" >/dev/null 2>&1
   fi
   apksigner sign --ks freemytv.keystore --ks-pass pass:freemytv --key-pass pass:freemytv --out "$APK" $OUT/aligned.apk
 fi

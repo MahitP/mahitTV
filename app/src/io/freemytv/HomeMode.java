@@ -31,7 +31,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Original ⇄ Free My TV. "free": our home screen and screensaver, and the apps in the lists below turned off
+ * Original ⇄ Welly. "free": our home screen and screensaver, and the apps in the lists below turned off
  * (pm disable-user: still installed, back with one button). "original": everything as it came from the factory.
  *
  * It all goes through the TV's own ADB (Adb, 127.0.0.1:5555), which you allow once on the TV. The switches run as
@@ -55,12 +55,12 @@ final class HomeMode {
 
     /**
      * Fire TV (Fire OS): Amazon's launcher keeps the Home button (`priority=950` on `CATEGORY_HOME`), so the switch
-     * refuses Free My TV mode while Original and the watchdog still run.
+     * refuses Welly mode while Original and the watchdog still run.
      */
     static final boolean AMAZON = "Amazon".equalsIgnoreCase(Build.MANUFACTURER) || "Amazon".equalsIgnoreCase(Build.BRAND);
 
     /**
-     * Where switching the home screen kept a TV from starting again, so the switch refuses Free My TV mode and a TV
+     * Where switching the home screen kept a TV from starting again, so the switch refuses Welly mode and a TV
      * already in it goes back to Original. Kalley 43G200 turns Google TV's setup app back on at every start: without its
      * home screen the next start looped at the logo, and that TV only came back with a USB reflash (CleanYourTV,
      * examples/kalley-43g200). A Huawei TV (HarmonyOS) stopped at its logo at the first restart after the switch, and
@@ -93,7 +93,7 @@ final class HomeMode {
 
     /** What the settings and the refused switch say on a phone. */
     static String phoneText() {
-        return Ui.tr("mahitTV is a TV app: install this APK on your Android TV or Google TV (freemytv.io), not on a phone.");
+        return Ui.tr("Welly is a TV app: install this APK on your Android TV or Google TV (tv.mahit.dev), not on a phone.");
     }
 
     /** Classic Android TV's home screen; its recommendations service crashes on the screensaver while it's off (#11). */
@@ -115,7 +115,7 @@ final class HomeMode {
     static final String HTC_HOME = "com.htc.htclauncherhighenglishd08";
 
     /**
-     * Turned off in Free My TV mode, when the TV has them. Google extras first, then TV-maker extras (TCL here; add
+     * Turned off in Welly mode, when the TV has them. Google extras first, then TV-maker extras (TCL here; add
      * your brand's, see the README). The TV's own home screen and screensaver are added at switch time.
      */
     static final String[] DEBLOAT = {
@@ -305,14 +305,14 @@ final class HomeMode {
 
     /** Asks the main process to switch (the settings screen calls this); the stamp tells when it started (ModeJob.started). */
     static long request(Context c, String mode) {
-        // Back to Free My TV before Original's revoke ran: it would stop the app mid-switch, and isn't wanted any more.
+        // Back to Welly before Original's revoke ran: it would stop the app mid-switch, and isn't wanted any more.
         if (FREE.equals(mode)) ModeJob.cancel(c, ModeJob.REVOKE_WATCH);
         return ModeJob.schedule(c, ModeJob.APPLY, mode, 0);
     }
 
     /**
      * Recent Apps' Close (TVOS-LAUNCHER-MERGE-SPEC.md Part 2 §4): `am force-stop` for one app the person chose, through our
-     * own ADB, in mahitTV mode only, and never for an app mayForceStop refuses. Blocking: call it off the UI thread. It
+     * own ADB, in Welly mode only, and never for an app mayForceStop refuses. Blocking: call it off the UI thread. It
      * runs in the home screen's process, so RUN keeps two closes apart; a switch runs in the main process on its own
      * connection. True if the command ran.
      */
@@ -408,7 +408,7 @@ final class HomeMode {
 
     /**
      * Control Center's Power: the screen off now (the TV's standby), the same key the remote's power button sends,
-     * through our own ADB, in mahitTV mode only. Blocking: call it off the UI thread. True if the command ran.
+     * through our own ADB, in Welly mode only. Blocking: call it off the UI thread. True if the command ran.
      */
     static boolean screenOff(Context c) {
         if (!FREE.equals(state(c).optString("mode"))) return false;
@@ -427,10 +427,10 @@ final class HomeMode {
     private static final AtomicInteger BRIGHTNESS_WANTED = new AtomicInteger(-1);
 
     /**
-     * Control Center's brightness on the TV itself: screen_brightness (0–255, manual) through our own ADB, in mahitTV
+     * Control Center's brightness on the TV itself: screen_brightness (0–255, manual) through our own ADB, in Welly
      * mode only. The TV's own value is kept the first time (originalBrightness and originalBrightnessMode in the state
      * file) and Original and the watchdog's revert put it back (restoreBrightness). Many TCL panels keep the backlight in
-     * their own picture menu and ignore it: the dimmer over mahitTV's screens (HomeActivity) is what always works.
+     * their own picture menu and ignore it: the dimmer over Welly's screens (HomeActivity) is what always works.
      * Steps coalesce: only the last level asked for is written. Returns at once.
      */
     static void brightness(Context context, int percent) {
@@ -469,7 +469,7 @@ final class HomeMode {
     }
 
     /**
-     * Control Center's Do Not Disturb needs the notification policy access, which a TV has no page to grant: in mahitTV
+     * Control Center's Do Not Disturb needs the notification policy access, which a TV has no page to grant: in Welly
      * mode it's allowed once through our own ADB (`cmd notification allow_dnd`); Original and the watchdog's revert take
      * it back (dnd(…, false)), as they do the Now Playing listener. Blocking: off the UI thread. True if it's allowed.
      */
@@ -568,7 +568,7 @@ final class HomeMode {
         ModeJob.schedule(c, ModeJob.REVERT, null, 0);
     }
 
-    /** After the TV boots (and after a TV update): wait for the system to settle and check Free My TV mode. */
+    /** After the TV boots (and after a TV update): wait for the system to settle and check Welly mode. */
     static void bootCheck(Context c) {
         if (AMAZON) return;
         ensureRemoteService(c, 30_000);
@@ -673,7 +673,7 @@ final class HomeMode {
         }
     }
 
-    /** After an update of this app: complete Free My TV mode if anything is missing. */
+    /** After an update of this app: complete Welly mode if anything is missing. */
     static void verify(Context c) {
         ModeJob.schedule(c, ModeJob.VERIFY, null, 0);
     }
@@ -681,7 +681,7 @@ final class HomeMode {
     /**
      * The remote's app buttons (RemoteKeys) need an accessibility service that only filters those keys. It is on only
      * on TCL, Vestel, KTC, Sony, Xiaomi and Hisense TVs and the JVC G24 (and Formovie projectors and the Google TV
-     * Streamer) in Free My TV mode, and goes off with Original. Android turns it off when this app is updated, so the
+     * Streamer) in Welly mode, and goes off with Original. Android turns it off when this app is updated, so the
      * boot check and an update turn it back on. On TCL's Android 11 it goes off, as the filter isn't safe there
      * (RemoteKeys.serviceWanted).
      */
@@ -783,7 +783,7 @@ final class HomeMode {
 
     /**
      * Home Settings' Now Playing widget reads what apps play through our notification listener, which could read every
-     * notification (ours never does): it's allowed only while the widget is on, in Free My TV mode, and taken back when
+     * notification (ours never does): it's allowed only while the widget is on, in Welly mode, and taken back when
      * the widget goes off, by Original and by the watchdog's revert. Asked when the widget changes and by a screen that
      * finds it on but not allowed; this process sets it to what the widget says at that moment, so the order the
      * requests run in doesn't matter.
@@ -805,7 +805,7 @@ final class HomeMode {
     }
 
     /**
-     * TCL only, before a switch: lets mahitTV run in the background (TclAppBoot), since the switch's job can't start
+     * TCL only, before a switch: lets Welly run in the background (TclAppBoot), since the switch's job can't start
      * without it. Blocking, off the UI thread, and nothing else on the TV changes. ADB not answering isn't fatal: the switch
      * still runs, and its stalled message gives the command for a computer. Original leaves it, for the watchdog's sake.
      */
@@ -855,10 +855,10 @@ final class HomeMode {
     private static void applyFree(Context c) {
         JSONObject s = state(c);
         if (AMAZON) {
-            // Amazon's launcher keeps the Home button (priority 950, set-home-activity ignored), so mahitTV mode there
+            // Amazon's launcher keeps the Home button (priority 950, set-home-activity ignored), so Welly mode there
             // is the state file and the accessibility service, which brings our home screen back over the launcher
             // (RemoteKeyService, from upstream #539). Nothing is turned off: Original is the state file alone.
-            busy(c, Ui.tr("Turning mahitTV on…"));
+            busy(c, Ui.tr("Turning Welly on…"));
             s = state(c);
             try {
                 s.put("mode", FREE).put("since", System.currentTimeMillis()).put("homeReverted", false).put("error", "");
@@ -879,8 +879,8 @@ final class HomeMode {
             }
             done(c, null);
             notice(c, service
-                    ? Ui.tr("mahitTV is on: the Home button brings it back.")
-                    : Ui.tr("mahitTV is on. Turn on mahitTV in TV Settings › Accessibility, so the Home button brings it back."));
+                    ? Ui.tr("Welly is on: the Home button brings it back.")
+                    : Ui.tr("Welly is on. Turn on Welly in TV Settings › Accessibility, so the Home button brings it back."));
             return;
         }
         if (BRICKS) {
@@ -944,7 +944,7 @@ final class HomeMode {
             Set<String> disabled = new HashSet<>(stringList(state(c), "disabled"));
             Set<String> present = packages(adb, "");
             Set<String> keptOff = new HashSet<>(stringList(state(c), "keptOff"));
-            // Off now and not on our list: the person turned it off, unless an earlier install of Free My TV did (its
+            // Off now and not on our list: the person turned it off, unless an earlier install of Welly did (its
             // list lives in the TV's settings too, since an uninstall erases our state file).
             Set<String> ours = recorded(adb);
             Set<String> offNow = packages(adb, "-d");
@@ -1009,26 +1009,26 @@ final class HomeMode {
             keepDebugging(c, adb);
             wakeWatch(adb, true);
             regrantWatch(c, adb);
-            notice(c, Ui.trf("mahitTV is on: new home screen and screensaver, {n} apps turned off.", "n", disabled.size()));
-            busy(c, Ui.tr("Measuring mahitTV…"));
+            notice(c, Ui.trf("Welly is on: new home screen and screensaver, {n} apps turned off.", "n", disabled.size()));
+            busy(c, Ui.tr("Measuring Welly…"));
             measure(c, adb, FREE, false);
             done(c, null);
             homeAfter(adb);
             ModeJob.schedule(c, ModeJob.MEMORY, FREE, 120_000);
         } catch (Exception e) {
             AppLog.w("home mode: " + e);
-            done(c, Ui.trf("Couldn’t turn on mahitTV: {error}", "error", Ui.why(e)));
+            done(c, Ui.trf("Couldn’t turn on Welly: {error}", "error", Ui.why(e)));
         }
     }
 
     static String bricksText() {
-        return Ui.tr("On this TV model, switching the home screen kept a TV from starting. mahitTV stays an app here: open it from your apps.");
+        return Ui.tr("On this TV model, switching the home screen kept a TV from starting. Welly stays an app here: open it from your apps.");
     }
 
     private static void applyOriginal(Context c) {
         JSONObject s = state(c);
         if (AMAZON) {
-            busy(c, Ui.tr("Turning mahitTV off…"));
+            busy(c, Ui.tr("Turning Welly off…"));
             s = state(c);
             try {
                 s.put("mode", ORIGINAL).put("since", System.currentTimeMillis()).put("homeReverted", false).put("error", "");
@@ -1295,7 +1295,7 @@ final class HomeMode {
     }
 
     /**
-     * What only the mahitTV/Original switch may turn off: every home screen (and Google TV's setup app, one of them),
+     * What only the Welly/Original switch may turn off: every home screen (and Google TV's setup app, one of them),
      * the screensavers, the TV's recorded ones, JmLauncher's and ours.
      */
     private static Set<String> homeOwned(Adb adb, JSONObject s) throws IOException {
@@ -1368,7 +1368,7 @@ final class HomeMode {
                     s.put("homeReverted", true);
                 } catch (JSONException ignored) {}
                 save(app, s);
-                notice(app, Ui.tr("mahitTV’s home screen crashed 3 times in a row; the Home button goes back to Amazon’s home screen."));
+                notice(app, Ui.tr("Welly’s home screen crashed 3 times in a row; the Home button goes back to Amazon’s home screen."));
                 return;
             }
             try (Adb adb = Adb.connect(app, 10_000, null)) {
@@ -1422,7 +1422,7 @@ final class HomeMode {
                 }
                 s.put("homeReverted", true).put("disabled", kept);
                 save(app, s);
-                notice(app, Ui.tr("mahitTV’s home screen crashed 3 times in a row; I switched back to the original one."));
+                notice(app, Ui.tr("Welly’s home screen crashed 3 times in a row; I switched back to the original one."));
                 adb.shell("am start -a android.intent.action.MAIN -c android.intent.category.HOME");
             } catch (Exception e) {
                 AppLog.w("could not give the home screen back: " + e.getMessage());
@@ -1431,7 +1431,7 @@ final class HomeMode {
     }
 
     /**
-     * In Free My TV mode, checks that everything is still as we left it (the listed apps off, our home screen and
+     * In Welly mode, checks that everything is still as we left it (the listed apps off, our home screen and
      * screensaver) and completes whatever is missing, with a notice. Runs after the TV boots (TV updates can turn
      * things back on) and after an update of this app.
      */
@@ -1448,7 +1448,7 @@ final class HomeMode {
             if (!FREE.equals(s.optString("mode")) || AMAZON) return;
             if (BRICKS) {
                 // Switched by a version that still allowed it here: the TV's own home screen back before the next restart.
-                AppLog.w("Free My TV mode where the switch kept a TV from starting: back to Original");
+                AppLog.w("Welly mode where the switch kept a TV from starting: back to Original");
                 applyOriginal(app);
                 notice(app, bricksText());
                 return;
@@ -1504,7 +1504,7 @@ final class HomeMode {
                     order.remove(dreamPkg);
                     if (disabledNow.remove(dreamPkg)) adb.shell("pm enable " + dreamPkg);
                 }
-                // Off before Free My TV: turned off again if a TV update brings one back, but never handed to
+                // Off before Welly: turned off again if a TV update brings one back, but never handed to
                 // Original to turn on.
                 List<String> keptOff = stringList(s, "keptOff");
                 // Switched before Google TV's home was a target beside another launcher: off now and not by us, the
@@ -1593,14 +1593,14 @@ final class HomeMode {
                 save(app, latest);
             } catch (Exception e) {
                 AppLog.w("home mode: " + e);
-                notice(app, Ui.trf("Couldn’t check mahitTV: {error}", "error", Ui.why(e)));
+                notice(app, Ui.trf("Couldn’t check Welly: {error}", "error", Ui.why(e)));
                 return;
             }
             if (!fixed.isEmpty()) {
                 notice(app, updated ? Ui.trf("The TV update turned back on {list}.", "list", String.join(", ", fixed))
                         : Ui.trf("Turned off what was missing: {list}.", "list", String.join(", ", fixed)));
             } else if (updated) {
-                notice(app, Ui.tr("The TV was updated; mahitTV is still on."));
+                notice(app, Ui.tr("The TV was updated; Welly is still on."));
             }
         }
     }
@@ -1720,7 +1720,7 @@ final class HomeMode {
 
     /**
      * KeepDebugging writes USB and Wireless debugging back on, which needs WRITE_SECURE_SETTINGS: granted here, through
-     * our ADB, in mahitTV mode and at each boot check (a TV update can take it back). Never revoked: Original needs
+     * our ADB, in Welly mode and at each boot check (a TV update can take it back). Never revoked: Original needs
      * debugging on too, to switch back. Then one check straight away (a boot can come with debugging just switched off).
      */
     private static void keepDebugging(Context c, Adb adb) {
@@ -1763,7 +1763,7 @@ final class HomeMode {
     }
 
     /**
-     * At the switch to mahitTV mode (upstream #514): Original took the permission back, so while the Up Next card is
+     * At the switch to Welly mode (upstream #514): Original took the permission back, so while the Up Next card is
      * on, grant it again over the ADB the switch already holds. It never fails the switch.
      */
     private static void regrantWatch(Context c, Adb adb) {
@@ -1779,7 +1779,7 @@ final class HomeMode {
     /**
      * Original takes the permission back. Android stops the app's processes when a permission is revoked, so this runs
      * as its own job once the switch is over (if the job is run again after that, it finds nothing left to revoke). It
-     * holds the switch lock, so a switch never runs under it, and does nothing if Free My TV is back by then.
+     * holds the switch lock, so a switch never runs under it, and does nothing if Welly is back by then.
      */
     static void revokeWatchNow(Context app) {
         synchronized (RUN) {
@@ -1897,7 +1897,7 @@ final class HomeMode {
 
     /** A failed measurement only logs: the switch itself went through (or is about to), and a TV may cut it short
      *  (a TCL's TGuard kills the job once the original launcher is in front, and the error read as a failed switch, #277).
-     *  The memory after the timing (the home screen just in front, as Free My TV's is when it's measured), but on its
+     *  The memory after the timing (the home screen just in front, as Welly's is when it's measured), but on its
      *  own: a timing that fails no longer leaves both memory rows empty. */
     private static void measure(Context c, Adb adb, String mode, boolean memory) {
         try {
@@ -2090,7 +2090,7 @@ final class HomeMode {
     }
 
     /**
-     * What Free My TV turned off, kept in the TV's own settings too: an uninstall or Clear data erases our state file,
+     * What Welly turned off, kept in the TV's own settings too: an uninstall or Clear data erases our state file,
      * and a new install must still tell its own work from what the person had turned off (#142).
      */
     private static final String RECORD = "free_my_tv_disabled";

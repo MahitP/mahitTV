@@ -15,7 +15,7 @@ I studied Lumn 1.1 (trylumn.xyz) without running it. I read its bundle with `plu
   A `liquidGlass` shader draws its lock-screen player.
 - **Colour:** `AlbumArt`, `RimPalette` and `_accent` / `_accentDeep`. That's two colours taken from the artwork, an accent and a deep shade, with a balance between them. "Override album color" lets you pick fixed ones instead.
 - **Listening:** a CoreAudio process tap on the whole system's audio mix (`AudioHardwareCreateProcessTap`, an aggregate device, "global system-audio mixdown"). An FFT (`log2n`, `fft`, `window`, `_bands`) runs on it. The tap heals itself when the output device changes.
-- **The decompiled beat test** (Ghidra 12.1.4 through REA, the function that logs "beat #"): a beat is the bass over 1.35 × its history's mean (and over 0.003), **or** the full band over 1.5 × its own (and over 0.006), at least 0.25 s after the last. The level it reports every 0.1 s is min(1, max(full ÷ 0.1, bass ÷ 0.04)), averaged. mahitTV uses the same test.
+- **The decompiled beat test** (Ghidra 12.1.4 through REA, the function that logs "beat #"): a beat is the bass over 1.35 × its history's mean (and over 0.003), **or** the full band over 1.5 × its own (and over 0.006), at least 0.25 s after the last. The level it reports every 0.1 s is min(1, max(full ÷ 0.1, bass ÷ 0.04)), averaged. Welly uses the same test.
 - **Beat:** `AudioBeatDetector` keeps `bassHistory`, `fullHistory`, `lpState` and `lastBeatT`. A beat is the low-passed bass energy rising above its own recent history, at least a minimum gap after the last one. Its log line reads "beat #n bass … full …".
 - **Rhythm:** `MusicSyncClock` keeps `bpm`, `beatPhase`, `phaseCorr`, `anchorPos` and `interval`. Around those, it keeps:
   - `energy`, `peakRef`, `dynEase` and `baseline`: loudness, eased and normalised to a running peak;
@@ -25,7 +25,7 @@ I studied Lumn 1.1 (trylumn.xyz) without running it. I read its bundle with `plu
 - **Settings:** Gradient or 2 Colors, Animation (Music Sync or a steady idle glow), Thickness, Glow, Notch compatibility, which displays, and Override album color.
 - **Players:** Music and Spotify, through Apple Events and their distributed notifications.
 
-## mahitTV's version
+## Welly's version
 
 **Where it shows.** It frames the whole picture, over any app, while a music app plays: Spotify, YouTube Music, Apple Music and the like. Video apps never get it, because a light around a film would fight the film. It draws in the remote key service's own overlay window (`TYPE_ACCESSIBILITY_OVERLAY`, as `KeysOverlay`), so it also frames the home screen and the screensaver.
 
@@ -45,7 +45,7 @@ I studied Lumn 1.1 (trylumn.xyz) without running it. I read its bundle with `plu
 | A new song | its colours cross-fade over about 1.4 s |
 | No audio data | some TVs give none (a protected or tunnelled stream). It holds a steady glow that breathes once every 4.5 s, as Lumn's idle glow does. |
 
-**Listening.** Android's `Visualizer` reads the TV's own output mix (session 0). It gives FFT magnitudes about 20 times a second; that's never the microphone, and nothing is recorded or stored. RECORD_AUDIO is what Android asks for here, and mahitTV already has it for Welly. The rest:
+**Listening.** Android's `Visualizer` reads the TV's own output mix (session 0). It gives FFT magnitudes about 20 times a second; that's never the microphone, and nothing is recorded or stored. RECORD_AUDIO is what Android asks for here, and Welly already has it for Welly. The rest:
 - **Beat:** bass is 40–150 Hz. A beat is bass above 1.35 × its 1.6 s average and rising, at least 260 ms after the last one.
 - **Loudness:** 40 Hz–6 kHz, with a fast attack and a slow release, over a slowly falling peak.
 - **When it runs:** the Visualizer runs only while a music app plays and the screen is on.

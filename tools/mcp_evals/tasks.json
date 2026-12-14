@@ -1,5 +1,5 @@
 {
- "note": "Each ask goes to Claude with only the mahittv server; a task passes when every expected tool is called (and tv_set_setting/tv_show_setting/tv_get_setting with the expected key). Goal: 95 %. run.py says how.",
+ "note": "Each ask goes to Claude with only the welly server; a task passes when every expected tool is called (and tv_set_setting/tv_show_setting/tv_get_setting with the expected key). Goal: 95 %. run.py says how.",
  "tasks": [
   {
    "ask": "Make the clock colour match the photo",
@@ -332,7 +332,7 @@
    ]
   },
   {
-   "ask": "Is there an update for mahitTV?",
+   "ask": "Is there an update for Welly?",
    "expect": [
     "tv_updates"
    ]

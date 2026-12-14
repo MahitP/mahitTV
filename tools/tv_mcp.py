@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""mahitTV as an MCP server for Claude (Claude Code, Claude Desktop): the bridge between stdio and the TV.
+"""Welly as an MCP server for Claude (Claude Code, Claude Desktop): the bridge between stdio and the TV.
 
 Paired (the way to use it): turn on Settings > System > Connect Claude > Allow Claude on the TV, then
 
     python3 tools/tv_mcp.py pair            # finds the TV, asks for the code Pair a Computer shows
-    claude mcp add mahittv -- python3 /path/to/tools/tv_mcp.py
+    claude mcp add welly -- python3 /path/to/tools/tv_mcp.py
     python3 tools/tv_mcp.py --check         # what the TV offers this computer
 
 Pairing gives this computer its own token, kept in the macOS Keychain (elsewhere a file only you can read), never in
 a config file or a chat; the TV keeps only its hash, and Forget on the TV cuts it off. Each MCP message goes to the
 TV's /mcp as it is (the TV speaks MCP itself, both the 2026-07-28 kind and the older initialize kind), and when the TV
-moves to another address the bridge finds it again by its id. Several TVs: MAHITTV_TV=<name> picks one;
+moves to another address the bridge finds it again by its id. Several TVs: WELLY_TV=<name> picks one;
 `python3 tools/tv_mcp.py forget <name>` removes one here.
 
-The older way (Phone Remote's secret, Welly's own tools) still works when MAHITTV_URL is set:
+The older way (Phone Remote's secret, Welly's own tools) still works when WELLY_URL is set:
 
-    MAHITTV_URL=<the Phone Remote address from Settings > System > Phone Remote> python3 tools/tv_mcp.py --check
+    WELLY_URL=<the Phone Remote address from Settings > System > Phone Remote> python3 tools/tv_mcp.py --check
 
 That address holds the secret: put it in your MCP config yourself, never in a chat. Only the Python standard library.
 """
@@ -38,8 +38,8 @@ TIMEOUT = 20
 MODERN = ['2026-07-28']
 LEGACY = ['2025-11-25', '2025-06-18', '2025-03-26']
 META_VERSION = 'io.modelcontextprotocol/protocolVersion'
-SERVER_INFO = {'name': 'mahittv', 'title': 'mahitTV', 'version': '1.1'}
-INSTRUCTIONS = ('mahitTV, a TV home screen. Its tools run the TV: apps, playback, volume, lights, reminders and more. '
+SERVER_INFO = {'name': 'welly', 'title': 'Welly', 'version': '1.1'}
+INSTRUCTIONS = ('Welly, a TV home screen. Its tools run the TV: apps, playback, volume, lights, reminders and more. '
                 'Never ask the person for keys or passcodes. Picture, sound, network and account settings are the '
                 "TV's own: open their pages (the settings tool), don't try to change them.")
 
@@ -49,7 +49,7 @@ def parse(url):
     u = urllib.parse.urlparse(url.strip())
     secret = u.path.strip('/')
     if u.scheme != 'http' or not u.hostname or len(secret) != 32 or any(c not in '0123456789abcdef' for c in secret):
-        raise ValueError('MAHITTV_URL should be the Phone Remote address, http://<TV>:7070/<32 hex characters>')
+        raise ValueError('WELLY_URL should be the Phone Remote address, http://<TV>:7070/<32 hex characters>')
     if not ipaddress.ip_address(u.hostname).is_private:
         raise ValueError('the TV must be on your home network (a private address)')
     return u.hostname, secret
@@ -132,8 +132,8 @@ def reply(message, tv):
 # MARK: - Paired (Connect Claude)
 
 DISCOVERY_PORT = 7081
-CONFIG = os.path.join(os.path.expanduser('~'), '.config', 'mahittv')
-KEYCHAIN_SERVICE = 'mahittv-claude'
+CONFIG = os.path.join(os.path.expanduser('~'), '.config', 'welly')
+KEYCHAIN_SERVICE = 'welly-claude'
 
 
 def private(host):
@@ -144,7 +144,7 @@ def private(host):
 
 
 def discover(host=None, wait=2.0):
-    """The mahitTVs that answer "mahittv?" on the home network (or at one address): [{tv, name, port, host}]."""
+    """The Wellys that answer "welly?" on the home network (or at one address): [{tv, name, port, host}]."""
     found = {}
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
@@ -154,7 +154,7 @@ def discover(host=None, wait=2.0):
         for _ in range(3):
             for t in targets:
                 try:
-                    s.sendto(b'mahittv?', (t, DISCOVERY_PORT))
+                    s.sendto(b'welly?', (t, DISCOVERY_PORT))
                 except OSError:
                     pass
             end = time.time() + wait / 3
@@ -244,7 +244,7 @@ def pick(tvs, want):
 def pair(host=None):
     if host and not private(host):
         sys.exit('tv_mcp: the TV must be on your home network (a private address)')
-    print('Looking for mahitTV…')
+    print('Looking for Welly…')
     tvs = discover(host)
     if not tvs:
         sys.exit('tv_mcp: no TV answered. On the TV: Settings > System > Connect Claude > Allow Claude on, '
@@ -269,7 +269,7 @@ def pair(host=None):
     tvs_saved = [t for t in load_tvs() if t['tv'] != answer['tv']]
     tvs_saved.insert(0, {'tv': answer['tv'], 'name': answer.get('name') or tv.get('name'), 'host': tv['host'], 'port': tv['port']})
     save_tvs(tvs_saved)
-    print('Paired with %s. Add it to Claude Code:  claude mcp add mahittv -- python3 %s' % (
+    print('Paired with %s. Add it to Claude Code:  claude mcp add welly -- python3 %s' % (
         answer.get('name') or 'the TV', os.path.abspath(__file__)))
 
 
@@ -290,7 +290,7 @@ MAC_TOOLS = [
      'YouTube watch-history.json for a profile (only a summary goes to the TV).',
      {'path': {'type': 'string', 'description': 'The file on this Mac'}, 'profile': {'type': 'string', 'description': 'Profile id'}},
      ['path'], False),
-    ('tv_check_tv', 'Check a TV', 'check_tv.py', 'Read-only: will mahitTV be safe on a TV (SAFE, WORKS WITH LIMITS or UNSAFE, and why)?',
+    ('tv_check_tv', 'Check a TV', 'check_tv.py', 'Read-only: will Welly be safe on a TV (SAFE, WORKS WITH LIMITS or UNSAFE, and why)?',
      {'address': {'type': 'string', 'description': 'The TV\'s IP address on the home network'}}, ['address'], True),
 ]
 
@@ -397,12 +397,12 @@ class Paired:
 
 class Unpaired:
     """Before pairing (a fresh Claude Desktop install): one tool that says how, so Claude can walk the person through it."""
-    HOW = ('This computer isn\'t paired with a mahitTV yet. On the TV: Settings > System > Connect Claude > Allow Claude on, '
+    HOW = ('This computer isn\'t paired with a Welly yet. On the TV: Settings > System > Connect Claude > Allow Claude on, '
            'then Pair a Computer shows a 6-digit code. On this Mac, in Terminal: python3 %s pair, and type the code there '
            '(never in the chat). Then restart Claude.' % os.path.abspath(__file__))
 
     def tools(self):
-        return [{'name': 'tv_how_to_pair', 'title': 'Pair with the TV', 'description': 'How to pair this computer with mahitTV. '
+        return [{'name': 'tv_how_to_pair', 'title': 'Pair with the TV', 'description': 'How to pair this computer with Welly. '
                  'Call it when the person asks about the TV: nothing else works until it\'s paired.',
                  'inputSchema': {'type': 'object', 'properties': {}}, 'annotations': {'readOnlyHint': True}}]
 
@@ -454,7 +454,7 @@ def check_paired(link):
         sys.exit('tv_mcp: %s' % ((d or {}).get('error') or (t or {}).get('error')))
     info = d['result']['_meta']['io.modelcontextprotocol/serverInfo']
     names = [x['name'] for x in t['result']['tools']]
-    print('Connected to %s (mahitTV %s) at %s: %d tools (%s)' % (
+    print('Connected to %s (Welly %s) at %s: %d tools (%s)' % (
         info.get('title'), info.get('version'), link.entry['host'], len(names), ', '.join(names)))
 
 
@@ -464,15 +464,16 @@ def main():
         return pair(args[1] if len(args) > 1 else None)
     if args[:1] == ['forget']:
         tvs = load_tvs()
-        t = pick(tvs, args[1] if len(args) > 1 else os.environ.get('MAHITTV_TV'))
+        t = pick(tvs, args[1] if len(args) > 1 else os.environ.get('WELLY_TV'))
         if not t:
             sys.exit('tv_mcp: no such paired TV')
         drop_token(t['tv'])
         save_tvs([x for x in tvs if x['tv'] != t['tv']])
         print('Forgot %s here. On the TV, Connect Claude > this computer > Forget cuts it off there too.' % t.get('name'))
         return
-    if not os.environ.get('MAHITTV_URL'):
-        t = pick(load_tvs(), os.environ.get('MAHITTV_TV'))
+    legacy = os.environ.get('WELLY_URL') or os.environ.get('MAHITTV_URL')   # MAHITTV_URL: configs from before the rename
+    if not legacy:
+        t = pick(load_tvs(), os.environ.get('WELLY_TV'))
         token = t and read_token(t['tv'])
         if not token:
             if '--check' in args or sys.stdin.isatty():
@@ -481,7 +482,7 @@ def main():
         link = Paired(t, token)
         return check_paired(link) if '--check' in args else serve_paired(link)
     try:
-        tv = TV(*parse(os.environ.get('MAHITTV_URL', '')))
+        tv = TV(*parse(legacy))
     except ValueError as e:
         sys.exit('tv_mcp: %s' % e)
     if '--check' in sys.argv:

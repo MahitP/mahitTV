@@ -1,6 +1,6 @@
 import Foundation
 
-/// The trust boundary: text from a scanned QR code or the clipboard. Only mahitTV's Phone Remote address is taken,
+/// The trust boundary: text from a scanned QR code or the clipboard. Only Welly's Phone Remote address is taken,
 /// `http://<private IPv4>:<port>/<32 lowercase hex>`, so the secret is never sent anywhere else.
 enum PhoneRemoteAddress {
     static func url(_ text: String) -> URL? {
@@ -13,7 +13,7 @@ enum PhoneRemoteAddress {
         return URL(string: "http://\(host):\(port)/\(parts[0])")
     }
 
-    /// 10/8, 172.16/12, 192.168/16: the only phones mahitTV answers, and the only hosts we hand the secret to.
+    /// 10/8, 172.16/12, 192.168/16: the only phones Welly answers, and the only hosts we hand the secret to.
     static func isPrivateIPv4(_ host: String) -> Bool {
         let parts = host.split(separator: ".", omittingEmptySubsequences: false)
         let o = parts.compactMap { UInt8($0) }

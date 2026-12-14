@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="FreeMyTV.Home" parent="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+    <style name="Welly.Home" parent="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
         <!-- The day Frosted Horizon already in the window: opening the home screen never flashes another color. -->
         <item name="android:windowBackground">@drawable/horizon_window</item>
         <item name="android:windowContentOverlay">@null</item>
@@ -8,14 +8,14 @@
         <item name="android:colorBackgroundCacheHint">@null</item>
     </style>
     <!-- Settings as a Floating Sidebar: a translucent window, so the home screen stays behind it. -->
-    <style name="FreeMyTV.Sidebar" parent="FreeMyTV.Home">
+    <style name="Welly.Sidebar" parent="Welly.Home">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowAnimationStyle">@null</item>
     </style>
 
     <!-- The quick settings panel: see-through around its card, no dimming of what's playing. -->
-    <style name="FreeMyTV.Panel" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+    <style name="Welly.Panel" parent="@android:style/Theme.DeviceDefault.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowContentOverlay">@null</item>

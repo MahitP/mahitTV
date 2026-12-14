@@ -36,7 +36,7 @@ public final class McpTest {
             Mcp.Tool frame = new Mcp.Tool("tv_ui_frame", "Frame", Mcp.READ, Mcp.EVERYDAY, "For the card.", Mcp.schema());
             frame.appOnly = true;
             tools.add(frame);
-            tools.get(0).uiResource = "ui://mahittv/remote";
+            tools.get(0).uiResource = "ui://welly/remote";
         }
 
         @Override public List<Mcp.Tool> tools() { return tools; }
@@ -47,11 +47,11 @@ public final class McpTest {
         }
 
         @Override public JSONArray resources() throws JSONException {
-            return new JSONArray().put(new JSONObject().put("uri", "mahittv://status").put("name", "status"));
+            return new JSONArray().put(new JSONObject().put("uri", "welly://status").put("name", "status"));
         }
 
         @Override public JSONArray read(Mcp.Caller who, String uri) throws JSONException {
-            return uri.equals("mahittv://status") ? new JSONArray().put(new JSONObject().put("uri", uri).put("text", "{}")) : null;
+            return uri.equals("welly://status") ? new JSONArray().put(new JSONObject().put("uri", uri).put("text", "{}")) : null;
         }
 
         @Override public JSONArray templates() { return new JSONArray(); }
@@ -109,7 +109,7 @@ public final class McpTest {
         // The older kind: initialize, then the same methods without _meta.
         JSONObject init = Mcp.handle(rpc("initialize", new JSONObject().put("protocolVersion", "2025-06-18"), false), host, new Mcp.Caller());
         check("2025-06-18".equals(init.optJSONObject("result").optString("protocolVersion")), "echoes a legacy version");
-        check(init.optJSONObject("result").optJSONObject("serverInfo").optString("name").equals("mahittv"), "serverInfo");
+        check(init.optJSONObject("result").optJSONObject("serverInfo").optString("name").equals("welly"), "serverInfo");
         JSONObject newest = Mcp.handle(rpc("initialize", new JSONObject().put("protocolVersion", "2099-01-01"), false), host, new Mcp.Caller());
         check("2025-11-25".equals(newest.optJSONObject("result").optString("protocolVersion")), "an unknown one: the newest legacy");
         check(Mcp.handle(new JSONObject().put("jsonrpc", "2.0").put("method", "notifications/initialized"), host, new Mcp.Caller()) == null, "notifications get no answer");
@@ -138,7 +138,7 @@ public final class McpTest {
         check(!vol.optJSONObject("annotations").optBoolean("readOnlyHint"), "Act hints");
         check(off.optJSONObject("annotations").optBoolean("destructiveHint"), "Careful is destructive");
         check(off.optJSONObject("inputSchema").optJSONObject("properties").has("confirmed"), "Careful takes confirmed");
-        check("ui://mahittv/remote".equals(status.optJSONObject("_meta").optJSONObject("ui").optString("resourceUri")), "the card's resource");
+        check("ui://welly/remote".equals(status.optJSONObject("_meta").optJSONObject("ui").optString("resourceUri")), "the card's resource");
         JSONObject frame = list.optJSONArray("tools").optJSONObject(3);
         check("app".equals(frame.optJSONObject("_meta").optJSONObject("ui").optJSONArray("visibility").optString(0)), "app-only visibility");
         check(vol.optJSONObject("inputSchema").optJSONObject("properties").optJSONObject("action").optJSONArray("enum").length() == 3, "enum params");
@@ -175,8 +175,8 @@ public final class McpTest {
         check(Mcp.handle(rpc("tools/call", new JSONObject().put("name", "tv_nothing"), true), host, full).optJSONObject("error").optInt("code") == -32602, "no such tool");
 
         // Resources and completion.
-        check(Mcp.handle(rpc("resources/read", new JSONObject().put("uri", "mahittv://status"), true), host, full).optJSONObject("result").optJSONArray("contents").length() == 1, "a resource");
-        check(Mcp.handle(rpc("resources/read", new JSONObject().put("uri", "mahittv://nope"), true), host, full).optJSONObject("error").optInt("code") == -32602, "no such resource");
+        check(Mcp.handle(rpc("resources/read", new JSONObject().put("uri", "welly://status"), true), host, full).optJSONObject("result").optJSONArray("contents").length() == 1, "a resource");
+        check(Mcp.handle(rpc("resources/read", new JSONObject().put("uri", "welly://nope"), true), host, full).optJSONObject("error").optInt("code") == -32602, "no such resource");
         JSONObject done = Mcp.handle(rpc("completion/complete", new JSONObject().put("ref", new JSONObject().put("type", "ref/prompt").put("name", "x"))
                 .put("argument", new JSONObject().put("name", "key").put("value", "appearance.")), true), host, full).optJSONObject("result");
         check(done.optJSONObject("completion").optJSONArray("values").length() == 2, "completion");

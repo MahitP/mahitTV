@@ -5,7 +5,7 @@
     python3 tools/mcp_evals/run.py                     # runs each ask through Claude Code against the paired TV
 
 The full run changes things on the TV (it's meant to): do it with the TV in front of you, then undo what you don't
-want. It needs `claude` (Claude Code) with mahittv added (`claude mcp add mahittv -- python3 tools/tv_mcp.py`).
+want. It needs `claude` (Claude Code) with welly added (`claude mcp add welly -- python3 tools/tv_mcp.py`).
 """
 import json
 import os
@@ -37,9 +37,9 @@ def check():
 
 
 def called(ask):
-    """The mahittv tool calls Claude Code makes for one ask: [(name, input)]."""
+    """The welly tool calls Claude Code makes for one ask: [(name, input)]."""
     out = subprocess.run(['claude', '-p', ask, '--output-format', 'stream-json', '--verbose',
-                          '--allowedTools', 'mcp__mahittv'], capture_output=True, text=True, timeout=300).stdout
+                          '--allowedTools', 'mcp__welly'], capture_output=True, text=True, timeout=300).stdout
     calls = []
     for line in out.splitlines():
         try:
@@ -47,8 +47,8 @@ def called(ask):
         except ValueError:
             continue
         for block in (event.get('message') or {}).get('content') or []:
-            if isinstance(block, dict) and block.get('type') == 'tool_use' and block.get('name', '').startswith('mcp__mahittv__'):
-                calls.append((block['name'][len('mcp__mahittv__'):], block.get('input') or {}))
+            if isinstance(block, dict) and block.get('type') == 'tool_use' and block.get('name', '').startswith('mcp__welly__'):
+                calls.append((block['name'][len('mcp__welly__'):], block.get('input') or {}))
     return calls
 
 

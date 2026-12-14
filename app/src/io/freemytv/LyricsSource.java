@@ -85,7 +85,7 @@ final class LyricsSource {
 
     private static final ExecutorService NET = Executors.newSingleThreadExecutor();
     private static final String UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)";
-    private static final String LRCLIB_UA = "mahitTV (https://github.com/MahitP/mahitTV)";
+    private static final String LRCLIB_UA = "Welly (https://github.com/MahitP/mahitTV)";
     private static final long MISS_DAYS = 3;
 
     /** The song's key: what identifies it for the cache and for a late answer. */

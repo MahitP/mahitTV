@@ -13,7 +13,7 @@ import java.util.Set;
 
 /**
  * Clean Up This TV (Debloat): the profiles parse, the matcher finds a TV's own profile, and nothing HomeMode protects,
- * nothing the TV's inputs or Wi-Fi need, no home screen and never mahitTV can be planned to go off. Run from the
+ * nothing the TV's inputs or Wi-Fi need, no home screen and never Welly can be planned to go off. Run from the
  * repository's root (tools/check.sh), against out/classes and android.jar.
  */
 public final class DebloatTest {
@@ -80,7 +80,7 @@ public final class DebloatTest {
         equal(120 + 35 + 25, Debloat.score(fake, "Brand", "", "X100", "", ""), "the slug (120), the brand (35), the model's name (25)");
     }
 
-    /** HomeMode's own rules: PROTECTED, Android's core, factory menus, Amazon, mahitTV, never in the plan as SAFE. */
+    /** HomeMode's own rules: PROTECTED, Android's core, factory menus, Amazon, Welly, never in the plan as SAFE. */
     private static void protectedNeverPlanned() {
         List<String> profile = Arrays.asList(
                 "com.tcl.dashboard",                // PROTECTED (a profile lists it; ours keeps it)
@@ -109,7 +109,7 @@ public final class DebloatTest {
         Set<String> none = Collections.emptySet(), home = new HashSet<>(Collections.singletonList("com.tcl.home"));
         Set<String> owners = new HashSet<>(Collections.singletonList("com.tcl.wifiowner"));
         Set<String> needed = new HashSet<>(Collections.singletonList("com.tcl.hdmi"));
-        equal(Debloat.HOME, Debloat.why("io.freemytv", needed, owners, true, home), "mahitTV: never");
+        equal(Debloat.HOME, Debloat.why("io.freemytv", needed, owners, true, home), "Welly: never");
         equal(Debloat.HOME, Debloat.why("com.tcl.home", needed, owners, true, home), "a home screen: the switch's");
         equal(Debloat.SYSTEM, Debloat.why("com.amazon.firetv", needed, owners, true, home), "Amazon's");
         equal(Debloat.WIFI, Debloat.why("com.tcl.wifiowner", needed, owners, true, home), "saved a Wi-Fi network");

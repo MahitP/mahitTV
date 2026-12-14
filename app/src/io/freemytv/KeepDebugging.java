@@ -14,11 +14,11 @@ import java.net.Socket;
 
 /**
  * Settings > System > Keep Debugging On (on by default). Some TVs switch USB debugging or Wireless debugging off by
- * themselves (after an update, a restart or a Wi-Fi change), and everything mahitTV does through its own ADB stops:
+ * themselves (after an update, a restart or a Wi-Fi change), and everything Welly does through its own ADB stops:
  * Close in Recent Apps, Welly's TV tools, the mode switch and Original. Every 60 s in the key service's process, and once
  * after each boot (HomeMode.verifyNow), this puts them back.
  *
- * Only with WRITE_SECURE_SETTINGS, which mahitTV mode grants itself through its ADB (HomeMode). USB debugging is written
+ * Only with WRITE_SECURE_SETTINGS, which Welly mode grants itself through its ADB (HomeMode). USB debugging is written
  * straight back. Wireless debugging (Android 11+) only where it was seen on and port 5555 is closed, backing off after
  * each refusal: Android asks "Allow wireless debugging on this network?" and switches it off on a network it doesn't
  * trust. Ported from couch-tv's KeepDebugging.kt (MIT, github.com/Seagey/couch-tv, NOTICE.txt).

@@ -28,20 +28,20 @@ final class Capabilities {
     static String missing(Context c, String need) {
         switch (need) {
             case NEED_ADB:
-                return adb(c) ? null : Ui.tr("Needs mahitTV mode: Settings › System › Home Screen.");
+                return adb(c) ? null : Ui.tr("Needs Welly mode: Settings › System › Home Screen.");
             case NEED_REMOTE_BUTTONS:
-                return remoteButtons() ? null : Ui.tr("This TV’s remote has no app buttons that mahitTV knows.");
+                return remoteButtons() ? null : Ui.tr("This TV’s remote has no app buttons that Welly knows.");
             case NEED_OVERLAY:
                 return overlay(c) ? null : Ui.tr("This TV doesn’t let apps show over other apps: the time left shows on the home screen.");
             case NEED_LISTENER:
-                return !adb(c) ? Ui.tr("Needs mahitTV mode: Settings › System › Home Screen.")
+                return !adb(c) ? Ui.tr("Needs Welly mode: Settings › System › Home Screen.")
                         : refused(c, LISTENER) ? Ui.tr("This TV doesn’t let apps see what’s playing.") : null;
-            case NEED_PHONE_REMOTE:   // PhoneRemote runs in the key service, which only mahitTV mode turns on
-                return !adb(c) ? Ui.tr("Needs mahitTV mode: Settings › System › Home Screen.")
-                        : !RemoteKeys.serviceWanted() ? Ui.tr("The phone remote needs mahitTV’s key service, which this TV doesn’t run.") : null;
+            case NEED_PHONE_REMOTE:   // PhoneRemote runs in the key service, which only Welly mode turns on
+                return !adb(c) ? Ui.tr("Needs Welly mode: Settings › System › Home Screen.")
+                        : !RemoteKeys.serviceWanted() ? Ui.tr("The phone remote needs Welly’s key service, which this TV doesn’t run.") : null;
             case NEED_LIVE_TV:
                 return HomeApps.liveTv(c) != null ? null : Ui.tr("This TV has no live TV (antenna or cable) to open.");
-            case NEED_SWITCH:   // where the switch must not run; a TV already in Free My TV mode can still go back
+            case NEED_SWITCH:   // where the switch must not run; a TV already in Welly mode can still go back
                 return HomeMode.phone(c) ? HomeMode.phoneText() : HomeMode.BRICKS && !adb(c) ? HomeMode.bricksText() : null;
             default:
                 return null;
@@ -52,7 +52,7 @@ final class Capabilities {
     private static boolean adbNow;
 
     /**
-     * Keys and settings through the TV's own ADB: the switch has it allowed, so in mahitTV mode. Read again only when
+     * Keys and settings through the TV's own ADB: the switch has it allowed, so in Welly mode. Read again only when
      * the state file changes, as the settings ask on every frame.
      */
     static synchronized boolean adb(Context c) {

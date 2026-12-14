@@ -16,7 +16,7 @@ The clock sits so the cut-out covers about the bottom third of its digits, dark 
 It needs onnxruntime, numpy and Pillow. Once:
     python3 -m venv ~/.freemytv/scene-venv && ~/.freemytv/scene-venv/bin/pip install onnxruntime numpy pillow certifi
 then run it with ~/.freemytv/scene-venv/bin/python instead of python3.
-The TV picks up a scene the next time the home screen, the screensaver or Free My TV's settings open.
+The TV picks up a scene the next time the home screen, the screensaver or Welly's settings open.
 """
 import hashlib
 import os

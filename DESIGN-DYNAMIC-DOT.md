@@ -1,6 +1,6 @@
 # The dynamic dot
 
-mahitTV's take on Apple's Dynamic Island. While any live activity runs, one Liquid Glass dot sits beside the tab bar at
+Welly's take on Apple's Dynamic Island. While any live activity runs, one Liquid Glass dot sits beside the tab bar at
 the top centre, the way the Dynamic Island's circle sits beside the island. In order of importance, the activities are:
 1. what's playing;
 2. Focus (Do Not Disturb);
@@ -108,7 +108,7 @@ The first version (left of Control Center, black) was harder to reach, and it re
 ## Later candidates
 
 - **An app update downloading:** a ring of progress. Its job runs in the main process, so the home screen would need to be told.
-- **A timer**, once mahitTV has one. (Reminders said to Welly are here now: when one is due, `Reminders.Popup` shows it over any app, in the key service's window; OK is done, Back is again in 10 minutes.)
+- **A timer**, once Welly has one. (Reminders said to Welly are here now: when one is due, `Reminders.Popup` shows it over any app, in the key service's window; OK is done, Back is again in 10 minutes.)
 - **Live TV recording**, where the TV can say so.
 
 ## Where it lives

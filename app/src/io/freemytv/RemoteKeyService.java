@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * Sees the remote's keys before any app does, so the app buttons work from inside Netflix, Disney and the rest. The
  * system waits for it on every key (up to half a second), so it runs in a process of its own and does next to nothing.
- * On Fire TV it also keeps mahitTV on screen (upstream #539): Amazon's launcher starts itself on every Home press, and
+ * On Fire TV it also keeps Welly on screen (upstream #539): Amazon's launcher starts itself on every Home press, and
  * the home screen's task comes back over it.
  */
 public class RemoteKeyService extends AccessibilityService {
@@ -73,7 +73,7 @@ public class RemoteKeyService extends AccessibilityService {
     }
 
     /**
-     * Brings mahitTV's home screen task back to the front. Fire OS holds a background app's activity starts for seconds
+     * Brings Welly's home screen task back to the front. Fire OS holds a background app's activity starts for seconds
      * after Home, but moving a task the app owns isn't a start, so this is immediate. Nothing may escape: this process
      * has no watchdog, and a service that keeps crashing is one the system stops binding.
      */

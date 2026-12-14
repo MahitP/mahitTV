@@ -1388,7 +1388,7 @@ body.glowing #glow { opacity: 0.62; }
 @-webkit-keyframes glowDrift { 0% { opacity: 0.25; } 100% { opacity: 0.95; } }
 @keyframes glowDrift { 0% { opacity: 0.25; } 100% { opacity: 0.95; } }
 
-/* Settings in a browser: where the browser's own settings are, and mahitTV's. */
+/* Settings in a browser: where the browser's own settings are, and Welly's. */
 #websheet { position: absolute; z-index: 900; left: 0; top: 0; width: 1920px; height: 1080px; background: rgba(0, 0, 0, 0.5); opacity: 0; visibility: hidden; -webkit-transition: opacity 0.35s ease, visibility 0s 0.35s; transition: opacity 0.35s ease, visibility 0s 0.35s; }
 #websheet.on { opacity: 1; visibility: visible; -webkit-transition: opacity 0.35s ease; transition: opacity 0.35s ease; }
 #websheet .card { position: absolute; left: 50%; top: 50%; width: 820px; margin-left: -410px; padding: 60px 64px 54px; box-sizing: border-box; border-radius: 52px; text-align: center; color: #fff;

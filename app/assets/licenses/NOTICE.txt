@@ -1,4 +1,4 @@
-Free My TV (mahitTV)
+Welly (Welly)
 
 This product includes work from these projects, under their own licences:
 
@@ -26,7 +26,7 @@ This product includes work from these projects, under their own licences:
   in Settings > Location.
 
 - CleanYourTV (https://github.com/Gathin23/cleanyourtv), by Gathin23, MIT License: the debloat profiles in
-  app/assets/cleanyourtv. mahitTV turns those apps off only through its own safety rules (HomeMode), and the
+  app/assets/cleanyourtv. Welly turns those apps off only through its own safety rules (HomeMode), and the
   Original mode turns them back on.
 
 - Antonio typeface (app/assets/fonts/Antonio-Light.ttf), SIL Open Font License 1.1: the screensaver's clock only.

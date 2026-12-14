@@ -13,7 +13,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * App Lock (DESIGN-PASSCODE.md): apps of a profile that ask for a passcode before they open from mahitTV (the Dock, All
+ * App Lock (DESIGN-PASSCODE.md): apps of a profile that ask for a passcode before they open from Welly (the Dock, All
  * Apps, Control Center, Welly, Recent Apps, the screensaver, the remote's app buttons). Each profile keeps its own
  * list and how they unlock: with the profile's passcode, or with one App Passcode for all of them, which the profile's
  * passcode resets when it's forgotten. AppLockView asks; HomeApps.open checks (needs) and lets one opening through after
@@ -21,14 +21,14 @@ import java.util.Set;
  * (locked-apps.txt; no SharedPreferences across processes).
  *
  * Kids mode (a `kids` profile) turns it around: every app is locked but the ones a manager allowed (`kidsApps`), and so
- * are mahitTV's Settings; the manager's passcode opens them. The file then starts with KIDS_LINE and lists the allowed.
+ * are Welly's Settings; the manager's passcode opens them. The file then starts with KIDS_LINE and lists the allowed.
  */
 final class AppLock {
     private AppLock() {}
 
     static final String WITH_PROFILE = "profile", WITH_APP = "app";
     private static final String FILE = "locked-apps.txt", KIDS_LINE = "!kids";
-    /** What a kids profile's lock calls mahitTV's own Settings (not an app's package). */
+    /** What a kids profile's lock calls Welly's own Settings (not an app's package). */
     static final String SETTINGS_KEY = "io.freemytv.settings";
     /** How long a right code lets its app through (the opening that asked for it). */
     private static final long PASS_MS = 8_000;
@@ -188,7 +188,7 @@ final class AppLock {
         return true;
     }
 
-    /** What the lock goes by: an app's package; in Kids mode also mahitTV's and the TV's settings. Null: never locked. */
+    /** What the lock goes by: an app's package; in Kids mode also Welly's and the TV's settings. Null: never locked. */
     static String key(Context c, HomeApps.Item it) {
         if (it == null) return null;
         if (it.kind == HomeApps.APP) return it.pkg;
@@ -273,7 +273,7 @@ final class AppLock {
         }
     }
 
-    /** The file's lines: the locked apps, or after KIDS_LINE the allowed ones (all others locked but mahitTV). */
+    /** The file's lines: the locked apps, or after KIDS_LINE the allowed ones (all others locked but Welly). */
     static boolean lockedIn(String[] lines, String pkg, String self) {
         boolean kids = lines.length > 0 && (lines[0].trim().equals(KIDS_LINE) || lines[0].trim().startsWith(KIDS_LINE + " "));
         for (String line : lines) if (line.trim().equals(pkg)) return !kids;

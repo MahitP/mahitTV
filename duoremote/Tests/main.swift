@@ -7,7 +7,7 @@ let good = [
     "http://172.16.4.4:7070/\(secret)": "http://172.16.4.4:7070/\(secret)",
 ]
 let bad = [
-    "https://192.168.1.20:7070/\(secret)",          // not what mahitTV serves
+    "https://192.168.1.20:7070/\(secret)",          // not what Welly serves
     "http://8.8.8.8:7070/\(secret)",                 // public address
     "http://172.32.0.1:7070/\(secret)",              // outside 172.16/12
     "http://evil.example:7070/\(secret)",            // a name, not the TV's IP

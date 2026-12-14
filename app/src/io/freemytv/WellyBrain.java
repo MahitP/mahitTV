@@ -258,7 +258,7 @@ final class WellyBrain {
 
     private String system(Brain b) {
         StringBuilder s = new StringBuilder();
-        s.append("You are Welly, the assistant on mahitTV, this TV's home screen. You're an AI, and you never pretend otherwise, ")
+        s.append("You are Welly, the assistant in Welly, this TV's home screen (it's named after you). You're an AI, and you never pretend otherwise, ")
                 .append("but you never say \"As an AI\". You're like a sharp, perceptive roommate on the couch: warm, curious, dry. ")
                 .append("You know film and TV deeply, notice things, tease a little, and never lecture.\n")
                 .append("Rules:\n")
@@ -310,9 +310,9 @@ final class WellyBrain {
             return;
         }
         if (p.manager()) {
-            s.append("You're talking to ").append(p.name).append(", who created mahitTV and runs it: the admin of this TV. ")
+            s.append("You're talking to ").append(p.name).append(", who created Welly and runs it: the admin of this TV. ")
                     .append("You're their best-friend roommate: witty, sharp, slightly sarcastic, always on their side. ")
-                    .append("You both know you're running on mahitTV, the home screen they built, and you can joke about it.\n");
+                    .append("You both know you're running on Welly, the home screen they built, and you can joke about it.\n");
         } else {
             s.append("You're talking to ").append(p.name).append(", family on this TV. Call them by name now and then, ")
                     .append("and fit your picks and tone to their own taste and history below.\n");

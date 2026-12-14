@@ -207,7 +207,7 @@ struct KeyboardButton: View {
     }
 }
 
-/// Typing into the TV's focused field (mahitTV's `text` route: printable ASCII, up to 200 characters).
+/// Typing into the TV's focused field (Welly's `text` route: printable ASCII, up to 200 characters).
 struct TypeSheet: View {
     let tv: TV
     @Environment(\.dismiss) private var dismiss
@@ -265,7 +265,7 @@ struct TVMenu: View {
                 Button("Pair Again…", systemImage: "qrcode.viewfinder") { pairing = true }
                 Button("Forget This TV", systemImage: "trash", role: .destructive) { tv.forget() }
             } else {
-                Button("Pair with mahitTV…", systemImage: "qrcode.viewfinder") { pairing = true }
+                Button("Pair with Welly…", systemImage: "qrcode.viewfinder") { pairing = true }
             }
         } label: {
             HStack(spacing: 6) {

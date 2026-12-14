@@ -81,7 +81,7 @@ var browser = null;
   assert.deepStrictEqual(cols, [1, 2, 3], 'the Dock ticks carry their column: ' + cols);
 
   // Control Center: a whisper in from the top right, and out.
-  await page.evaluate(function () { FreeMyTV.drawer(); });
+  await page.evaluate(function () { WellyHooks.drawer(); });
   await page.waitForTimeout(300);
   c = await take();
   assert.ok(c.some(function (x) { return x[0] === 'sheet' && x[1] === true && x[2] > 0.7; }), 'Control Center whispers in from the right: ' + JSON.stringify(c));

@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Move to another TV (couch-tv #10): pause here, carry on there. The other mahitTVs are the Secret `move_to`, sent with
+ * Move to another TV (couch-tv #10): pause here, carry on there. The other Wellys are the Secret `move_to`, sent with
  * tools/send_key.py: "Bedroom=http://192.168.1.51:7070/<secret>; Kitchen=…", each one's Phone Remote address (a key:
  * it runs that TV). Welly's move_to_tv sends what plays to that TV's ToolServer (port 7080, or the next ones it takes)
  * as its play_here tool. Plain HTTP over a socket (network_security_config only lists the build's own servers), and only

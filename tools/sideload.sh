@@ -66,4 +66,4 @@ done
 echo "Installing ${#keep[@]} file(s) on $target…"
 if [ "${#keep[@]}" -eq 1 ]; then adb -s "$target" install -r "${keep[0]}"
 else adb -s "$target" install-multiple -r "${keep[@]}"; fi
-echo "Done. Open it from mahitTV's All Apps (the Apple folder for Apple Music)."
+echo "Done. Open it from Welly's All Apps (the Apple folder for Apple Music)."

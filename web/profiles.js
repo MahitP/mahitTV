@@ -343,7 +343,7 @@ var Profiles = (function () {
       if (window.Prefs) Prefs.version++;
     },
     log: log,
-    /** Opened from mahitTV: a title (a pick) or an app. The same title again moves to the top. */
+    /** Opened from Welly: a title (a pick) or an app. The same title again moves to the top. */
     launched: function (title, tmdb, kind, app, appKey, pkg) {
       if (current().role === 'guest') return;
       var l = rawLog(), e = null;

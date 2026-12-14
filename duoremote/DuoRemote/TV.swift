@@ -3,15 +3,15 @@ import Observation
 import Security
 import UIKit
 
-/// The TV, through mahitTV's Phone Remote (docs/02a-tv-protocols.md §1): `POST <base>/<key>`, `POST <base>/text`,
-/// and, once mahitTV serves it, `GET <base>/screen` for mirror mode. `base` is the QR code's
+/// The TV, through Welly's Phone Remote (docs/02a-tv-protocols.md §1): `POST <base>/<key>`, `POST <base>/text`,
+/// and, once Welly serves it, `GET <base>/screen` for mirror mode. `base` is the QR code's
 /// `http://<LAN IP>:<port>/<secret>`; the secret is a credential, so it lives in the Keychain and is never logged.
 @MainActor @Observable
 final class TV {
     enum Link: Equatable { case unpaired, ready, unreachable, forgotten }
     enum Mirror: Equatable { case off, waiting, live, needsUpdate, unreachable }
 
-    /// mahitTV's key words (PhoneRemote.key).
+    /// Welly's key words (PhoneRemote.key).
     enum Key: String { case up, down, left, right, ok, hold, enter, back, home, play, volup, voldown, mute, wakeup }
 
     private(set) var link: Link = .unpaired
@@ -43,7 +43,7 @@ final class TV {
 
     var isPaired: Bool { base != nil }
 
-    /// What the QR code holds. Only `http://<private IPv4>:<port>/<32 hex>` is taken: anything else isn't mahitTV's.
+    /// What the QR code holds. Only `http://<private IPv4>:<port>/<32 hex>` is taken: anything else isn't Welly's.
     @discardableResult
     func pair(with text: String) -> Bool {
         guard let url = PhoneRemoteAddress.url(text) else { return false }
@@ -72,7 +72,7 @@ final class TV {
         press(.wakeup)
     }
 
-    /// The TV's name as mahitTV has it (Settings › System › About This TV), when one is set; an older mahitTV keeps ours.
+    /// The TV's name as Welly has it (Settings › System › About This TV), when one is set; an older Welly keeps ours.
     func learnName() async {
         guard let data = try? await tool("tv_status"),
               let named = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["name"] as? String,
@@ -80,7 +80,7 @@ final class TV {
         name = named
     }
 
-    /// Asks the TV for its hardware address (quietly: an older mahitTV or one that's off just leaves the last one).
+    /// Asks the TV for its hardware address (quietly: an older Welly or one that's off just leaves the last one).
     func learnWakeAddress() async {
         guard let data = try? await tool("wake_info"),
               let mac = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["mac"] as? String,
@@ -110,7 +110,7 @@ final class TV {
         }
     }
 
-    // MARK: - Welly's tools (mahitTV's ToolServer: port 7080 or the next free one, the same secret)
+    // MARK: - Welly's tools (Welly's ToolServer: port 7080 or the next free one, the same secret)
 
     struct ToolError: LocalizedError {
         let message: String
@@ -140,10 +140,10 @@ final class TV {
             return try JSONSerialization.data(withJSONObject: result)
         }
         toolPort = nil
-        throw ToolError(message: "The TV's tools didn't answer. Is Phone Remote on, and mahitTV up to date?")
+        throw ToolError(message: "The TV's tools didn't answer. Is Phone Remote on, and Welly up to date?")
     }
 
-    /// The Watch sheet's lists (mahitTV's watch_tab).
+    /// The Watch sheet's lists (Welly's watch_tab).
     func watchList() async throws -> WatchList {
         try JSONDecoder().decode(WatchList.self, from: await tool("watch_tab"))
     }
@@ -164,7 +164,7 @@ final class TV {
 
     // MARK: - Mirror (half-open posture)
 
-    /// Polls `GET <base>/screen` (a JPEG) while the mirror shows. A 404 means this mahitTV doesn't serve it yet.
+    /// Polls `GET <base>/screen` (a JPEG) while the mirror shows. A 404 means this Welly doesn't serve it yet.
     func startMirror() {
         guard mirrorTask == nil, let base else { return }
         mirror = .waiting

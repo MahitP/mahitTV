@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Will mahitTV be safe on this TV? (couch-tv #9) Read-only: it knocks on adb's port, reads the TV's properties and app
+"""Will Welly be safe on this TV? (couch-tv #9) Read-only: it knocks on adb's port, reads the TV's properties and app
 list, and says safe / works with limits / unsafe, and why. Nothing on the TV changes.
 
     python3 tools/check_tv.py <IP>        # a TV on the network (USB debugging on)
@@ -19,7 +19,7 @@ import sys
 HOME_MODE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app', 'src', 'io', 'freemytv', 'HomeMode.java')
 SERIAL = []
 
-# Remote buttons mahitTV knows (RemoteKeys): brand → what works there.
+# Remote buttons Welly knows (RemoteKeys): brand → what works there.
 REMOTE_BRANDS = ('tcl', 'vestel', 'ktc', 'sony', 'xiaomi', 'hisense', 'formovie')
 
 
@@ -58,7 +58,7 @@ def verdict(p):
 
     tv = 'android.software.leanback' in p['features'] or 'android.hardware.type.television' in p['features']
     if p['sdk'] < 26:
-        worse('unsafe', f"Android API {p['sdk']}: mahitTV needs Android 8 (API 26) or newer; it won't install.")
+        worse('unsafe', f"Android API {p['sdk']}: Welly needs Android 8 (API 26) or newer; it won't install.")
     if not tv and 'android.hardware.telephony' in p['features']:
         worse('unsafe', 'This is a phone, not a TV: the home screen answers no touch, and the switch refuses.')
     if p['device'] == 'R3_GTV':
@@ -66,16 +66,16 @@ def verdict(p):
     if 'huawei' in brand or p['harmony']:
         worse('unsafe', "Huawei / HarmonyOS: a switch left one stuck at its logo until a factory reset; the switch refuses.")
     if 'amazon' in brand:
-        worse('limited', "Fire OS: Amazon's launcher keeps the Home button, so mahitTV runs as an app, not the home screen.")
+        worse('limited', "Fire OS: Amazon's launcher keeps the Home button, so Welly runs as an app, not the home screen.")
     if level != 'unsafe':
         if p['sdk'] < 31:
             worse('limited', 'Android 8 to 11: the lighter drawing (no GPU layers, cached shadows).')
         elif p['mem_kb'] and p['mem_kb'] < 3 * 1024 * 1024:
             worse('limited', f"{p['mem_kb'] / 1024 / 1024:.1f} GB of RAM: the lighter drawing (Ui.LEGACY), as measured on a 2.45 GB TCL.")
         if not any(b in brand for b in REMOTE_BRANDS) and p['model'] != 'Google TV Streamer':
-            why.append("The remote's app buttons stay the TV's own (mahitTV maps TCL, Sony, Xiaomi, Hisense, Vestel, KTC).")
+            why.append("The remote's app buttons stay the TV's own (Welly maps TCL, Sony, Xiaomi, Hisense, Vestel, KTC).")
         if 'tcl' in brand and p['sdk'] == 30:
-            why.append("TCL on Android 11: the remote's app buttons work only on mahitTV's home screen (#325).")
+            why.append("TCL on Android 11: the remote's app buttons work only on Welly's home screen (#325).")
     return level, why
 
 
@@ -121,7 +121,7 @@ def main(args):
     print(f"{p['manufacturer']} {p['model']} ({p['device']}), Android {p['release']} (API {p['sdk']}), "
           f"{p['mem_kb'] / 1024 / 1024:.1f} GB RAM")
     level, why = verdict(p)
-    print({'safe': 'SAFE: mahitTV can be the home screen here.',
+    print({'safe': 'SAFE: Welly can be the home screen here.',
            'limited': 'WORKS, WITH LIMITS:',
            'unsafe': "UNSAFE: don't switch the home screen on this TV."}[level])
     for reason in why:
@@ -138,7 +138,7 @@ def main(args):
             for pkg in promo:
                 print('  ' + pkg)
         if 'io.freemytv' in p['packages']:
-            print('mahitTV is already installed.')
+            print('Welly is already installed.')
     return 0 if level != 'unsafe' else 3
 
 

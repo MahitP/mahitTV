@@ -33,7 +33,7 @@ function look(page) {
       faces[f.id.slice(5)] = {a: Number(f.style.opacity || 0), title: f.querySelector('.t').textContent, sub: f.querySelector('.s').textContent,
         text: Number(f.querySelector('.txt').style.opacity || 0), symbol: getComputedStyle(f.querySelector('.sym')).backgroundColor};
     });
-    return {state: Home.testIsland(), top: FreeMyTV.state.top, zone: FreeMyTV.state.zone, tab: FreeMyTV.state.tab, live: FreeMyTV.state.live,
+    return {state: Home.testIsland(), top: WellyHooks.state.top, zone: WellyHooks.state.zone, tab: WellyHooks.state.tab, live: WellyHooks.state.live,
       shape: union(union(box(n.querySelector('.cap.l')), box(n.querySelector('.mid'))), box(n.querySelector('.cap.r'))),
       shown: st.visibility === 'visible' && Number(st.opacity) > 0.9, gone: st.visibility === 'hidden', faces: faces,
       bubble: box(document.getElementById('ccbtn')), pill: box(document.getElementById('pill')), tabs: box(document.getElementById('tabs'))};
@@ -104,7 +104,7 @@ function mid(x) { return (x.l + x.r) / 2; }
   });
   await tap(page, 'ArrowDown');
   await wait(page, 400);
-  var end = await page.evaluate(function () { return {live: FreeMyTV.state.live, moved: window.__nudges.some(function (t) { return /,\s*-?[1-9]/.test(t); })}; });
+  var end = await page.evaluate(function () { return {live: WellyHooks.state.live, moved: window.__nudges.some(function (t) { return /,\s*-?[1-9]/.test(t); })}; });
   assert.ok(bumps && end.live === 3 && end.moved, '↓ past the last: it stays, and knocks: ' + JSON.stringify(end));
 
   // The sleep timer's − + ×: + is focused first; + and − step the presets only; × turns it off.
@@ -112,7 +112,7 @@ function mid(x) { return (x.l + x.r) / 2; }
     return page.evaluate(function () {
       var f = document.querySelector('#live-bedtime .c.focus');
       return {focus: f ? f.className.replace(/\b(c|focus|off)\b/g, '').trim() : null, sub: document.querySelector('#live-bedtime .s').textContent,
-        on: Home.testIsland().lives[3].on, live: FreeMyTV.state.live};
+        on: Home.testIsland().lives[3].on, live: WellyHooks.state.live};
     });
   }
   var sc = await sleepCtl();
@@ -141,7 +141,7 @@ function mid(x) { return (x.l + x.r) / 2; }
   await page.evaluate(function () { window.__nudges.length = 0; });
   await tap(page, 'ArrowUp');
   await wait(page, 400);
-  end = await page.evaluate(function () { return {live: FreeMyTV.state.live, top: FreeMyTV.state.top, moved: window.__nudges.some(function (t) { return /,\s*-?[1-9]/.test(t); })}; });
+  end = await page.evaluate(function () { return {live: WellyHooks.state.live, top: WellyHooks.state.top, moved: window.__nudges.some(function (t) { return /,\s*-?[1-9]/.test(t); })}; });
   assert.ok(end.live === 0 && end.top === 2 && end.moved, '↑ past the first: it stays, and knocks: ' + JSON.stringify(end));
 
   // The song's controls: the focus on ⏯ (a white circle), the tab bar's lens stepped back (the focus isn't on Welly);
@@ -150,7 +150,7 @@ function mid(x) { return (x.l + x.r) / 2; }
     return page.evaluate(function () {
       var f = document.querySelector('#live-music .c.focus');
       return {focus: f ? f.className.replace(/\s*c\s*|\s*focus\s*/g, ' ').trim() : null, away: document.getElementById('tabs').className.indexOf('away') >= 0,
-        title: document.querySelector('#live-music .t').textContent, zone: FreeMyTV.state.zone};
+        title: document.querySelector('#live-music .t').textContent, zone: WellyHooks.state.zone};
     });
   }
   var cs = await controls();
@@ -183,7 +183,7 @@ function mid(x) { return (x.l + x.r) / 2; }
   await wait(page, 300);
   var opened = await page.evaluate(function () { return {ids: window.__launched, playing: Home.testIsland().playing}; });
   assert.ok(opened.ids.length === 1 && /spotify/i.test(opened.ids[0]) && opened.playing, 'held: Spotify opens, the song still plays: ' + JSON.stringify(opened));
-  await page.evaluate(function () { FreeMyTV.home(); });
+  await page.evaluate(function () { WellyHooks.home(); });
   while ((await look(page)).zone !== 'tabs') await tap(page, 'ArrowUp');
   while ((await look(page)).tab !== 2) await tap(page, 'ArrowRight');
   await tap(page, 'ArrowRight');

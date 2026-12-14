@@ -927,7 +927,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             house.setVisibility(INVISIBLE);
             welly.setVisibility(INVISIBLE);
         }
-        setContentDescription("mahitTV");
+        setContentDescription("Welly");
         WatchLog.seedPreview(a);   // preview builds: Mahit's and Dhruvin's sample Docks and histories (once)
         drawerLayer.setVisibility(INVISIBLE);
         for (int i = 0; i < topFocus.length; i++) {
@@ -3166,7 +3166,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         fill.setStrokeCap(Paint.Cap.BUTT);
     }
 
-    /** Do Not Disturb on or off; its access is allowed once through mahitTV's ADB (Original takes it back). */
+    /** Do Not Disturb on or off; its access is allowed once through Welly's ADB (Original takes it back). */
     private void toggleDnd() {
         final Context ctx = getContext().getApplicationContext();
         LOADER.execute(() -> {
@@ -3184,7 +3184,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             }
             final boolean done = ok;
             handler.post(() -> {
-                if (!done) showToast(Ui.tr("Do Not Disturb needs mahitTV mode."));
+                if (!done) showToast(Ui.tr("Do Not Disturb needs Welly mode."));
                 readDrawerState(false);   // the card's new state
                 readDnd();
             });
@@ -4115,8 +4115,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /**
      * Brightness by `delta` percent (the channel keys: 1 a press, 5 a step while held; Control Center's pill: a quarter).
-     * The dimmer over mahitTV's screens and the window's brightness change at once; the TV's own brightness follows in
-     * mahitTV mode (HomeMode.brightness; Original puts it back). False when it's already at that end.
+     * The dimmer over Welly's screens and the window's brightness change at once; the TV's own brightness follows in
+     * Welly mode (HomeMode.brightness; Original puts it back). False when it's already at that end.
      */
     private boolean stepBrightness(int delta) {
         int was = Prefs.brightness(), b = Math.max(0, Math.min(100, was + delta));
@@ -6371,10 +6371,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             return;
         }
         if (it.kind == HomeApps.POWER) {
-            // The screen off now, through mahitTV's own ADB (a fixed key command in HomeMode).
+            // The screen off now, through Welly's own ADB (a fixed key command in HomeMode).
             final Context ctx = getContext().getApplicationContext();
             LOADER.execute(() -> {
-                if (!HomeMode.screenOff(ctx)) handler.post(() -> showToast(Ui.tr("Turning the screen off needs mahitTV mode.")));
+                if (!HomeMode.screenOff(ctx)) handler.post(() -> showToast(Ui.tr("Turning the screen off needs Welly mode.")));
             });
             return;
         }
@@ -8771,7 +8771,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** A locked app opened from outside the home screen (HomeActivity.EXTRA_UNLOCK): its passcode here. */
     void askUnlock(String pkg, String uri) {
         if (pkg == null) return;
-        if (pkg.equals(AppLock.SETTINGS_KEY)) {   // Kids mode: mahitTV's Settings
+        if (pkg.equals(AppLock.SETTINGS_KEY)) {   // Kids mode: Welly's Settings
             final HomeApps.Item settings = HomeApps.settingsItem(getContext());
             post(() -> askUnlock(settings));
             return;

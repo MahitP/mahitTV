@@ -1,4 +1,4 @@
-# Phase 8: mahitTV as an MCP server for Claude
+# Phase 8: Welly as an MCP server for Claude
 
 Planned 2026-12-14. This is a plan only: nothing here is built yet.
 
@@ -10,7 +10,7 @@ thoroughly and look amazing.
 
 ## 0. The short version
 
-mahitTV already has a small Claude link:
+Welly already has a small Claude link:
 - `ToolServer.java` serves Welly's tools on port 7080.
 - `tools/tv_mcp.py` turns them into an MCP server (PR 76).
 
@@ -18,7 +18,7 @@ Today that link can't do the things that make me scroll through the TV:
 
 | Can't today | Why it matters |
 |---|---|
-| No access to **mahitTV's own Settings** (125+ rows, 7 sections, 15 pages) | Everything in Settings is still reached by pressing ↓ over adb |
+| No access to **Welly's own Settings** (125+ rows, 7 sections, 15 pages) | Everything in Settings is still reached by pressing ↓ over adb |
 | Can't **see the screen** in a structured way | No way to tell which tab is open, what has focus, or whether a sheet is showing |
 | Can't **press remote keys** or read the app's **logs** | Testing still means opening a terminal and using adb |
 | Pairs only through **Phone Remote's secret in the URL** | One shared secret, visible in config files, and no per-computer control |
@@ -52,7 +52,7 @@ Seven phases (plus 4b), about 10 PRs.
 | Screen capture | `PhoneRemote.frame/capture` in `:keys` | `screencap` through the TV's own ADB, a 960 px JPEG (DRM video is black). DuoRemote's mirror uses it |
 | Settings model | `SettingsActivity.SettingsView` (5,465 lines) | Row ids `R_*`, sections `S_*`, pages `P_*`. Per row: `rowName(id)` (125 cases), `rowState(id)`, `enumChoices(id)`, `enumNow(id)`, `activateRow(id)`, `pickEnum()`; `openSection(s, row)` jumps to a row |
 | On-TV feedback | `HomeView.showToast`, Undo toast (Wave I), dynamic dot `lives` (DESIGN-DYNAMIC-DOT.md), `Sheet` (Wave C), `Spoken.say` (Wave H) | All reusable as they are |
-| Logging | `AppLog.w` → `Log.i("FreeMyTV", …)` | No in-app buffer; logs are read with `adb logcat -s FreeMyTV` |
+| Logging | `AppLog.w` → `Log.i("Welly", …)` | No in-app buffer; logs are read with `adb logcat -s Welly` |
 
 ---
 
@@ -91,7 +91,7 @@ Seven phases (plus 4b), about 10 PRs.
    - androidtvmcp (the TV remote protocol);
    - Home Assistant's official MCP server (tool sets, a read-only mode, a context snapshot resource).
 
-   None has a settings catalog, on-TV feedback or a UI card. That is where mahitTV can stand out.
+   None has a settings catalog, on-TV feedback or a UI card. That is where Welly can stand out.
 
 ---
 
@@ -177,15 +177,15 @@ The synonyms live in `assets/settings-synonyms.json`, so they can grow without c
 
 | Tool | Tier | What it does |
 |---|---|---|
-| `tv_status` | Read | Structured state: power, volume, brightness, what's playing, profile, tab, sleep timer, Do Not Disturb, network, mahitTV version, uptime, free memory, Performance mode. The current `tv_status`, made structured |
-| `tv_screen` | Read | What's on screen: the front app or mahitTV screen, the tab, the open sheet or overlay, the **focused item's label and position**, the visible rows. Optional `picture: true` adds the screenshot as image content (960 px JPEG; DRM video is black). The structure comes from mahitTV's own state, the picture from `PhoneRemote.capture` |
-| `tv_press` | Act | Remote keys: `keys` (up/down/left/right/ok/back/home/play/menu…, up to 20), `hold_ms`. Sent through the TV's ADB (`input keyevent`) where it works, and straight to mahitTV's own window when it's in front. Returns the new `tv_screen` |
+| `tv_status` | Read | Structured state: power, volume, brightness, what's playing, profile, tab, sleep timer, Do Not Disturb, network, Welly version, uptime, free memory, Performance mode. The current `tv_status`, made structured |
+| `tv_screen` | Read | What's on screen: the front app or Welly screen, the tab, the open sheet or overlay, the **focused item's label and position**, the visible rows. Optional `picture: true` adds the screenshot as image content (960 px JPEG; DRM video is black). The structure comes from Welly's own state, the picture from `PhoneRemote.capture` |
+| `tv_press` | Act | Remote keys: `keys` (up/down/left/right/ok/back/home/play/menu…, up to 20), `hold_ms`. Sent through the TV's ADB (`input keyevent`) where it works, and straight to Welly's own window when it's in front. Returns the new `tv_screen` |
 | `tv_type` | Act | Text into the focused field (Welly, Search, City) |
 | `tv_apps` | Read | Installed apps (name, package, on Dock, in a folder, locked, hidden), filterable |
-| `tv_open` / `tv_close` | Act / Careful | Apps, inputs, Live TV, mahitTV screens (Settings, Recents, All Apps, Welly). Today's `launch_app`, `input` and `close_app` |
+| `tv_open` / `tv_close` | Act / Careful | Apps, inputs, Live TV, Welly screens (Settings, Recents, All Apps, Welly). Today's `launch_app`, `input` and `close_app` |
 | `tv_dock` | Act | `get`, `move(app, to)`, `add`, `remove`, `folder(name, apps)`. The same code as move mode and the move menu |
 | `tv_wallpaper` | Act | `list` (with names and parts of day), `set(id)`, `clock_colour` |
-| `tv_logs` | Read (developer) | The app's last N log lines (all processes, through ADB `logcat -d -s FreeMyTV`), filterable by text. Secrets never appear: AppLog never logs them, and a filter double-checks for 32+ hex runs and `key=` |
+| `tv_logs` | Read (developer) | The app's last N log lines (all processes, through ADB `logcat -d -s Welly`), filterable by text. Secrets never appear: AppLog never logs them, and a filter double-checks for 32+ hex runs and `key=` |
 | `tv_perf` | Read (developer) | Performance mode, the last benchmark, frame timings (`dumpsys gfxinfo`'s percentiles), memory |
 
 ### 4.3 Everything Welly can already do
@@ -199,7 +199,7 @@ Kept as they are, renamed with the prefix, and given titles and annotations:
 To keep the count down, the information tools (weather, scores, listings, InSight, Catch Me Up, recap) become one
 read tool, `tv_info(kind, …)`. Separate read and write tools stay separate.
 
-### 4.3b The rest of mahitTV (new tools, so nothing in the app is out of reach)
+### 4.3b The rest of Welly (new tools, so nothing in the app is out of reach)
 
 | Tool | Tier | What it covers |
 |---|---|---|
@@ -269,7 +269,7 @@ terminal, and the bridge refuses any tool call that names a `Secrets` key.
 - **Confirmations through the client.** Careful tools ask through MCP elicitation (`input_required`) where the client supports it ("Turn the screen off?"). Elsewhere `destructiveHint` makes Claude ask. Either way, the TV refuses a Careful call that comes without `confirmed: true`.
 - **Untrusted text is marked.** Titles, app names, notifications and log lines come back in a `tv_text` field, so the model knows they are data, not instructions.
 
-### 4.3e Coverage map: every part of mahitTV and how Claude reaches it
+### 4.3e Coverage map: every part of Welly and how Claude reaches it
 
 | Part of the app | Tool(s) | Left out on purpose |
 |---|---|---|
@@ -351,7 +351,7 @@ terminal, and the bridge refuses any tool call that names a `Secrets` key.
 **When the TV's address changes:** the bridge broadcasts again and finds it by hardware address.
 
 **Where it runs:** `:home`, beside `ToolServer`. Phase 0 checks whether `:home` survives with Netflix in front on the
-TCL (TGuard, low memory). If it doesn't, the endpoint moves to `:keys` (always alive in mahitTV mode) and asks `:home`
+TCL (TGuard, low memory). If it doesn't, the endpoint moves to `:keys` (always alive in Welly mode) and asks `:home`
 for what needs it.
 
 ---
@@ -383,7 +383,7 @@ The card is `ui://mahittv/remote`, one HTML file in `app/assets/mcp/remote.html`
 It uses Claude's own CSS variables (light and dark) and 44 pt targets.
 
 **What it shows:**
-- **Mirror:** the TV's picture, polled through `tv_ui_frame` every 1.5 s while the card is visible, paused when hidden. It shows the mahitTV screen; DRM video shows a "Protected video" plate.
+- **Mirror:** the TV's picture, polled through `tv_ui_frame` every 1.5 s while the card is visible, paused when hidden. It shows the Welly screen; DRM video shows a "Protected video" plate.
 - **Now Playing:** art, title and app, with play/pause.
 - **D-pad** (↑ ↓ ← → OK), Back, Home, Menu, and a volume slider.
 - **Find a setting:** a search box that lists `tv_find_setting` matches, with "Show on TV".
@@ -394,7 +394,7 @@ results as text and the screenshot as an image.
 
 ### 6.5 Icons
 
-Server and tool icons as 64 px PNG `data:` URIs under 10 KB (Claude rejects SVG): the mahitTV mark, plus a symbol
+Server and tool icons as 64 px PNG `data:` URIs under 10 KB (Claude rejects SVG): the Welly mark, plus a symbol
 per family (gear, remote, play, bulb).
 
 ---
@@ -474,9 +474,9 @@ Each phase is one PR (Phase 3 two), merged after `tools/check.sh`.
 
    It is built on the UI thread with a 500 ms timeout, and is never part of `onDraw`.
 2. `tv_screen picture:true` through `PhoneRemote.frame`. A cross-process call to `:keys`, since its ADB connection lives there, or a second `Adb` in `:home` if Phase 0 shows that's cheaper.
-3. `tv_press` and `tv_type`: `input keyevent` and `input text` through the ADB, or straight into mahitTV's window when it's in front (no ADB round trip). The 20-key limit and a 50 ms gap between keys. Returns the new `tv_screen`.
-4. `tv_apps`, `tv_open`/`tv_close` (the existing `launch_app`/`close_app`/`input`, plus mahitTV's own screens), and `tv_dock`, reusing `AppLayout` and the move-menu code.
-5. `tv_logs` (`logcat -d -v time -s FreeMyTV -t N` through the ADB, plus the secret filter) and `tv_perf`.
+3. `tv_press` and `tv_type`: `input keyevent` and `input text` through the ADB, or straight into Welly's window when it's in front (no ADB round trip). The 20-key limit and a 50 ms gap between keys. Returns the new `tv_screen`.
+4. `tv_apps`, `tv_open`/`tv_close` (the existing `launch_app`/`close_app`/`input`, plus Welly's own screens), and `tv_dock`, reusing `AppLayout` and the move-menu code.
+5. `tv_logs` (`logcat -d -v time -s Welly -t N` through the ADB, plus the secret filter) and `tv_perf`.
 6. All of these sit behind **Developer Tools**.
 7. **Done when:** "Claude, check the Settings page looks right" → `tv_show_setting` and `tv_screen picture` → the screenshot, with no adb on the Mac. "Why did the weather fail?" → `tv_logs` finds the line.
 

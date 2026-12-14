@@ -1,4 +1,4 @@
-# Publishes mahitTV's web app (web/, built as the browser preview) to GitHub Pages at https://tv.mahit.dev whenever main
+# Publishes Welly's web app (web/, built as the browser preview) to GitHub Pages at https://tv.mahit.dev whenever main
 # changes. Built with --generic: no config.properties, so no keys, PINs or family photos ever reach the site.
 name: Website
 

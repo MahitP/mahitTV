@@ -29,6 +29,6 @@ try:
 except Exception:
     font = ImageFont.load_default()
 d.text((pad, 14), 'Apple TV (tvOS 26), Apple press photo', fill=(235, 235, 240), font=font)
-d.text((1920 + pad * 2, 14), 'Free My TV (this build)', fill=(235, 235, 240), font=font)
+d.text((1920 + pad * 2, 14), 'Welly (this build)', fill=(235, 235, 240), font=font)
 sheet.save(out, optimize=True)
 print('wrote', out)

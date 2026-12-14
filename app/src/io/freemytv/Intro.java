@@ -19,7 +19,7 @@ import android.view.KeyEvent;
 import android.view.View;
 
 /**
- * mahitTV's startup, "Liquid Light", 4.05 s at 60 fps, in five acts (the earlier 3.1 s "Anamorphic Horizon" grown into
+ * Welly's startup, "Liquid Light", 4.05 s at 60 fps, in five acts (the earlier 3.1 s "Anamorphic Horizon" grown into
  * a story: light gathers, ignites, becomes the name, and the name hands over):
  * <ol>
  * <li>Act 0, the spark (0.00–0.75 s): on a calm cinema slate (#070B12), a point of light appears where the horizon will
@@ -28,7 +28,7 @@ import android.view.View;
  * <li>Act I, ignition (0.68–1.45 s): the spark stretches into the anamorphic flare ribbon (0 → 85% of the width, 2 → 14
  * px, a pearl core in a warm-to-cyan bloom); from 0.85 s the seam opens like an aperture (spring 0.55 / 0.84) onto the
  * Frosted Horizon, which breathes under slow atmospheric drift waves (Android 13+: Shaders.HORIZON_RIPPLE).</li>
- * <li>Act II, Liquid Glass (1.10–2.50 s): each glyph of "mahitTV" condenses on its own spring (0.52 / 0.80), 75 ms
+ * <li>Act II, Liquid Glass (1.10–2.50 s): each glyph of "Welly" condenses on its own spring (0.52 / 0.80), 75 ms
  * apart, so each lands on its own glass note: 1.14× → 1, 14 px → 0 and out of a 28 px defocus. Three layers: the
  * refractive frosted body, a slate shadow with the inner top bevel, the 1.5 px specular rim (Shaders.GLASS_WORD).</li>
  * <li>Act III, caustics (2.05–3.15 s): a −28° volumetric beam crosses the screen left to right, splitting the rim into
@@ -80,7 +80,7 @@ final class Intro extends View implements Choreographer.FrameCallback {
     static final float INTRO_DRIFT_IN_TO = 1.45f, INTRO_DRIFT_OUT_FROM = 2.75f;
 
     /** Act II: the wordmark (a name, not translated), size, tracking; the glyphs' start, stagger and spring. */
-    static final String INTRO_WORDMARK = "mahitTV";
+    static final String INTRO_WORDMARK = "Welly";
     static final float INTRO_WORDMARK_SIZE = 168f, INTRO_WORDMARK_TRACKING = -0.03f;   // big: a name to see from the couch
     static final float INTRO_WORD_AT = 1.10f, INTRO_GLYPH_STAGGER = 0.075f;
     static final float[] INTRO_GLYPH = {0.52f, 0.80f};

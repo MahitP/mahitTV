@@ -3064,7 +3064,7 @@
     return app;
   }
 
-  /** The profile's last apps, newest first: from mahitTV's own launch log, each once, still installed (12 at most). */
+  /** The profile's last apps, newest first: from Welly's own launch log, each once, still installed (12 at most). */
   function recentApps() {
     var log = Profiles.log(), out = [], seen = {};
     for (var i = 0; i < log.length && out.length < 12; i++) {
@@ -4144,7 +4144,7 @@
           options: [['full', tr('Full Screen (tvOS)')], ['sidebar', tr('Floating Sidebar')]],
           set: function (v) { Prefs.set('settingsStyle', v); }}},
         pageRow(tr('Startup & Accessibility'), 'accessibility', function () { return [{rows: startupRows(),
-          footer: tr('The Liquid Glass mahitTV startup when the TV turns on.')}]; })
+          footer: tr('The Liquid Glass Welly startup when the TV turns on.')}]; })
       ]}
     ];
   }
@@ -4470,7 +4470,7 @@
 
   function resetRows() {
     return [
-      {rows: [{label: tr('Reset mahitTV Data'), step: function () { resetData(); }}],
+      {rows: [{label: tr('Reset Welly Data'), step: function () { resetData(); }}],
         footer: tr("Clears every profile’s Dock, theme, passcode changes, Welly memory and history. Language and city stay. Asks for the manager’s passcode.")}
     ];   // no Restore Original TV: LG's and Samsung's home screens are never replaced
   }
@@ -4516,9 +4516,9 @@
     });
   }
 
-  /** Reset mahitTV Data (the manager's PIN): every profile's settings, Dock, PIN, watch log and Welly memory, then the lock. */
+  /** Reset Welly Data (the manager's PIN): every profile's settings, Dock, PIN, watch log and Welly memory, then the lock. */
   function resetData() {
-    confirmChoice(tr('Reset mahitTV Data'), tr('Reset mahitTV Data'), function () { withManager(eraseAll); },
+    confirmChoice(tr('Reset Welly Data'), tr('Reset Welly Data'), function () { withManager(eraseAll); },
       tr("Clears every profile’s Dock, theme, passcode changes, Welly memory and history. Language and city stay. Asks for the manager’s passcode."));
   }
 
@@ -5074,7 +5074,7 @@
     var list = el('div', 'list', box), holder = el('div', 'rows', list);
     var rows = [
       [tr('Model'), info && info.model], [tr('Firmware'), info && info.firmware], [tr('System'), info && info.system],
-      [tr('IP address'), info && info.ip], [tr('Time zone'), TV.zone()], ['mahitTV', info && info.version]
+      [tr('IP address'), info && info.ip], [tr('Time zone'), TV.zone()], ['Welly', info && info.version]
     ];
     for (var i = 0; i < rows.length; i++) {
       var row = el('div', 'row', holder), label = el('span', '', row, rows[i][0]);
@@ -5311,7 +5311,7 @@
 
   /**
    * Settings, in a browser: a page can't open the browser's own settings (every browser blocks chrome:// and the like
-   * from the web), so this copies that address and says where to paste it, with mahitTV's own Settings beside it.
+   * from the web), so this copies that address and says where to paste it, with Welly's own Settings beside it.
    */
   var webSheet = null;
   function webSettings() {
@@ -6174,7 +6174,7 @@
   }, 30000);
 
   // For the browser preview and tests.
-  window.FreeMyTV = {state: st, replayIntro: replayIntro, move: move, activate: activate, back: back, showSaver: showSaver, hideSaver: hideSaver, toast: toast,
+  window.WellyHooks = {state: st, replayIntro: replayIntro, move: move, activate: activate, back: back, showSaver: showSaver, hideSaver: hideSaver, toast: toast,
     lock: lockNow, showLock: showLock, openSettings: openSettings, webSettings: webSettings, recents: openRecents, forecast: openForecast,
     tab: function (i) { st.tab = i; st.zone = Z.TABS; updateFocus(); },
     // Control Center, Home and the volume, for the tests and the screenshots.

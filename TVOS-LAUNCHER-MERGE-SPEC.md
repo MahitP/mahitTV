@@ -1,4 +1,4 @@
-# mahitTV × tvOS-Launcher: merge spec
+# Welly × tvOS-Launcher: merge spec
 
 - **Part 3** (implemented and committed 2026-10-31): the tvOS polish pass. It covers the 12-point Apple Design
   Scorecard, Control Center, the Home key, the volume HUD, the screensavers and Settings.
@@ -48,7 +48,7 @@ Guardrails kept, in code and in tests:
 | Feature | Android | Web (LG / Samsung) |
 |---|---|---|
 | **Control Center** | Rows from top to bottom: profiles; the Time & Weather platter; Power / Sleep Timer; Inputs / Audio Output; Wi-Fi / Bluetooth; Do Not Disturb / Screensaver; Lock / Close Background Apps; the volume capsule; then round Home Settings and TV Settings buttons. All Apps and Recent Apps are gone. Power is `HomeMode.screenOff` (KEYCODE_SLEEP over our ADB). DND is `HomeMode.allowDnd` / `dnd` (`cmd notification allow_dnd`; Original and the watchdog take it back), with `ACCESS_NOTIFICATION_POLICY` in the manifest. Audio Output reads `AudioManager` outputs and OK opens the system sound settings | The same layout and glass. The round buttons' labels wrap to two lines ("Close Background Apps" no longer runs into "Home Settings"). New `power`, `input` and `moon` symbols are shared with Android |
-| **Home key** | `RemoteKeys.onHome` (supported brands, mahitTV mode, only while ours is the default home). A press passes on as the system's Home, so double-tap still works; a 450 ms hold starts `HomeActivity` with `EXTRA_RECENTS` | `H`: a press goes to the TV tab with the Dock focused and closes the saver, forecast, sheets, Recent Apps and the Inputs sheet. A 450 ms hold opens Recent Apps; `H`, Back or Esc close it. Key repeats are ignored, and nothing happens while typing to Welly |
+| **Home key** | `RemoteKeys.onHome` (supported brands, Welly mode, only while ours is the default home). A press passes on as the system's Home, so double-tap still works; a 450 ms hold starts `HomeActivity` with `EXTRA_RECENTS` | `H`: a press goes to the TV tab with the Dock focused and closes the saver, forecast, sheets, Recent Apps and the Inputs sheet. A 450 ms hold opens Recent Apps; `H`, Back or Esc close it. Key repeats are ignored, and nothing happens while typing to Welly |
 | **Volume HUD** | `RemoteKeys.onVolume` takes the volume keys only while our home screen is in front and the volume isn't fixed. It sets the level on a worker thread (no system panel), then broadcasts `io.freemytv.VOLUME` to show the HUD | `TV.volume`: Samsung `tizen.tvaudiocontrol` (`tv.audio` privilege added to `tizen/config.xml`), LG `com.webos.audio` as a best effort, and a stand-in in the browser. `+`/`=` and `-`/`_` on a keyboard |
 | **Screensavers** | `DreamView` modes: photos, nature, aurora (AGSL glass clock on 13+, a still gradient on 12 and older), aerials (4 stills, 30 s each, Ken Burns) and black (centred clock drifting ±24 % wide over 15 min). Nature scenes: Rotate, Night, Golden Hour, Waterline, Fog, Rainforest Dawn. Clock styles: Tall Glass (Antonio) and Rounded (Varela Round, OFL, used only for the clock; no Bahnschrift). `Prefs` keys: `saverStyle` / `saverScene` / `saverClock` | New `web/saver.js` with the same five modes and scenes; `.lite` TVs fall back from nature to photos. `S` shows the saver and `S` again hides it |
 | **Settings** | Two panes. Appearance & Startup holds three groups: Look, Screensaver (Scene and Clock Style appear only with Nature, then Preview), and Startup & Accessibility. System holds Home Screen, Remote & Power, and TV. Another profile's PIN opens Set / Remove PIN behind the manager's PIN. My Photos is a switch, with a new Remove My Photos row | Two panes with the same groups. The ‹ › pickers and instruction hints are gone. The PIN flows and the wallpaper picker are unchanged |
@@ -65,7 +65,7 @@ Guardrails kept, in code and in tests:
 
 ## 3.4 Verification
 
-- `./build.sh`: **Built FreeMyTV.apk (6.2M)**.
+- `./build.sh`: **Built Welly.apk (6.2M)**.
 - `tools/check.sh`: **All checks passed**.
   - Android tests: WallpaperTest 204, WallpaperPickerTest 36, AerialCacheTest, AerialRequestTest, DockRecessTest 14, RecsWatchTest 30, DebloatTest 382, WellyBot contract, WeatherParseTest 152.
   - Translations: all catalogues match (554 keys).
@@ -81,11 +81,11 @@ Guardrails kept, in code and in tests:
 
 ## 3.5 Ready for on-TV testing (and what to watch)
 
-**Google TV / Android TV, in mahitTV mode:**
+**Google TV / Android TV, in Welly mode:**
 1. **Home key.** A press goes to the Dock and a hold to Recent Apps. It only works on brands whose key service runs (TCL, Vestel, KTC, Sony, Xiaomi, Hisense, Formovie); elsewhere Home goes to the system as before. Check that double-tap Home still works.
 2. **Volume HUD.** It appears only on those brands, with our home screen in front and the volume not fixed. Otherwise the system panel shows as before (Android TV never passes volume keys to the app in front).
 3. **Control Center.**
-   - Power (screen off) and DND both need mahitTV mode. Switch to *Original* once and confirm DND access is taken back.
+   - Power (screen off) and DND both need Welly mode. Switch to *Original* once and confirm DND access is taken back.
    - Audio Output only opens the sound settings.
    - The Inputs sheet should mark the current input.
 4. **Settings.** The two-pane layout, switches and choice lists have **never been seen on a device**: this is the first thing to look at.
@@ -112,7 +112,7 @@ Guardrails kept, in code and in tests:
 | Requested again | State on `tvos-redesign` |
 |---|---|
 | 9 commits of `fix/android-wallpaper-picker` incl. 38cabe7 | Fast-forwarded (5736517); the branch and `.worktrees/apple-wallpaper` are gone |
-| 8 "Free My TV" → "mahitTV" notices, 26 catalogues | f33da37 |
+| 8 "Welly" → "Welly" notices, 26 catalogues | f33da37 |
 | Frosted Horizon on the intro, lock, PIN pad, Settings, Home, Welly | 6e25bb1 |
 | tvOS-Launcher merge (Clean Up, Control Center cards, Recents, forecast, nature clock, double press, logos, glass) | f953dcb, audit fixes 035afad |
 | `wip/tvos-launcher-merge` | Deleted (c0dafda, recoverable for a while) |
@@ -130,7 +130,7 @@ It replaces the golden intro: the gold wordmark, gold sparks and C–E–G chord
 | 0.00 | The whole frame is studio midnight **#090D16** | — |
 | 0.05 | The audio sub-swell starts (§1.6) | — |
 | 0.08–0.65 | **Ignition.** A horizontal seam at **y = 0.44·H = 475 px** brightens to full in 0.10 s. An aperture opens up and down from the seam onto the Frosted Horizon (day palette, or twilight after sunset) until it covers the whole frame | Aperture: SPATIAL_SCROLL {0.46, 0.92} 0 → 1 from 0.08. The seam's brightness rises with smoothstep over 0.08–0.18 and falls with smoothstep over 0.30–0.65 |
-| 0.40–1.10 | **The wordmark arrives.** "mahitTV" in glass, scale 1.10 → 1.00, defocus 24 px → 0 | TITLE_SETTLE {0.38, 0.88} from 0.40. Defocus = a cross-fade from a pre-blurred copy (§1.3) |
+| 0.40–1.10 | **The wordmark arrives.** "Welly" in glass, scale 1.10 → 1.00, defocus 24 px → 0 | TITLE_SETTLE {0.38, 0.88} from 0.40. Defocus = a cross-fade from a pre-blurred copy (§1.3) |
 | 0.62–0.80 | The audio's glass chord peaks at 0.75 (§1.6) | — |
 | 0.95–1.75 | **The caustic sweep.** A band at −28° crosses the letters left to right, with a 3-colour prism fringe along their edges | Position: smoothstep over 0.95–1.75 |
 | 1.10–2.00 | **The ripple.** A soft ring spreads from the wordmark's centre across the Horizon | Radius: ease-out cubic 0 → 0.9·W. Alpha 0.16 → 0 |
@@ -299,7 +299,7 @@ Nothing new covers the Dock. `DockRecessTest` and the DOM test keep guarding it.
 
 ## Section 3 — Visuals: what's merged, what's left
 
-| Technique | tvOS-Launcher | mahitTV now (f953dcb, 035afad) | Left to do |
+| Technique | tvOS-Launcher | Welly now (f953dcb, 035afad) | Left to do |
 |---|---|---|---|
 | Liquid Glass | Canvas lens band + rim over a 192×108 blur | AGSL `GLASS`/`LIQUID` (13+); their lens + rim on 8–12 (cached by 8 px); adaptive tint | Startup wordmark glass (§1) |
 | Refractive text | — | `GLASS_TEXT` for the nature clock | `GLASS_WORD` + `GlassText.java` (§1.3) |
@@ -322,7 +322,7 @@ Nothing new covers the Dock. `DockRecessTest` and the DOM test keep guarding it.
 | Wi-Fi / Bluetooth live state | Done (read-only, off the UI thread) | — |
 | 1-tap cache cleaner `clearCache()` | Declined before (Q6: close background apps only) | **NO**: `pm trim-caches` empties every app's cache, system apps' included |
 | Recents: double-tap Home | Not done | **YES**: two Home presses within 400 ms (`HomeActivity.onNewIntent`) open Recent Apps; harmless |
-| Recents: swipe-up `am force-stop` | Declined before (Q7); **now YES (you, Q-C)** | Android only (the LG/Samsung web app can't close apps). ↑ on a focused card lifts it 40 px with a "Close" label (`Ui.tr("Close")`); a second ↑ or OK within 3 s runs `am force-stop <pkg>` through a new fixed `HomeMode.forceStop(c, pkg)` on our ADB (RUN lock, mahitTV mode only). Never for system apps that weren't updated, Live TV, the setup app, any HOME app or our own package (the `Debloat.why` / `mayTurnOff` rules). The card animates away (SHEET_CLOSE); a failure shows a toast. It loses the app's state, as the label's hint says |
+| Recents: swipe-up `am force-stop` | Declined before (Q7); **now YES (you, Q-C)** | Android only (the LG/Samsung web app can't close apps). ↑ on a focused card lifts it 40 px with a "Close" label (`Ui.tr("Close")`); a second ↑ or OK within 3 s runs `am force-stop <pkg>` through a new fixed `HomeMode.forceStop(c, pkg)` on our ADB (RUN lock, Welly mode only). Never for system apps that weren't updated, Live TV, the setup app, any HOME app or our own package (the `Debloat.why` / `mayTurnOff` rules). The card animates away (SHEET_CLOSE); a failure shows a toast. It loses the app's state, as the label's hint says |
 | Recents: live RAM indicator | Not done | **NO**: tvOS shows no RAM, and it would invite force-stopping |
 | Forecast | Done (24 h + 7 days, from the weather card) | — |
 | Nature clock | Done (5 scenes, Antonio, decoded at screen size) | — |
@@ -335,7 +335,7 @@ Nothing new covers the Dock. `DockRecessTest` and the DOM test keep guarding it.
 
 | # | Question | Decision |
 |---|---|---|
-| Q-A | Startup mark: pure "mahitTV" wordmark, or a squircle glass emblem before it | **Pure wordmark** (you) |
+| Q-A | Startup mark: pure "Welly" wordmark, or a squircle glass emblem before it | **Pure wordmark** (you) |
 | Q-B | "Startup animation" off on the web: skip straight to the lock, as Android does | **YES** (you) |
 | Q-C | Re-requested utilities to add: double-tap Home → Recents, long press 550 ms, force-stop from Recents, brightness slider | **Double-tap Home: YES. Long press: YES (+ double press 320 ms). Force-stop from Recents: YES, Android only, as Section 4 specifies. Brightness: NO** (you). Cache cleaner, RAM indicator, port scan, AirPlayGuard and QR server stay NO |
 | Q-D | Twilight Horizon: keep it as it is (dark navy after sunset), or a lighter night variant | **Keep** (you) |
@@ -366,7 +366,7 @@ audited read-only (GitHub API, no clone): the upstream repo, the earlier attempt
 | Item from the request | State |
 |---|---|
 | 9 commits of `fix/android-wallpaper-picker` (incl. 38cabe7 Dock layering) | On `tvos-redesign` (fast-forward to 5736517) |
-| 8 "Free My TV" → "mahitTV" notices + 26 catalogues | Committed, f33da37 |
+| 8 "Welly" → "Welly" notices + 26 catalogues | Committed, f33da37 |
 | Frosted Horizon behind the intro, "Who's Watching?", PIN pad, Settings, Home, Welly (web + Android) | Committed, 6e25bb1 |
 | `.worktrees/apple-wallpaper` | Removed (its key and config backed up in `~/.freemytv/apple-wallpaper-backup/`) |
 | `/tmp/tvos-launcher` | Never cloned (audited through GitHub's API); Phase 3 clones it with `--depth 1` (≈ 10 MB) only to copy approved files, then deletes it |
@@ -420,7 +420,7 @@ audited read-only (GitHub API, no clone): the upstream repo, the earlier attempt
 
 ## Table 2 — System features and utilities
 
-| # | Feature | How upstream does it | How it lands in mahitTV |
+| # | Feature | How upstream does it | How it lands in Welly |
 |---|---|---|---|
 | S1 | CleanYourTV (341 models) | Matches `Build.*` against `index.txt`, checklist, own ADB batch, AdGuard DNS | **Data + matcher adopted, execution ours:** `Debloat.java` matches the TV and builds the list; every package goes through `HomeMode` (`mayTurnOff`, `PROTECTED`, `neededByTv`, `wifiOwners`, `CORE`/`FACTORY`) and is added to the `disabled` record, so *Original* and the watchdog restore it. Settings → System & Original TV → "Clean Up This TV" (manager PIN, a checklist showing what's skipped and why). **No DNS toggle.** Fix their regex spaces. Assets 2.2 MB |
 | S2 | Control Panel | Wi-Fi/BT/Audio open system pages; Memory (kill background, force-stop by accessibility clicks); DND; Ambient; Power | **Into our Control Center (no new panel):** Wi-Fi and Bluetooth cards (open the system page, show the real state, nothing written), "Screensaver now", plus Q4/Q6 items. No accessibility clicking, no DND |
