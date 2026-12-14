@@ -33,7 +33,12 @@ Today that link can't do the things that make me scroll through the TV:
 5. **A live TV Remote card inside Claude Desktop** (MCP Apps): mirror, d-pad, volume, now playing and a setting search.
 6. **The same catalog for Welly**, so "Welly, turn on widgets" works by voice too.
 
-Seven phases, about 9 PRs.
+7. **Everything else in the app**: profiles, messages on the TV ("dinner's ready"), Notifications, Screen Time, Recent Apps, the screensaver, Sounds, photos, Lyrics, the lock screen, Welly's memory, Unavailable reasons, updates and a one-call diagnosis.
+8. **Mac-side tools**: send photos, make Clock Scenes, write Your Cards and import watch history from files on the Mac.
+9. **A coverage test**: every Home tile, Welly tool and Settings row has a tool or a written reason not to. A new feature can't quietly miss the MCP.
+10. **Evals**: 60 real asks run against a fake TV, so tool names and descriptions are tuned by measurement, not guesswork.
+
+Seven phases (plus 4b), about 10 PRs.
 
 ---
 
@@ -149,7 +154,7 @@ service might). That's a later, separate phase, not this one.
 ## 4. The tools (the API Claude sees)
 
 All prefixed `tv_`, each with a `title`, annotations, an `outputSchema` where the answer is structured, and a 64 px
-PNG icon. **22 model tools** plus **4 app-only tools** for the card.
+PNG icon. About **40 model tools**, grouped into tool sets (§4.3d), so a computer sees about 15 by default. Plus **4 app-only tools** for the card.
 
 ### 4.1 Settings (the reason for all this)
 
@@ -191,8 +196,107 @@ Kept as they are, renamed with the prefix, and given titles and annotations:
 - `tv_lights`, `tv_scene`, `tv_home`, `tv_reminder`;
 - `tv_weather`, `tv_scores`, `tv_whats_on`, `tv_insight`, `tv_catch_up`, `tv_family_pick`, `tv_move_to_tv`, `tv_youtube`.
 
-To stay near 22 model tools, the information tools (weather, scores, listings, InSight, Catch Me Up, recap) become one
+To keep the count down, the information tools (weather, scores, listings, InSight, Catch Me Up, recap) become one
 read tool, `tv_info(kind, …)`. Separate read and write tools stay separate.
+
+### 4.3b The rest of mahitTV (new tools, so nothing in the app is out of reach)
+
+| Tool | Tier | What it covers |
+|---|---|---|
+| `tv_profiles` | Read / Act | Lists profiles (name, character, kids or not, which is current). Switches profile. Leaving a kids profile, or entering a profile with a passcode, shows the PasscodePad **on the TV** and answers "waiting for the passcode on the TV" |
+| `tv_say` | Act | Shows a message on the TV as a glass pop-up over any app (the Reminders window), with an optional chime and `Spoken.say`. Examples: "Dinner's ready", "Bedtime in 10 minutes". At most 140 characters, plain text, signed "From Claude · Mahit's MacBook". Kept in Notifications |
+| `tv_notifications` | Read / Act | The Notifications inbox (reminders, doorbell, updates, battery, Claude): list and mark read |
+| `tv_screen_time` | Read | Today's and this week's time per app and per profile (`ScreenTime`), plus the Kids Daily Limit and how much is left. Reading only: limits are Never |
+| `tv_recents` | Read / Act | The profile's recent apps (`WatchLog`); opens the Recent Apps deck; closes a card only where `HomeMode.mayForceStop` allows (Careful) |
+| `tv_screensaver` | Act | Starts the screensaver now, previews a look (Nature Clock, Sleepy Welly, Aerials, My Photos, Lyrics…), goes to the next look. Which look is the default stays in the catalog |
+| `tv_sounds` | Act | Control Center's Sounds (rain, fireplace, ocean, brown noise): play, stop, volume |
+| `tv_photos` | Read / Act | My Photos: count, the newest, which ones the Photo Frame and screensaver use; refresh Immich now; remove one of Claude's own photos. Sending photos is a Mac-side tool (§4.3c) |
+| `tv_lyrics` | Read / Act | Opens Lyrics for what's playing; reads the current line and the song's source (NetEase, LRCLIB) |
+| `tv_control_center` | Act | Opens Control Center or the Quick Panel on the TV, so the person sees the tiles. Every tile's action already has its own tool |
+| `tv_lock` | Act | Shows the lock screen and profile picker (`LockView`), as leaving the TV for the night does |
+| `tv_welly` | Read / Act | Welly's memory for the current profile: list facts, forget one (Act), add one (today's `remember`). Asking Welly a question stays out: Claude is already the brain here |
+| `tv_capabilities` | Read | Why a row is Unavailable: `Capabilities.missing` for every need (TV's ADB allowed, Now Playing access, usage access, Bluetooth, microphone, TMDB key present, Immich, Trakt signed in, Home Assistant, Kasa). Present or absent only, never a value |
+| `tv_updates` | Read / Careful | Version, What's New, update check; "install" starts the release download, and Android's installer still asks on the TV |
+| `tv_diagnose` | Read (developer) | One report: crashes the Watchdog counted, the last `ModeJob`, Keep Debugging, TCL's `TclAppBoot` app-op, TGuard kills seen in the log, free storage, Performance mode, missing capabilities. What the `diagnose` prompt calls |
+
+**Folders, remote buttons, hidden apps and the rest of Settings** need no extra tools:
+- folders, renaming and hiding apps from All Apps go through `tv_dock`;
+- Remote Buttons gets catalog keys (`remote.netflix`, `remote.tcl_settings`…), as do Music Glow, Holiday Look, Clock Scenes' colour, widgets, Your Cards' switch, At Power-On, Text Size, Reduce Motion, Language, Tips, Sounds and every other row.
+
+### 4.3c Mac-side tools (run by the bridge on the Mac, reusing the tools/ scripts)
+
+Some things start on the Mac, not the TV: a photo in Finder, a Netflix history file. The bridge offers these
+tools itself, by calling the scripts that already do them, so Claude never re-implements them:
+
+| Tool | Tier | Uses | What it does |
+|---|---|---|---|
+| `tv_send_photos` | Act | `tools/photos.py` | Sends photos from paths on the Mac to My Photos |
+| `tv_make_scene` | Act | `tools/scene.py` | Makes a Clock Scene from a photo (depth model on the Mac) and sends it |
+| `tv_set_cards` | Act | `tools/card.py` | Writes Your Cards from a list (title, value, subtitle, picture), checked against the same limits |
+| `tv_import_history` | Act | `tools/import_history.py` | Imports a Netflix or YouTube history file for a profile (the summary only, as today) |
+| `tv_check_tv` | Read | `tools/check_tv.py` | The read-only SAFE / LIMITS / UNSAFE report for any TV address |
+
+These read only the paths named in the call. Keys never go this way: `send_key.py` still asks in the person's own
+terminal, and the bridge refuses any tool call that names a `Secrets` key.
+
+### 4.3d Built to be the best MCP server, not just a working one
+
+- **Server instructions.** A short `instructions` text for the model:
+  - find before set;
+  - show the person (`tv_show_setting`) when they ask "where";
+  - never ask for keys or passcodes;
+  - say what changed and offer Undo;
+  - picture, sound, network and account settings are only opened, never changed.
+- **Errors that teach.** Every refusal says why and what to do:
+  - an unknown key suggests the three closest keys ("Did you mean `appearance.clock_colour`?");
+  - a Never row names the reason;
+  - Unavailable says what's missing (from `tv_capabilities`);
+  - a busy TV says "try again in 2 s".
+- **Batches with one Undo.** `tv_set_setting` takes `changes: [{key, value}…]` (up to 10), applied in order. If one fails, the earlier ones are put back. Shown as one toast, "Claude changed 4 settings · Undo". So "make the TV cosy for tonight" is one call.
+- **Dry runs.** `preview: true` on `tv_set_setting`, `tv_dock` and `tv_profiles` says what would change without changing it. That's how Claude answers "what would happen if…".
+- **Argument completion.** `completion/complete` for setting keys, app names, profile names, wallpaper ids and screensaver looks, so Claude Code's prompts and the card complete them.
+- **Resource templates.** `mahittv://setting/{key}`, `mahittv://app/{package}` and `mahittv://profile/{id}`, each @-mentionable in Claude Code.
+- **Per-profile honesty.** Settings that belong to a profile (theme, wallpaper, clock colour, Dock, My List) say which profile they changed, and take an optional `profile` (Act; a protected profile asks for its passcode on the TV).
+- **Two levels of detail.** Read tools take `detail: "short" | "full"` and default to short, so a status check stays under about 300 tokens and the screenshot only comes when asked.
+- **Tool sets.** Like Home Assistant's server, each computer chooses what it sees:
+  - **Everyday** (default): settings, status, media, apps, profiles, say, info;
+  - **Home**: lights, scenes, Home Assistant, Sounds;
+  - **Developer**: screen pictures, keys, logs, perf, diagnose;
+  - **Mac**: the §4.3c tools.
+
+  That's about 15 tools for a living-room Claude, and all about 40 for development. Claude Code's tool search loads them only when needed either way.
+- **Several TVs.** Each paired TV is its own server entry (`mahittv`, `mahittv-bedroom`), named from the TV's About This TV name. `tv_move_to_tv` already hands playback between them.
+- **Confirmations through the client.** Careful tools ask through MCP elicitation (`input_required`) where the client supports it ("Turn the screen off?"). Elsewhere `destructiveHint` makes Claude ask. Either way, the TV refuses a Careful call that comes without `confirmed: true`.
+- **Untrusted text is marked.** Titles, app names, notifications and log lines come back in a `tv_text` field, so the model knows they are data, not instructions.
+
+### 4.3e Coverage map: every part of mahitTV and how Claude reaches it
+
+| Part of the app | Tool(s) | Left out on purpose |
+|---|---|---|
+| Settings (7 sections, 15 pages, ~145 rows) | `tv_find/get/set/show_setting`, `tv_undo` | Never rows (D6) |
+| TV tab, Clock Scenes, widgets, Your Cards | catalog keys, `tv_wallpaper`, `tv_set_cards` | — |
+| Dock, folders, move mode, All Apps, hidden apps | `tv_dock`, `tv_apps`, `tv_open` | Uninstalling |
+| Top Shelf picks, For You, trailers, SmartTube | `tv_info kind=picks`, `tv_open_title`, `tv_youtube` | — |
+| Continue Watching, Up Next, My List, Watch Next | `tv_continue_watching` (incl. hide), `tv_my_list` | — |
+| Search, InSight, Catch Me Up, Family Pick, recap | `tv_search_titles`, `tv_info` | — |
+| Now Playing, media keys, Lyrics, Music Glow | `tv_media`, `tv_lyrics`, catalog | — |
+| Volume, brightness, mute, sleep timer, screen off | `tv_volume`, `tv_brightness`, `tv_sleep_timer`, `tv_screen_off` | The TV's own sound and picture settings |
+| Control Center, Quick Panel, dynamic dot | `tv_control_center`, `tv_status` | — |
+| Inputs, Live TV, TV guide, Apple guide | `tv_open` | — |
+| Profiles, characters, kids mode, App Lock | `tv_profiles` (switching), read-only lists | Passcodes, Allowed Apps, App Lock changes, Daily Limit |
+| Screen Time, Recent Apps | `tv_screen_time`, `tv_recents` | — |
+| Welly (memory, reminders) | `tv_welly`, `tv_reminder` | Asking Welly (Claude is the brain) |
+| Home tab: lights, scenes, Home Assistant, doorbell | `tv_lights`, `tv_scene`, `tv_home`, `tv_notifications` | Locks and alarms (as today) |
+| Sounds, AirPods, Listen Alone | `tv_sounds`, `tv_status` | Bluetooth pairing |
+| Screensaver and its looks | `tv_screensaver`, catalog | — |
+| My Photos, Immich, Photo Frame | `tv_photos`, `tv_send_photos` | Immich key |
+| Notifications, reminders, low battery, What's New, Tips | `tv_notifications`, `tv_updates`, catalog | — |
+| Move to another TV, Phone Remote, DuoRemote | `tv_move_to_tv`; the same endpoint serves them later | Turning Phone Remote off from Claude (it would cut the link): Careful, with a warning |
+| Updates, Performance, Keep Debugging, Watchdog | `tv_updates`, `tv_perf`, `tv_diagnose` | — |
+| Original mode, Clean Up This TV (debloat), the switch | read-only state in `tv_diagnose` | Switching, turning apps off (CLAUDE.md "Always") |
+| Keys and secrets (TMDB, Watchmode, Immich, HA, iCal, TomTom, Trakt) | present or absent in `tv_capabilities` | Values, ever |
+| Remote Buttons | catalog keys `remote.*` | — |
+| Lock screen, welcome, intro | `tv_lock` | — |
 
 ### 4.4 App-only tools (for the card, hidden from the model)
 
@@ -324,7 +428,7 @@ Each phase is one PR (Phase 3 two), merged after `tools/check.sh`.
 5. Tests:
    - `tools/McpTest.java`: JSON-RPC errors, both protocol eras, tier enforcement, deterministic order, an `outputSchema` check for every tool.
    - `tools/test_tv_mcp.py`: the pipe against a fake TV.
-6. **Done when:** Claude Code lists 22 tools with titles and icons, read tools need no confirmation, and Careful tools ask.
+6. **Done when:** Claude Code lists the Everyday tools with titles and icons, read tools need no confirmation, and Careful tools ask.
 
 ### Phase 2: Pairing, Connect Claude, the activity and Pause (1 PR)
 
@@ -376,6 +480,26 @@ Each phase is one PR (Phase 3 two), merged after `tools/check.sh`.
 6. All of these sit behind **Developer Tools**.
 7. **Done when:** "Claude, check the Settings page looks right" → `tv_show_setting` and `tv_screen picture` → the screenshot, with no adb on the Mac. "Why did the weather fail?" → `tv_logs` finds the line.
 
+### Phase 4b: The rest of the app (1 PR)
+
+1. The §4.3b tools, each wrapping code that already exists:
+   - `ProfileManager` (profiles, with the passcode on the TV);
+   - the Reminders window (`tv_say`), `Inbox`, `ScreenTime`, `WatchLog` and `RecentsOverlay`;
+   - `DreamView` (`nextLook`/`LOOKS`) and `Soundscape`;
+   - `Photos` and `ImmichPhotos`, `LyricsSource`;
+   - `HomeView` (Control Center, Quick Panel), `LockView`, `WellyMemory`;
+   - `Capabilities`, `Updates` and `WhatsNew`, plus `Watchdog`/`ModeJob` state for `tv_diagnose`.
+2. Remote Buttons rows in the catalog (`Prefs.keyApp`, for this TV's brand only, as the Remote Buttons screen shows).
+3. The bridge's Mac-side tools (§4.3c), each a `subprocess` call to the existing script, with paths checked and no key names allowed.
+4. Tool sets (§4.3d) per computer on the Connect Claude page, with Everyday as the default.
+5. A coverage test, `tools/McpCoverageTest.java`, that fails if any of these lacks a tool, a catalog key or a written reason to stay out (`assets/mcp/coverage.txt`):
+   - a `HomeApps` tile (`INPUTS`, `SLEEP`, `LOCK`, `RECENTS`, `POWER`, `BRIGHTNESS`, `FOLDER`, `APPLE_GUIDE`, `LYRICS`, `MEDIA`, `SOUNDS`, `LISTEN_ALONE`, `HOME_ASSISTANT`, `SEARCH`, `INBOX`, `FOR_YOU`);
+   - a `WellyTools` case;
+   - a Settings row.
+
+   So a new feature can't quietly miss the MCP.
+6. **Done when:** "Tell everyone dinner's ready" pops up on the TV over Netflix. "How long did the kids watch YouTube today?" answers from Screen Time. "Put rain sounds on" plays. "Make a Clock Scene from this photo" sends one. The coverage test passes.
+
 ### Phase 5: The TV Remote card and the Desktop bundle (1 PR)
 
 1. `app/assets/mcp/remote.html`: postMessage by hand (`ui/initialize`, `tools/call`, `ui/notifications/size-changed`), Claude's CSS variables, light and dark, the layout in §6.4. About 25 KB, no libraries.
@@ -396,6 +520,12 @@ Each phase is one PR (Phase 3 two), merged after `tools/check.sh`.
 1. README "Claude on your TV": what it is, pairing, what it can and can't do, and how to forget a computer.
 2. CLAUDE.md notes (Mcp, ClaudeLink, SettingsRows, tiers, the never list), and an update to `tv_mcp.py`'s header.
 3. `tools/mcp_smoke.py`: read-only calls against the real TV (discover, list, status, find, screen).
+3b. **Evals** (Anthropic's advice for tools: measure, don't guess), in `tools/mcp_evals/`:
+   - **The tasks:** 60 everyday asks, each with what must be true at the end. Examples: "make the clock white", "where's the screensaver setting", "why is Up Next unavailable", "put the bedroom lights at 20 % and start Netflix", "dock YouTube first", "what did I change today", "undo that".
+   - **How they run:** `claude -p` with the server against a fake TV (the McpTest fixture), which checks the end state.
+   - **What's recorded:** pass rate, tool calls per task and tokens.
+   - **The goal:** 95 % pass, and two calls or fewer for every single-setting change.
+   - **What they're for:** finding descriptions and synonyms that mislead. Rerun them after every tool change.
 4. The TCL checklist (§9) done, with results written here.
 5. **Done when:** a fresh pairing on the TCL, the checklist all green, and the memory and TODO updated.
 
@@ -446,7 +576,7 @@ The TV toasts "Claude set Clock Colour to White · Undo".
 | Prompt injection through on-screen text (titles, app names in `tv_screen`) | Results mark them as TV text; tiers are enforced on the TV, so injected text can't reach Never rows; Careful tools ask first |
 | Someone on the home Wi-Fi tries the port | Tokens per computer, private addresses only, Origin check, rate limit, Allow Claude off by default |
 | `screencap` is slow (1–2 s) | One capture at a time (`PhoneRemote.frame` already shares the last frame), 1.5 s polling, and polling paused when the card isn't visible |
-| Too many tools for Claude's context | 22 model tools, search instead of list, and the card's tools hidden from the model |
+| Too many tools for Claude's context | Tool sets (about 15 tools by default), search instead of list, short answers by default, and the card's tools hidden from the model |
 | An agent flips many settings fast | 30 calls a minute, grouped Undo, and Pause on the dot |
 
 ---
@@ -464,7 +594,7 @@ The TV toasts "Claude set Clock Colour to White · Undo".
 
 ## 12. Size
 
-About 9 PRs:
+About 10 PRs:
 
 | Phase | PRs | Size |
 |---|---|---|
@@ -473,6 +603,7 @@ About 9 PRs:
 | 2 | 1 | Medium |
 | 3a + 3b | 2 | 3a is the large one |
 | 4 | 1 | Medium |
+| 4b | 1 | Medium |
 | 5 | 1 | Medium |
 | 6 | 1 | Small |
 | 7 | 1 | Small, plus TV time |

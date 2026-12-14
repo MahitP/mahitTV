@@ -89,6 +89,7 @@
 - [ ] **Phase 3a: Settings catalog** — `SettingsRows` out of `SettingsView`, stable keys, `apply`, tiers, `SettingsCatalogTest`.
 - [ ] **Phase 3b: find, show, undo, Welly** — `tv_find_setting` + synonyms, `tv_show_setting` with the beacon, Undo toasts, Welly gets the same tools.
 - [ ] **Phase 4: agent tools** — `tv_screen` (structure + picture), `tv_press`, `tv_type`, `tv_apps`, `tv_dock`, `tv_logs`, `tv_perf`, behind Developer Tools.
+- [ ] **Phase 4b: the rest of the app** — profiles, `tv_say` (messages on the TV), Notifications, Screen Time, Recents, screensaver, Sounds, photos, Lyrics, lock, Welly memory, capabilities, updates, diagnose; Mac-side tools (photos, scenes, cards, history); tool sets; `McpCoverageTest`.
 - [ ] **Phase 5: TV Remote card** — MCP Apps card in Claude Desktop (mirror, d-pad, volume, now playing, setting search), icons, `.mcpb` bundle.
 - [ ] **Phase 6: resources, prompts, live updates** — `mahittv://` resources, `/mahittv:diagnose` and friends, `subscriptions/listen`.
-- [ ] **Phase 7: docs and TCL checks** — README, CLAUDE.md, `mcp_smoke.py`, the plan's §9 checklist on the TV.
+- [ ] **Phase 7: docs and TCL checks** — README, CLAUDE.md, `mcp_smoke.py`, 60-task evals (95 % pass), the plan's §9 checklist on the TV.
