@@ -107,6 +107,13 @@ final class WatchNext {
         Prefs.setWatchHidden(kept);
     }
 
+    /** Undo for hide: the title shows in Up Next again. */
+    static void unhide(String pkg, String title) {
+        Set<String> kept = Prefs.watchHidden();
+        kept.removeIf(s -> s.startsWith(pkg + "|" + title + "|"));
+        Prefs.setWatchHidden(kept);
+    }
+
     static boolean allowed(Context c) {
         return c.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED;
     }

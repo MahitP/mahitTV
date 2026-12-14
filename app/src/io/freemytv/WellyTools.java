@@ -168,7 +168,7 @@ final class WellyTools {
     Result run(String name, JSONObject a) {
         try {
             switch (name) {
-                case "search_titles": return searchTitles(a.optString("query"), a.optString("kind"), a.optInt("max_runtime"), a.optString("genre"));
+                case "search_titles": return searchTitles(a.optString("query"), a.optString("kind"), a.optInt("max_runtime"), a.optString("genre"), a.optInt("cards", 3));
                 case "open_title": return openTitle(a.optInt("title_id"), a.optString("kind", "movie"));
                 case "whats_playing": return whatsPlaying();
                 case "continue_watching": return a.optString("hide").trim().isEmpty() ? continueWatching() : hideWatching(a.optString("hide"));
@@ -243,7 +243,8 @@ final class WellyTools {
         {"globoplay", "globoplay", "com.globo.globotv"},
     };
 
-    private Result searchTitles(String query, String kind, int maxRuntime, String genre) throws Exception {
+    /** `cards`: how many become cards (Welly shows 3; Search, the whole row). */
+    private Result searchTitles(String query, String kind, int maxRuntime, String genre, int cards) throws Exception {
         if (Recs.key().isEmpty()) return error("no TMDB key on this TV, so no title search");
         String lang = "&language=" + tmdbLanguage() + "&include_adult=false";
         JSONArray found;
@@ -277,7 +278,7 @@ final class WellyTools {
             out.put(new JSONObject().put("title_id", p.id).put("kind", p.kind).put("title", p.title).put("year", p.year)
                     .put("rating", Math.round(p.rating * 10) / 10.0).put("app", p.pkg == null ? JSONObject.NULL : Recs.serviceName(p))
                     .put("overview", cut(p.overview, 160)));
-            if (r.cards.size() < 3 && (p.pkg != null || withApp.indexOf(p) < 3)) r.cards.add(mediaCard(p, true));
+            if (r.cards.size() < cards && (p.pkg != null || withApp.indexOf(p) < cards)) r.cards.add(mediaCard(p, true));
         }
         r.json = new JSONObject().put("results", out).put("note", out.length() == 0 ? "nothing found" : "cards show the first three").toString();
         return r;
@@ -1521,6 +1522,7 @@ final class WellyTools {
         }
         // The TV itself (Glassio's "TV info"): what it is, where it is on the home network, and room left.
         o.put("model", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL).put("android", android.os.Build.VERSION.RELEASE);
+        if (!Prefs.tvName().isEmpty()) o.put("name", Prefs.tvName());   // About This TV's Name (DuoRemote shows it)
         android.net.LinkProperties lp = cm == null ? null : cm.getLinkProperties(cm.getActiveNetwork());
         if (lp != null) {
             for (android.net.LinkAddress la : lp.getLinkAddresses()) {

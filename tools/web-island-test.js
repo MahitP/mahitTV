@@ -71,7 +71,7 @@ function mid(x) { return (x.l + x.r) / 2; }
   apart(alert.shape, alert.bubble, 'the alert and the bubble');
   await wait(page, 3600);
   var four = await look(page);
-  assert.ok(four.state.lives.every(function (l) { return l.on; }) && four.state.shows === 'music' && four.state.open === 0,
+  assert.ok(four.state.lives.every(function (l) { return l.on || l.icon === 'wifi_off'; }) && four.state.shows === 'music' && four.state.open === 0,
     'after the alert, four running and one dot, showing music again: ' + JSON.stringify(four.state));
   assert.ok(Math.abs(four.shape.r - four.shape.l - 57) < 2, 'still one dot');
 

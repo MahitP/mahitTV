@@ -41,10 +41,19 @@ final class Sheet extends Dialog {
     private EditText field;
     private Face face;
     private int button;   // 0 Cancel, 1 the action
+    private boolean single;   // tell(): only the action, no Cancel
 
     /** Asks before something that can't be undone (or is big): Cancel focused, the action in red. */
     static Sheet confirm(Activity a, boolean dark, String title, String line, String action, Runnable yes) {
         Sheet s = new Sheet(a, dark, title, line, action, true, null, 0, t -> yes.run());
+        s.show();
+        return s;
+    }
+
+    /** Something to read (What's New): one OK button. */
+    static Sheet tell(Activity a, boolean dark, String title, String line) {
+        Sheet s = new Sheet(a, dark, title, line, Ui.tr("OK"), false, null, 0, t -> {});
+        s.single = true;
         s.show();
         return s;
     }
@@ -181,6 +190,10 @@ final class Sheet extends Dialog {
             boolean rtl = Rtl.on;
             buttons[rtl ? 1 : 0].set(card.left + pad, top, card.left + pad + bw, top + 84 * k);
             buttons[rtl ? 0 : 1].set(card.right - pad - bw, top, card.right - pad, top + 84 * k);
+            if (single) {
+                buttons[0].setEmpty();
+                buttons[1].set(card.centerX() - bw / 2, top, card.centerX() + bw / 2, top + 84 * k);
+            }
         }
 
         @Override protected void onDraw(Canvas c) {
@@ -199,7 +212,7 @@ final class Sheet extends Dialog {
                 c.restore();
             }
             boolean live = hasFocus();
-            for (int i = 0; i < 2; i++) {
+            for (int i = single ? 1 : 0; i < 2; i++) {
                 RectF r = buttons[i];
                 boolean on = live && i == button;
                 float r2 = r.height() / 2;
@@ -231,6 +244,10 @@ final class Sheet extends Dialog {
             switch (code) {
                 case KeyEvent.KEYCODE_DPAD_LEFT:
                 case KeyEvent.KEYCODE_DPAD_RIGHT: {
+                    if (single) {
+                        Click.boundary();
+                        return true;
+                    }
                     boolean toRight = code == KeyEvent.KEYCODE_DPAD_RIGHT;
                     int to = toRight != Rtl.on ? 1 : 0;   // visually: Cancel is on the left (the right in RTL)
                     if (to == button) Click.boundary();

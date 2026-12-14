@@ -84,6 +84,13 @@ final class WatchLog {
         save(c, all);
     }
 
+    /** Undo for hide(c, pkg, title): those entries show again. */
+    static synchronized void unhide(Context c, String pkg, String title) {
+        List<Entry> all = all(c, ProfileManager.current(c));
+        for (Entry e : all) if (e.pkg.equals(pkg) && e.title.equals(title)) e.hidden = false;
+        save(c, all);
+    }
+
     /** Hides every entry of a title Welly was told about (the same title, else one that contains it); one of them, or null. */
     static synchronized Entry hide(Context c, String title) {
         if (title == null || title.trim().isEmpty()) return null;

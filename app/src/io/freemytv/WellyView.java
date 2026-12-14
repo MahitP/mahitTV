@@ -434,6 +434,31 @@ final class WellyView extends View implements Choreographer.FrameCallback {
     }
 
     /** Peek-A-Boo Welly (WellyPeek) asks through this same brain, so it's one conversation. */
+    /** Search (All Apps): TMDB's titles for the words, those on this TV's apps first, as cards; the brain isn't asked. */
+    void search(String words) {
+        setUser(words);
+        int asked = ++ask;
+        thinking(true);
+        loader.execute(() -> {
+            WellyTools.Result r;
+            try {
+                r = tools.run("search_titles", new JSONObject().put("query", words).put("cards", MAX_CARDS));
+            } catch (org.json.JSONException e) {
+                r = null;
+            }
+            WellyTools.Result got = r;
+            main.post(() -> {
+                if (asked != ask) return;
+                boolean failed = got == null || got.failed;
+                String text = failed ? (Recs.key().isEmpty() ? Ui.tr("Search needs a TMDB key: add one in Settings › Location & Media.")
+                        : Ui.tr("Search didn’t work. Try again in a moment."))
+                        : got.cards.isEmpty() ? Ui.trf("Nothing found for “{words}”.", "words", words)
+                        : Ui.trf("Here’s what I found for “{words}”.", "words", words);
+                showReply(text, failed ? "Embarrassed" : "Curious", got == null ? new ArrayList<>() : got.cards, failed);
+            });
+        });
+    }
+
     void askAside(String words, WellyBrain.Listener listener) {
         brain.ask(words, listener);
     }

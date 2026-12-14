@@ -665,25 +665,9 @@ final class GlanceView extends View {
      * first. getBatteryLevel and isConnected are hidden APIs, read by reflection: a TV that refuses them shows no card.
      */
     private void batteries(List<Card> l) {
-        android.bluetooth.BluetoothAdapter bt = android.bluetooth.BluetoothAdapter.getDefaultAdapter();
-        if (bt == null || android.os.Build.VERSION.SDK_INT >= 31 && getContext().checkSelfPermission(
-                android.Manifest.permission.BLUETOOTH_CONNECT) != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
         List<String> names = new ArrayList<>();
         List<Integer> levels = new ArrayList<>();
-        try {
-            java.lang.reflect.Method connected = android.bluetooth.BluetoothDevice.class.getMethod("isConnected");
-            java.lang.reflect.Method battery = android.bluetooth.BluetoothDevice.class.getMethod("getBatteryLevel");
-            for (android.bluetooth.BluetoothDevice d : bt.getBondedDevices()) {
-                if (!(Boolean) connected.invoke(d)) continue;
-                int level = (Integer) battery.invoke(d);
-                if (level < 0 || level > 100) continue;
-                String name = d.getName();
-                names.add(name == null || name.trim().isEmpty() ? d.getAddress() : name.trim());
-                levels.add(level);
-            }
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            return;
-        }
+        readBatteries(getContext(), names, levels);
         if (levels.isEmpty()) return;
         Card c = card(l, Ui.tr("Batteries"));
         int[] all = new int[levels.size()];
@@ -698,6 +682,28 @@ final class GlanceView extends View {
             dot(b, level <= 20 ? 0xFFFF453A : 0xFF30D158, level + "%  ");
             b.append(names.get(i));
             row(c, b, 28, regular(), 0xFFFFFFFF, 6);
+        }
+    }
+
+    /** The connected Bluetooth devices' names and levels (also the home screen's low-battery note); none without the permission. */
+    static void readBatteries(android.content.Context c, List<String> names, List<Integer> levels) {
+        android.bluetooth.BluetoothAdapter bt = android.bluetooth.BluetoothAdapter.getDefaultAdapter();
+        if (bt == null || android.os.Build.VERSION.SDK_INT >= 31 && c.checkSelfPermission(
+                android.Manifest.permission.BLUETOOTH_CONNECT) != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+        try {
+            java.lang.reflect.Method connected = android.bluetooth.BluetoothDevice.class.getMethod("isConnected");
+            java.lang.reflect.Method battery = android.bluetooth.BluetoothDevice.class.getMethod("getBatteryLevel");
+            for (android.bluetooth.BluetoothDevice d : bt.getBondedDevices()) {
+                if (!(Boolean) connected.invoke(d)) continue;
+                int level = (Integer) battery.invoke(d);
+                if (level < 0 || level > 100) continue;
+                String name = d.getName();
+                names.add(name == null || name.trim().isEmpty() ? d.getAddress() : name.trim());
+                levels.add(level);
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            names.clear();
+            levels.clear();
         }
     }
 

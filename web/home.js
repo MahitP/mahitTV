@@ -449,6 +449,7 @@
     });
     var rest = list.filter(function (x) { return tcl.indexOf(x) < 0 && util.indexOf(x) < 0; });
     appleFolder(rest);
+    rest.push(guideApp('search'));   // Search (Android's HomeApps.searchItem): types into Welly
     addFolder(rest, tcl, 'folder:tcl', 'TCL');   // the maker's name
     addFolder(rest, util, 'folder:utilities', tr('TV & Utilities'));
     return rest;
@@ -471,13 +472,23 @@
       return [tr('Open the Fitness app on your iPhone or iPad and choose a workout.'), tr('Tap the AirPlay button and choose this TV.'),
         tr('Your Apple Watch keeps the rings and heart rate on your wrist.')];
     }},
+    search: {title: 'Search', symbol: 'search', top: '#4C9BFF', bottom: '#1F4FC2'},
     podcasts: {title: 'Podcasts', symbol: 'podcasts', top: '#D56DFB', bottom: '#8C2AE8', qr: 'podcasts', steps: function () {
       return [tr('Play an episode in Podcasts on your iPhone or iPad.'), tr('Tap the AirPlay button and choose this TV.'),
         tr('Scan the code to browse Apple Podcasts on the web.')];
     }}
   };
 
-  function guideApp(key) { return {id: 'guide:' + key, title: GUIDES[key].title, guide: key}; }
+  function guideApp(key) { return {id: 'guide:' + key, title: key === 'search' ? tr('Search') : GUIDES[key].title, guide: key}; }
+
+  /** Search: Welly's tab with its text field focused; what's typed is asked there (titles come back as cards). */
+  function openSearch() {
+    closeSheets();
+    st.tab = TAB.WELLY;
+    st.zone = window.Welly ? Z.WELLY : Z.TABS;
+    updateFocus();
+    if (window.Welly && Welly.type) Welly.type();
+  }
 
   /** "Apple", where Apple Music goes: Apple Music (installed, else its guide), then FaceTime, Fitness+ and Podcasts. */
   function appleFolder(rest) {
@@ -520,6 +531,7 @@
 
   /** OK on a guide: its card over the home screen; OK or Back closes it. */
   function openGuide(key) {
+    if (key === 'search') { Sound.select(); openSearch(); return; }
     var g = GUIDES[key];
     closeGuide(true);
     var layer = guideNode = el('div', 'layer', $('stage'));
@@ -1394,7 +1406,7 @@
 
   var ISLAND_D = 57, ISLAND_H = 72, ISLAND_TEXT = 380, ISLAND_PAUSE = 30000, ISLAND_GAP = 32, ISLAND_SPACE = 14;
   var ISLAND_LEFT = 64 + 380 + 32;   // never over the pick's logo, 380 px wide at the top left
-  var AIR_MS = 3500, LIVE_MUSIC = 0, LIVE_FOCUS = 1, LIVE_AIR = 2, LIVE_SLEEP = 3;
+  var AIR_MS = 3500, LIVE_MUSIC = 0, LIVE_FOCUS = 1, LIVE_AIR = 2, LIVE_SLEEP = 3, LIVE_NET = 4;
 
   function Live(icon, control) {
     this.icon = icon;
@@ -1402,7 +1414,8 @@
     this.on = false;
     this.w = ISLAND_D;
   }
-  var lives = [new Live('music', 164), new Live('moon', 80), new Live('airpods', 80), new Live('bedtime', 164)];
+  var lives = [new Live('music', 164), new Live('moon', 80), new Live('airpods', 80), new Live('bedtime', 164),
+      new Live('wifi_off', 80)];
   var island = null, islandShows = -1, islandFrom = -1, islandDir = 1, islandLeft = 0, islandPausedUntil = 0;
   var islandWasPlaying = false, islandFocused = false, airAlertUntil = 0;
 
@@ -1456,9 +1469,9 @@
         face.ctrl = el('span', 'ctrls', f);
         face.btns = [el('span', 'c minus', face.ctrl), el('span', 'c plus', face.ctrl), el('span', 'c plus ends', face.ctrl)];
         for (var sb = 0; sb < 3; sb++) { el('i', '', face.btns[sb]); el('i', '', face.btns[sb]); }
-      } else if (i === LIVE_AIR) {
+      } else if (i === LIVE_AIR || i === LIVE_NET) {
         face.ctrl = el('span', 'ctrl c', f);
-        sym('chevron_right', face.ctrl);   // Control Center
+        sym('chevron_right', face.ctrl);   // Control Center (Wi-Fi is there)
         face.btns = [face.ctrl];
       } else {
         face.ctrl = el('span', 'ctrl c plus ends', f);   // ×: Do Not Disturb off
@@ -1504,6 +1517,9 @@
     lives[LIVE_FOCUS].on = dnd;
     lives[LIVE_AIR].on = !!airpods;
     lives[LIVE_SLEEP].on = !!minutes;
+    f[LIVE_NET].t.textContent = tr('No Internet');
+    f[LIVE_NET].s.textContent = tr('Wi-Fi Settings');
+    lives[LIVE_NET].on = navigator.onLine === false;   // the browser lost its network
     mv.islandShown.set(anyLive() ? 1 : 0);
     if (Motion.instant) mv.islandShown.snap(anyLive() ? 1 : 0);
     if (onIsland() && !lives[st.live].on) {
@@ -1601,7 +1617,7 @@
       previewCC.sleep = to;
       Sound.select();
     } else {
-      openDrawer('controls');   // AirPods: Control Center
+      openDrawer('controls');   // AirPods, No Internet: Control Center
       return;
     }
     islandUpdate();
@@ -3473,10 +3489,41 @@
     }
     dockSlots = 0;
     showBoard(before);
+    var was = {shelf: Prefs.value('shelf', null), layout: Prefs.value('layout', null)};
     saveMove(kind);
     Sound.select();
     land(mm.items[lifted]);
+    if (kind !== Layout.NONE) {
+      offerUndo(trf('Moved {app}', {app: mm.items[lifted].title}) + '.', function () {
+        endLanding();
+        Prefs.set('shelf', was.shelf);
+        Prefs.set('layout', was.layout);
+        pickShelf();
+        renderShelf();
+        renderApps();
+        updateFocus();
+      });
+    }
   }
+
+  // Undo (as Android's HomeView.offerUndo): OK within UNDO_MS takes the last move back; any other key lets it stand.
+  var UNDO_MS = 6000, undo = null, undoAt = 0;
+  function offerUndo(done, back) {
+    undo = back;
+    undoAt = Date.now();
+    toast(trf('{done} Press OK to undo.', {done: done}));
+  }
+  document.addEventListener('keydown', function (e) {
+    if (!undo) return;
+    var back = undo;
+    undo = null;
+    if (e.keyCode !== TV.keys.ok || Date.now() - undoAt > UNDO_MS || mm && !mm.landing) return;
+    back();
+    Sound.toggle(false);
+    toast(tr('Undone.'));
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
 
   function folderHolding(it) {
     for (var i = 0; i < others.length; i++) if (others[i].folder && others[i].apps.indexOf(it) >= 0) return others[i];
@@ -4322,7 +4369,24 @@
       footer: tr('The welcome setup: the look, the glass, the Top Shelf and the weather.')}];
     var tv = tvMenuRows();
     if (tv.length) rows.push(pageRow(tr('Google TV Settings'), 'tv', function () { return [{rows: tvMenuRows()}]; }));
+    rows.push(pageRow(tr('Tips'), 'lightbulb', tipGroups));
     return groups;
+  }
+
+  /** Tips (Tips.java, the ones the web has): each a title with how it's done under it. */
+  function tipGroups() {
+    var tips = [
+      [tr('tip|Hold OK on an App'), tr('Hold OK on any app for its menu: Edit Home Screen, Require Passcode, App Info or Remove App.')],
+      [tr('tip|Make a Folder'), tr('In Edit Home Screen, rest an app on another to make a folder. Play/Pause, or holding OK, opens the move menu.')],
+      [tr('tip|Undo'), tr('Moved an app or made a folder by mistake? Press OK right away to undo it.')],
+      [tr('tip|Search'), tr('Search, in All Apps, finds movies and shows on the apps this TV has.')],
+      [tr('tip|Control Center'), tr('Go up to the round button beside your name for Wi-Fi, sound, Do Not Disturb, the sleep timer and more.')],
+      [tr('tip|Switch Profiles'), tr('Select your name at the top right to switch to another profile.')],
+      [tr('tip|Next Screensaver Look'), tr('While the screensaver shows, press ↑ for the next look.')],
+      [tr('tip|Live Activities'), tr('The dot beside the tabs shows what’s playing, timers and more. From the Welly tab, press → to open it.')]
+    ], out = [];
+    for (var i = 0; i < tips.length; i++) out.push({rows: [{label: tips[i][0], fixed: true}], footer: tips[i][1]});
+    return out;
   }
 
   /*
@@ -4489,14 +4553,15 @@
     el('div', 'title', card, title);
     if (line) el('div', 'line', card, line);
     var row = el('div', 'buttons', card);
-    el('div', 'b', row, tr('Cancel'));
-    el('div', 'b red', row, action);
+    el('div', 'b', row, action ? tr('Cancel') : tr('OK'));   // no action: something to read, one OK (Sheet.tell)
+    if (action) el('div', 'b red', row, action);
+    setClass(row, 'single', !action);
     sheetAt = 0;
     sheetDone = done;
     sheetFocus();
     Sound.sheet(true, 0.5);
     setTimeout(function () { if (sheetNode) setClass(sheetNode, 'open', true); }, 20);
-    for (var i = 0; i < 2; i++) sheetClick(row.childNodes[i], i);
+    for (var i = 0; i < row.childNodes.length; i++) sheetClick(row.childNodes[i], i);
   }
 
   function sheetClick(b, i) {
@@ -4529,7 +4594,7 @@
     if (!sheetNode) return;
     var k = e.keyCode;
     if (k === TV.keys.left || k === TV.keys.right) {
-      var to = k === TV.keys.right ? 1 : 0;
+      var to = k === TV.keys.right && sheetDone ? 1 : 0;
       if (to === sheetAt) Sound.bump(to); else { sheetAt = to; Sound.tick(0.35 + 0.3 * to); sheetFocus(); }
     } else if (k === TV.keys.ok) sheetChoose();
     else if (k === TV.keys.back || k === 27 || k === 8) closeSheet();
@@ -5551,6 +5616,11 @@
     });
   }
 
+  if (window.addEventListener) {   // No Internet: the dot shows while the browser is offline
+    window.addEventListener('online', function () { islandUpdate(); });
+    window.addEventListener('offline', function () { islandUpdate(); });
+  }
+
   function toast(text) {
     var t = $('toast');
     t.textContent = text;
@@ -5685,7 +5755,7 @@
       },
       people: function () { return people().map(function (p) { return {name: p.name, avatar: avatarUrl(p), profile: p}; }); },
       city: function () { return Data.city; },
-      done: function () { Prefs.set('setupDone', true); done(); }
+      done: function () { Prefs.set('setupDone', true); Prefs.set('whatsNewSeen', WHATS_NEW); done(); }
     };
   }
 
@@ -5718,7 +5788,18 @@
   }
 
   /** In, as `p`: the home screen becomes theirs (Dock, theme, wallpaper, Welly) and the TV tab unfolds. */
+  /** What's New (WhatsNew.java): one card per edition after the lock screen; a new TV's setup marks it seen. */
+  var WHATS_NEW = 1;
+  function whatsNew() {
+    if (!Prefs.setupDone() || +Prefs.value('whatsNewSeen', 0) >= WHATS_NEW) return;
+    Prefs.set('whatsNewSeen', WHATS_NEW);
+    setTimeout(function () {
+      confirmChoice(tr('What’s New'), null, null, tr('Search in All Apps, Undo right after a move, About This TV and Tips in Settings › System, and a note when the remote’s battery runs low.'));
+    }, 1200);
+  }
+
   function unlocked(p) {
+    whatsNew();
     cancelMove(true);
     touchedAt = Date.now();
     idleAt = Date.now();

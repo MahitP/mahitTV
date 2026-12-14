@@ -93,6 +93,8 @@ final class HomeApps {
     static final int LISTEN_ALONE = 25;
     /** Control Center's Home Assistant cards (HomeAssistant): OK calls the entity's service (the home screen handles it). */
     static final int HOME_ASSISTANT = 28;
+    /** mahitTV's Search, in All Apps (as Apple TV's): a title typed, then what TMDB finds on this TV's apps (the home screen handles it). */
+    static final int SEARCH = 29;
     /** Image size of each card (16:9; on screen it shows up to ~330 px wide). */
     static final int TILE_W = 384, TILE_H = 216;
 
@@ -562,6 +564,18 @@ final class HomeApps {
         out.style = new int[] {0xFFE0457B, 0xFF5B2A9E, 1};
         out.logo = symbolLogo(c, "lyrics");
         out.emblemHeight = 0.5f;
+        out.ink = 0.4f;
+        if (out.logo != null) out.applyTo(it);
+        return it;
+    }
+
+    /** Search's tile: the magnifier in white on blue. */
+    private static Item searchItem(Context c) {
+        Item it = shortcut(SEARCH, "mahittv-search", Ui.tr("Search"), "search");
+        Composed out = new Composed();
+        out.style = new int[] {0xFF4C9BFF, 0xFF1F4FC2, 1};
+        out.logo = symbolLogo(c, "search");
+        out.emblemHeight = 0.45f;
         out.ink = 0.4f;
         if (out.logo != null) out.applyTo(it);
         return it;
@@ -1046,6 +1060,7 @@ final class HomeApps {
         }
         items.add(settingsItem(c));
         items.add(lyricsItem(c));
+        items.add(searchItem(c));
         warmGuides(c);
         return items;
     }
