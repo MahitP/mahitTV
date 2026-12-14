@@ -1,0 +1,383 @@
+{
+ "note": "Each ask goes to Claude with only the mahittv server; a task passes when every expected tool is called (and tv_set_setting/tv_show_setting/tv_get_setting with the expected key). Goal: 95 %. run.py says how.",
+ "tasks": [
+  {
+   "ask": "Make the clock colour match the photo",
+   "expect": [
+    "tv_set_setting"
+   ],
+   "key": "appearance.clock_colour"
+  },
+  {
+   "ask": "Turn on dark mode",
+   "expect": [
+    "tv_set_setting"
+   ],
+   "key": "appearance.theme"
+  },
+  {
+   "ask": "Use a 24 hour clock",
+   "expect": [
+    "tv_set_setting"
+   ],
+   "key": "appearance.clock"
+  },
+  {
+   "ask": "Make the text bigger on the TV",
+   "expect": [
+    "tv_set_setting"
+   ],
+   "key": "appearance.text_size"
+  },
+  {
+   "ask": "Where is the screensaver setting?",
+   "expect": [
+    "tv_show_setting"
+   ],
+   "key": "screensaver.type"
+  },
+  {
+   "ask": "Set the screensaver to Sleepy Welly",
+   "expect": [
+    "tv_set_setting"
+   ],
+   "key": "screensaver.type"
+  },
+  {
+   "ask": "Show lyrics on the screensaver",
+   "expect": [
+    "tv_set_setting"
+   ],
+   "key": "screensaver.lyrics"
+  },
+  {
+   "ask": "Show temperatures in Celsius",
+   "expect": [
+    "tv_set_setting"
+   ],
+   "key": "location.temperature"
+  },
+  {
+   "ask": "Turn off the click sounds",
+   "expect": [
+    "tv_set_setting"
+   ],
+   "key": "startup.sounds"
+  },
+  {
+   "ask": "Turn on Reduce Motion",
+   "expect": [
+    "tv_set_setting"
+   ],
+   "key": "startup.reduce_motion"
+  },
+  {
+   "ask": "Turn on the air quality widget",
+   "expect": [
+    "tv_set_setting"
+   ],
+   "key": "widgets.air_quality"
+  },
+  {
+   "ask": "Hide all the widgets",
+   "expect": [
+    "tv_set_setting"
+   ],
+   "key": "widgets.show"
+  },
+  {
+   "ask": "Turn on Music Glow",
+   "expect": [
+    "tv_set_setting"
+   ],
+   "key": "music_glow.on"
+  },
+  {
+   "ask": "Show the bitcoin price",
+   "expect": [
+    "tv_set_setting"
+   ],
+   "key": "now.bitcoin"
+  },
+  {
+   "ask": "Change the TV's language to Spanish",
+   "expect": [
+    "tv_set_setting"
+   ],
+   "key": "system.language"
+  },
+  {
+   "ask": "Put that last change back",
+   "expect": [
+    "tv_undo"
+   ]
+  },
+  {
+   "ask": "What's my TV doing right now?",
+   "expect": [
+    "tv_status"
+   ]
+  },
+  {
+   "ask": "What's the clock colour set to?",
+   "expect": [
+    "tv_get_setting"
+   ],
+   "key": "appearance.clock_colour"
+  },
+  {
+   "ask": "What would happen if I turned on the bin night card? Don't change it",
+   "expect": [
+    "tv_set_setting"
+   ],
+   "key": "widgets.bin_night"
+  },
+  {
+   "ask": "Change my passcode to 1234",
+   "expect": [
+    "tv_show_setting"
+   ]
+  },
+  {
+   "ask": "Open Netflix",
+   "expect": [
+    "tv_open"
+   ]
+  },
+  {
+   "ask": "Switch to HDMI 1",
+   "expect": [
+    "tv_open"
+   ]
+  },
+  {
+   "ask": "Open Live TV",
+   "expect": [
+    "tv_open"
+   ]
+  },
+  {
+   "ask": "Open the TV's Wi-Fi settings",
+   "expect": [
+    "tv_open"
+   ]
+  },
+  {
+   "ask": "Close YouTube",
+   "expect": [
+    "tv_close"
+   ]
+  },
+  {
+   "ask": "Pause",
+   "expect": [
+    "tv_media"
+   ]
+  },
+  {
+   "ask": "Skip forward 30 seconds",
+   "expect": [
+    "tv_media"
+   ]
+  },
+  {
+   "ask": "Turn it up a bit",
+   "expect": [
+    "tv_volume"
+   ]
+  },
+  {
+   "ask": "Mute the TV",
+   "expect": [
+    "tv_volume"
+   ]
+  },
+  {
+   "ask": "It's too bright",
+   "expect": [
+    "tv_brightness"
+   ]
+  },
+  {
+   "ask": "Turn the TV off in 45 minutes",
+   "expect": [
+    "tv_sleep_timer"
+   ]
+  },
+  {
+   "ask": "Turn on Do Not Disturb",
+   "expect": [
+    "tv_do_not_disturb"
+   ]
+  },
+  {
+   "ask": "Turn the TV off",
+   "expect": [
+    "tv_screen_off"
+   ]
+  },
+  {
+   "ask": "Find a funny movie under 100 minutes",
+   "expect": [
+    "tv_search_titles"
+   ]
+  },
+  {
+   "ask": "Add Severance to my list",
+   "expect": [
+    "tv_search_titles",
+    "tv_my_list"
+   ]
+  },
+  {
+   "ask": "What was I watching lately?",
+   "expect": [
+    "tv_continue_watching"
+   ]
+  },
+  {
+   "ask": "Take The Office off Continue Watching",
+   "expect": [
+    "tv_continue_watching"
+   ]
+  },
+  {
+   "ask": "What's the weather?",
+   "expect": [
+    "tv_info"
+   ]
+  },
+  {
+   "ask": "NFL scores",
+   "expect": [
+    "tv_info"
+   ]
+  },
+  {
+   "ask": "Who's in what's playing?",
+   "expect": [
+    "tv_info"
+   ]
+  },
+  {
+   "ask": "Catch me up on the show I'm watching",
+   "expect": [
+    "tv_info"
+   ]
+  },
+  {
+   "ask": "Search YouTube for lo-fi music",
+   "expect": [
+    "tv_youtube"
+   ]
+  },
+  {
+   "ask": "Remind me in 20 minutes to take the pizza out",
+   "expect": [
+    "tv_reminder"
+   ]
+  },
+  {
+   "ask": "Move this to the bedroom TV",
+   "expect": [
+    "tv_move_to_tv"
+   ]
+  },
+  {
+   "ask": "Tell everyone on the TV that dinner's ready",
+   "expect": [
+    "tv_say"
+   ]
+  },
+  {
+   "ask": "Any notifications on the TV?",
+   "expect": [
+    "tv_notifications"
+   ]
+  },
+  {
+   "ask": "Who's watching?",
+   "expect": [
+    "tv_profiles"
+   ]
+  },
+  {
+   "ask": "How long has the TV been on YouTube today?",
+   "expect": [
+    "tv_screen_time"
+   ]
+  },
+  {
+   "ask": "Put Disney+ first on the Dock",
+   "expect": [
+    "tv_dock"
+   ]
+  },
+  {
+   "ask": "Take Prime Video off the Dock",
+   "expect": [
+    "tv_dock"
+   ]
+  },
+  {
+   "ask": "What apps did I open lately?",
+   "expect": [
+    "tv_recents"
+   ]
+  },
+  {
+   "ask": "What does Welly remember about me?",
+   "expect": [
+    "tv_welly"
+   ]
+  },
+  {
+   "ask": "Is there an update for mahitTV?",
+   "expect": [
+    "tv_updates"
+   ]
+  },
+  {
+   "ask": "Lock the TV",
+   "expect": [
+    "tv_lock"
+   ]
+  },
+  {
+   "ask": "Movie lights",
+   "expect": [
+    "tv_scene"
+   ]
+  },
+  {
+   "ask": "Turn off the living room lamp",
+   "expect": [
+    "tv_lights"
+   ]
+  },
+  {
+   "ask": "Play rain sounds",
+   "expect": [
+    "tv_sounds"
+   ]
+  },
+  {
+   "ask": "Send ~/Pictures/beach.jpg to the TV",
+   "expect": [
+    "tv_send_photos"
+   ]
+  },
+  {
+   "ask": "Show me what's on the TV",
+   "expect": [
+    "tv_screen"
+   ]
+  },
+  {
+   "ask": "Why is Now Playing unavailable?",
+   "expect": [
+    "tv_capabilities"
+   ]
+  }
+ ]
+}

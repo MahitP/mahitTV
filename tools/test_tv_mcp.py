@@ -144,6 +144,11 @@ def paired():
     assert bad['result']['isError'] is True
     nofile = tv_mcp.mac_call('tv_send_photos', {'paths': ['/no/such/photo.jpg']}, 'h')
     assert nofile[1] is True and 'Not on this Mac' in nofile[0]
+    # Not paired yet (a fresh Claude Desktop install): one tool that says how.
+    first = tv_mcp.reply({'jsonrpc': '2.0', 'id': 9, 'method': 'tools/list'}, tv_mcp.Unpaired())['result']['tools']
+    assert [t['name'] for t in first] == ['tv_how_to_pair']
+    how = tv_mcp.reply({'jsonrpc': '2.0', 'id': 9, 'method': 'tools/call', 'params': {'name': 'tv_how_to_pair'}}, tv_mcp.Unpaired())
+    assert 'Pair a Computer' in how['result']['content'][0]['text'] and how['result']['isError'] is False
     assert not tv_mcp.private('8.8.8.8') and tv_mcp.private('192.168.1.5') and not tv_mcp.private('tv.local')
 
 

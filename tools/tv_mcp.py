@@ -395,6 +395,35 @@ class Paired:
             return self.post(message, retry=False)
 
 
+class Unpaired:
+    """Before pairing (a fresh Claude Desktop install): one tool that says how, so Claude can walk the person through it."""
+    HOW = ('This computer isn\'t paired with a mahitTV yet. On the TV: Settings > System > Connect Claude > Allow Claude on, '
+           'then Pair a Computer shows a 6-digit code. On this Mac, in Terminal: python3 %s pair, and type the code there '
+           '(never in the chat). Then restart Claude.' % os.path.abspath(__file__))
+
+    def tools(self):
+        return [{'name': 'tv_how_to_pair', 'title': 'Pair with the TV', 'description': 'How to pair this computer with mahitTV. '
+                 'Call it when the person asks about the TV: nothing else works until it\'s paired.',
+                 'inputSchema': {'type': 'object', 'properties': {}}, 'annotations': {'readOnlyHint': True}}]
+
+    def call(self, name, args):
+        if name != 'tv_how_to_pair':
+            raise RuntimeError(self.HOW)
+        return self.HOW, False
+
+
+def serve_local(tv):
+    for line in sys.stdin:
+        try:
+            message = json.loads(line)
+        except ValueError:
+            continue
+        answer = reply(message, tv) if isinstance(message, dict) else None
+        if answer is not None:
+            sys.stdout.write(json.dumps(answer, ensure_ascii=False) + '\n')
+            sys.stdout.flush()
+
+
 def serve_paired(link):
     for line in sys.stdin:
         line = line.strip()
@@ -446,7 +475,9 @@ def main():
         t = pick(load_tvs(), os.environ.get('MAHITTV_TV'))
         token = t and read_token(t['tv'])
         if not token:
-            sys.exit('tv_mcp: not paired yet: python3 tools/tv_mcp.py pair')
+            if '--check' in args or sys.stdin.isatty():
+                sys.exit('tv_mcp: not paired yet: python3 tools/tv_mcp.py pair')
+            return serve_local(Unpaired())
         link = Paired(t, token)
         return check_paired(link) if '--check' in args else serve_paired(link)
     try:

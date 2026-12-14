@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mahitTV Remote</title>
+<!-- The TV Remote card (CLAUDE-MCP-PLAN.md §6.4): an MCP App, ui://mahittv/remote. No libraries, no network: it only
+     talks to the host by postMessage (ui/initialize, tools/call), and the host calls the TV's tv_ui_* tools. -->
+<style>
+  :root {
+    --bg: var(--color-background-primary, #fff); --panel: var(--color-background-secondary, #f2f2f4);
+    --ink: var(--color-text-primary, #1c1c1e); --dim: var(--color-text-secondary, #6e6e73);
+    --line: var(--color-border-primary, rgba(0,0,0,.12)); --accent: var(--color-text-info, #0a84ff);
+    --radius: var(--border-radius-lg, 14px); --font: var(--font-sans, -apple-system, system-ui, sans-serif);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: var(--color-background-primary, #1c1c1e); --panel: var(--color-background-secondary, #2c2c2e);
+      --ink: var(--color-text-primary, #f5f5f7); --dim: var(--color-text-secondary, #a1a1a6); --line: var(--color-border-primary, rgba(255,255,255,.14)); }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.35 var(--font); color: var(--ink); background: transparent; }
+  .card { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: grid;
+    grid-template-columns: minmax(0, 1fr) 176px; gap: 14px; }
+  @media (max-width: 520px) { .card { grid-template-columns: 1fr; } }
+  .mirror { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; overflow: hidden; }
+  .mirror img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mirror .plate { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff8;
+    font-size: 13px; text-align: center; padding: 12px; }
+  .now { display: flex; align-items: center; gap: 10px; margin-top: 10px; min-height: 44px; }
+  .now .what { flex: 1; min-width: 0; }
+  .now .title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .now .app { color: var(--dim); font-size: 12px; }
+  button { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    min-width: 44px; min-height: 44px; cursor: pointer; }
+  button:hover { filter: brightness(.96); } button:active { transform: scale(.96); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .pad .ok { border-radius: 50%; font-weight: 600; }
+  .row { display: flex; gap: 6px; margin-top: 6px; } .row button { flex: 1; }
+  .vol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .vol span { grid-column: 1 / -1; text-align: center; color: var(--dim); font-size: 12px; }
+  .find { grid-column: 1 / -1; }
+  .find input { width: 100%; min-height: 44px; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 0 12px; }
+  .find ul { list-style: none; margin: 8px 0 0; padding: 0; }
+  .find li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+  .find li .p { flex: 1; min-width: 0; } .find li .v { color: var(--dim); font-size: 12px; }
+  .status { grid-column: 1 / -1; color: var(--dim); font-size: 12px; min-height: 16px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div>
+    <div class="mirror"><img id="frame" alt="What's on the TV"><div class="plate" id="plate">Connecting to the TV…</div></div>
+    <div class="now"><div class="what"><div class="title" id="title">Nothing playing</div><div class="app" id="app"></div></div>
+      <button id="playpause" aria-label="Play or pause">⏯</button></div>
+  </div>
+  <div>
+    <div class="pad">
+      <span></span><button data-key="up" aria-label="Up">▲</button><span></span>
+      <button data-key="left" aria-label="Left">◀</button><button class="ok" data-key="ok" aria-label="OK">OK</button><button data-key="right" aria-label="Right">▶</button>
+      <span></span><button data-key="down" aria-label="Down">▼</button><span></span>
+    </div>
+    <div class="row"><button data-key="back" aria-label="Back">Back</button><button data-key="home" aria-label="Home">Home</button><button data-key="menu" aria-label="Menu">☰</button></div>
+    <div class="vol"><span id="vol">Volume</span><button data-vol="down" aria-label="Volume down">−</button><button data-vol="up" aria-label="Volume up">+</button>
+      <button data-vol="mute" aria-label="Mute">🔇</button></div>
+  </div>
+  <div class="find">
+    <input id="q" type="search" placeholder="Find a setting: clock colour, dark mode…" aria-label="Find a setting">
+    <ul id="found"></ul>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+<script>
+(function () {
+  var nextId = 1, waiting = {}, host = window.parent, timer = null, busy = false;
+
+  function send(msg) { host.postMessage(msg, '*'); }
+  function request(method, params) {
+    var id = nextId++;
+    send({jsonrpc: '2.0', id: id, method: method, params: params || {}});
+    return new Promise(function (ok, fail) {
+      waiting[id] = {ok: ok, fail: fail};
+      setTimeout(function () { if (waiting[id]) { delete waiting[id]; fail(new Error('The TV took too long.')); } }, 15000);
+    });
+  }
+  function notify(method, params) { send({jsonrpc: '2.0', method: method, params: params || {}}); }
+  function call(name, args) {
+    return request('tools/call', {name: name, arguments: args || {}}).then(function (r) {
+      if (r && r.isError) throw new Error(text(r) || 'The TV said no.');
+      return r;
+    });
+  }
+  function text(r) {
+    var c = (r && r.content) || [];
+    for (var i = 0; i < c.length; i++) if (c[i].type === 'text') return c[i].text;
+    return '';
+  }
+  function say(s) { document.getElementById('status').textContent = s || ''; }
+
+  window.addEventListener('message', function (e) {
+    if (e.source !== host) return;   // only the host that framed us
+    var m = e.data;
+    if (!m || m.jsonrpc !== '2.0') return;
+    if (m.id != null && waiting[m.id] && !m.method) {
+      var w = waiting[m.id]; delete waiting[m.id];
+      if (m.error) w.fail(new Error(m.error.message)); else w.ok(m.result);
+    } else if (m.method === 'ui/notifications/host-context-changed') {
+      theme(m.params);
+    } else if (m.method === 'ui/notifications/tool-result') {
+      show(m.params);
+    } else if (m.method === 'ui/resource-teardown' && m.id != null) {
+      stop();
+      send({jsonrpc: '2.0', id: m.id, result: {}});
+    }
+  });
+
+  function theme(ctx) {
+    var vars = ctx && ctx.styles && ctx.styles.variables;
+    if (vars) for (var k in vars) if (vars.hasOwnProperty(k)) document.documentElement.style.setProperty(k, vars[k]);
+    if (ctx && ctx.theme) document.documentElement.style.colorScheme = ctx.theme;
+  }
+
+  // A frame from tv_ui_frame (or tv_status / tv_screen's result): the picture and what's playing.
+  function show(r) {
+    if (!r) return;
+    var c = r.content || [], img = null;
+    for (var i = 0; i < c.length; i++) if (c[i].type === 'image') img = c[i];
+    var frame = document.getElementById('frame'), plate = document.getElementById('plate');
+    if (img) { frame.src = 'data:' + img.mimeType + ';base64,' + img.data; plate.textContent = ''; }
+    var s = r.structuredContent || {};
+    if (s.protected) plate.textContent = 'Protected video: the TV hides it from pictures.';
+    var p = s.playing || s.now_playing;
+    document.getElementById('title').textContent = p && p.title ? p.title : 'Nothing playing';
+    document.getElementById('app').textContent = p && p.app ? p.app : '';
+    if (s.volume != null) document.getElementById('vol').textContent = 'Volume ' + s.volume;
+  }
+
+  function poll() {
+    if (busy || document.hidden) return;
+    busy = true;
+    call('tv_ui_frame').then(function (r) { show(r); say(''); }, function (e) {
+      document.getElementById('plate').textContent = e.message;
+    }).then(function () { busy = false; });
+  }
+  function start() { if (!timer) { poll(); timer = setInterval(poll, 1500); } }
+  function stop() { clearInterval(timer); timer = null; }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else start(); });
+
+  function press(key) {
+    call('tv_ui_press', {key: key}).then(function () { setTimeout(poll, 250); }, function (e) { say(e.message); });
+  }
+  document.querySelectorAll('[data-key]').forEach(function (b) {
+    b.addEventListener('click', function () { press(b.getAttribute('data-key')); });
+  });
+  document.getElementById('playpause').addEventListener('click', function () { press('play_pause'); });
+  document.querySelectorAll('[data-vol]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      call('tv_ui_volume', {action: b.getAttribute('data-vol')}).then(function (r) { say(text(r)); }, function (e) { say(e.message); });
+    });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.target.tagName === 'INPUT') return;
+    var k = {ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', Backspace: 'back', Escape: 'back'}[e.key];
+    if (k) { e.preventDefault(); press(k); }
+  });
+
+  var q = document.getElementById('q'), typing = null;
+  q.addEventListener('input', function () {
+    clearTimeout(typing);
+    typing = setTimeout(function () {
+      var words = q.value.trim(), list = document.getElementById('found');
+      if (!words) { list.innerHTML = ''; return; }
+      call('tv_ui_find', {query: words}).then(function (r) {
+        var matches = (r.structuredContent && r.structuredContent.matches) || [];
+        list.innerHTML = '';
+        matches.forEach(function (m) {
+          var li = document.createElement('li'), p = document.createElement('div'), v = document.createElement('div'), b = document.createElement('button');
+          p.className = 'p'; p.textContent = m.path; v.className = 'v'; v.textContent = m.shows; p.appendChild(v);
+          b.textContent = 'Show on TV';
+          b.addEventListener('click', function () {
+            call('tv_show_setting', {key: m.key}).then(function (r) { say(text(r)); setTimeout(poll, 400); }, function (e) { say(e.message); });
+          });
+          li.appendChild(p); li.appendChild(b); list.appendChild(li);
+        });
+        if (!matches.length) list.innerHTML = '<li><div class="p">Nothing matches.</div></li>';
+      }, function (e) { say(e.message); });
+    }, 300);
+  });
+
+  new ResizeObserver(function () {
+    notify('ui/notifications/size-changed', {width: document.body.scrollWidth, height: document.body.scrollHeight});
+  }).observe(document.body);
+
+  request('ui/initialize', {protocolVersion: '2026-01-26', appInfo: {name: 'mahittv-remote', version: '1'}, appCapabilities: {}})
+    .then(function (r) { theme(r && r.hostContext); notify('ui/notifications/initialized'); start(); },
+          function () { start(); });
+})();
+</script>
+</body>
+</html>
