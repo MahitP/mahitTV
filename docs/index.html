@@ -25,6 +25,8 @@
 <body>
 
 <div class="loader" aria-hidden="true">
+  <div class="loader-cols glow"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="loader-cols"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="loader-in">
     <img src="assets/icon-512.png" alt="" width="96" height="96">
     <div class="loader-word">Welly</div>
@@ -32,16 +34,16 @@
   </div>
 </div>
 <div class="progress" aria-hidden="true"></div>
-<div class="cursor" aria-hidden="true"><span></span></div>
+<div class="cursor" aria-hidden="true"><span></span><b></b></div>
 
 <nav class="nav" aria-label="Main">
   <div class="nav-in">
     <a class="brand" href="#top"><img src="assets/icon-512.png" alt="" width="24" height="24">Welly</a>
     <div class="links">
-      <a href="#features">Features</a>
-      <a href="#install">Install</a>
-      <a href="https://github.com/MahitP/wellyTV">GitHub</a>
-      <a class="pill magnetic" href="demo/">Try the demo</a>
+      <a class="scramble" href="#features">Features</a>
+      <a class="scramble" href="#install">Install</a>
+      <a class="scramble" href="https://github.com/MahitP/wellyTV" data-cursor="Code">GitHub</a>
+      <a class="pill magnetic" href="demo/" data-cursor="Play">Try the demo</a>
     </div>
   </div>
 </nav>
@@ -53,7 +55,7 @@
       <img class="hero-icon" src="assets/icon-512.png" alt="" width="104" height="104">
       <h1 class="hero-title">Welly</h1>
       <p class="lede">A calm, ad-free home for your TV,<br>with an assistant that runs it.</p>
-      <p class="ctas"><a class="button magnetic" href="demo/">Try the demo</a> <a class="more" href="#install">Install ›</a></p>
+      <p class="ctas"><a class="button magnetic" href="demo/" data-cursor="Play">Try the demo</a> <a class="more scramble" href="#install">Install ›</a></p>
       <p class="fine">For Google TV, Android TV, LG and Samsung. Free and open source.</p>
     </div>
     <div class="tv-stage">
@@ -72,7 +74,7 @@
 
   <section class="reel" id="features">
     <div class="reel-head">
-      <span class="eyebrow">What Welly does</span>
+      <span class="eyebrow scramble">What Welly does</span>
       <span class="reel-count" aria-hidden="true"><b>01</b> / 04</span>
     </div>
     <div class="reel-track">
@@ -122,6 +124,7 @@
     <div class="night-scene">
       <div class="sky" aria-hidden="true"></div>
       <div class="stars" aria-hidden="true"></div>
+      <canvas class="starfield" aria-hidden="true"></canvas>
       <div class="sun" aria-hidden="true"></div>
       <div class="copy">
         <h2 class="night-title">Light by day.<br>Dark by night.</h2>
@@ -141,6 +144,13 @@
     <p class="hello-line">Welly speaks <b>29 languages</b>, from Portuguese to Telugu, with Arabic and Hebrew read right to left.</p>
   </section>
 
+  <section class="stats" aria-label="Welly by the numbers">
+    <div class="stat"><span class="odo" data-to="0">0</span><p>ads, sponsored rows or autoplaying promos</p></div>
+    <div class="stat"><span class="odo" data-to="29">29</span><p>languages, right to left where they should be</p></div>
+    <div class="stat"><span class="odo" data-to="4">4</span><p>kinds of TV: Google TV, Android TV, LG and Samsung</p></div>
+    <div class="stat"><span class="odo" data-to="0">0</span><p>accounts, analytics or trackers</p></div>
+  </section>
+
   <section class="grid-wrap">
     <h2 class="center split">And everything around it.</h2>
     <div class="grid">
@@ -157,15 +167,15 @@
     <h2 class="center split">Install it.</h2>
     <p class="center sub reveal">About ten minutes, with a computer on the same Wi-Fi.</p>
     <div class="cards">
-      <a class="card tilt" href="https://github.com/MahitP/wellyTV/blob/main/docs/guide/install.md#google-tv-and-android-tv">
+      <a class="card tilt" data-cursor="Steps" href="https://github.com/MahitP/wellyTV/blob/main/docs/guide/install.md#google-tv-and-android-tv">
         <b>Google TV and Android TV</b>
         <p>Android 8 or newer: TCL, Sony, Hisense, Xiaomi, Chromecast with Google TV, onn 4K, NVIDIA Shield. Ask an AI
           coding assistant to install it, or use the APK from the release.</p><span class="more">Steps ›</span></a>
-      <a class="card tilt" href="https://github.com/MahitP/wellyTV/blob/main/docs/guide/install.md#lg-tvs-webos">
+      <a class="card tilt" data-cursor="Steps" href="https://github.com/MahitP/wellyTV/blob/main/docs/guide/install.md#lg-tvs-webos">
         <b>LG</b>
         <p>webOS 3 or newer, as an app through LG's Developer Mode. LG's home screen stays, and Welly is one press of a
           number key away.</p><span class="more">Steps ›</span></a>
-      <a class="card tilt" href="https://github.com/MahitP/wellyTV/blob/main/docs/guide/install.md#samsung-tvs-tizen">
+      <a class="card tilt" data-cursor="Steps" href="https://github.com/MahitP/wellyTV/blob/main/docs/guide/install.md#samsung-tvs-tizen">
         <b>Samsung</b>
         <p>Tizen, 2015 or newer, as an app through Samsung's Developer Mode, with TizenBrew Installer or your own
           build.</p><span class="more">Steps ›</span></a>

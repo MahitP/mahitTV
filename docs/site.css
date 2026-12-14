@@ -30,7 +30,12 @@ p { margin: 0; }
 .loader { display: none; }
 .js .loader { display: grid; place-items: center; position: fixed; inset: 0; z-index: 100; background: var(--bg);
   animation: loader-out .6s 3.5s forwards; }
-.motion .loader { animation: none; }
+.motion .loader { animation: none; background: none; }
+/* Two rows of columns: the page-coloured ones lift first, the teal ones a beat later, a flash of Welly between. */
+.loader-cols { position: absolute; inset: 0; display: flex; }
+.loader-cols i { flex: 1; background: var(--bg); }
+.loader-cols.glow i { background: linear-gradient(180deg, var(--accent), var(--glow)); }
+.loader-in { position: relative; z-index: 1; }
 @keyframes loader-out { to { opacity: 0; visibility: hidden; } }
 .loader-in { display: grid; justify-items: center; gap: 18px; }
 .loader img { border-radius: 23%; box-shadow: 0 18px 50px rgba(20, 120, 100, .35); }
@@ -42,15 +47,25 @@ p { margin: 0; }
 .progress { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 30; transform: scaleX(0); transform-origin: 0 50%;
   background: linear-gradient(90deg, var(--accent), var(--glow)); pointer-events: none; }
 
-/* A ring that trails the pointer and swells over what can be clicked (mouse and trackpad only). */
+/* A ring that trails the pointer, stretches with its speed, swells over what can be clicked and names it (mouse only). */
 .cursor { display: none; }
 @media (hover: hover) and (pointer: fine) {
   .motion .cursor { display: block; position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; mix-blend-mode: difference; }
-  .cursor span { display: block; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%;
-    border: 1.5px solid #fff; transition: transform .35s var(--ease), background-color .35s; }
-  .cursor.on span { transform: scale(1.9); background: #fff; }
-  .cursor.down span { transform: scale(.7); }
+  .cursor span { position: absolute; left: -18px; top: -18px; width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid #fff;
+    transition: width .4s var(--ease), height .4s var(--ease), left .4s var(--ease), top .4s var(--ease), background-color .3s; }
+  .cursor.on span { width: 64px; height: 64px; left: -32px; top: -32px; background: #fff; }
+  .cursor.label span { width: 92px; height: 92px; left: -46px; top: -46px; background: #fff; }
+  .cursor b { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%) scale(.4); opacity: 0; color: #000;
+    font: 600 13px var(--font); letter-spacing: .02em; white-space: nowrap; transition: opacity .25s, transform .4s var(--ease); }
+  .cursor.label b { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
+
+/* A burst of sparks where a button is pressed, and the portal that opens into the demo. */
+.spark { position: fixed; z-index: 95; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; pointer-events: none;
+  background: var(--glow); box-shadow: 0 0 12px var(--glow); }
+.portal { position: fixed; inset: 0; z-index: 110; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 50%, var(--glow), var(--accent) 45%, #063d33 100%); }
+.portal img { width: 120px; border-radius: 23%; box-shadow: 0 20px 60px rgba(0, 0, 0, .35); }
 
 /* The nav: slim, translucent, over everything; it tucks away as you read down and comes back when you scroll up. */
 .nav { position: sticky; top: 0; z-index: 20; background: rgba(251, 251, 253, .72); border-bottom: 1px solid var(--line);
@@ -163,6 +178,8 @@ p { margin: 0; }
 .night p { color: #a1a1a6; }
 .sky { position: absolute; inset: 0; z-index: 0; opacity: 0;
   background: linear-gradient(180deg, var(--bg) 0%, #ffe3c2 30%, #ffa977 58%, #c35b7a 80%, #3a2152 100%); }
+.starfield { display: none; }
+.motion .starfield { display: block; position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; opacity: 0; }
 .stars { position: absolute; inset: 0; z-index: 1; opacity: .9;
   background-image: radial-gradient(1.5px 1.5px at 12% 18%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 28% 42%, #fff 50%, transparent 51%),
     radial-gradient(1.5px 1.5px at 44% 12%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 63% 30%, #fff 50%, transparent 51%),
@@ -188,6 +205,15 @@ p { margin: 0; }
 .belt { display: inline-block; padding-right: .3em; }
 .hello-line { max-width: 640px; margin: 48px auto 0; padding: 0 22px; text-align: center; font-size: 21px; color: var(--dim); }
 .hello-line b { color: var(--ink); }
+
+/* By the numbers: digits that roll like an odometer and land. */
+.stats { max-width: 1180px; margin: 0 auto; padding: 140px 22px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; }
+.stat p { margin-top: 10px; color: var(--dim); font-size: 16px; line-height: 1.4; max-width: 220px; }
+.odo { display: inline-flex; font: 800 clamp(88px, 11vw, 168px)/1 var(--display); letter-spacing: -0.06em; font-variant-numeric: tabular-nums; }
+.odo-col { display: inline-block; height: 1em; overflow: hidden; }
+.odo-reel { display: block; }
+.odo-reel i { display: block; height: 1em; font-style: normal;
+  background: linear-gradient(180deg, var(--ink) 20%, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
 /* Everything around it: a bento of pictures and lines that tilt toward the pointer. */
 .grid-wrap { background: var(--soft); padding: 140px 22px; }
@@ -224,6 +250,9 @@ p { margin: 0; }
 .mega { font: 800 clamp(96px, 27vw, 420px)/.78 var(--display); letter-spacing: -0.07em; text-align: center; padding-top: .05em; margin-bottom: -.06em;
   color: var(--accent); user-select: none; --grad: linear-gradient(180deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 15%, var(--soft)) 100%); }
 
+/* Fast scrolling splits the pictures' edges into red and cyan, as a lens would (site.js sets --split and .fast). */
+.fast .shot img, .fast .tile img, .fast .pair img { filter: drop-shadow(calc(var(--split, 0) * 1px) 0 0 rgba(255, 40, 100, .55)) drop-shadow(calc(var(--split, 0) * -1px) 0 0 rgba(0, 210, 255, .55)); }
+
 /* Dark, when the visitor's system is: the same page at night. */
 @media (prefers-color-scheme: dark) {
   :root { --ink: #f5f5f7; --dim: #a1a1a6; --bg: #000; --soft: #161617; --line: rgba(255, 255, 255, .1); --accent-ink: #4fd1b3; }
@@ -252,6 +281,7 @@ p { margin: 0; }
   .reel-head { padding-top: 40px; }
   .pair, .cards, .promise { grid-template-columns: 1fr; }
   .grid { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: 1fr 1fr; padding: 90px 22px; row-gap: 48px; }
   .tile.wide { grid-column: auto; }
   .manifesto { padding: 100px 22px; }
   .grid-wrap, .install, .hello { padding-top: 90px; padding-bottom: 90px; }
