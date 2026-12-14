@@ -29,6 +29,12 @@ final class Spring {
     /** The system's animations are off (Settings: animator duration scale 0): every spring jumps to its target. */
     static boolean instant;
 
+    /** Motion off: the TV's animations off (animator duration scale 0) or Reduce Motion in our Settings. */
+    static boolean reduced(android.content.Context c) {
+        return Prefs.reduceMotion() || android.provider.Settings.Global.getFloat(c.getContentResolver(),
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
+    }
+
     Spring(float response, float damping, float initial) {
         this.response = response;
         this.damping = damping;

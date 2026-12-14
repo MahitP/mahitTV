@@ -129,6 +129,8 @@ final class RecentsOverlay extends View implements Choreographer.FrameCallback {
     void show() {
         HomeData data = HomeData.get(getContext());
         night = Wallpaper.dark(Prefs.wallpaper(), data.isNight(System.currentTimeMillis()));
+        Click whoosh = Click.current();
+        if (whoosh != null) whoosh.sheet(true, 0.5f);   // in and out, as the web's (audit 5.5)
         closing = false;
         index = 0;
         items = new ArrayList<>();
@@ -327,6 +329,8 @@ final class RecentsOverlay extends View implements Choreographer.FrameCallback {
     private void dismiss() {
         if (closing || getVisibility() != VISIBLE) return;
         closing = true;
+        Click c = Click.current();
+        if (c != null) c.sheet(false, 0.5f);
         appear.tune(Spring.SHEET_CLOSE);
         appear.target = 0;
         wake();

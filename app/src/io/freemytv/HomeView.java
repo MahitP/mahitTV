@@ -976,8 +976,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
         applyBrightness();
         // Animations off in the TV's settings (animator duration scale 0): every spring jumps, nothing sways.
-        Spring.instant = android.provider.Settings.Global.getFloat(getContext().getContentResolver(),
-                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
+        Spring.instant = Spring.reduced(getContext());
         checkNight(false);
         boolean h24 = Ui.h24();
         if (h24 != clock24) {   // 12/24 hours changed in the TV's settings: the clock and the drawer's times again
@@ -6085,7 +6084,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         RectF r;
         if (!sheetOpen && zone == WIDGETS) {
             if (widgetIndex != 0) return;   // the quotes are only read
-            click.open();
+            click.sheet(true, 0.5f);   // a sheet whooshes in, as it whooshes out (audit 5.5)
             closeDrawer();
             retarget(false);
             weatherOverlay.show();
@@ -6175,7 +6174,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             it = shelf.get(shelfIndex);
             r = tileRects[shelfIndex];
         }
-        if (looked == null) click.open();   // else it played when Play was pressed
+        if (looked == null && it.kind != HomeApps.RECENTS) click.open();   // else it played when Play was pressed; Recents whooshes
         looked = null;
         if (it.kind == HomeApps.ALL_APPS) {
             openSheet();

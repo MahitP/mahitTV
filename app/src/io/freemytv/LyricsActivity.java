@@ -16,6 +16,7 @@ public class LyricsActivity extends Activity {
         super.onCreate(saved);
         Watchdog.install(this);
         Ui.init(this);
+        Spring.instant = Spring.reduced(this);   // Reduce Motion, even when opened before the home screen
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF050507));
         view = new LyricsView(this, false, null);

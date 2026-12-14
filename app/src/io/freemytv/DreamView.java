@@ -258,8 +258,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         if (worker.isShutdown()) worker = Executors.newSingleThreadExecutor();
         startedAt = clock();
         lastFrame = 0;
-        instant = android.provider.Settings.Global.getFloat(getContext().getContentResolver(),
-                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
+        instant = Spring.reduced(getContext());
         failed.clear();
         String style = Prefs.saverStyle();
         shuffleSlot = chosen < 0 && "shuffle".equals(style) ? System.currentTimeMillis() / SHUFFLE_MS : -1;
