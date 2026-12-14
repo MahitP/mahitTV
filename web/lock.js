@@ -76,8 +76,8 @@ var Lock = (function () {
       Profiles.fitAvatar(p, face);
       el('div', 'spec', face);
       var label = el('div', 'label', node, p.name);
-      if (Profiles.needsPin(p)) el('span', 'glyph-lock', label);
-      var c = {p: p, node: node, ring: node.childNodes[1], shadow: node.firstChild, spec: face.lastChild, label: label,
+      var glyph = Profiles.needsPin(p) ? el('span', 'glyph-lock', label) : null;
+      var c = {p: p, node: node, ring: node.childNodes[1], shadow: node.firstChild, spec: face.lastChild, label: label, glyph: glyph,
         f: spring(P.SNAPPY_FOCUS), bx: spring(P.BOUNDARY_BUMP).px(), by: spring(P.BOUNDARY_BUMP).px(),
         x: spring(P.SPATIAL_SCROLL, restX(i, list.length)).px(), y: spring(P.SPATIAL_SCROLL, CARD_TOP).px(),
         s: spring(P.SPATIAL_SCROLL, 1), a: spring(P.TITLE_SETTLE, 1), e: spring(P.CARD_ENTER, 1)};
@@ -171,8 +171,9 @@ var Lock = (function () {
       A(c.ring, f);
       A(c.shadow, f);
       A(c.spec, 0.35 + 0.65 * f);
-      A(c.label, mode === 'fly' ? 0 : f);
-      T(c.label, 'translateY(' + r2(8 * (1 - f)) + 'px)');
+      // Every name shows, dim at rest (as LockView); the lock only on the focused one.
+      A(c.label, mode === 'fly' ? 0 : 0.6 + 0.4 * f);
+      if (c.glyph) A(c.glyph, 0.8 * f);
     }
     A(hud, sp.hud.x);
     T(hud, 'translateY(' + r2(24 * (1 - sp.hud.x)) + 'px)');
