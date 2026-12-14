@@ -113,3 +113,9 @@ Nothing from PRs 137–156 has been on the TCL yet: Phase 7 (waves A–J, For Yo
 - [ ] **5. Claude on the TV, by hand**: the Claude activity in the dynamic dot (OK pauses 10 min), "Claude changed …" notice, Activity names things in the TV's language, Welly's find/change/show_setting.
 - [ ] **6. Left over from earlier visits**: Live TV guide grid check in section 8 (read-only `content query`); Welly's light cards in daylight (one real light command); the switch to Original TV stays the owner's to try.
 - [ ] **7. After**: TV back to its input and asleep; fix what was found, one PR each.
+
+### 11. Welly release follow-ups (added 2026-12-14, after v2.0)
+
+- [ ] **Signed Samsung package**: v2.0 shipped without `Welly-tizen.wgt` (Samsung's `tizen` CLI isn't on the Mac), so TizenBrew Installer finds no `.wgt` in the latest release. Install the Tizen CLI (CLAUDE.md, Samsung section: Samsung's package repository, native on Apple Silicon), make a Tizen author certificate (the owner types its passwords in their own terminal), keep it for every release after (older TVs refuse an update signed by another), then `python3 tizen/build.py --generic --sign <profile>` and `gh release upload v2.0 Welly-tizen.wgt --repo MahitP/wellyTV`. Then drop the "comes in a later release" line from v2.0's notes.
+- [ ] **Social preview**: upload `.github/social-preview.png` in the repo's Settings › General › Social preview (only GitHub's website can).
+- [ ] **Phase 7 of WELLY-PLAN.md (the TV moves to `dev.mahit.tv`)**: write the export in one last `io.freemytv` build and `tools/move_to_welly.py`, then do the move with the owner at the TV.
