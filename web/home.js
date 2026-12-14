@@ -58,6 +58,8 @@
   }
 
   var stage = $('stage'), body = document.body;
+  // overflow:hidden still lets focus() or scrollIntoView shift the stage, leaving a black band: put it back.
+  stage.addEventListener('scroll', function () { if (stage.scrollLeft || stage.scrollTop) { stage.scrollLeft = 0; stage.scrollTop = 0; } });
 
   /**
    * The 1920 × 1080 stage fills the window (on the TV it already is 1920 × 1080). A TV's window only gets shorter for
@@ -4263,9 +4265,11 @@
         {label: trf("Clear Welly's memory for {name}", {name: me.name}), dim: me.role === 'guest',
           step: function () {
             if (me.role === 'guest') return;
-            Profiles.clearLog();
-            if (window.Welly && Welly.clearMemory) Welly.clearMemory();
-            toast(trf("Cleared Welly's memory for {name}.", {name: me.name}));
+            confirmChoice(trf("Clear Welly's memory for {name}", {name: me.name}), tr('Clear'), function () {
+              Profiles.clearLog();
+              if (window.Welly && Welly.clearMemory) Welly.clearMemory();
+              toast(trf("Cleared Welly's memory for {name}.", {name: me.name}));
+            });
           }}
       ]}
     ];
@@ -4369,12 +4373,14 @@
 
   /** Reset mahitTV Data (the manager's PIN): every profile's settings, Dock, PIN, watch log and Welly memory, then the lock. */
   function resetData() {
-    withManager(function () {
-      Lock.close();
-      if (window.Welly && Welly.resetAll) Welly.resetAll();
-      Profiles.resetAll();
-      location.reload();
-    });
+    confirmChoice(tr('Reset mahitTV Data'), tr('Reset mahitTV Data'), function () { withManager(eraseAll); });
+  }
+
+  function eraseAll() {
+    Lock.close();
+    if (window.Welly && Welly.resetAll) Welly.resetAll();
+    Profiles.resetAll();
+    location.reload();
   }
 
   var rowsNow = [];
@@ -4433,6 +4439,12 @@
     for (var i = 0; i < c.options.length; i++) if (c.options[i][0] === c.current) choiceRow = i;
     renderSettings(true);
     updateFocus();
+  }
+
+  /** A question before something that can't be undone: Cancel (focused) or the action. */
+  function confirmChoice(title, action, done) {
+    openChoice({title: title, options: [['cancel', tr('Cancel')], ['ok', action]], current: 'cancel',
+      set: function (v) { if (v === 'ok') done(); }});
   }
 
   function closeChoice() {

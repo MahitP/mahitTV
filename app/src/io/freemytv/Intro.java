@@ -277,6 +277,8 @@ final class Intro extends View implements Choreographer.FrameCallback {
     /** OK or Back: straight to the handover. */
     void skip() {
         if (!showing() || t >= handoverAt) return;
+        Click c = Click.current();
+        if (c != null) c.chimeFadeOut();
         startNanos -= Math.round((handoverAt - t) * 1e9);
         aperture.snap(1);
         opened = true;
@@ -286,6 +288,8 @@ final class Intro extends View implements Choreographer.FrameCallback {
     /** Gone at once (the screen went off mid-intro, the view is going away). */
     void stop() {
         removeCallbacks(chime);
+        Click c = Click.current();
+        if (c != null && running) c.chimeFadeOut();
         if (running) Choreographer.getInstance().removeFrameCallback(this);
         running = false;
         setVisibility(GONE);

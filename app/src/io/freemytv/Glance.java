@@ -377,20 +377,33 @@ final class Glance {
 
     /**
      * The events of an iCalendar file that are on from `now` until `until`, earliest first, at most `max`. Repeating
-     * events are expanded for DAILY, WEEKLY (with BYDAY), MONTHLY and YEARLY with INTERVAL, UNTIL and COUNT.
-     * shortcut: EXDATE, RECURRENCE-ID changes and BYMONTHDAY/BYSETPOS are ignored, and a TZID Java doesn't know (Outlook's
+     * events are expanded for DAILY, WEEKLY (with BYDAY), MONTHLY and YEARLY with INTERVAL, UNTIL and COUNT, leaving out
+     * EXDATE's days and the ones a RECURRENCE-ID event moved or cancelled (that event stands on its own).
+     * shortcut: BYMONTHDAY/BYSETPOS are ignored, and a TZID Java doesn't know (Outlook's
      * Windows names) is read in the TV's zone; enough for a glance, a real iCal library if it ever shows wrong events.
      */
     static java.util.List<Event> icsEvents(String ics, long now, long until, java.util.TimeZone local, int max) {
         java.util.List<Event> out = new java.util.ArrayList<>();
         String[] lines = ics.replace("\r\n", "\n").replace('\r', '\n').replaceAll("\n[ \t]", "").split("\n");
+        java.util.List<java.util.Map<String, String>> events = new java.util.ArrayList<>(), heads = new java.util.ArrayList<>();
+        java.util.Map<String, java.util.Set<Long>> moved = new java.util.HashMap<>();   // UID → the instants changed
         java.util.Map<String, String> ev = null;
         java.util.Map<String, String> params = null;
         for (String line : lines) {
             if (line.equals("BEGIN:VEVENT")) { ev = new java.util.HashMap<>(); params = new java.util.HashMap<>(); continue; }
             if (ev == null) continue;
             if (line.equals("END:VEVENT")) {
-                occurrences(ev, params, now, until, local, out);
+                events.add(ev);
+                heads.add(params);
+                String id = ev.get("RECURRENCE-ID");
+                if (id != null) {
+                    Calendar was = parseIcsTime(id, zoneOf(params.get("RECURRENCE-ID"), id, local, id.length() == 8));
+                    if (was != null) {
+                        String uid = ev.containsKey("UID") ? ev.get("UID") : "";
+                        if (!moved.containsKey(uid)) moved.put(uid, new java.util.HashSet<>());
+                        moved.get(uid).add(was.getTimeInMillis());
+                    }
+                }
                 ev = null;
                 continue;
             }
@@ -399,17 +412,34 @@ final class Glance {
             String head = line.substring(0, colon), value = line.substring(colon + 1);
             int semi = head.indexOf(';');
             String key = semi < 0 ? head : head.substring(0, semi);
-            if (!ev.containsKey(key)) {
+            if (key.equals("EXDATE") && ev.containsKey(key)) {   // one line or many, each a list
+                ev.put(key, ev.get(key) + "," + value);
+            } else if (!ev.containsKey(key)) {
                 ev.put(key, value);
                 params.put(key, semi < 0 ? "" : head.substring(semi + 1));
             }
+        }
+        for (int i = 0; i < events.size(); i++) {
+            java.util.Map<String, String> e = events.get(i);
+            java.util.Set<Long> skip = new java.util.HashSet<>();
+            if (e.containsKey("RRULE") && !e.containsKey("RECURRENCE-ID")) {
+                java.util.Set<Long> m = moved.get(e.containsKey("UID") ? e.get("UID") : "");
+                if (m != null) skip.addAll(m);
+                if (e.containsKey("EXDATE")) {
+                    for (String d : e.get("EXDATE").split(",")) {
+                        Calendar x = parseIcsTime(d, zoneOf(heads.get(i).get("EXDATE"), d, local, d.length() == 8));
+                        if (x != null) skip.add(x.getTimeInMillis());
+                    }
+                }
+            }
+            occurrences(e, heads.get(i), now, until, local, out, skip);
         }
         java.util.Collections.sort(out, (a, b) -> Long.compare(a.start, b.start));
         return out.size() > max ? new java.util.ArrayList<>(out.subList(0, max)) : out;
     }
 
     private static void occurrences(java.util.Map<String, String> ev, java.util.Map<String, String> params, long now, long until,
-                                    java.util.TimeZone local, java.util.List<Event> out) {
+                                    java.util.TimeZone local, java.util.List<Event> out, java.util.Set<Long> skip) {
         String start = ev.get("DTSTART");
         if (start == null || "CANCELLED".equals(ev.get("STATUS"))) return;
         boolean allDay = start.length() == 8;
@@ -468,7 +498,7 @@ final class Glance {
                         || years % interval != 0) continue;
                 index = years / interval;
             } else return;
-            if (index >= count || at + Math.max(length, 1) <= now) continue;
+            if (index >= count || at + Math.max(length, 1) <= now || skip.contains(at)) continue;
             out.add(new Event(at, allDay, title));
         }
     }

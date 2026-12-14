@@ -800,7 +800,7 @@ final class HomeData {
         return fahrenheit() ? Ui.trf("{n} mph", "n", Math.round(kmh * 0.621371)) : Ui.trf("{n} km/h", "n", Math.round(kmh));
     }
 
-    private static boolean fahrenheit() {
+    static boolean fahrenheit() {
         String unit = Prefs.temperature();
         if (unit.equals("F")) return true;
         if (unit.equals("C")) return false;

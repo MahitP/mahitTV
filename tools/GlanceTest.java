@@ -70,6 +70,9 @@ public final class GlanceTest {
                     + "BEGIN:VEVENT\r\nDTSTART:20261201T140000Z\r\nRRULE:FREQ=DAILY;COUNT=3\r\nSUMMARY:Ended\r\nEND:VEVENT\r\n"
                     + "BEGIN:VEVENT\r\nDTSTART:20261208T220000Z\r\nSTATUS:CANCELLED\r\nSUMMARY:Cancelled\r\nEND:VEVENT\r\n"
                     + "BEGIN:VEVENT\r\nDTSTART;TZID=America/New_York:20261208T100000\r\nDTEND;TZID=America/New_York:20261208T110000\r\nSUMMARY:Over\r\nEND:VEVENT\r\n"
+                    // Gym, daily at 18:00: the 8th left out by EXDATE, the 9th moved to 07:00 by a RECURRENCE-ID event.
+                    + "BEGIN:VEVENT\r\nUID:gym\r\nDTSTART;TZID=America/New_York:20261201T180000\r\nRRULE:FREQ=DAILY\r\nEXDATE;TZID=America/New_York:20261208T180000\r\nSUMMARY:Gym\r\nEND:VEVENT\r\n"
+                    + "BEGIN:VEVENT\r\nUID:gym\r\nRECURRENCE-ID;TZID=America/New_York:20261209T180000\r\nDTSTART;TZID=America/New_York:20261209T070000\r\nSUMMARY:Gym early\r\nEND:VEVENT\r\n"
                     + "END:VCALENDAR\r\n";
             java.util.List<Glance.Event> ev = Glance.icsEvents(ics, now, at.getTimeInMillis(), ny, 10);
             StringBuilder got = new StringBuilder();
@@ -78,8 +81,11 @@ public final class GlanceTest {
             long standup = at.getTimeInMillis();
             at.set(2026, java.util.Calendar.DECEMBER, 9, 0, 0);
             long dec9 = at.getTimeInMillis();
-            check(got.toString().equals("Dinner, family@1796760000000 Holiday*@" + dec9 + " Birthday*@" + dec9 + " Team standup@" + standup + " "),
-                    "calendar: one-off, all-day, yearly, weekly BYDAY; ended, cancelled and past left out: " + got);
+            at.set(2026, java.util.Calendar.DECEMBER, 9, 7, 0);
+            long gym = at.getTimeInMillis();
+            check(got.toString().equals("Dinner, family@1796760000000 Holiday*@" + dec9 + " Birthday*@" + dec9 + " Gym early@" + gym
+                            + " Team standup@" + standup + " "),
+                    "calendar: one-off, all-day, yearly, weekly BYDAY, EXDATE and RECURRENCE-ID; ended, cancelled and past left out: " + got);
         }
         check(Glance.rssTitles("<rss><channel><title>Feed</title><item><title><![CDATA[One &amp; two]]></title></item>"
                 + "<item>\n<title>Tom &amp; Jerry&#39;s  day</title></item><item><title>Three</title></item></channel></rss>", 2)

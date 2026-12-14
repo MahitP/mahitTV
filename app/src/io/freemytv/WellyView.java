@@ -81,7 +81,6 @@ final class WellyView extends View implements Choreographer.FrameCallback {
     private final WellyTools tools;
     private final ToolServer toolServer;   // Welly's tools for Claude on a computer (tools/tv_mcp.py)
     private final WellyBrain brain;
-    private final Click click;
     private final boolean preview = Config.PREVIEW;
     private JSONObject previewData;
     private WellyMemory memory;
@@ -195,7 +194,6 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         toolServer = new ToolServer(a, tools);
         toolServer.asker = this::askAside;   // Phone Remote's Ask Welly
         brain = new WellyBrain(tools);
-        click = new Click(a);
         for (int i = 0; i < MAX_CARDS; i++) {
             cardFocus[i] = new Spring(Spring.SNAPPY_FOCUS, 0);
             cardTilt[i] = new Spring(Spring.TILT, 0).deg();
@@ -260,7 +258,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
                     col[row] = next;
                     if (row == ROW_CARDS) cardTilt[next].impulse(dir * TILT_PUSH);   // leans toward where it came from
                     retarget();
-                    click.move();
+                    Click.tick();
                 } else {
                     bump(dir, true);
                 }
@@ -365,7 +363,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
     // MARK: - Asking
 
     private void activate() {
-        click.open();
+        Click.select();
         if (row == ROW_BOT) {
             montage = (montage + 1) % MONTAGE.length;
             emote(MONTAGE[montage], MONTAGE_EXPRESSIONS[montage]);
@@ -929,7 +927,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         if (r == ROW_INPUT && row != ROW_INPUT) col[ROW_INPUT] = 1;
         row = r;
         col[r] = Math.max(0, Math.min(col[r], count(r) - 1));
-        click.move();
+        Click.tick();
         retarget();
     }
 
