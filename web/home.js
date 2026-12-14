@@ -2324,7 +2324,7 @@
   // keep a state there so the tiles can be tried.
   var previewCC = {dnd: false, sleep: 0};
   /** Android's playback card follows a real media session; LG and Samsung have none, and the preview shows a sample. */
-  var previewMedia = {at: 0, playing: true, songs: [['Sample Song', 'Sample Artist · Spotify'], ['Second Song', 'Sample Artist · Spotify'], ['Third Song', 'Sample Artist · Spotify']]};
+  var previewMedia = {at: 0, playing: true, songs: [['Golden Hour Drive', 'The Paper Lanterns · Spotify'], ['Slow Tide', 'Juniper Lane · Spotify'], ['Night Swim', 'Marlow Bay · Spotify']]};
   if (WEBSITE) previewMedia.playing = false;
   var ccItems = [], ccRows = [], ccGroup = null, ccInputsNode = null, ccInputItems = [], ccSub = false, ccVolume = null, ccBright = null;
   var ccLastRow = 0, drawerWeather = false, recentList = [], recentRow = null;

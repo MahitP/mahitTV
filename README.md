@@ -8,7 +8,7 @@
 
 [Website](https://tv.mahit.dev) · [Install](#install) · [Try the demo](https://tv.mahit.dev/demo/)
 
-<img src="docs/assets/screens/home.webp" width="880" alt="Welly's home screen: a Clock Scene of a green valley with the time behind the hills, and a glass Dock of apps">
+<img src="docs/assets/screens/home.webp" width="880" alt="Welly's home screen: a Clock Scene of misty hills at sunrise with the time set behind them, and a glass Dock of apps">
 
 </div>
 

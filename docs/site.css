@@ -1,7 +1,7 @@
 /* Welly's page: light first, one accent (Welly's teal), Apple's rhythm. Plain CSS, no build step.
    Without script or with Reduce Motion it's a calm static page; with motion (html.motion, set by site.js once GSAP
    is ready) the hero pins and zooms into the TV, the features run sideways, the sun sets, and the rest rises in. */
-@font-face { font-family: Inter; src: url(assets/fonts/InterVariable.ttf) format("truetype"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: Inter; src: url(assets/fonts/Inter-latin.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
 
 :root {
   --ink: #1d1d1f; --dim: #6e6e73; --bg: #fff; --soft: #f5f5f7; --line: rgba(0, 0, 0, .08);
@@ -29,7 +29,7 @@ p { margin: 0; }
 /* The intro: Welly's icon and name, then the curtain lifts. If site.js never runs, it leaves by itself. */
 .loader { display: none; }
 .js .loader { display: grid; place-items: center; position: fixed; inset: 0; z-index: 100; background: var(--bg);
-  animation: loader-out .6s 3.5s forwards; }
+  animation: loader-out .4s 2.5s forwards; }
 .motion .loader { animation: none; background: none; }
 /* Two rows of columns: the page-coloured ones lift first, the teal ones a beat later, a flash of Welly between. */
 .loader-cols { position: absolute; inset: 0; display: flex; }
