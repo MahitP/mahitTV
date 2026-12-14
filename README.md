@@ -56,9 +56,9 @@ your photos, Sleepy Welly), Recent Apps, widgets, 29 languages.
 **Google TV and Android TV** (Android 8 or newer: TCL, Sony, Hisense, Xiaomi, Chromecast with Google TV, onn 4K,
 NVIDIA Shield…). Turn on *USB debugging* on the TV, then ask an AI coding assistant on your computer:
 
-> Install Welly (github.com/MahitP/welly) on my TV at 192.168.1.50. I live in Lisbon.
+> Install Welly (github.com/MahitP/wellyTV) on my TV at 192.168.1.50. I live in Lisbon.
 
-Or install the APK from the [latest release](https://github.com/MahitP/welly/releases/latest) with adb.
+Or install the APK from the [latest release](https://github.com/MahitP/wellyTV/releases/latest) with adb.
 [All the steps](docs/guide/install.md#google-tv-and-android-tv).
 
 **LG** (webOS 3 or newer) and **Samsung** (Tizen, 2015 or newer): the same home screen as an app, through the TV's

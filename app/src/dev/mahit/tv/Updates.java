@@ -42,9 +42,9 @@ import java.security.MessageDigest;
 final class Updates {
     private Updates() {}
 
-    private static final String LATEST = "https://api.github.com/repos/MahitP/welly/releases/latest";
+    private static final String LATEST = "https://api.github.com/repos/MahitP/wellyTV/releases/latest";
     // The only place the APK may come from: this repository's releases (github.com redirects to its download host).
-    private static final String RELEASES = "https://github.com/MahitP/welly/releases/download/";
+    private static final String RELEASES = "https://github.com/MahitP/wellyTV/releases/download/";
     // Welly's release key's certificate (made 2026-12-14), as `apksigner verify --print-certs` shows it: only APKs signed with it come in.
     private static final String RELEASE_CERT = "50ad2a3f12b3e89476981d1ba9158d3c18a9332c4d0138689e00d51f2539af7d";
     private static final String ASSET = "Welly.apk";

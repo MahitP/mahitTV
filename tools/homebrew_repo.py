@@ -23,7 +23,7 @@ DIR = os.path.join(ROOT, 'docs', 'webos')
 OUT = os.path.join(DIR, 'apps.json')
 SITE = 'https://tv.mahit.dev/webos/'
 ICON = 'https://tv.mahit.dev/assets/icon-512.png'
-SOURCE = 'https://github.com/MahitP/welly'
+SOURCE = 'https://github.com/MahitP/wellyTV'
 
 
 def write(sha256, size, ipk):
