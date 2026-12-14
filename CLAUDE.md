@@ -406,6 +406,9 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   answers present and when, never the value, so the tool can tell it arrived; adb's `content write` needs
   Android 9. A new feature with such a
   key adds its name there and to the tool.
+  One name there isn't a key: `import` takes the old `io.freemytv` app's export (a zip, `WellyMove`: what moves, never
+  the keys) and unpacks it into the data folder, once, for the move to Welly (`tools/move_to_welly.py`, WELLY-PLAN.md
+  phase 7); the export itself is only in the `freemytv-last` branch's build.
 - Settings rows that need something this TV lacks stay, dimmed as *Unavailable*: `SettingsActivity.need` names what a
   row needs, `Capabilities.missing` says why it's missing (once per screen), and OK on the row shows it in a toast.
 - The remote's app buttons (`RemoteKeys`, `RemoteKeyService`) use each brand's key codes: they run only on TCL,

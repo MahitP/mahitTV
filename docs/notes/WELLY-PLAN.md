@@ -123,12 +123,17 @@ What must stay:
 ### Phase 7: moving the TV over (with the owner, at the TV)
 A new ID is a new app, so the TCL moves once. Nothing is lost that matters:
 1. Before: one more `io.freemytv` build with an export (Settings, profiles, Dock and folders, the house, reminders,
-   My List, history, cards, scenes; not keys or Claude's tokens), read over adb only (`content://io.freemytv.secrets/export`,
-   shell only, as Secrets is). `tools/move_to_welly.py` saves it on the Mac.
+   My List, history, cards, scenes; not keys or Claude's tokens; `WellyMove` says what), read over adb only
+   (`content://io.freemytv.secrets/export`, shell only, as Secrets is). It's the branch `freemytv-last` (the last
+   `io.freemytv` commit plus the export): build it with `freemytv.keystore` and `config.properties` from the old
+   checkout, `adb install -r` it over the old app (same key, so its data stays), then
+   `python3 tools/move_to_welly.py <IP> save` keeps the zip in `~/.welly/move/` on the Mac.
 2. On the TV: mahitTV → Settings → Home Screen → **Original** (everything it turned off comes back).
-3. `adb uninstall io.freemytv`, then `adb install Welly.apk`, the TCL `appops` line for `dev.mahit.tv`.
-4. `move_to_welly.py` sends the export into Welly (the photo inbox's way). The keys go again with `send_key.py`
-   (Immich, Home Assistant, iCal, TomTom…), typed by the owner in their own terminal.
+3. `adb uninstall io.freemytv`, then `adb install Welly.apk`, the TCL `appops` line for `dev.mahit.tv`. Don't open
+   Welly yet.
+4. `python3 tools/move_to_welly.py <IP> send` writes the zip into Welly (`content://dev.mahit.tv.secrets/import`),
+   which unpacks it into its data folder, and stops Welly so it starts from the moved settings. The keys go again
+   with `send_key.py` (Immich, Home Assistant, iCal, TomTom…), typed by the owner in their own terminal.
 5. On the TV: Welly → Home Screen → **Welly** (the TV asks once to allow debugging for the new app). Then Keep
    Debugging, Up Next and Screen Time again, and pair Claude for the first time.
 6. The Fire TV Stick the same way, if the owner wants it there.
