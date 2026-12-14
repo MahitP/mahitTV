@@ -274,6 +274,7 @@ These can't be judged from code or the web preview:
 - That the lock drift really is off there (5.4).
 - The silent-menus bug (1.1): open the Quick Panel with the remote's Settings button, then hold OK on an app; it should be silent.
 - The existing backlog in TODO §1: PRs 131, 132 and 136, the 4 s Intro, casting after the switch, SmartTube.
+- Whether the tuner fills `TvContract.Programs` (9.13): the read-only `content query` in TODO.md decides if a guide grid is worth building.
 
 ---
 

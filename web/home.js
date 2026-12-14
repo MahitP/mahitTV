@@ -450,6 +450,7 @@
     var rest = list.filter(function (x) { return tcl.indexOf(x) < 0 && util.indexOf(x) < 0; });
     appleFolder(rest);
     rest.push(guideApp('search'));   // Search (Android's HomeApps.searchItem): types into Welly
+    rest.push(guideApp('foryou'));   // For You (HomeApps.forYouItem): this hour's picks on the Welly tab
     addFolder(rest, tcl, 'folder:tcl', 'TCL');   // the maker's name
     addFolder(rest, util, 'folder:utilities', tr('TV & Utilities'));
     return rest;
@@ -473,21 +474,23 @@
         tr('Your Apple Watch keeps the rings and heart rate on your wrist.')];
     }},
     search: {title: 'Search', symbol: 'search', top: '#4C9BFF', bottom: '#1F4FC2'},
+    foryou: {title: 'For You', symbol: 'sparkles', top: '#BF5AF2', bottom: '#7D2AE8'},
     podcasts: {title: 'Podcasts', symbol: 'podcasts', top: '#D56DFB', bottom: '#8C2AE8', qr: 'podcasts', steps: function () {
       return [tr('Play an episode in Podcasts on your iPhone or iPad.'), tr('Tap the AirPlay button and choose this TV.'),
         tr('Scan the code to browse Apple Podcasts on the web.')];
     }}
   };
 
-  function guideApp(key) { return {id: 'guide:' + key, title: key === 'search' ? tr('Search') : GUIDES[key].title, guide: key}; }
+  function guideApp(key) { return {id: 'guide:' + key, title: key === 'search' ? tr('Search') : key === 'foryou' ? tr('For You') : GUIDES[key].title, guide: key}; }
 
   /** Search: Welly's tab with its text field focused; what's typed is asked there (titles come back as cards). */
-  function openSearch() {
+  /** `forYou`: the picks as Welly's cards instead of the text field. */
+  function openSearch(forYou) {
     closeSheets();
     st.tab = TAB.WELLY;
     st.zone = window.Welly ? Z.WELLY : Z.TABS;
     updateFocus();
-    if (window.Welly && Welly.type) Welly.type();
+    if (window.Welly) { if (forYou) Welly.forYou(); else if (Welly.type) Welly.type(); }
   }
 
   /** "Apple", where Apple Music goes: Apple Music (installed, else its guide), then FaceTime, Fitness+ and Podcasts. */
@@ -532,6 +535,7 @@
   /** OK on a guide: its card over the home screen; OK or Back closes it. */
   function openGuide(key) {
     if (key === 'search') { Sound.select(); openSearch(); return; }
+    if (key === 'foryou') { Sound.select(); openSearch(true); return; }
     var g = GUIDES[key];
     closeGuide(true);
     var layer = guideNode = el('div', 'layer', $('stage'));

@@ -32,7 +32,7 @@ into `DuoRemote/` join the target by themselves.
 Logic self-check, no Xcode needed:
 
 ```bash
-swiftc DuoRemote/PhoneRemoteAddress.swift Tests/main.swift -o /tmp/addr && /tmp/addr
+swiftc DuoRemote/PhoneRemoteAddress.swift DuoRemote/WakeOnLan.swift Tests/main.swift -o /tmp/addr && /tmp/addr
 ```
 
 ## Research
