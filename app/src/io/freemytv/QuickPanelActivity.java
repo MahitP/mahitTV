@@ -8,9 +8,6 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
-import android.graphics.PorterDuff;
-import android.graphics.PorterDuffXfermode;
-import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
@@ -54,8 +51,8 @@ public class QuickPanelActivity extends Activity {
 
     private static final String TV_SETTINGS = "com.android.tv.settings";
     private static final int INPUTS = 0;
-    /** The panel in a 1920×1080 space: its size and the margin to the screen's corner. */
-    private static final float W = 600, H = 800, MARGIN = 40;
+    /** The panel in a 1920×1080 space: its size, and Control Center's place (HomeView's CC_RIGHT, CC_TOP). */
+    private static final float W = 600, H = 800, MARGIN = 60, TOP = 128;
 
     private PanelView view;
     private Click click;
@@ -67,9 +64,9 @@ public class QuickPanelActivity extends Activity {
         DisplayMetrics dm = getResources().getDisplayMetrics();
         float k = dm.widthPixels / 1920f;
         WindowManager.LayoutParams lp = getWindow().getAttributes();
-        lp.gravity = Gravity.TOP | Gravity.START;
+        lp.gravity = Gravity.TOP | Gravity.END;   // on the right, where Control Center opens
         lp.x = Math.round(MARGIN * k);
-        lp.y = Math.round(MARGIN * k);
+        lp.y = Math.round(TOP * k);
         lp.width = Math.round(W * k);
         lp.height = Math.round(H * k);
         getWindow().setAttributes(lp);
@@ -87,10 +84,13 @@ public class QuickPanelActivity extends Activity {
                     new Intent(Settings.ACTION_DISPLAY_SETTINGS)),
             new Tile(Ui.tr("Sound"), "speaker", 0xFFFF375F,
                     new Intent("com.android.tv.action.VIEW_SOUND_SETTINGS").setPackage(TV_SETTINGS),
+                    new Intent(Settings.ACTION_SOUND_SETTINGS).setClassName(TV_SETTINGS,
+                            "com.android.tv.settings.device.sound.SoundActivity"),   // the JVC G24's
                     new Intent(Settings.ACTION_SOUND_SETTINGS)),
             new Tile(Ui.tr("Network"), "wifi", 0xFF0A84FF, new Intent(Settings.ACTION_WIFI_SETTINGS)),
             new Tile(Ui.tr("Bluetooth"), "bluetooth", 0xFF3F7CFF,
                     new Intent("com.android.tv.settings.DEVICES").setPackage(TV_SETTINGS),
+                    new Intent("com.google.android.intent.action.CONNECT_INPUT").setPackage(TV_SETTINGS),   // the JVC G24's
                     new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)),
             new Tile(Ui.tr("Accessibility"), "accessibility", 0xFF30D158, new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)),
             new Tile(Ui.tr("TV Settings"), "settings", 0xFF8E8E9A, new Intent(Settings.ACTION_SETTINGS)),
@@ -135,6 +135,7 @@ public class QuickPanelActivity extends Activity {
                 AppLog.w("quick panel: couldn't open " + intent + ": " + e.getMessage());
             }
         }
+        Pill.show(this, Ui.tr("This TV doesn’t have that screen."));
         return false;
     }
 
@@ -149,7 +150,7 @@ public class QuickPanelActivity extends Activity {
 
     private final class PanelView extends View {
         private static final float PAD = 40, GAP = 14, TILE_H = 132, GRID_TOP = 184, ROW_H = 76, ROW_GAP = 10,
-                CARD_R = 46, TILE_R = 30, CHIP_R = 25, SYMBOL = 24;
+                CARD_R = 44, TILE_R = 30, CHIP_R = 25, SYMBOL = 24;
         private static final int ROWS_VISIBLE = 6;
         /** TalkBack's ids: a tile is its index + 1, an Inputs row ROW_IDS + its index + 1. */
         private static final int ROW_IDS = 1000;
@@ -178,11 +179,8 @@ public class QuickPanelActivity extends Activity {
 
         private final Paint date, clock, label, rowLabel, title, empty;
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), rim = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint layer = new Paint(), atop = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF(), card = new RectF();
         private LinearGradient tint, sheen, cardRim, tileRim, lens;
-        private RadialGradient[] glows;
-        private final float[] glowX = {0.2f, 0.95f, 0.3f}, glowY = {0.15f, 0.55f, 0.95f};
         // Each chip color's gradient, made once and looked up by color (no boxing in onDraw).
         private final int[] chipColor = new int[16];
         private final LinearGradient[] chipShader = new LinearGradient[16];
@@ -261,7 +259,6 @@ public class QuickPanelActivity extends Activity {
                 }
                 @Override public void click(int id) { select(); }
             });
-            atop.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP));
             for (Tile t : tiles) Symbols.warm(c, t.symbol, SYMBOL * k);
             Symbols.warm(c, "tv", SYMBOL * k);
             show.target = 1;
@@ -282,13 +279,6 @@ public class QuickPanelActivity extends Activity {
             tileRim = night ? new LinearGradient(0, 0, 0, TILE_H * k, 0x40FFFFFF, 0x0AFFFFFF, Shader.TileMode.CLAMP)
                     : new LinearGradient(0, 0, 0, TILE_H * k, 0x0A000000, 0x1A000000, Shader.TileMode.CLAMP);
             lens = new LinearGradient(0, 0, 0, TILE_H * k, 0xFFFFFFFF, 0xFFE4E8F4, Shader.TileMode.CLAMP);
-            // Faint light resting in the glass: it doesn't drift, the panel draws only while something moves.
-            float r = 380 * k;
-            glows = new RadialGradient[] {
-                new RadialGradient(0, 0, r, 0x267A4DFF, 0x007A4DFF, Shader.TileMode.CLAMP),
-                new RadialGradient(0, 0, r, 0x2022C4FF, 0x0022C4FF, Shader.TileMode.CLAMP),
-                new RadialGradient(0, 0, r * 0.85f, 0x1AFF3D8B, 0x00FF3D8B, Shader.TileMode.CLAMP),
-            };
             tileW = (w - 2 * PAD * k - GAP * k) / 2;
             float room = tileW - 44 * k;
             for (int i = 0; i < tiles.length; i++) {
@@ -372,7 +362,7 @@ public class QuickPanelActivity extends Activity {
 
             float s = Math.max(0, show.value);
             c.save();
-            c.translate(-(1 - s) * (getWidth() + MARGIN * k), 0);
+            c.translate((1 - s) * (getWidth() + MARGIN * k), 0);   // in from the right edge
             int alpha = Math.round(255 * Math.min(1, s * 1.4f));
             c.saveLayerAlpha(card, alpha);
             drawGlass(c);
@@ -389,24 +379,13 @@ public class QuickPanelActivity extends Activity {
             }
         }
 
-        /** Tinted glass with faint light inside, a sheen at the top and a bright rim. */
+        /** Tinted glass, as Control Center's, with a sheen at the top and a bright rim. */
         private void drawGlass(Canvas c) {
             float r = CARD_R * k;
-            c.saveLayer(card, layer);
             fill.setAlpha(255);   // a shader is still scaled by the paint's alpha, which the last tile left low
             fill.setShader(tint);
             c.drawRoundRect(card, r, r, fill);
             fill.setShader(null);
-            float w = card.width(), h = card.height();
-            for (int i = 0; i < glows.length; i++) {
-                c.save();
-                c.translate(glowX[i] * w, glowY[i] * h);
-                atop.setShader(glows[i]);
-                c.drawCircle(0, 0, 400 * k, atop);
-                c.restore();
-            }
-            atop.setShader(null);
-            c.restore();
             fill.setShader(sheen);
             c.drawRoundRect(card, r, r, fill);
             fill.setShader(null);
@@ -504,7 +483,7 @@ public class QuickPanelActivity extends Activity {
 
         /**
          * The focus lens: a bright drop of glass that flows to the focused tile, stretching along its way like a
-         * liquid and squashing a little when OK is pressed, with a soft glow of the tile's color around it.
+         * liquid and squashing a little when OK is pressed.
          */
         private void drawLens(Canvas c, float radius) {
             float vx = Math.abs(lensX.velocity), vy = Math.abs(lensY.velocity);
@@ -512,13 +491,6 @@ public class QuickPanelActivity extends Activity {
             float w = lensW.value * (1 + stretchX - stretchY * 0.5f) * (1 - 0.04f * press.value);
             float h = lensH.value * (1 + stretchY - stretchX * 0.5f) * (1 - 0.04f * press.value);
             float cx = lensX.value + lensW.value / 2, cy = lensY.value + lensH.value / 2;
-            int accent = inputsOpen ? 0xFF30B0C7 : tiles[focus].color;
-            for (int i = 3; i >= 1; i--) {
-                float g = i * 7 * k;
-                rect.set(cx - w / 2 - g, cy - h / 2 - g, cx + w / 2 + g, cy + h / 2 + g);
-                fill.setColor(Ui.alpha(accent, 0.10f));
-                c.drawRoundRect(rect, radius + g, radius + g, fill);
-            }
             rect.set(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2);
             c.save();
             c.translate(0, rect.top);
@@ -630,6 +602,11 @@ public class QuickPanelActivity extends Activity {
             if (inputsOpen) {
                 if (inputs.isEmpty()) return;
                 if (HomeApps.open(QuickPanelActivity.this, inputs.get(inputFocus), this, 0, 0, getWidth(), getHeight())) finish();
+                return;
+            }
+            if (focus == INPUTS && RemoteKeys.JVC_SKYWORTH) {   // its vendor input picker, as its Inputs button opens
+                if (open(new Intent(Intent.ACTION_MAIN).setClassName("com.smartdevice.dailyshortcut",
+                        "com.smartdevice.dailyshortcut.ui.MainActivity"))) finish();
                 return;
             }
             if (focus == INPUTS) {

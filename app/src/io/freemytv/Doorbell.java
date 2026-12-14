@@ -150,7 +150,7 @@ final class Doorbell {
         private final RectF box = new RectF(), picBox = new RectF();
         private final Runnable timeout = this::hide;
         private String fit = "";
-        private boolean posted, leaving, hasPicture;
+        private boolean posted, leaving, hasPicture, night = true;
         private long lastNanos;
 
         Card(Context c, float k) {
@@ -170,6 +170,8 @@ final class Doorbell {
         }
 
         void show(String what) {
+            Prefs.reload();   // :keys keeps the values it first read; the Theme may have changed since
+            night = HomeData.darkNow(getContext());   // over apps too, the home screen's day or night
             fit = TextUtils.ellipsize(what, new android.text.TextPaint(title), (W - 48) * k, TextUtils.TruncateAt.END).toString();
             hasPicture = false;
             pic.setShader(null);
@@ -237,9 +239,9 @@ final class Doorbell {
             if (v <= 0.004f) return;
             float drop = (1 - appear.value) * -40 * k, inset = 6 * k, r = R * k;
             box.set(inset, inset + drop, getWidth() - inset, getHeight() - inset + drop);
-            plate.setColor(Ui.alpha(0xFF2A2A30, 0.9f * v));
+            plate.setColor(Ui.alpha(night ? 0xFF2A2A30 : 0xFFF6F7FA, (night ? 0.9f : 0.95f) * v));
             c.drawRoundRect(box, r, r, plate);
-            rim.setColor(Ui.alpha(0xFFFFFFFF, 0.24f * v));
+            rim.setColor(Ui.alpha(0xFFFFFFFF, (night ? 0.24f : 0.7f) * v));
             c.drawRoundRect(box, r, r, rim);
             float px = box.left + 18 * k, py = box.top + 18 * k;
             picBox.set(px, py, px + PIC_W * k, py + PIC_H * k);
@@ -252,18 +254,19 @@ final class Doorbell {
                 c.restoreToCount(turned);
                 c.restore();
             } else {
-                plate.setColor(Ui.alpha(0xFF3A3A42, v));
+                plate.setColor(Ui.alpha(night ? 0xFF3A3A42 : 0xFFE5E5EA, v));
                 c.drawRoundRect(picBox, 28 * k, 28 * k, plate);
                 plate.setColor(Ui.alpha(0xFF0A84FF, v));
                 c.drawCircle(picBox.centerX(), picBox.centerY(), 56 * k, plate);
                 Symbols.draw(getContext(), c, "bell", picBox.centerX(), picBox.centerY(), 64 * k, Ui.alpha(0xFFFFFFFF, v));
             }
             float tx = box.left + 24 * k, ty = picBox.bottom;
-            label.setAlpha(Math.round(0xB3 * v));
+            int ink = night ? 0xFFFFFFFF : 0xFF1C1C1E;
+            label.setColor(Ui.alpha(ink, 0.7f * v));
             Rtl.text(c, Ui.tr("Doorbell"), tx, ty + 40 * k, label);
-            title.setAlpha(Math.round(0xFF * v));
+            title.setColor(Ui.alpha(ink, v));
             Rtl.text(c, fit, tx, ty + 84 * k, title);
-            hint.setAlpha(Math.round(0x99 * v));
+            hint.setColor(Ui.alpha(ink, 0.6f * v));
             Rtl.text(c, Ui.tr("OK: Close"), tx, ty + 120 * k, hint);
         }
     }

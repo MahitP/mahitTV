@@ -608,7 +608,7 @@ final class RemoteKeys {
         Intent intent = pkg.equals(HomeMode.PKG) || pkg.equals(Prefs.ALL_APPS)
                 ? new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
                 : JVC_SKYWORTH && pkg.equals(Prefs.QUICK_SETTINGS)
-                ? new Intent(c, QuickSettingsActivity.class)
+                ? new Intent(c, QuickPanelActivity.class)   // the same panel as TCL's
                 : JVC_SKYWORTH && pkg.equals(Prefs.TV_SHORTCUTS)
                 ? new Intent(Intent.ACTION_MAIN).setClassName("com.smartdevice.dailyshortcut",
                         "com.smartdevice.dailyshortcut.ui.MainActivity")

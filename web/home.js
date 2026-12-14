@@ -929,6 +929,13 @@
     return a;
   }
 
+  /** The Clock Scene behind is bright: its clock's ink (worked out with ClockInk.auto) is dark. */
+  function brightScene() {
+    if (sceneIndex < 0) return false;
+    var ink = Saver.SCENES[sceneIndex].ink || '#FFFFFF', v = parseInt(ink.slice(1), 16);
+    return 0.299 * (v >> 16) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255) < 128;
+  }
+
   /** Writes every spring-driven style of the page (runs only while something moves). */
   function drawPage() {
     var y = mv.lift.x, p = Motion.clamp(y / 640, 0, 1), d = mv.drawer.x, full = mv.full.x;
@@ -958,7 +965,8 @@
     var lift = q('#sky .lift');
     // At night the art darkens only a little (the grid 0.25, Control Center 0.12 here plus #dim 0.22): no heavy scrims.
     A(lift, Math.max(p * (night ? 0.25 : 0.6), d * (night ? 0.12 : 0.32)));
-    A(q('#sky .shade'), away * (night ? 0.22 : 0.34));
+    // Over a bright scene (one whose clock takes dark ink) Welly's white text needs more, as Android's awayTint gives it.
+    A(q('#sky .shade'), away * (brightScene() ? 0.5 : night ? 0.22 : 0.34));
     A(q('#dim'), d * (night ? 0.22 : 0.18));
     T(q('#art'), 'translateX(' + r2(mv.par.x) + 'px)');
     // The Dock: its scroll; in full screen it only recesses (36 px lower, 0.75 opacity), it never leaves.
@@ -3000,7 +3008,7 @@
     killFx(fxRecents);
     el('div', 'hz hz-day', layer);
     el('div', 'hz hz-night', layer);
-    if (hasClass(body, 'clock-scenes')) Saver.wall(layer);   // as Android: the wallpaper behind Recent Apps
+    Saver.shownWall(layer);   // as Android: the wallpaper behind Recent Apps
     recentList = recentApps();
     var row = recentRow = el('div', 'row', layer);   // drawPage places its cards (rebuilt on every open)
     for (var i = 0; i < recentList.length; i++) {

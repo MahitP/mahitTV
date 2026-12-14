@@ -345,7 +345,7 @@ public final class Reminders {
         private final Paint label, title, hint;
         private final RectF box = new RectF();
         private String text = "", fit = "", hints = "";
-        private boolean posted, leaving;
+        private boolean posted, leaving, night = true;
         private long lastNanos;
 
         Card(Context c, float k) {
@@ -362,6 +362,8 @@ public final class Reminders {
 
         void show(String what) {
             text = what;
+            Prefs.reload();   // :keys keeps the values it first read; the Theme may have changed since
+            night = HomeData.darkNow(getContext());   // over apps too, the home screen's day or night
             fit = TextUtils.ellipsize(what, new android.text.TextPaint(title), (W - 200) * k, TextUtils.TruncateAt.END).toString();
             hints = Ui.tr("OK: Done") + "     " + Ui.trf("Back: Again in {time}", "time", SleepTimer.duration((int) (SNOOZE_MS / 60_000)));
             setContentDescription(Ui.tr("Reminder") + ", " + what);
@@ -413,20 +415,21 @@ public final class Reminders {
             float drop = (1 - appear.value) * -40 * k, inset = 6 * k;
             box.set(inset, inset + drop, getWidth() - inset, getHeight() - inset + drop);
             float r = R * k;
-            plate.setColor(Ui.alpha(0xFF2A2A30, 0.86f * v));
+            plate.setColor(Ui.alpha(night ? 0xFF2A2A30 : 0xFFF6F7FA, (night ? 0.86f : 0.95f) * v));
             c.drawRoundRect(box, r, r, plate);
-            rim.setColor(Ui.alpha(0xFFFFFFFF, 0.24f * v));
+            rim.setColor(Ui.alpha(0xFFFFFFFF, (night ? 0.24f : 0.7f) * v));
             c.drawRoundRect(box, r, r, rim);
             float cx = box.left + 82 * k, cy = box.centerY();
             plate.setColor(Ui.alpha(0xFFFF9F0A, v));   // the bell on Reminders' orange, as a notification's icon
             c.drawCircle(cx, cy, 40 * k, plate);
             Symbols.draw(getContext(), c, "bell", cx, cy, 40 * k, Ui.alpha(0xFFFFFFFF, v));
             float tx = box.left + 150 * k;
-            label.setAlpha(Math.round(0xB3 * v));
+            int ink = night ? 0xFFFFFFFF : 0xFF1C1C1E;
+            label.setColor(Ui.alpha(ink, 0.7f * v));
             Rtl.text(c, Ui.tr("Reminder"), tx, box.top + 58 * k, label);
-            title.setAlpha(Math.round(0xFF * v));
+            title.setColor(Ui.alpha(ink, v));
             Rtl.text(c, fit, tx, box.top + 108 * k, title);
-            hint.setAlpha(Math.round(0x99 * v));
+            hint.setColor(Ui.alpha(ink, 0.6f * v));
             Rtl.text(c, hints, tx, box.top + 152 * k, hint);
         }
     }

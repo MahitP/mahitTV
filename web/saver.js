@@ -759,5 +759,24 @@ var Saver = (function () {
     return node;
   }
 
-  return {show: show, hide: hide, key: key, showing: function () { return on; }, SCENES: SCENES, INKS: INKS, homeScene: homeScene, firstScene: firstScene, wall: wall};
+  /**
+   * What Home shows, blurred, behind Settings and Recent Apps (as Android): the Clock Scene, else a copy of the
+   * backdrop's blurred canvas (#bgA/#bgB: the wallpaper's still or a pick); nothing over the plain Horizon.
+   */
+  function shownWall(parent) {
+    if ((' ' + document.body.className + ' ').indexOf(' clock-scenes ') >= 0) return wall(parent);
+    var shown = document.querySelector('#bgA.on') || document.querySelector('#bgB.on');
+    if (!shown) return null;
+    var node = document.createElement('div'), copy = document.createElement('canvas');
+    copy.width = shown.width;
+    copy.height = shown.height;
+    copy.getContext('2d').drawImage(shown, 0, 0);
+    copy.className = 'pic';
+    node.className = 'scenewall on';
+    node.appendChild(copy);
+    parent.appendChild(node);
+    return node;
+  }
+
+  return {show: show, hide: hide, key: key, showing: function () { return on; }, SCENES: SCENES, INKS: INKS, homeScene: homeScene, firstScene: firstScene, wall: wall, shownWall: shownWall};
 })();

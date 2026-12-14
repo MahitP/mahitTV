@@ -694,6 +694,11 @@ final class HomeData {
         return isNight(Prefs.theme(), now, weather.sunrise, weather.sunset);
     }
 
+    /** Night for anything drawn now: the wallpaper's own (Dark, Light), else the Theme and the sun. */
+    static boolean darkNow(Context c) {
+        return Wallpaper.dark(Prefs.wallpaper(), get(c).isNight(System.currentTimeMillis()));
+    }
+
     /** The real sky, whatever the Theme says (Sleepy Welly's scene). */
     boolean sunDown(long now) {
         return isNight("auto", now, weather.sunrise, weather.sunset);

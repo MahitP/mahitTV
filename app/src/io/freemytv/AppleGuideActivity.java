@@ -76,12 +76,14 @@ public class AppleGuideActivity extends Activity {
         private final Paint bmp = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), plate = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF(), screen = new RectF();
-        private final Paint veil = new Paint();
+        private final Paint veil = new Paint(), rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final boolean night;   // as the home screen: the wallpaper's own, else the sun
 
         GuideView(Activity a, String key) {
             super(a);
             this.key = key;
             this.g = guide(key);
+            night = HomeData.darkNow(a);
             try (InputStream in = a.getAssets().open("qr/" + ("music".equals(key) ? "applemusic" : key) + ".png")) {
                 qr = BitmapFactory.decodeStream(in);
             } catch (Exception e) {
@@ -94,40 +96,36 @@ public class AppleGuideActivity extends Activity {
             float k = w / 1920f;
             if (horizon == null) {
                 try {
-                    horizon = Horizon.get(w, h, true);
+                    horizon = Horizon.get(w, h, night);
                 } catch (RuntimeException | OutOfMemoryError e) {
                     horizon = null;
                 }
             }
             screen.set(0, 0, w, h);
-            if (!Backdrop.drawShown(c, screen, bmp, veil, true)) {   // the wallpaper, blurred and dimmed, else the Horizon
+            if (!Backdrop.drawShown(c, screen, bmp, veil, night)) {   // the wallpaper, blurred and dimmed, else the Horizon
                 if (horizon != null) Rtl.bitmap(c, horizon, null, screen, bmp);
-                else c.drawColor(0xFF1C2638);
+                else c.drawColor(night ? 0xFF1C2638 : 0xFFDCE3EC);
             }
-            // The card: dark glass in the middle.
+            // The card: Settings' glass in the middle, light by day.
             r.set(260 * k, 170 * k, 1660 * k, 910 * k);
-            fill.setColor(0xB81C1C1E);
-            c.drawRoundRect(r, 44 * k, 44 * k, fill);
-            fill.setColor(0x1FFFFFFF);
-            fill.setStyle(Paint.Style.STROKE);
-            fill.setStrokeWidth(2 * k);
-            c.drawRoundRect(r, 44 * k, 44 * k, fill);
+            Ui.plate(c, r, 44 * k, night, 1, fill, rim, k);
             fill.setStyle(Paint.Style.FILL);
+            int ink = night ? 0xFFFFFFFF : 0xFF1C1C1E;
             // Icon plate.
             float px = 340 * k, py = 250 * k, ps = 150 * k;
             plate.setShader(new LinearGradient(0, py, 0, py + ps, (int) Long.parseLong(g[2], 16), (int) Long.parseLong(g[3], 16), Shader.TileMode.CLAMP));
             c.drawRoundRect(px, py, px + ps, py + ps, 34 * k, 34 * k, plate);
             Symbols.draw(getContext(), c, g[1], px + ps / 2, py + ps / 2, 78 * k, 0xFFFFFFFF);
-            Paint title = Ui.text(Ui.displayBold, 64 * k, 0xFFFFFFFF);
+            Paint title = Ui.text(Ui.displayBold, 64 * k, ink);
             Rtl.text(c, g[0], px + ps + 40 * k, py + 70 * k, title);
-            Paint sub = Ui.text(Ui.medium, 28 * k, 0xB3FFFFFF);
+            Paint sub = Ui.text(Ui.medium, 28 * k, Ui.alpha(ink, 0.7f));
             Rtl.text(c, Ui.tr("Use your iPhone with AirPlay"), px + ps + 40 * k, py + 118 * k, sub);
             // The steps.
-            TextPaint step = new TextPaint(Ui.text(Ui.regular, 30 * k, 0xF2FFFFFF));
-            Paint num = Ui.text(Ui.semibold, 26 * k, 0xFF1C1C1E);
+            TextPaint step = new TextPaint(Ui.text(Ui.regular, 30 * k, Ui.alpha(ink, 0.95f)));
+            Paint num = Ui.text(Ui.semibold, 26 * k, night ? 0xFF1C1C1E : 0xFFFFFFFF);
             float y = 470 * k, tx = 410 * k, width = 820 * k;
             for (int i = 0; i < 3; i++) {
-                fill.setColor(0xF2FFFFFF);
+                fill.setColor(Ui.alpha(ink, 0.95f));
                 c.drawCircle(px + 22 * k, y + 20 * k, 22 * k, fill);
                 String n = String.valueOf(i + 1);
                 Rtl.text(c, n, px + 22 * k - num.measureText(n) / 2, y + 29 * k, num);
@@ -148,11 +146,11 @@ public class AppleGuideActivity extends Activity {
                 Paint sharp = new Paint();   // the code's modules stay crisp
                 Rtl.bitmap(c, qr, null, new RectF(qx, qy, qx + qs, qy + qs), sharp);
             }
-            Paint cap = Ui.text(Ui.medium, 24 * k, 0xB3FFFFFF);
+            Paint cap = Ui.text(Ui.medium, 24 * k, Ui.alpha(ink, 0.7f));
             String scan = Ui.tr("Scan with your iPhone");
             Rtl.text(c, scan, qx + qs / 2 - cap.measureText(scan) / 2, qy + qs + 64 * k, cap);
             String back = Ui.tr("AirPlay needs a TV that supports it (Settings › Channels & Inputs › Apple AirPlay & HomeKit).");
-            Paint foot = Ui.text(Ui.regular, 22 * k, 0x99FFFFFF);
+            Paint foot = Ui.text(Ui.regular, 22 * k, Ui.alpha(ink, 0.6f));
             Rtl.text(c, back, w / 2f - foot.measureText(back) / 2, 860 * k, foot);
         }
     }

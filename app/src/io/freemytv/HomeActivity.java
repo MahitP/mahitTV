@@ -63,6 +63,12 @@ public class HomeActivity extends Activity {
             t.setTextColor(dark ? Color.WHITE : 0xFF1D1D1F);
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
             t.setGravity(Gravity.CENTER);
+            try {   // the app's own type, as everywhere; the system's if even that fails here
+                Ui.init(this);
+                if (Ui.medium != null) t.setTypeface(Ui.medium);
+            } catch (RuntimeException | OutOfMemoryError e) {
+                AppLog.w("crash notice: no font: " + e);
+            }
             try {
                 t.setBackground(new BitmapDrawable(getResources(), Horizon.get(dm.widthPixels, dm.heightPixels, dark)));
             } catch (RuntimeException | OutOfMemoryError e) {
