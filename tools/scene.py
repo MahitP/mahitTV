@@ -9,13 +9,13 @@
     python3 tools/scene.py 192.168.1.50 --clear                  # removes every scene sent
 
 On this Mac, a depth model (Depth Anything V2 Small, Apache-2.0, 99 MB, downloaded once from Hugging Face into
-~/.freemytv/models and checked against its SHA-256) tells near from far; the photo never leaves the computer except
+~/.welly/models and checked against its SHA-256) tells near from far; the photo never leaves the computer except
 to the TV. The near part becomes a cut-out with soft edges, holes filled and only what rises from the bottom kept.
 The clock sits so the cut-out covers about the bottom third of its digits, dark where the picture is bright.
 
 It needs onnxruntime, numpy and Pillow. Once:
-    python3 -m venv ~/.freemytv/scene-venv && ~/.freemytv/scene-venv/bin/pip install onnxruntime numpy pillow certifi
-then run it with ~/.freemytv/scene-venv/bin/python instead of python3.
+    python3 -m venv ~/.welly/scene-venv && ~/.welly/scene-venv/bin/pip install onnxruntime numpy pillow certifi
+then run it with ~/.welly/scene-venv/bin/python instead of python3.
 The TV picks up a scene the next time the home screen, the screensaver or Welly's settings open.
 """
 import hashlib
@@ -33,7 +33,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL_URL = ('https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/'
              '4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model.onnx')
 MODEL_SHA256 = 'afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c'
-MODEL = os.path.expanduser('~/.freemytv/models/depth-anything-v2-small.onnx')
+MODEL = os.path.expanduser('~/.welly/models/depth-anything-v2-small.onnx')
+if not os.path.exists(MODEL) and os.path.exists(os.path.expanduser('~/.freemytv/models/depth-anything-v2-small.onnx')):
+    MODEL = os.path.expanduser('~/.freemytv/models/depth-anything-v2-small.onnx')   # downloaded before the rename
 W, H = 1920, 1080
 SIZE = 212            # the clock's size in 1/540s of the height, as DreamView.Nature's scenes
 CAP = 0.72            # Antonio Light's digit height, a share of its size

@@ -8,7 +8,7 @@ Confidence: **code** = read in Welly's source here; **documented** = public prot
 
 ## 1. Welly Phone Remote (HTTP) — used by DuoRemote v1
 
-Source: `free-my-tv/app/src/io/freemytv/PhoneRemote.java` (**code**).
+Source: `free-my-tv/app/src/dev/mahit/tv/PhoneRemote.java` (**code**).
 
 - Turned on in Welly: *Settings › System › Phone Remote*. The TV shows a QR code holding
   `http://<TV's LAN IP>:<port>/<secret>`.

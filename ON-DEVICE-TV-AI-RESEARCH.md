@@ -139,8 +139,8 @@ adb shell cat /proc/cpuinfo                     # "CPU part": 0xd09 = A73, 0xd05
 adb shell cat /proc/meminfo | head -5           # MemTotal, MemAvailable (run with Welly's home screen open)
 adb shell df -h /data
 adb shell dumpsys meminfo | tail -12            # Total RAM / Free RAM / Used / Lost
-adb shell dumpsys meminfo io.freemytv:home | head -30
-adb shell 'for p in $(pidof io.freemytv:home); do cat /proc/$p/oom_score_adj; done'   # 0 in front, 600 behind a video app
+adb shell dumpsys meminfo dev.mahit.tv:home | head -30
+adb shell 'for p in $(pidof dev.mahit.tv:home); do cat /proc/$p/oom_score_adj; done'   # 0 in front, 600 behind a video app
 adb shell device_config get activity_manager max_phantom_processes
 ```
 
@@ -372,7 +372,7 @@ real risk is **jank**, because inference shares four cores and one DRAM bus with
 - 2 decode threads, nice +10.
 - No inference while a focus animation runs. This doesn't really arise, since Welly waits on the answer anyway.
 - Never during video, so the panel/MEMC bandwidth isn't contended.
-- Measure with `dumpsys gfxinfo io.freemytv` while a request runs. **Accept only < 1 % janky frames.**
+- Measure with `dumpsys gfxinfo dev.mahit.tv` while a request runs. **Accept only < 1 % janky frames.**
 
 ### 3.6 Required fix regardless: cleartext to the Mac and to 127.0.0.1
 

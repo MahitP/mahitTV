@@ -1,4 +1,4 @@
-package io.freemytv;
+package dev.mahit.tv;
 
 /** Delayed cache/video callbacks may only affect the current background request. */
 public final class AerialRequestTest {

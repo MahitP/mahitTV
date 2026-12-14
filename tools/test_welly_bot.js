@@ -79,7 +79,7 @@ var html = fs.readFileSync(path.join(root, 'web', 'index.html'), 'utf8');
 ok(html.indexOf('welly-bot.js') >= 0, 'engine script is loaded');
 ok(html.indexOf('welly-bot.js') < html.indexOf('welly.js'), 'engine loads before Welly UI');
 // Profile characters: Android's Characters and the web's CHARACTERS (profiles.js) are the same eight, colour for colour.
-var java = fs.readFileSync(path.join(root, 'app', 'src', 'io', 'freemytv', 'Characters.java'), 'utf8');
+var java = fs.readFileSync(path.join(root, 'app', 'src', 'dev', 'mahit', 'tv', 'Characters.java'), 'utf8');
 var webp = fs.readFileSync(path.join(root, 'web', 'profiles.js'), 'utf8');
 function hexes(src, name) { var m = new RegExp(name + ' = \\{([^}]*)\\}').exec(src); return m ? m[1].match(/0xFF[0-9A-F]{6}/g).map(function (h) { return '#' + h.slice(4); }) : []; }
 var rows = webp.match(/\['welly-\d', '#[0-9A-F]{6}', '#[0-9A-F]{6}', '#[0-9A-F]{6}', '[a-z]+'\]/g) || [];

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A stand-in for Welly's Phone Remote (free-my-tv/app/src/io/freemytv/PhoneRemote.java), for the simulator.
+"""A stand-in for Welly's Phone Remote (free-my-tv/app/src/dev/mahit/tv/PhoneRemote.java), for the simulator.
 
 Same routes and answers: POST /<secret>/<key> -> 204 (400 for an unknown key), POST /<secret>/text -> 204,
 a wrong secret -> 404. Plus GET /<secret>/screen -> a JPEG of Welly's home screen, the endpoint mirror mode

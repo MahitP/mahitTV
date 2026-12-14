@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="io.freemytv"
+    package="dev.mahit.tv"
     android:versionCode="4"
     android:versionName="1.3">
 
@@ -157,7 +157,7 @@
             android:process=":home"
             android:exported="false"
             android:launchMode="singleTask"
-            android:taskAffinity="io.freemytv.sidebar"
+            android:taskAffinity="dev.mahit.tv.sidebar"
             android:excludeFromRecents="true"
             android:screenOrientation="landscape"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection"
@@ -180,7 +180,7 @@
             android:exported="false"
             android:label="Lyrics"
             android:launchMode="singleTask"
-            android:taskAffinity="io.freemytv.lyrics"
+            android:taskAffinity="dev.mahit.tv.lyrics"
             android:screenOrientation="landscape"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection"
             android:theme="@style/Welly.Home" />
@@ -192,7 +192,7 @@
             android:exported="true"
             android:label="Welly"
             android:launchMode="singleTask"
-            android:taskAffinity="io.freemytv.settings"
+            android:taskAffinity="dev.mahit.tv.settings"
             android:excludeFromRecents="true"
             android:screenOrientation="landscape"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection"
@@ -249,7 +249,7 @@
             android:process=":home"
             android:exported="false"
             android:launchMode="singleTask"
-            android:taskAffinity="io.freemytv.panel"
+            android:taskAffinity="dev.mahit.tv.panel"
             android:excludeFromRecents="true"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection"
             android:theme="@style/Welly.Panel" />
@@ -262,7 +262,7 @@
             android:label="Welly"
             android:excludeFromRecents="true"
             android:noHistory="true"
-            android:taskAffinity="io.freemytv.assist"
+            android:taskAffinity="dev.mahit.tv.assist"
             android:theme="@android:style/Theme.NoDisplay">
             <intent-filter>
                 <action android:name="android.intent.action.ASSIST" />
@@ -324,14 +324,14 @@
              only adb's shell may write (PhotoInbox checks). -->
         <provider
             android:name=".PhotoInbox"
-            android:authorities="io.freemytv.photos"
+            android:authorities="dev.mahit.tv.photos"
             android:exported="true" />
 
         <!-- tools/send_key.py writes keys that stay out of the APK here (the Immich key, Home Assistant's token); only
              adb's shell may write (Secrets checks). -->
         <provider
             android:name=".Secrets"
-            android:authorities="io.freemytv.secrets"
+            android:authorities="dev.mahit.tv.secrets"
             android:exported="true" />
 
         <!-- The sleep timer's minutes left over any app, while the timer runs. A process of its own: a foreground

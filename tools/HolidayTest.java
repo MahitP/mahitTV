@@ -1,4 +1,4 @@
-package io.freemytv;
+package dev.mahit.tv;
 
 /** Holiday Look: when Auto shows it, and which line each day gets. */
 public final class HolidayTest {

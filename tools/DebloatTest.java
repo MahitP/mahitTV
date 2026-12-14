@@ -1,4 +1,4 @@
-package io.freemytv;
+package dev.mahit.tv;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -91,7 +91,7 @@ public final class DebloatTest {
                 "com.tcl.factory.view",             // FACTORY and PROTECTED
                 "mediatek.factorymenu.ui",          // FACTORY
                 "com.amazon.tv.launcher",           // Amazon
-                "io.freemytv",                      // ours
+                "dev.mahit.tv",                      // ours
                 "com.google.android.tungsten.setupwraith",   // the setup app: HomeMode's switch only
                 "com.tcl.bi");                      // an ordinary promo app
         Set<String> enabled = new HashSet<>(profile);
@@ -109,7 +109,7 @@ public final class DebloatTest {
         Set<String> none = Collections.emptySet(), home = new HashSet<>(Collections.singletonList("com.tcl.home"));
         Set<String> owners = new HashSet<>(Collections.singletonList("com.tcl.wifiowner"));
         Set<String> needed = new HashSet<>(Collections.singletonList("com.tcl.hdmi"));
-        equal(Debloat.HOME, Debloat.why("io.freemytv", needed, owners, true, home), "Welly: never");
+        equal(Debloat.HOME, Debloat.why("dev.mahit.tv", needed, owners, true, home), "Welly: never");
         equal(Debloat.HOME, Debloat.why("com.tcl.home", needed, owners, true, home), "a home screen: the switch's");
         equal(Debloat.SYSTEM, Debloat.why("com.amazon.firetv", needed, owners, true, home), "Amazon's");
         equal(Debloat.WIFI, Debloat.why("com.tcl.wifiowner", needed, owners, true, home), "saved a Wi-Fi network");

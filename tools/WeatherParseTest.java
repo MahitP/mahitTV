@@ -1,4 +1,4 @@
-package io.freemytv;
+package dev.mahit.tv;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

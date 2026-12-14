@@ -1,4 +1,4 @@
-package io.freemytv;
+package dev.mahit.tv;
 
 public final class WellyBotTest {
     private static void ok(boolean v, String m) { if (!v) throw new AssertionError(m); }

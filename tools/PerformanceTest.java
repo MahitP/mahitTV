@@ -1,4 +1,4 @@
-package io.freemytv;
+package dev.mahit.tv;
 
 /** The home screen's self-check: when it goes lite, when it measures again, what Settings overrides. */
 public final class PerformanceTest {

@@ -1,4 +1,4 @@
-package io.freemytv;
+package dev.mahit.tv;
 
 /** Keep Debugging On: when USB and Wireless debugging go back on, the back-off after refusals, and reopening 5555. */
 public final class KeepDebuggingTest {

@@ -1,4 +1,4 @@
-package io.freemytv;
+package dev.mahit.tv;
 
 /** Control Center's playback card: the session it follows, from PlaybackState's states (most recent session first). */
 public final class TransportTest {

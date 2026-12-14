@@ -16,7 +16,7 @@ import socket
 import subprocess
 import sys
 
-HOME_MODE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app', 'src', 'io', 'freemytv', 'HomeMode.java')
+HOME_MODE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app', 'src', 'dev', 'mahit', 'tv', 'HomeMode.java')
 SERIAL = []
 
 # Remote buttons Welly knows (RemoteKeys): brand → what works there.
@@ -137,7 +137,7 @@ def main(args):
             print(f'The switch would turn off {len(promo)} promo app(s) (never uninstalled; Original brings them back):')
             for pkg in promo:
                 print('  ' + pkg)
-        if 'io.freemytv' in p['packages']:
+        if 'dev.mahit.tv' in p['packages']:
             print('Welly is already installed.')
     return 0 if level != 'unsafe' else 3
 

@@ -1,4 +1,4 @@
-package io.freemytv;
+package dev.mahit.tv;
 
 /** Where this TV's apps go in All Apps: TCL's own utilities in the TCL folder, watching and system apps in TV & Utilities. */
 public final class FolderSortTest {
