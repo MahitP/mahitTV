@@ -81,6 +81,17 @@ p { margin: 0; }
 .links a:hover { opacity: 1; text-decoration: none; }
 .links .pill { opacity: 1; background: var(--ink); color: var(--bg); padding: 5px 12px; border-radius: 980px; display: inline-block; }
 
+/* Sound: off until asked; little bars that dance while it's on. */
+.sound { display: none; }
+.motion .sound { display: inline-flex; align-items: center; gap: 2px; height: 24px; padding: 0 11px; border: 1px solid var(--line); border-radius: 980px;
+  background: none; color: var(--ink); font: 500 12px var(--font); cursor: pointer; }
+.sound i { width: 2px; height: 4px; background: currentColor; border-radius: 1px; transition: height .3s; }
+.sound span { margin-left: 6px; }
+.sound[aria-pressed="true"] { color: var(--accent-ink); border-color: currentColor; }
+.sound[aria-pressed="true"] i { animation: eq .5s ease-in-out infinite alternate; }
+.sound i:nth-child(2) { animation-delay: -.2s; } .sound i:nth-child(3) { animation-delay: -.35s; } .sound i:nth-child(4) { animation-delay: -.1s; }
+@keyframes eq { from { height: 3px; } to { height: 12px; } }
+
 /* The hero: the icon, the name, one line, the TV. */
 .hero { position: relative; text-align: center; padding: 72px 22px 0; background: linear-gradient(#fff 0%, var(--soft) 100%); overflow: hidden; }
 .hero-copy { position: relative; z-index: 2; }
@@ -104,6 +115,12 @@ p { margin: 0; }
   background: linear-gradient(115deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, 0) 38%); opacity: var(--glare, 0); }
 .stand { width: 26%; height: 18px; margin: 0 auto; background: linear-gradient(#c9c9ce, #a9a9ae); border-radius: 0 0 10px 10px; }
 .scroll-hint { display: none; }
+
+/* The hero's liquid: a WebGL field of slowly folding colour that bends around the pointer (site.js); the aurora below
+   stands in where WebGL isn't there. */
+.liquid { display: none; }
+.webgl .liquid { display: block; position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; }
+.webgl .aurora { display: none; }
 
 /* The glow behind the hero: three soft blobs drifting on their own, nudged by the pointer. */
 .aurora { position: absolute; inset: -10%; z-index: 0; pointer-events: none; filter: blur(70px); opacity: .55; }
@@ -198,8 +215,17 @@ p { margin: 0; }
 .pair { max-width: var(--max); margin: 0 auto; padding: 0 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; perspective: 1600px; }
 .night .shot img { box-shadow: 0 30px 80px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .08), 0 0 80px rgba(94, 224, 194, .08); }
 
+/* Turn it on: held, and the camera dives through the O into the rest of the page. */
+.dive { background: #000; color: #f5f5f7; overflow: hidden; display: grid; place-items: center; min-height: 100vh; min-height: 100svh; }
+.dive-text { position: relative; font: 900 clamp(60px, 14vw, 230px)/.9 var(--display); letter-spacing: -0.05em; white-space: nowrap; }
+.motion .dive-text { will-change: transform; }
+
 /* Hello in Welly's languages: two belts running opposite ways, faster (and leaning) while you scroll. */
-.hello { padding: 120px 0; overflow: hidden; }
+.hello { position: relative; padding: 120px 0; overflow: hidden; }
+.hello .row, .hello-line { position: relative; z-index: 2; }
+/* Screenshots left behind the pointer as it crosses the languages. */
+.trail { position: absolute; left: 0; top: 0; z-index: 1; width: clamp(180px, 20vw, 300px); border-radius: 12px; pointer-events: none;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .3); }
 .row { white-space: nowrap; font: 700 clamp(48px, 8vw, 112px)/1.15 var(--display); letter-spacing: -0.04em; }
 .row.rev { color: transparent; -webkit-text-stroke: 1.5px var(--ink); opacity: .55; }
 .belt { display: inline-block; padding-right: .3em; }
@@ -214,6 +240,19 @@ p { margin: 0; }
 .odo-reel { display: block; }
 .odo-reel i { display: block; height: 1em; font-style: normal;
   background: linear-gradient(180deg, var(--ink) 20%, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* A wheel of what Welly does, turning in 3D as you scroll; the word in front lights up. Without motion, a plain list. */
+.wheel { padding: 120px 22px; }
+.wheel-ring { list-style: none; margin: 0 auto; padding: 0; max-width: 900px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px;
+  font: 700 clamp(28px, 4vw, 44px)/1.2 var(--display); letter-spacing: -0.03em; }
+.wheel-ring li:nth-child(odd) { color: var(--accent-ink); }
+.motion .wheel { height: 100vh; height: 100svh; padding: 0; display: grid; place-items: center; overflow: hidden; perspective: 1100px;
+  -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
+.motion .wheel-ring { display: block; position: relative; width: 100%; max-width: none; height: 1.15em; font-size: clamp(44px, 8vw, 124px);
+  font-weight: 800; letter-spacing: -0.045em; transform-style: preserve-3d; }
+.motion .wheel-ring li { position: absolute; inset: 0; text-align: center; line-height: 1.15em; color: var(--ink); opacity: .3;
+  backface-visibility: hidden; transform: rotateX(calc(var(--i) * -22.5deg)) translateZ(2.95em); transition: color .3s, opacity .3s, text-shadow .3s; }
+.motion .wheel-ring li.front { color: var(--accent); opacity: 1; text-shadow: 0 0 40px color-mix(in srgb, var(--glow) 60%, transparent); }
 
 /* Everything around it: a bento of pictures and lines that tilt toward the pointer. */
 .grid-wrap { background: var(--soft); padding: 140px 22px; }
