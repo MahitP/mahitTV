@@ -2960,7 +2960,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         ClaudeLink link = ClaudeLink.at(getContext().getFilesDir());
         boolean claudePaused = link.pausedUntil() > now;
         claude.title = Ui.tr("Claude");
-        claude.sub = claudePaused ? Ui.tr("Paused") : link.lastWhat == null ? "" : link.lastWhat;
+        claude.sub = claudePaused ? Ui.tr("Paused") : link.lastWhat == null || link.lastWhat.isEmpty() ? link.lastComputer : link.lastWhat;
         boolean was = anyLive();
         music.on = has && (playingNow || now < islandPausedUntil || focusedLive(LIVE_MUSIC));
         focus.on = dndOn;
