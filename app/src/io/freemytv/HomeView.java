@@ -4039,6 +4039,11 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             }
             else if (it.kind == HomeApps.BRIGHTNESS) it.detail = PERCENT[Prefs.brightness()] + "%";
             else if (it.kind == HomeApps.SOUNDS) it.detail = Soundscape.name(Soundscape.current());
+            else if (it.kind == HomeApps.INBOX) {
+                int n = Inbox.unread(getContext());
+                it.connected = n > 0;
+                it.detail = n > 0 ? Ui.trf("{n} new", "n", n) : Ui.tr("None new");
+            }
             else if (it.kind == HomeApps.LISTEN_ALONE) {
                 // The AirPods' name while they play the TV's sound (lit); else what OK does.
                 String air = AirPods.connected(audio);
@@ -4356,6 +4361,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (it.kind == HomeApps.APPEARANCE) return nightTarget;   // Dark Mode
         if (it.kind == HomeApps.SOUNDS) return !Soundscape.OFF.equals(Soundscape.current());
         if (it.kind == HomeApps.HOME_ASSISTANT) return it.control.on();
+        if (it.kind == HomeApps.INBOX) return it.connected;   // something new
         return it.connected && (it.kind == HomeApps.WIFI || it.kind == HomeApps.BLUETOOTH || it.kind == HomeApps.DND
                 || it.kind == HomeApps.LISTEN_ALONE);
     }
@@ -5755,7 +5761,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 Long last = batteryNoted.get(name);
                 if (level >= LOW_BATTERY || last != null && now - last < BATTERY_NOTE_MS) continue;
                 batteryNoted.put(name, now);
-                handler.post(() -> showToast(Ui.trf("{device} battery is low ({n}%).", "device", name, "n", level)));
+                String note = Ui.trf("{device} battery is low ({n}%).", "device", name, "n", level);
+                Inbox.add(getContext(), note);
+                handler.post(() -> showToast(note));
             }
         });
     }
@@ -6284,6 +6292,16 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
         if (it.kind == HomeApps.BRIGHTNESS) {
             cycleBrightness();
+            return;
+        }
+        if (it.kind == HomeApps.INBOX) {
+            String latest = Inbox.latest(getContext());
+            Inbox.markRead(getContext());
+            Sheet.tell(activity, dark() > 0.5f, Ui.tr("Notifications"), latest.isEmpty() ? Ui.tr("Nothing yet.") : latest);
+            showAppearance();
+            layoutDetails();
+            drawerDirty = true;
+            wake();
             return;
         }
         if (it.kind == HomeApps.SOUNDS) {
@@ -8674,6 +8692,12 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     }
 
     /** The remote's voice button: the Welly tab, listening. */
+    /** Kids mode's Daily Limit was reached (HomeActivity.EXTRA_TIMES_UP): a card says so, once the screen is up. */
+    void timesUp() {
+        postDelayed(() -> Sheet.tell(activity, dark() > 0.5f, Ui.tr("Time’s Up"),
+                Ui.tr("That’s all the TV for today. Ask a grown-up for more time.")), 600);
+    }
+
     /** The remote's microphone button from any app (HomeActivity.EXTRA_WELLY): Welly listens, once the screen is up. */
     /** App Lock's sheet for `it` (AppLock.Gate): over whatever is open here, which closes first. */
     boolean askUnlock(HomeApps.Item it) {

@@ -143,7 +143,9 @@ final class ImmichPhotos {
         if ("album".equals(Prefs.photoSource()) && !Prefs.photoAlbum().isEmpty()) {
             query.put("albumIds", new JSONArray().put(Prefs.photoAlbum()));
         }
-        JSONArray found = new JSONArray(request("/api/search/random", query.toString()));
+        JSONArray found = "memories".equals(Prefs.photoSource()) ? memories() : new JSONArray();
+        // No memories today (or an Immich without them): all photos, so My Photos never goes empty
+        if (found.length() == 0) found = new JSONArray(request("/api/search/random", query.toString()));
         File inbox = Photos.privateInbox(app);
         if (!inbox.isDirectory() && !inbox.mkdirs()) throw new IOException("can't create " + inbox);
         // The previous source's photos, oldest first: one goes for each new one, the rest once new ones came
@@ -193,6 +195,32 @@ final class ImmichPhotos {
             changed.delete();
         }
         return got;
+    }
+
+    /**
+     * On This Day (Immich's memories): today's photos from earlier years, flattened. Immich 1.124+ has /api/memories;
+     * older servers the memory lane. Either failing is an empty list (the caller falls back to all photos).
+     */
+    private static JSONArray memories() {
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        String day = String.format(java.util.Locale.ROOT, "%04d-%02d-%02dT00:00:00.000Z", now.get(java.util.Calendar.YEAR),
+                now.get(java.util.Calendar.MONTH) + 1, now.get(java.util.Calendar.DAY_OF_MONTH));
+        JSONArray out = new JSONArray();
+        String[] paths = {"/api/memories?for=" + day, "/api/assets/memory-lane?day=" + now.get(java.util.Calendar.DAY_OF_MONTH)
+                + "&month=" + (now.get(java.util.Calendar.MONTH) + 1)};
+        for (String path : paths) {
+            try {
+                JSONArray all = new JSONArray(request(path, null));
+                for (int i = 0; i < all.length(); i++) {
+                    JSONArray assets = all.getJSONObject(i).optJSONArray("assets");
+                    for (int j = 0; assets != null && j < assets.length(); j++) out.put(assets.get(j));
+                }
+                return out;
+            } catch (Exception e) {
+                AppLog.w("immich memories: " + e.getMessage());
+            }
+        }
+        return out;
     }
 
     /** Room for one more at Photos.MAX: the previous source's oldest, else Immich's oldest; never tools/photos.py's. */
