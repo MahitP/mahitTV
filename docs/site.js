@@ -351,7 +351,7 @@
   });
 
   // ---- The bento, install, promises: they rise in, flipping up from below ----------------------------------------
-  $$('.grid-wrap h2.split, .install h2.split').forEach(function (h) { riseLines(h, function () { return { trigger: h, start: 'top 85%' }; }); });
+  $$('.grid-wrap h2.split, .every h2.split, .install h2.split').forEach(function (h) { riseLines(h, function () { return { trigger: h, start: 'top 85%' }; }); });
   function flipIn(selector) {
     gsap.set(selector, { opacity: 0, y: 110, rotateX: -32, transformOrigin: '50% 0%' });
     ScrollTrigger.batch(selector, {
@@ -368,6 +368,15 @@
   }, { x: 0, y: 0, z: 0, rotationX: 0, rotationY: 0, rotationZ: 0, opacity: 1, ease: 'power3.out', stagger: 0.07,
     scrollTrigger: { trigger: '.grid', start: 'top bottom', end: 'top 30%', scrub: 1 } });
   flipIn('.install .card');
+  // Everything it does: each group's heading decodes itself, then its lines slide in one after another.
+  $$('.every-group').forEach(function (g) {
+    var h = $('h3', g), items = $$('li', g);
+    gsap.set(items, { opacity: 0, x: -40, rotateY: 24, transformPerspective: 800, transformOrigin: '0% 50%' });
+    ScrollTrigger.create({ trigger: g, start: 'top 85%', once: true, onEnter: function () {
+      scramble(h, 0.7);
+      gsap.to(items, { opacity: 1, x: 0, rotateY: 0, duration: 1, ease: 'expo.out', stagger: 0.07, delay: 0.15 });
+    } });
+  });
   $$('.reveal').forEach(function (el) {
     gsap.to(el, { opacity: 1, y: 0, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 90%' } });
   });

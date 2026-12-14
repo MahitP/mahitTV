@@ -221,6 +221,16 @@ p { margin: 0; }
 .dive-text { position: relative; font: 900 clamp(60px, 14vw, 230px)/.9 var(--display); letter-spacing: -0.05em; white-space: nowrap; }
 .motion .dive-text { will-change: transform; }
 
+/* Everything it does: every feature in a few words, grouped, three columns where they fit. */
+.every { max-width: var(--max); margin: 0 auto; padding: 40px 22px 120px; }
+.every-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 44px 40px; margin-top: 56px; }
+.every h3 { font: 700 13px var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--accent-ink);
+  padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.every ul { list-style: none; margin: 0; padding: 0; }
+.every li { padding: 14px 0; border-bottom: 1px solid var(--line); color: var(--dim); font-size: 16px; line-height: 1.45; }
+.every li b { display: block; margin-bottom: 2px; color: var(--ink); font-size: 17px; font-weight: 600; }
+.every-note { max-width: 640px; margin: 48px auto 0; color: var(--dim); font-size: 15px; }
+
 /* The flight through every screen (motion only): the screens come out of the distance and pass the camera. */
 .tunnel { display: none; }
 .motion .tunnel { display: block; position: relative; height: 100vh; height: 100svh; overflow: hidden; background: var(--bg); }
