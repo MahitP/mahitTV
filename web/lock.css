@@ -105,10 +105,10 @@
   border-radius: 8px 8px 0 0;
 }
 
-/* The PIN HUD: a prompt, four dots, the glass 0–9 row, a message. */
+/* The passcode HUD: a prompt, the dots, the glass 0–9 row (older PINs only), a message. */
 #lock .hud { position: absolute; left: 0; top: 520px; width: 1920px; opacity: 0; visibility: hidden; }
 #lock .prompt { text-align: center; font-size: 30px; font-weight: 600; opacity: 0.86; }
-#lock .dots { margin: 34px auto 0; width: 224px; height: 26px; font-size: 0; text-align: center; }
+#lock .dots { margin: 34px auto 0; width: 336px; height: 26px; font-size: 0; text-align: center; }
 #lock .dot {
   display: inline-block;
   width: 26px;
@@ -123,6 +123,12 @@
 #lock .dot.on { background: #1C1C1E; border-color: #1C1C1E; }
 .night #lock .dot { border-color: rgba(255, 255, 255, 0.72); }
 .night #lock .dot.on { background: #FFF; border-color: #FFF; }
+/* Arrows: a short line for each press still to come, a dot once typed, and no row of digits to walk. */
+#lock .hud.remote .dot { height: 5px; margin-top: 10.5px; margin-bottom: 10.5px; border-radius: 2.5px; border: 0; background: rgba(28, 28, 30, 0.45); vertical-align: top; }
+#lock .hud.remote .dot.on { height: 26px; margin-top: 0; margin-bottom: 0; border-radius: 13px; background: #1C1C1E; }
+.night #lock .hud.remote .dot { background: rgba(255, 255, 255, 0.55); }
+.night #lock .hud.remote .dot.on { background: #FFF; }
+#lock .hud.remote .pad { display: none; }
 #lock .dots.gold .dot.on { background: #FFF; border-color: #FFF; }   /* the right passcode: a white pulse, no extra accent */
 #lock .pad {
   position: relative;

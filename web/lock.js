@@ -1,6 +1,7 @@
 /*
- * "Who's Watching?" (MAHITTV-PROFILES-SPEC.md §3): the profiles' cards over the Frosted Horizon, and the PIN HUD (four
- * dots, a glass 0–9 row, the remote's number keys). Guest and profiles without a PIN go straight in; a right PIN pulses
+ * "Who's Watching?" (MAHITTV-PROFILES-SPEC.md §3): the profiles' cards over the Frosted Horizon, and the passcode HUD:
+ * six presses of ↑ ↓ ← → shown only as dots (Android's PasscodePad, DESIGN-PASSCODE.md), or for older PINs four dots and
+ * a glass 0–9 row (the remote's number keys type on both). Guest and profiles without a PIN go straight in; a right PIN pulses
  * the dots pulse and the avatar flies into the status pill. Back does nothing on the cards (it's the gate), unless the
  * lock was opened only to switch profile. Lock.ask() puts the same PIN pad over Settings (change a PIN, the manager's).
  */
@@ -17,6 +18,7 @@ var Lock = (function () {
   var cards = [], dots = [], keys = [];
   var mode = null;            // 'cards', 'pin', 'fly', or null (hidden)
   var at = 0, pad = 1, digits = '', chosen = null, opts = {}, asking = null, waitTimer = 0, busy = false;
+  var remote = true, need = 6;   // this entry: arrows (six) or a four-digit PIN with its row
   var entering = -1;          // seconds into the staggered entrance, or -1
   var uncoverTimer = 0;
 
@@ -89,7 +91,7 @@ var Lock = (function () {
     prompt = el('div', 'prompt', hud);
     dotsBox = el('div', 'dots', hud);
     dots = [];
-    for (var d = 0; d < 4; d++) dots.push({node: el('span', 'dot', dotsBox), pop: spring(P.MICRO_PRESS)});
+    for (var d = 0; d < 6; d++) dots.push({node: el('span', 'dot', dotsBox), pop: spring(P.MICRO_PRESS)});
     row = el('div', 'pad', hud);
     keys = [];
     for (var k = 0; k < 10; k++) {
@@ -123,7 +125,11 @@ var Lock = (function () {
       keys[k].f.set(mode === 'pin' && k === pad ? 1 : 0);
       setClass(keys[k].node, 'focus', mode === 'pin' && k === pad);
     }
-    for (var d = 0; d < dots.length; d++) setClass(dots[d].node, 'on', d < digits.length);
+    for (var d = 0; d < dots.length; d++) {
+      setClass(dots[d].node, 'on', d < digits.length);
+      dots[d].node.style.display = d < need ? '' : 'none';
+    }
+    setClass(hud, 'remote', remote);
     Motion.kick();
   }
 
@@ -200,6 +206,7 @@ var Lock = (function () {
     mode = 'pin';
     digits = '';
     pad = 0;
+    kind(Profiles.remotePin(c.p), Profiles.pinLength(c.p));
     // The card glides to the centre and up; the others and the title step back; the HUD comes up.
     for (var i = 0; i < cards.length; i++) {
       if (cards[i] === c) { c.x.set(960 - CARD / 2); c.y.set(PIN_TOP); }
@@ -240,14 +247,21 @@ var Lock = (function () {
     waitTimer = setInterval(tick, 250);
   }
 
+  /** Arrows (six presses) or a four-digit PIN with its 0–9 row. */
+  function kind(arrows, length) {
+    remote = arrows;
+    need = Math.max(1, Math.min(6, length || (arrows ? 6 : 4)));
+  }
+
+  /** One press: a digit, or U D L R for an arrow. */
   function digit(n) {
-    if (busy || digits.length >= 4) return;
+    if (busy || digits.length >= need) return;
     var p = waitProfile();
     if (p && Profiles.waitLeft(p) > 0) { wrong(); return; }
     digits += n;
     dots[digits.length - 1].pop.impulse(32);
     focus();
-    if (digits.length < 4) return;
+    if (digits.length < need) return;
     busy = true;
     setTimeout(function () {
       busy = false;
@@ -401,6 +415,9 @@ var Lock = (function () {
       mode = 'pin';
       digits = '';
       pad = 0;
+      // A new passcode is always the arrows; checking one uses the kind it was set as.
+      if (a.fresh || !a.profile) kind(true, 6);
+      else kind(Profiles.remotePin(a.profile), Profiles.pinLength(a.profile));
       setClass(dotsBox, 'gold', false);
       prompt.textContent = a.title || tr('Enter Passcode');
       showWait();
@@ -426,7 +443,10 @@ var Lock = (function () {
         return true;
       }
       if (mode === 'pin') {
+        var arrow = k === K.up ? 'U' : k === K.down ? 'D' : k === K.left ? 'L' : k === K.right ? 'R' : '';
         if (n >= 0) digit(n);
+        else if (remote && arrow) { if (!e.repeat) digit(arrow); }
+        else if (remote && (k === K.ok || k === 13)) bump(0, 0);
         else if (k === K.left || k === K.right) {
           var p2 = pad + (k === K.left ? -1 : 1);
           if (p2 < 0 || p2 > 9) bump(k === K.left ? -1 : 1, 0);
