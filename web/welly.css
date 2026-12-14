@@ -71,11 +71,31 @@
 #welly .schedule .show { font-weight: 600; }
 #welly .schedule .net { position: absolute; right: 0; top: 0; color: rgba(255, 255, 255, 0.6); }
 #welly .card.home { width: 300px; }
-#welly .home .bulb { position: absolute; left: 26px; top: 26px; width: 46px; height: 46px; border-radius: 23px; background: rgba(255, 255, 255, 0.2); }
-#welly .home.lit .bulb { background: #FFD9A8; box-shadow: 0 0 30px rgba(255, 192, 122, 0.85); }
-#welly .home .room { position: absolute; left: 26px; top: 100px; font-size: 22px; color: rgba(255, 255, 255, 0.6); }
-#welly .home .fix { position: absolute; left: 26px; top: 132px; font-size: 30px; font-weight: 600; }
-#welly .home.lit .state { color: #FFC07A; }
+/* A light as an Apple Home accessory tile (as WellyCards.drawHome): the bulb top left; on, the tile turns light. */
+#welly .home .bulb { position: absolute; left: 24px; top: 24px; width: 50px; height: 50px; border-radius: 25px; background: rgba(255, 255, 255, 0.18); }
+#welly .home .bulb::after {
+  content: '';
+  position: absolute;
+  left: 11px;
+  top: 11px;
+  width: 28px;
+  height: 28px;
+  background: rgba(255, 255, 255, 0.85);
+  -webkit-mask-image: url(symbols/lightbulb.png);
+  mask-image: url(symbols/lightbulb.png);
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+#welly .home .room { position: absolute; left: 26px; top: 112px; font-size: 22px; color: rgba(255, 255, 255, 0.6); }
+#welly .home .fix { position: absolute; left: 26px; top: 140px; font-size: 30px; font-weight: 600; }
+#welly .home.lit { color: #1C1C1E; background: rgba(245, 245, 247, 0.96); }
+#welly .home.lit .bulb { background: #FFC07A; }
+#welly .home.lit .bulb::after { background: #FFF; }
+#welly .home.lit .room, #welly .home.lit .state { color: rgba(28, 28, 30, 0.6); }
 
 #welly .pills { position: absolute; left: 352px; top: 832px; width: 1216px; height: 84px; overflow: hidden; }
 /* A fade at an edge with more pills past it. */

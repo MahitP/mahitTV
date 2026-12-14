@@ -25,6 +25,7 @@ final class WellyCards {
     static final int MEDIA = 0, SCORE = 1, WEATHER = 2, SCHEDULE = 3, HOME = 4, MUSIC = 5;
     static final float HEIGHT = 250, RADIUS = 28;
     private static final int FILL = 0xF02C2C2E, FILL_FOCUS = 0xFF3A3A3C, WHITE = 0xFFF5F5F7;
+    private static final int HOME_LIT = 0xF5F5F5F7, AMBER = 0xFFFFC07A, INK = 0xFF1C1C1E;
 
     static final class Card {
         int type;
@@ -169,7 +170,7 @@ final class WellyCards {
             case HOME:
                 c.fitPlace = fit(c.room, caption, inner);
                 c.fitTitle = fit(c.title, title, inner);
-                c.fitMeta = fit(!c.ok && !c.problem.isEmpty() ? c.problem : c.on ? Ui.tr("On") : Ui.tr("Off"), meta, inner - 40 * k);
+                c.fitMeta = fit(!c.ok && !c.problem.isEmpty() ? c.problem : c.on ? Ui.tr("On") : Ui.tr("Off"), meta, inner);
                 break;
             default:
                 c.fitPlace = fit(c.meta, caption, inner);
@@ -286,25 +287,30 @@ final class WellyCards {
         }
     }
 
+    /**
+     * A light as an Apple Home accessory tile (as HouseView's): the bulb in a circle top left, then room, name and state.
+     * On, the tile turns light with an amber bulb and dark text, as Home's tiles do.
+     */
     private void drawHome(Canvas cv, Card c, float pad, float h) {
-        Rtl.text(cv, c.fitPlace, pad, pad + capCaption, caption);
-        Rtl.text(cv, c.fitTitle, pad, pad + capCaption + 20 * k + capTitle, title);
-        // The light itself: a warm disc when on, a hollow one when off.
-        float r = 30 * k, cx = c.w - pad - r, cy = h - pad - r - 6 * k;
-        if (c.on && c.ok) {
-            dot.setColor(0x55FFC07A);
-            cv.drawCircle(cx, cy, r * 1.35f, dot);
-            dot.setColor(0xFFFFC07A);
-            cv.drawCircle(cx, cy, r, dot);
-        } else {
-            dot.setStyle(Paint.Style.STROKE);
-            dot.setStrokeWidth(3 * k);
-            dot.setColor(Ui.alpha(WHITE, 0.45f));
-            cv.drawCircle(cx, cy, r, dot);
-            dot.setStyle(Paint.Style.FILL);
+        boolean lit = c.on && c.ok;
+        if (lit) {
+            dot.setColor(HOME_LIT);
+            cv.drawPath(c.path, dot);
         }
-        meta.setColor(!c.ok ? 0xFFFF9F0A : Ui.alpha(WHITE, 0.72f));
-        Rtl.text(cv, c.fitMeta, pad, h - pad, meta);
+        float r = 25 * k, cx = pad + r, cy = pad + r;
+        dot.setColor(lit ? AMBER : Ui.alpha(WHITE, 0.18f));
+        cv.drawCircle(cx, cy, r, dot);
+        Symbols.draw(context, cv, "lightbulb", cx, cy, r * 1.1f, lit ? 0xFFFFFFFF : Ui.alpha(WHITE, 0.85f));
+        int ink = lit ? INK : WHITE;
+        float stateBase = h - pad, titleBase = stateBase - capMeta - 14 * k;
+        caption.setColor(Ui.alpha(ink, 0.6f));
+        Rtl.text(cv, c.fitPlace, pad, titleBase - capTitle - 12 * k, caption);
+        title.setColor(ink);
+        Rtl.text(cv, c.fitTitle, pad, titleBase, title);
+        meta.setColor(!c.ok ? 0xFFFF9F0A : Ui.alpha(ink, 0.6f));
+        Rtl.text(cv, c.fitMeta, pad, stateBase, meta);
+        caption.setColor(Ui.alpha(WHITE, 0.6f));
+        title.setColor(WHITE);
         meta.setColor(Ui.alpha(WHITE, 0.72f));
     }
 
