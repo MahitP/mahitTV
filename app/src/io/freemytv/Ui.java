@@ -452,6 +452,13 @@ final class Ui {
         return p;
     }
 
+    /** Text sizes at 1080p (multiply by k), largest to smallest; nothing is drawn under MIN_TEXT (audit 3.6). */
+    /** Corner radii at 1080p (audit 3.7): panels and sheets, then tiles and cards. Capsules stay half their height. */
+    static final float PANEL_R = 44, TILE_R = 24;
+    /** tvOS's safe area at 1080p (audit 3.8): nothing rests nearer the sides or the top and bottom. */
+    static final float SAFE_X = 80, SAFE_Y = 60;
+    static final float TITLE_XL = 76, TITLE_L = 57, TITLE = 48, HEADLINE = 38, BODY_L = 31, BODY = 29, CAPTION = 25, MIN_TEXT = 23;
+
     /** Height of capital letters (and digits) above the baseline. */
     static float cap(Paint p) {
         synchronized (BOUNDS) {

@@ -150,7 +150,7 @@ public class AppleGuideActivity extends Activity {
             String scan = Ui.tr("Scan with your iPhone");
             Rtl.text(c, scan, qx + qs / 2 - cap.measureText(scan) / 2, qy + qs + 64 * k, cap);
             String back = Ui.tr("AirPlay needs a TV that supports it (Settings › Channels & Inputs › Apple AirPlay & HomeKit).");
-            Paint foot = Ui.text(Ui.regular, 22 * k, Ui.alpha(ink, 0.6f));
+            Paint foot = Ui.text(Ui.regular, Ui.MIN_TEXT * k, Ui.alpha(ink, 0.6f));
             Rtl.text(c, back, w / 2f - foot.measureText(back) / 2, 860 * k, foot);
         }
     }

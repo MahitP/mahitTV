@@ -42,29 +42,29 @@
 #welly .card.media { width: 427px; }
 #welly .media .scrim { position: absolute; left: 0; right: 0; bottom: 0; height: 150px; background: -webkit-linear-gradient(top, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.7)); background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.7)); }
 #welly .media .t { position: absolute; left: 24px; right: 24px; bottom: 50px; font-size: 28px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#welly .media .m { position: absolute; left: 24px; right: 24px; bottom: 20px; font-size: 21px; color: rgba(255, 255, 255, 0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#welly .media .m { position: absolute; left: 24px; right: 24px; bottom: 20px; font-size: 23px; color: rgba(255, 255, 255, 0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Continue watching (a profile's own watch log): the pick's art, or a plain fill with the app's name; a thin progress bar. */
 #welly .watch.plain { background: -webkit-linear-gradient(top, rgba(58, 58, 64, 0.92), rgba(30, 30, 34, 0.92)); background: linear-gradient(rgba(58, 58, 64, 0.92), rgba(30, 30, 34, 0.92)); }
-#welly .watch .app { position: absolute; left: 24px; top: 22px; font-size: 22px; font-weight: 600; color: rgba(255, 255, 255, 0.55); }
+#welly .watch .app { position: absolute; left: 24px; top: 22px; font-size: 23px; font-weight: 600; color: rgba(255, 255, 255, 0.55); }
 #welly .watch .bar { position: absolute; left: 24px; right: 24px; bottom: 10px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.25); overflow: hidden; }
 #welly .watch .bar .fill { height: 4px; border-radius: 2px; background: #FFF; }
 #welly .watch .m { bottom: 22px; }
 #welly .card.score { width: 300px; }
-#welly .score .league, #welly .weather .place { position: absolute; left: 26px; top: 22px; font-size: 20px; font-weight: 600; letter-spacing: 0.04em; color: rgba(255, 255, 255, 0.6); }
+#welly .score .league, #welly .weather .place { position: absolute; left: 26px; top: 22px; font-size: 23px; font-weight: 600; letter-spacing: 0.04em; color: rgba(255, 255, 255, 0.6); }
 #welly .score .team { position: relative; height: 48px; margin: 0 26px; font-size: 26px; font-weight: 600; line-height: 48px; color: rgba(255, 255, 255, 0.62); }
 #welly .score .team:nth-child(2) { margin-top: 64px; }
 #welly .score .team.ahead { color: #FFF; }
 #welly .score .score { position: absolute; right: 0; top: 0; font-size: 32px; -webkit-font-feature-settings: 'tnum'; font-feature-settings: 'tnum'; }
-#welly .score .status, #welly .home .state { position: absolute; left: 26px; bottom: 22px; font-size: 21px; color: rgba(255, 255, 255, 0.6); }
+#welly .score .status, #welly .home .state { position: absolute; left: 26px; bottom: 22px; font-size: 23px; color: rgba(255, 255, 255, 0.6); }
 #welly .card.weather { width: 430px; }
 #welly .weather .now { position: absolute; left: 26px; top: 60px; height: 70px; white-space: nowrap; }
 #welly .weather .now .sym { vertical-align: top; margin: 8px 14px 0 0; }
 #welly .weather .temp { font-size: 64px; font-weight: 300; line-height: 70px; }
-#welly .weather .range { position: absolute; right: 26px; top: 84px; font-size: 22px; color: rgba(255, 255, 255, 0.7); }
+#welly .weather .range { position: absolute; right: 26px; top: 84px; font-size: 23px; color: rgba(255, 255, 255, 0.7); }
 #welly .weather .hours { position: absolute; left: 14px; right: 14px; bottom: 18px; height: 88px; white-space: nowrap; }
-#welly .weather .hour { display: inline-block; width: 25%; text-align: center; font-size: 19px; color: rgba(255, 255, 255, 0.7); }
+#welly .weather .hour { display: inline-block; width: 25%; text-align: center; font-size: 23px; color: rgba(255, 255, 255, 0.7); }
 #welly .weather .hour .sym { display: block; margin: 6px auto; color: #FFF; }
-#welly .weather .hour .d { font-size: 21px; font-weight: 600; color: #FFF; }
+#welly .weather .hour .d { font-size: 23px; font-weight: 600; color: #FFF; }
 #welly .card.schedule { width: 560px; padding-top: 18px; box-sizing: border-box; }
 #welly .schedule .line { position: relative; height: 41px; margin: 0 26px; font-size: 24px; line-height: 41px; white-space: nowrap; }
 #welly .schedule .at { display: inline-block; width: 128px; color: rgba(255, 255, 255, 0.6); -webkit-font-feature-settings: 'tnum'; font-feature-settings: 'tnum'; }
@@ -90,7 +90,7 @@
   -webkit-mask-position: center;
   mask-position: center;
 }
-#welly .home .room { position: absolute; left: 26px; top: 112px; font-size: 22px; color: rgba(255, 255, 255, 0.6); }
+#welly .home .room { position: absolute; left: 26px; top: 112px; font-size: 23px; color: rgba(255, 255, 255, 0.6); }
 #welly .home .fix { position: absolute; left: 26px; top: 140px; font-size: 30px; font-weight: 600; }
 #welly .home.lit { color: #1C1C1E; background: rgba(245, 245, 247, 0.96); }
 #welly .home.lit .bulb { background: #FFC07A; }
@@ -152,11 +152,11 @@
   font-size: 30px;
   color: #FFF;
 }
-#welly .ask.focus .field { color: #1D1D1F; }
+#welly .ask.focus .field { color: #1C1C1E; }
 /* The placeholder, two lines that crossfade ("Ask Welly…" ↔ "Listening…"). */
 #welly .ph { position: absolute; left: 84px; top: 0; height: 76px; font-size: 30px; line-height: 76px; color: rgba(255, 255, 255, 0.55); pointer-events: none; opacity: 0; -webkit-transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.17s cubic-bezier(0.22, 1, 0.36, 1); transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.17s cubic-bezier(0.22, 1, 0.36, 1); }
 #welly .ph.on { opacity: 1; }
-#welly .ask.focus .ph { color: rgba(29, 29, 31, 0.45); }
+#welly .ask.focus .ph { color: rgba(28, 28, 30, 0.45); }
 #welly .ask.listening .ph { color: rgba(255, 255, 255, 0.85); }
 #welly .ask.listening .mic { color: #FF375F; }
 /* Listening: the one moment of colour, a band of Apple Intelligence hues moving round the capsule's rim. */

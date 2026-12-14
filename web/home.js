@@ -2686,14 +2686,15 @@
     el('span', 'temp', now, Data.degrees(w.temp));
     el('div', 'cond', card, Data.condition(w.code, w.isDay));
     el('div', 'range', card, trf('H:{max}  L:{min}', {max: Data.degrees(w.max), min: Data.degrees(w.min)}));
-    // The next 4 hours (or days, with Home Settings → Forecast), in their own columns: nothing runs into the temperature.
+    // The next 4 hours (or days, with Settings → Forecast), in their own columns: nothing runs into the temperature.
     var days = Prefs.forecast() === 'days' && w.days && w.days.length > 0, list = days ? w.days : w.hours, n = 4;
     var hours = el('div', 'hours', card), hw = 252 / n;
     for (var i = 0; list && i < list.length && i < n; i++) {
       var h = el('div', 'hour', hours), x = list[i];
       h.style.left = (hw * i) + 'px';
       h.style.width = hw + 'px';
-      el('div', 't', h, days ? Data.weekday(x.at) : Data.hour(x.at));
+      // "4AM", as Android's card: at 23 px four "4 AM"s run into each other
+      el('div', 't', h, days ? Data.weekday(x.at) : Data.hour(x.at).replace(/(\d)[\s\u202F\u00A0]+([AaPp]\.?[Mm]\.?)$/, '$1$2'));
       sym(Data.symbol(x.code, days || x.day), h);
       el('div', 'd', h, Data.degrees(days ? x.max : x.temp));
     }

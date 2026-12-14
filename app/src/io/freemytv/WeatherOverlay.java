@@ -30,7 +30,7 @@ final class WeatherOverlay extends View implements Choreographer.FrameCallback {
     private static final int[] BAR = {0xFFFACC15, 0xFFFB923C};
     private static final int RAIN = 0xFF5AC8FA;
     /** Layout, in 1080p px: the card, then each part from its left (L) and top (T). */
-    private static final float L = 140, T = 120, R = 860, B = 960, RADIUS = 40, PAD = 48;
+    private static final float L = 140, T = 120, R = 860, B = 960, RADIUS = Ui.PANEL_R, PAD = 48;
     private static final float STATS_X = 424, HOURS_TOP = 256, CELL = 104, WEEK_TOP = 450, ROW_H = 50;
     private static final float BAR_L = 332, BAR_W = 196;
     private static final int HOURS = 6;
@@ -182,16 +182,16 @@ final class WeatherOverlay extends View implements Choreographer.FrameCallback {
         cityP = Ui.text(Ui.displaySemibold, 28 * k, WHITE);
         condP = Ui.text(Ui.semibold, 24 * k, WHITE);
         tempP = Ui.numbers(Ui.light, 64 * k, WHITE);
-        rangeP = Ui.numbers(Ui.medium, 22 * k, WHITE);
-        statLabelP = Ui.text(Ui.semibold, 17 * k, WHITE);
+        rangeP = Ui.numbers(Ui.medium, Ui.MIN_TEXT * k, WHITE);
+        statLabelP = Ui.text(Ui.semibold, Ui.MIN_TEXT * k, WHITE);
         statP = Ui.numbers(Ui.medium, 24 * k, WHITE);
-        headP = Ui.text(Ui.semibold, 19 * k, WHITE);
+        headP = Ui.text(Ui.semibold, Ui.MIN_TEXT * k, WHITE);
         headP.setLetterSpacing(0.06f);
-        hourP = Ui.numbers(Ui.semibold, 19 * k, WHITE);
+        hourP = Ui.numbers(Ui.semibold, Ui.MIN_TEXT * k, WHITE);
         hourP.setTextAlign(Paint.Align.CENTER);
         hourTempP = Ui.numbers(Ui.medium, 24 * k, WHITE);
         hourTempP.setTextAlign(Paint.Align.CENTER);
-        rainP = Ui.numbers(Ui.semibold, 16 * k, RAIN);
+        rainP = Ui.numbers(Ui.semibold, Ui.MIN_TEXT * k, RAIN);
         rainP.setTextAlign(Paint.Align.CENTER);
         dayP = Ui.text(Ui.semibold, 24 * k, WHITE);
         lowP = Ui.numbers(Ui.medium, 24 * k, WHITE);
@@ -200,7 +200,7 @@ final class WeatherOverlay extends View implements Choreographer.FrameCallback {
         highP.setTextAlign(Paint.Align.RIGHT);
         emptyP = Ui.text(Ui.medium, 28 * k, WHITE);
         emptyP.setTextAlign(Paint.Align.CENTER);
-        creditP = Ui.text(Ui.medium, 17 * k, Ui.alpha(WHITE, 0.6f));   // on the veil, which darkens day and night
+        creditP = Ui.text(Ui.medium, Ui.MIN_TEXT * k, Ui.alpha(WHITE, 0.6f));   // on the veil, which darkens day and night
         creditP.setTextAlign(Paint.Align.CENTER);
         line.setStrokeWidth(Math.max(1, k));
         float barL = (L + BAR_L) * k, barR = (L + BAR_L + BAR_W) * k;
@@ -226,6 +226,7 @@ final class WeatherOverlay extends View implements Choreographer.FrameCallback {
         barTrack.setColor(Ui.alpha(ink, night ? 0.16f : 0.12f));
         dotRim.setColor(Ui.alpha(INK, 0.3f));
         veil.setColor(night ? VEIL_NIGHT : VEIL_DAY);
+        image.setColorFilter(new android.graphics.PorterDuffColorFilter(ink, android.graphics.PorterDuff.Mode.SRC_IN));   // the white symbols in the ink
     }
 
     /** Every string and icon for this forecast. */
@@ -249,7 +250,7 @@ final class WeatherOverlay extends View implements Choreographer.FrameCallback {
         statValue[2] = wx.sunrise != 0 ? Ui.time(wx.sunrise) : "—";
         statLabel[3] = Ui.tr("Sunset");
         statValue[3] = wx.sunset != 0 ? Ui.time(wx.sunset) : "—";
-        nowIcon = WeatherIcons.get(wx.code, wx.isDay, Math.round(48 * k));
+        nowIcon = WeatherIcons.get(getContext(), wx.code, wx.isDay, Math.round(48 * k));
         int n = Math.min(HOURS, wx.hours24.size());
         hourLabel = new String[n];
         hourTemp = new String[n];
@@ -260,7 +261,7 @@ final class WeatherOverlay extends View implements Choreographer.FrameCallback {
             hourTemp[i] = HomeData.degrees(wx.hour24Temp.get(i));
             int r = wx.hour24Rain.get(i);
             hourRain[i] = r >= 20 ? Ui.trf("{n}%", "n", r) : null;
-            hourIcon[i] = WeatherIcons.get(wx.hour24Code.get(i), wx.hour24Day.get(i), Math.round(34 * k));
+            hourIcon[i] = WeatherIcons.get(getContext(), wx.hour24Code.get(i), wx.hour24Day.get(i), Math.round(34 * k));
         }
         int d = wx.week.size();
         dayLabel = new String[d];
@@ -289,7 +290,7 @@ final class WeatherOverlay extends View implements Choreographer.FrameCallback {
             dayHigh[i] = HomeData.degrees(wx.weekMax.get(i));
             int r = wx.weekRain.get(i);
             dayRain[i] = r >= 20 ? Ui.trf("{n}%", "n", r) : null;
-            dayIcon[i] = WeatherIcons.get(wx.weekCode.get(i), true, Math.round(30 * k));
+            dayIcon[i] = WeatherIcons.get(getContext(), wx.weekCode.get(i), true, Math.round(30 * k));
             dayFrom[i] = (float) ((wx.weekMin.get(i) - lo) / span);
             dayTo[i] = (float) ((wx.weekMax.get(i) - lo) / span);
             if (isToday) {

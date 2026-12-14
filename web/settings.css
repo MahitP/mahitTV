@@ -6,7 +6,7 @@
 
 /* MARK: - The sheet: the Horizon fills it, so nothing of the home screen (the Dock) shows behind Settings. */
 
-#settings.tvs { background: none; color: #1D1D1F; }
+#settings.tvs { background: none; color: #1C1C1E; }
 .night #settings.tvs { color: #FFF; }
 #settings.tvs .veil { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: rgba(255, 255, 255, 0.1); }
 .night #settings.tvs .veil { background: rgba(0, 0, 0, 0.14); }
@@ -27,7 +27,7 @@
   background: rgba(255, 255, 255, 0.14);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35), inset 0 1.5px 0 rgba(255, 255, 255, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.16);
 }
-#settings .emblem .sym { position: absolute; left: 38px; top: 38px; background-color: #1D1D1F; }
+#settings .emblem .sym { position: absolute; left: 38px; top: 38px; background-color: #1C1C1E; }
 .night #settings .emblem .sym { background-color: #FFF; }
 #settings .emblem .face { position: absolute; left: 0; top: 0; width: 160px; height: 160px; background-size: cover; background-position: center; }
 #settings .etitle { margin-top: 32px; font-size: 44px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.12; }
@@ -56,7 +56,7 @@
 .night #settings .cat.current { background: rgba(255, 255, 255, 0.18); }
 #settings .cat.focus, .night #settings .cat.focus {
   background: #FFF;
-  color: #1D1D1F;
+  color: #1C1C1E;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
   -webkit-transform: scale(1.04);
   transform: scale(1.04);
@@ -71,7 +71,7 @@
 #settings .scroll { position: absolute; left: 24px; right: 24px; top: 8px; padding-bottom: 40px; }
 #settings .gh {
   margin: 30px 24px 10px;
-  font-size: 20px;
+  font-size: 23px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -91,7 +91,7 @@
   background: rgba(30, 30, 35, 0.55);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
-#settings .gf { margin: 12px 24px 0; font-size: 22px; font-weight: 400; line-height: 1.36; color: rgba(60, 60, 67, 0.6); }
+#settings .gf { margin: 12px 24px 0; font-size: 23px; font-weight: 400; line-height: 1.36; color: rgba(60, 60, 67, 0.6); }
 .night #settings .gf { color: rgba(235, 235, 245, 0.6); }
 
 #settings .srow {
@@ -137,7 +137,7 @@
 /* The focused row: a white platter, dark ink, a little nearer. */
 #settings .srow.focus, .night #settings .srow.focus {
   background: #FFF;
-  color: #1D1D1F;
+  color: #1C1C1E;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
   -webkit-transform: scale(1.02);
   transform: scale(1.02);
@@ -290,7 +290,7 @@
   top: 124px;
   width: 760px;
   height: 916px;
-  border-radius: 40px;
+  border-radius: 44px;
   background: rgba(246, 247, 250, 0.95);
   box-shadow: 0 40px 90px rgba(22, 33, 45, 0.3), inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.5);
 }
@@ -302,7 +302,7 @@
 #settings.sidebar .emblem .sym { left: 22px; top: 22px; width: 52px !important; height: 52px !important; }
 #settings.sidebar .emblem .face { width: 96px; height: 96px; }
 #settings.sidebar .etitle { margin-top: 20px; font-size: 36px; }
-#settings.sidebar .edesc { min-height: 0; font-size: 21px; }
+#settings.sidebar .edesc { min-height: 0; font-size: 23px; }
 #settings.sidebar .cats { margin-top: 28px; }
 #settings.sidebar .right { left: 1128px; top: 164px; width: 664px; height: 840px; }
 #settings.sidebar .rtitle { font-size: 38px; }
@@ -315,15 +315,15 @@
 
 /* Text Size (Settings → Appearance, tvOS 27): the text at 90 % or 115 % (no CSS variables on old TVs). */
 .text-small #settings .etitle { font-size: 40px; }
-.text-small #settings .edesc { font-size: 22px; }
+.text-small #settings .edesc { font-size: 23px; }
 .text-small #settings .cat { font-size: 25px; }
 .text-small #settings .rtitle { font-size: 41px; }
-.text-small #settings .gh { font-size: 18px; }
-.text-small #settings .gf { font-size: 20px; }
+.text-small #settings .gh { font-size: 23px; }
+.text-small #settings .gf { font-size: 23px; }
 .text-small #settings .srow { font-size: 25px; }
 .text-small #settings .srow .value { font-size: 23px; }
 .text-small #settings.sidebar .etitle { font-size: 32px; }
-.text-small #settings.sidebar .edesc { font-size: 19px; }
+.text-small #settings.sidebar .edesc { font-size: 23px; }
 .text-small #settings.sidebar .rtitle { font-size: 34px; }
 .text-large #settings .etitle { font-size: 51px; }
 .text-large #settings .edesc { font-size: 28px; }

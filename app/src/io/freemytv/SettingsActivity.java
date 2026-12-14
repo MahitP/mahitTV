@@ -224,7 +224,7 @@ public class SettingsActivity extends Activity {
         private float LIST_X = 920, LIST_R = 1824, TITLE_BASE = 128, CONTENT_TOP = 196, CONTENT_BOTTOM = 1048;
         private static final float PILL_H = 64, PILL_PITCH = 72,
                 ROW_H = 64, HEADER_H = 46, FOOTER_GAP = 12, GROUP_GAP = 30, INSET = 28, RADIUS = 16;
-        private static final float SIDE_L = 1080, SIDE_T = 124, SIDE_R = 1840, SIDE_B = 1040, SIDE_RADIUS = 40;
+        private static final float SIDE_L = 1080, SIDE_T = 124, SIDE_R = 1840, SIDE_B = 1040, SIDE_RADIUS = Ui.PANEL_R;
         private final boolean sidebar;
         private final RectF sidePanel = new RectF();
         private final Paint sideFill = new Paint(Paint.ANTI_ALIAS_FLAG), sideRim = new Paint(Paint.ANTI_ALIAS_FLAG), sideVeil = new Paint();
@@ -448,7 +448,7 @@ public class SettingsActivity extends Activity {
             dark = Wallpaper.dark(Prefs.wallpaper(), HomeData.get(a).isNight(System.currentTimeMillis()));
             scene.setHorizon(dark);
             // Apple's label colors (primary, secondary .6, tertiary .3) and grouped glass at .55.
-            primary = dark ? 0xF2FFFFFF : 0xFF1D1D1F;
+            primary = dark ? 0xF2FFFFFF : 0xFF1C1C1E;
             secondary = dark ? 0x99EBEBF5 : 0x993C3C43;
             tertiary = dark ? 0x4DEBEBF5 : 0x4D3C3C43;
             groupColor = dark ? 0x8C1E1E23 : 0x8CFFFFFF;
@@ -676,7 +676,7 @@ public class SettingsActivity extends Activity {
             title.setTextAlign(Paint.Align.CENTER);
             title.setLetterSpacing(-0.02f);
             describePaint = new TextPaint(Ui.text(Ui.regular, 24 * k, secondary));
-            version = Ui.text(Ui.regular, 22 * k, tertiary);
+            version = Ui.text(Ui.regular, Ui.MIN_TEXT * k, tertiary);
             version.setTextAlign(Paint.Align.CENTER);
             pillLabel = Ui.text(Ui.medium, 28 * k, primary);
             pillLabel.setLetterSpacing(-0.01f);
@@ -687,10 +687,10 @@ public class SettingsActivity extends Activity {
             rowValue = Ui.text(Ui.regular, 26 * k, secondary);
             rowValue.setTextAlign(Paint.Align.RIGHT);
             rowValue.setLetterSpacing(-0.01f);
-            header = Ui.text(Ui.semibold, 20 * k, secondary);
+            header = Ui.text(Ui.semibold, Ui.MIN_TEXT * k, secondary);
             header.setLetterSpacing(0.06f);
-            footerPaint = new TextPaint(Ui.text(Ui.regular, 22 * k, secondary));
-            warnText = new TextPaint(Ui.text(Ui.regular, 22 * k, warnColor));
+            footerPaint = new TextPaint(Ui.text(Ui.regular, Ui.MIN_TEXT * k, secondary));
+            warnText = new TextPaint(Ui.text(Ui.regular, Ui.MIN_TEXT * k, warnColor));
             metricLabel = Ui.text(Ui.regular, 25 * k, primary);
             metricValue = Ui.numbers(Ui.regular, 25 * k, primary);
             metricValue.setTextAlign(Paint.Align.RIGHT);

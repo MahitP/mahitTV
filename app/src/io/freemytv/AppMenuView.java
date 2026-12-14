@@ -46,7 +46,7 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
         void onGone();
     }
 
-    private static final float ROW_H = 72, PAD = 12, RADIUS = 34, INSET = 10, GAP = 22, EDGE = 56, MIN_W = 440;
+    private static final float ROW_H = 72, PAD = 12, RADIUS = Ui.PANEL_R, INSET = 10, GAP = 22, EDGE = 56, MIN_W = 440;
     private static final int INK = 0xFF1C1C1E, WHITE = 0xFFFFFFFF, RED_NIGHT = 0xFFFF453A, RED_DAY = 0xFFD70015;
 
     private final Activity activity;

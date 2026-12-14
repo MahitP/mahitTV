@@ -23,7 +23,7 @@ import java.util.List;
  */
 final class WellyCards {
     static final int MEDIA = 0, SCORE = 1, WEATHER = 2, SCHEDULE = 3, HOME = 4, MUSIC = 5;
-    static final float HEIGHT = 250, RADIUS = 28;
+    static final float HEIGHT = 250, RADIUS = Ui.TILE_R;
     private static final int FILL = 0xF02C2C2E, FILL_FOCUS = 0xFF3A3A3C, WHITE = 0xFFF5F5F7;
     private static final int HOME_LIT = 0xF5F5F5F7, AMBER = 0xFFFFC07A, INK = 0xFF1C1C1E;
 

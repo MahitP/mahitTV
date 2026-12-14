@@ -150,7 +150,7 @@ public class QuickPanelActivity extends Activity {
 
     private final class PanelView extends View {
         private static final float PAD = 40, GAP = 14, TILE_H = 132, GRID_TOP = 184, ROW_H = 76, ROW_GAP = 10,
-                CARD_R = 44, TILE_R = 30, CHIP_R = 25, SYMBOL = 24;
+                CARD_R = Ui.PANEL_R, TILE_R = Ui.TILE_R, CHIP_R = 25, SYMBOL = 24;
         private static final int ROWS_VISIBLE = 6;
         /** TalkBack's ids: a tile is its index + 1, an Inputs row ROW_IDS + its index + 1. */
         private static final int ROW_IDS = 1000;
@@ -210,8 +210,8 @@ public class QuickPanelActivity extends Activity {
             this.k = k;
             this.tiles = tiles;
             night = HomeData.get(c).isNight(System.currentTimeMillis());
-            ink = night ? 0xFFFFFFFF : 0xFF1D1D1F;
-            focusInk = 0xFF1D1D1F;   // the white platter with ink, as everywhere
+            ink = night ? 0xFFFFFFFF : 0xFF1C1C1E;
+            focusInk = 0xFF1C1C1E;   // the white platter with ink, as everywhere
             tileFill = night ? 0x17FFFFFF : 0x0D000000;
             date = Ui.text(Ui.medium, 24 * k, Ui.alpha(ink, 0.8f));
             clock = Ui.numbers(Ui.displaySemibold, 80 * k, ink);
