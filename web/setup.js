@@ -1,8 +1,9 @@
 /*
  * The welcome setup ("Welcome to mahitTV"): on a new TV after the startup, and from Settings → System → Run Setup Again.
- * Four steps in one Liquid Glass card over the Frosted Horizon (never a flat black): Welcome; the look (Light, Dark or
- * Automatic, and Liquid or Frosted glass, both shown at once as they're picked); the Top Shelf; the profiles and the
- * weather (°F or °C), then "You're All Set". ← → pick in a row, ↑ ↓ move between rows, OK goes on, Back goes back.
+ * Five steps in one Liquid Glass card over the Frosted Horizon (never a flat black): Welcome and the language; the look
+ * (Light, Dark or Automatic, and Liquid or Frosted glass, both shown at once as they're picked); the Top Shelf; privacy
+ * and the widgets; the profiles, the city and the weather (°F or °C), then "You're All Set". ← → pick in a row, ↑ ↓ move
+ * between rows, OK goes on, Back goes back. A screen reader hears the step and the focus (an aria-live region).
  * home.js applies each choice (opts) and owns what happens after; this file draws and moves the focus.
  * Only transform and opacity animate.
  */
@@ -10,7 +11,7 @@ var Setup = (function () {
   'use strict';
 
   var layer = null, card = null, content = null, opts = null, open = false, step = 0, row = 0, col = 0, rows = [];
-  var show = null, slide = null, STEPS = 4;
+  var show = null, slide = null, STEPS = 5, say = null, cityStatus = '', cityField = null;
 
   function el(tag, cls, parent, text) {
     var e = document.createElement(tag);
@@ -37,7 +38,8 @@ var Setup = (function () {
   function steps() {
     return [
       {title: tr('Welcome to mahitTV'), line: tr('A home screen for your TV, made like Apple TV.'), hero: true,
-        rows: [{button: tr('Get Started')}]},
+        rows: [{head: tr('Language'), spin: true, value: opts.language(), set: opts.setLanguage, options: opts.languages()},
+          {button: tr('Get Started')}]},
       {title: tr('Choose Your Look'), line: tr('You can change these anytime in Settings.'),
         rows: [
           {head: tr('Theme'), value: Prefs.theme(), set: opts.theme, options: [['light', tr('Light'), 'swatch-day'], ['dark', tr('Dark'), 'swatch-night'],
@@ -49,13 +51,20 @@ var Setup = (function () {
         rows: [
           {list: true, value: Prefs.topShelf(), set: opts.topShelf, options: [
             ['app', tr('App-Specific Continue Watching'), tr('The Frosted Horizon until you focus a streaming app, then what you were watching in it.')],
-            ['picks', tr('Recommendations & News'), tr('Picks and news from your apps, always on top.')],
+            ['picks', tr('Recommendations & News'), Prefs.tmdbKey() || (window.CONFIG && CONFIG.tmdbKey)
+              ? tr('Picks and news from your apps, always on top.') : tr('Needs a TMDB key: add one in Settings › Location & Media.')],
             ['all', tr('All Continue Watching'), tr('What you were watching, from any app.')],
             ['off', tr('Off (Wallpaper Only)'), tr('Only your wallpaper.')]]},
           {button: tr('Continue')}
         ]},
+      {title: tr('Privacy & Features'), line: tr('The TV talks only to the weather, the Top Shelf’s picks and what you turn on. No ads, no tracking.'),
+        rows: [
+          {head: tr('Widgets beside the clock'), value: Prefs.flag('widgets') ? 'on' : 'off', set: opts.widgets, options: [['off', tr('Off')], ['on', tr('On')]]},
+          {button: tr('Continue')}
+        ]},
       {title: tr("You’re All Set"), line: tr('Your profiles and your weather are ready.'), people: true,
         rows: [
+          {head: tr('City'), city: true},
           {head: tr('Temperature'), value: Prefs.temperature() === 'F' || (Prefs.temperature() === 'auto' && Place.fahrenheit) ? 'F' : 'C', set: opts.temperature, options: [['F', '°F'], ['C', '°C']]},
           {button: tr('Go to Home Screen')}
         ]}
@@ -79,10 +88,26 @@ var Setup = (function () {
     el('div', 'line', content, s.line);
     if (s.people) people(content);
     for (var r = 0; r < s.rows.length; r++) rows.push(buildRow(s.rows[r]));
-    row = 0;
+    row = s.hero ? rows.length - 1 : 0;   // Welcome: on Get Started, the language just above it
     col = current(rows[0]);
     focus();
+    speak(s.title + '. ' + s.line + (/[.!?。]$/.test(s.line) ? ' ' : '. '));
   }
+
+  /** The screen reader: the step's title and line (on a new step), then what has the focus. */
+  function speak(lead) {
+    var r = rows[row], spec = r && r.spec, text;
+    if (!spec) return;
+    if (spec.button) text = spec.button;
+    else if (spec.city) text = spec.head + ': ' + cityLabel();
+    else {
+      var o = spec.options[spec.spin ? current(r) : col] || [];
+      text = (spec.head ? spec.head + ': ' : '') + o[1] + (spec.list ? '. ' + o[2] : '');
+    }
+    say.textContent = (lead || '') + text;
+  }
+
+  function cityLabel() { return cityStatus || opts.city() || tr('Add Your City'); }
 
   function people(parent) {
     var list = opts.people(), box = el('div', 'people', parent);
@@ -92,9 +117,6 @@ var Setup = (function () {
       Profiles.fitAvatar(list[i].profile, face);
       el('span', 'name', p, list[i].name);
     }
-    var city = el('div', 'city', parent);
-    sym('sunny', city);
-    el('span', '', city, opts.city() || tr('Weather'));
   }
 
   function buildRow(spec) {
@@ -106,6 +128,20 @@ var Setup = (function () {
       return r;
     }
     if (spec.head) el('div', 'head', content, spec.head);
+    if (spec.spin || spec.city) {   // one wide chip: ← → step through the languages (OK applies); City: OK types a name
+      var chip = el('div', 'option spin', el('div', 'options', content));
+      if (spec.city) {
+        sym('sunny', chip);
+        el('span', 'label', chip, cityLabel());
+        cityField = el('input', 'field', chip);
+        cityField.type = 'text';
+        cityField.setAttribute('aria-label', tr('Type the city’s name'));
+        cityField.placeholder = tr('Type the city’s name');
+      } else el('span', 'label', chip, spinText(spec));
+      r.nodes.push(chip);
+      clickable(r, chip, 0);
+      return r;
+    }
     var box = el('div', spec.list ? 'list' : 'options', content);
     for (var i = 0; i < spec.options.length; i++) {
       var o = spec.options[i], n = el('div', spec.list ? 'item' : 'option', box);
@@ -131,9 +167,45 @@ var Setup = (function () {
       row = rows.indexOf(r);
       col = i;
       if (r.spec.button) { go(step + 1); return; }
+      if (r.spec.spin || r.spec.city) { activate(r); focus(); return; }
       pick(row, i);
       focus();
     };
+  }
+
+  function spinText(spec) {
+    var i = current({spec: spec}), o = spec.options[i] || ['', ''];
+    return (i > 0 ? '‹  ' : '') + o[1] + (i < spec.options.length - 1 ? '  ›' : '');
+  }
+
+  /** OK on the language (it applies, and the step is read again in it) or on the city (the field opens). */
+  function activate(r) {
+    if (r.spec.city) {
+      setClass(r.nodes[0], 'typing', true);
+      cityField.value = '';
+      cityField.focus();
+      return;
+    }
+    r.spec.set(r.spec.value);
+    build();   // the same step, now in that language
+  }
+
+  /** Enter in the city field: the first place found becomes the city (Settings lists them all). */
+  function searchCity() {
+    var name = cityField.value;
+    cityField.blur();
+    var chip = rows[row].nodes[0];
+    setClass(chip, 'typing', false);
+    if (!name.replace(/\s+/g, '')) return;
+    cityStatus = tr('Searching…');
+    chip.querySelector('.label').textContent = cityLabel();
+    opts.findCity(name, function (message) {
+      cityStatus = message;
+      if (!open || !chip.parentNode) return;
+      chip.querySelector('.label').textContent = cityLabel();
+      speak();
+      if (message) setTimeout(function () { cityStatus = ''; if (chip.parentNode) chip.querySelector('.label').textContent = cityLabel(); }, 4000);
+    });
   }
 
   /** The picked option's index in an options row (the focus starts there), else 0. */
@@ -163,6 +235,7 @@ var Setup = (function () {
 
   function go(to) {
     if (to < 0) return;
+    for (var i = 0; i < rows.length; i++) if (rows[i].spec.spin) rows[i].spec.set(rows[i].spec.value);   // a language chosen, not yet applied
     if (to >= STEPS) { finish(); return; }
     step = to;
     build();
@@ -212,8 +285,12 @@ var Setup = (function () {
       el('div', 'hz hz-day', layer);
       el('div', 'hz hz-night', layer);
       Saver.wall(layer);
+      layer.setAttribute('role', 'dialog');
+      layer.setAttribute('aria-modal', 'true');
       card = el('div', 'card', layer);
       content = el('div', 'content', card);
+      say = el('div', 'sr', layer);
+      say.setAttribute('aria-live', 'polite');
       if (!show) {
         show = Motion.spring(Motion.P.SHEET_OPEN, 0);
         slide = Motion.spring(Motion.P.TITLE_SETTLE, 0);
@@ -228,15 +305,23 @@ var Setup = (function () {
       Motion.kick();
     },
     showing: function () { return open; },
-    /** The step shown (0–3), for the tests and the screenshots; go(n) jumps to one. */
+    /** The step shown (0–4), for the tests and the screenshots; go(n) jumps to one. */
     step: function () { return step; },
     go: function (n) { if (open) go(n); },
-    /** A key while it shows: it takes them all. */
+    /** A key while it shows: it takes them all, but the city field's typing (false: let the browser have it). */
     key: function (k, keys) {
-      var r = rows[row];
+      var r = rows[row], was = step;
       if (!r) return true;
+      if (cityField && document.activeElement === cityField) {
+        if (k === 13 || k === keys.ok) { searchCity(); return true; }
+        if (k === keys.back || k === 27) { cityField.blur(); setClass(r.nodes[0], 'typing', false); return true; }
+        return false;
+      }
       if (k === keys.left || k === keys.right) {
-        if (r.spec.options && !r.spec.list) {
+        if (r.spec.spin) {
+          var at = current(r), to = Math.max(0, Math.min(r.spec.options.length - 1, at + (k === keys.right ? 1 : -1)));
+          if (to !== at) { r.spec.value = r.spec.options[to][0]; r.nodes[0].querySelector('.label').textContent = spinText(r.spec); }
+        } else if (r.spec.options && !r.spec.list) {
           var c = Math.max(0, Math.min(r.nodes.length - 1, col + (k === keys.right ? 1 : -1)));
           if (c !== col) { col = c; pick(row, col); }
         }
@@ -248,13 +333,15 @@ var Setup = (function () {
           col = rows[row].spec.list ? (dy > 0 ? 0 : rows[row].nodes.length - 1) : current(rows[row]);
         }
       } else if (k === keys.ok) {
-        if (r.spec.button) go(step + 1);
+        if (r.spec.spin || r.spec.city) activate(r);
+        else if (r.spec.button) go(step + 1);
         else if (r.spec.list) pick(row, col);
         else if (row + 1 < rows.length) { row++; col = current(rows[row]); }
       } else if (k === keys.back || k === 27 || k === 8) {
         go(step - 1);
       }
       focus();
+      if (step === was) speak();   // a new step already said its title
       return true;
     }
   };

@@ -79,10 +79,10 @@ var Prefs = (function () {
     weather: function () { return pick('weather', true); },
     /** OK on the screensaver opens the title it shows, in its app; any other key only closes it (off by default). */
     saverWatch: function () { return pick('saverWatch', false) === true; },
-    /** Text Size (tvOS 27's, for the whole TV): 'small' (90 %), 'default' or 'large' (115 %). */
-    textSize: function () { var s = pick('textSize', 'default'); return /^(small|large)$/.test(s) ? s : 'default'; },
+    /** Text Size (tvOS 27's, for the whole TV): 'small' (90 %), 'default', 'large' (115 %) or 'xlarge' (130 %). */
+    textSize: function () { var s = pick('textSize', 'default'); return /^(small|large|xlarge)$/.test(s) ? s : 'default'; },
     /** The same as a factor, for text drawn on a canvas (Android's Ui.textScale); CSS uses body.text-small/-large. */
-    textScale: function () { var s = this.textSize(); return s === 'small' ? 0.9 : s === 'large' ? 1.15 : 1; },
+    textScale: function () { var s = this.textSize(); return s === 'small' ? 0.9 : s === 'large' ? 1.15 : s === 'xlarge' ? 1.3 : 1; },
     /** The screensaver, for the whole TV: 'photos' (the picks, the default), 'shuffle', 'nature', 'aurora', 'aerials', 'black' or 'welly' (Sleepy Welly). */
     /** Holiday Look (Holiday below): 'off' (the default), 'auto' (1 December to 6 January) or 'on'. */
     holiday: function () { var s = pick('holiday', 'off'); return s === 'auto' || s === 'on' ? s : 'off'; },

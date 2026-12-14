@@ -3029,7 +3029,8 @@ public class SettingsActivity extends Activity {
 
         /** Text Size's choices, as the list names them. */
         private static String textSizeName(String v) {
-            return v.equals("small") ? Ui.tr("size|Small") : v.equals("large") ? Ui.tr("size|Large") : Ui.tr("size|Default");
+            return v.equals("small") ? Ui.tr("size|Small") : v.equals("large") ? Ui.tr("size|Large")
+                    : v.equals("xlarge") ? Ui.tr("size|Extra Large") : Ui.tr("size|Default");
         }
 
         /** The screensaver's looks (Prefs.saverStyle), as the list names them. */
@@ -3118,7 +3119,7 @@ public class SettingsActivity extends Activity {
                     for (ImmichPhotos.Album a : ImmichPhotos.albums) l.add(new String[] {"album:" + a.id, a.name});
                     break;
                 case R_TEXT_SIZE:
-                    for (String v : new String[] {"small", "default", "large"}) l.add(new String[] {v, textSizeName(v)});
+                    for (String v : new String[] {"small", "default", "large", "xlarge"}) l.add(new String[] {v, textSizeName(v)});
                     break;
                 case R_THEME:
                     l.add(new String[] {"auto", Ui.tr("Automatic")});
@@ -4131,7 +4132,7 @@ public class SettingsActivity extends Activity {
         }
 
         /** "auto", then English and every language with a catalogue. */
-        private static String[] languageChoices() {
+        static String[] languageChoices() {
             String[] all = Ui.languages();
             String[] v = new String[all.length + 1];
             v[0] = "auto";

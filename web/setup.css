@@ -89,8 +89,6 @@
 #setup .who { display: inline-block; width: 150px; vertical-align: top; }
 #setup .who .face { display: block; width: 104px; height: 104px; margin: 0 auto; border-radius: 23px; background-size: cover; background-position: center; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2); }
 #setup .who .name { display: block; margin-top: 12px; font-size: 23px; font-weight: 600; }
-#setup .city { margin-top: 26px; font-size: 26px; font-weight: 600; }
-#setup .city .sym { width: 30px; height: 30px; margin-right: 10px; vertical-align: -5px; }
 #setup .people ~ .head { margin-top: 26px; }
 #setup .people ~ .options .option { width: 150px; height: 84px; }
 #setup .people ~ .options .option .label { top: 24px; font-size: 30px; }
@@ -117,3 +115,13 @@
 }
 .night #setup .button { background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
 #setup .button.focus, .night #setup .button.focus { background: #FFF; color: #1C1C1E; box-shadow: 0 16px 34px rgba(0, 0, 0, 0.25); -webkit-transform: translateX(-50%) scale(1.06); transform: translateX(-50%) scale(1.06); }
+
+/* One wide chip (the language, the city): ← → or OK. The city's field shows only while typing. */
+#setup .option.spin { width: 520px; height: 84px; border-radius: 42px; }
+#setup .option.spin .label { position: static; display: inline-block; line-height: 84px; font-size: 30px; }
+#setup .option.spin .sym { display: inline-block; width: 30px; height: 30px; margin-right: 10px; vertical-align: -4px; background-color: currentColor; -webkit-mask-size: contain; mask-size: contain; }
+#setup .option.spin .field { display: none; position: absolute; left: 30px; right: 30px; top: 18px; height: 48px; border: 0; border-radius: 12px; padding: 0 14px; font-size: 26px; font-family: inherit; color: #1C1C1E; background: rgba(118, 118, 128, 0.16); outline: none; }
+#setup .option.spin.typing .field { display: block; }
+#setup .option.spin.typing .label, #setup .option.spin.typing .sym { visibility: hidden; }
+#setup .people ~ .options .option.spin { width: 520px; }
+#setup .sr { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

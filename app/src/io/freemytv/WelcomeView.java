@@ -30,7 +30,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
     }
 
     private static final int INK = 0xFF1C1C1E, WHITE = 0xFFFFFFFF, BLUE = 0xFF007AFF;
-    private static final int STEPS = 4;
+    private static final int STEPS = 5;
     /** Layout, in 1080p px. */
     private static final float CARD_L = 300, CARD_T = 120, CARD_R = 1620, CARD_B = 960, CARD_RADIUS = Ui.PANEL_R;
     private static final float OPTION_W = 232, OPTION_H = 168, OPTION_GAP = 28, SMALL_W = 150, SMALL_H = 84;
@@ -40,7 +40,9 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
     /** A row of a step: options side by side, a list, or the button that goes on. */
     private static final class Row {
         int type;
-        String head;
+        String head, name;   // name: the head as it's spoken (TalkBack), not upper-cased
+        boolean spin;        // one chip: ← → step through the values, OK applies (Language), or OK runs `action` (City)
+        Runnable action;
         String[] values, labels, descs;
         int[][] swatches;   // an option's picture: its gradient's colours, top to bottom (or left to right: `across`)
         boolean across;
@@ -51,6 +53,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
         float headY;
     }
 
+    private final Activity activity;
     private final Scene scene;
     private final Listener listener;
     private final Spring appear = new Spring(Spring.SHEET_OPEN, 0), slide = new Spring(Spring.TITLE_SETTLE, 0);
@@ -67,10 +70,10 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
     private final Paint wallVeil = new Paint();
     private final Paint image = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG), veil = new Paint(), fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG), swatch = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private Paint markLight, markBold, titleP, lineP, headP, optionP, itemP, descP, buttonP, nameP, cityP;
+    private Paint markLight, markBold, titleP, lineP, headP, optionP, itemP, descP, buttonP, nameP;
 
     // The step shown, made in build(): its title and line, its rows, the profiles (last step).
-    private String title = "", line = "", buttonText = "", city = "";
+    private String title = "", line = "", buttonText = "", cityStatus = "";
     private boolean hero;
     private final List<Row> rows = new ArrayList<>();
     private final List<Bitmap> faces = new ArrayList<>();
@@ -79,6 +82,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
 
     WelcomeView(Activity a, Scene scene, Listener listener) {
         super(a);
+        this.activity = a;
         this.scene = scene;
         this.listener = listener;
         setFocusable(false);
@@ -109,7 +113,6 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
             wallIn.target = 1;
             wake();
         });
-        setContentDescription(Ui.tr("Welcome to mahitTV"));
         setVisibility(VISIBLE);
         bringToFront();
         wake();
@@ -141,7 +144,19 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
 
     private void sideways(int dir) {
         Row r = rows.get(row);
-        if (r.type != OPTIONS) {
+        if (r.spin && r.action == null) {
+            int now = current(r), next = Math.max(0, Math.min(r.values.length - 1, now + dir));
+            if (next == now) {
+                Click.boundary();
+                return;
+            }
+            r.value = r.values[next];   // shown now, applied on OK or Continue
+            click();
+            speak();
+            invalidate();
+            return;
+        }
+        if (r.type != OPTIONS || r.spin) {
             Click.boundary();
             return;
         }
@@ -153,6 +168,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
         col = next;
         pick(r, col);
         click();
+        speak();
     }
 
     private void vertical(int dir) {
@@ -168,24 +184,90 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
             return;
         }
         click();
+        speak();
         invalidate();
     }
 
     private void ok() {
         Row r = rows.get(row);
+        if (r.spin) {
+            click();
+            if (r.action != null) r.action.run();
+            else r.set.accept(r.value);
+            return;
+        }
         if (r.type == BUTTON) {
             Click c = Click.current();
             if (c != null) c.open();
+            for (Row o : rows) if (o.spin && o.action == null) o.set.accept(o.value);   // a language chosen, not yet applied
             go(step + 1);
         } else if (r.type == LIST) {
             pick(r, col);
             click();
+            speak();
         } else if (row + 1 < rows.size()) {
             row++;
             col = current(rows.get(row));
             click();
+            speak();
             invalidate();
         }
+    }
+
+    /** TalkBack: the step and what's focused (the view is one node, so its description is what's read). */
+    private void speak() {
+        if (rows.isEmpty()) return;
+        String f = focusText();
+        setContentDescription(title + ". " + line + (line.matches(".*[.!?。]$") ? " " : ". ") + f);
+        Spoken.say(this, f);
+    }
+
+    private String focusText() {
+        Row r = rows.get(row);
+        if (r.type == BUTTON) return buttonText;
+        if (r.spin) return r.name + ": " + spinLabel(r);
+        int i = r.type == LIST ? col : current(r);
+        String what = r.labels[i] + (r.type == LIST ? ". " + r.descs[i] : "");
+        boolean picked = r.values[i].equals(r.value);
+        return (r.name == null ? "" : r.name + ": ") + what + (picked ? ", " + Ui.tr("selected") : "");
+    }
+
+    private String spinLabel(Row r) {
+        if (r.action != null) return !cityStatus.isEmpty() ? cityStatus : Prefs.city().isEmpty() ? Ui.tr("Add Your City") : Prefs.city();
+        return r.labels[current(r)];
+    }
+
+    /** OK on City: type a name; the first place Open-Meteo finds becomes the city (Settings lists them all). */
+    private void askCity() {
+        if (Ui.tr("Searching…").equals(cityStatus)) return;
+        Sheet.ask(activity, night, Ui.tr("City"), Ui.tr("Type the city’s name"), Ui.tr("Search"), 0, name -> {
+            if (name.trim().isEmpty()) return;
+            cityStatus = Ui.tr("Searching…");
+            invalidate();
+            new Thread(() -> {
+                String status;
+                try {
+                    List<String[]> found = HomeData.findCity(name);
+                    if (found.isEmpty()) status = Ui.tr("No city with that name.");
+                    else {
+                        String[] c = found.get(0);
+                        Prefs.setCity(c[1], c[2], c[3]);
+                        status = "";
+                    }
+                } catch (Exception e) {
+                    status = Ui.trf("Couldn’t search now: {error}", "error", Ui.why(e));
+                    AppLog.w("city search: " + e.getMessage());
+                }
+                String message = status;
+                post(() -> {
+                    cityStatus = message;
+                    if (message.isEmpty()) HomeData.get(getContext()).settingsChanged();
+                    speak();
+                    invalidate();
+                    if (!message.isEmpty()) postDelayed(() -> { cityStatus = ""; invalidate(); }, 4000);
+                });
+            }).start();
+        });
     }
 
     private static void click() {
@@ -244,6 +326,18 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
                 title = Ui.tr("Welcome to mahitTV");
                 line = Ui.tr("A home screen for your TV, made like Apple TV.");
                 buttonText = Ui.tr("Get Started");
+                String[] langs = SettingsActivity.SettingsView.languageChoices(), langNames = new String[langs.length];
+                for (int i = 0; i < langs.length; i++) langNames[i] = langs[i].equals("auto") ? Ui.tr("Automatic") : Ui.languageName(langs[i]);
+                Row lang = options(Ui.tr("Language"), Prefs.language(), v -> {
+                    if (v.equals(Prefs.language())) return;
+                    Prefs.setLanguage(v);
+                    Rtl.mirror(getRootView());   // Arabic or Hebrew: right to left from here
+                    listener.onLook();
+                    build();
+                    speak();
+                }, langs, langNames, null);
+                lang.spin = true;
+                rows.add(lang);
                 break;
             case 1: {
                 title = Ui.tr("Choose Your Look");
@@ -277,9 +371,25 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
                 list.labels = new String[list.values.length];
                 for (int i = 0; i < list.values.length; i++) list.labels[i] = SettingsActivity.SettingsView.shelfModeName(list.values[i]);
                 list.descs = new String[] {Ui.tr("The Frosted Horizon until you focus a streaming app, then what you were watching in it."),
-                        Ui.tr("Picks and news from your apps, always on top."), Ui.tr("What you were watching, from any app."),
-                        Ui.tr("Only your wallpaper.")};
+                        Recs.key().isEmpty() ? Ui.tr("Needs a TMDB key: add one in Settings › Location & Media.")
+                                : Ui.tr("Picks and news from your apps, always on top."),
+                        Ui.tr("What you were watching, from any app."), Ui.tr("Only your wallpaper.")};
                 rows.add(list);
+                buttonText = Ui.tr("Continue");
+                break;
+            }
+            case 3: {
+                title = Ui.tr("Privacy & Features");
+                line = Ui.tr("The TV talks only to the weather, the Top Shelf’s picks and what you turn on. No ads, no tracking.");
+                String[] onOff = {"off", "on"}, labels = {Ui.tr("Off"), Ui.tr("On")};
+                rows.add(options(Ui.tr("Now Playing: music, lyrics and Control Center"), Prefs.nowPlaying() ? "on" : "off", v -> {
+                    Prefs.setNowPlaying("on".equals(v));
+                    HomeMode.nowPlayingAccess(getContext());   // the listener follows it, as in Settings
+                }, onOff, labels, null));
+                rows.add(options(Ui.tr("Widgets beside the clock"), Prefs.widgets() ? "on" : "off", v -> {
+                    Prefs.setWidgets("on".equals(v));
+                    listener.onLook();
+                }, onOff, labels, null));
                 buttonText = Ui.tr("Continue");
                 break;
             }
@@ -290,7 +400,10 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
                     faces.add(ProfileManager.avatar(getContext(), p, Math.round(104 * k)));
                     names.add(p.name);
                 }
-                city = Prefs.city().isEmpty() ? Ui.tr("Weather") : Prefs.city();
+                Row city = options(Ui.tr("City"), "", null, new String[] {""}, new String[] {""}, null);
+                city.spin = true;
+                city.action = this::askCity;
+                rows.add(city);
                 Row unit = options(Ui.tr("Temperature"), HomeData.fahrenheit() ? "F" : "C", v -> {
                     Prefs.setTemperature(v);
                     HomeData.get(getContext()).settingsChanged();
@@ -303,15 +416,17 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
         Row go = new Row();
         go.type = BUTTON;
         rows.add(go);
-        row = 0;
+        row = hero ? rows.size() - 1 : 0;   // Welcome: on Get Started, the language just above it
         col = current(rows.get(0));
         layout();
+        speak();
         invalidate();
     }
 
     private static Row options(String head, String value, java.util.function.Consumer<String> set, String[] values, String[] labels, int[][] swatches) {
         Row r = new Row();
         r.type = OPTIONS;
+        r.name = head;
         r.head = head.toUpperCase(Ui.locale());   // drawn as tvOS's group headers
         r.value = value;
         r.set = set;
@@ -326,7 +441,8 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
         float cx = card.centerX();
         titleY = (hero ? 510 : 270) * k;
         float y = hero ? 600 * k : 360 * k;
-        if (step == 3) y = 620 * k;   // under the profiles and the city
+        if (step == STEPS - 1) y = 520 * k;   // under the profiles
+        if (step == 3) y = 400 * k;   // under the privacy note's two lines
         for (Row r : rows) {
             r.rects.clear();
             r.shaders.clear();
@@ -342,6 +458,12 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
             r.headY = y + 20 * k;
             y += 34 * k;
             boolean small = r.swatches == null;
+            if (r.spin) {   // one wide chip
+                float sw = 520 * k;
+                r.rects.add(new RectF(cx - sw / 2, y, cx + sw / 2, y + SMALL_H * k));
+                y += (SMALL_H + 20) * k;
+                continue;
+            }
             float ow = (small ? SMALL_W : OPTION_W) * k, oh = (small ? SMALL_H : OPTION_H) * k, gap = OPTION_GAP * k;
             float total = r.values.length * ow + (r.values.length - 1) * gap, x = cx - total / 2;
             for (int i = 0; i < r.values.length; i++) {
@@ -370,7 +492,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
         horizon = Horizon.get((int) w, (int) h, night);
         veil.setColor(night ? 0x24000000 : 0x1AFFFFFF);
         int ink = night ? WHITE : INK;
-        for (Paint p : new Paint[] {markLight, markBold, titleP, optionP, itemP, buttonP, nameP, cityP}) p.setColor(ink);
+        for (Paint p : new Paint[] {markLight, markBold, titleP, optionP, itemP, buttonP, nameP}) p.setColor(ink);
         lineP.setColor(Ui.alpha(ink, 0.62f));
         headP.setColor(Ui.alpha(ink, 0.55f));
         descP.setColor(Ui.alpha(ink, 0.62f));
@@ -403,7 +525,6 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
         buttonP.setTextAlign(Paint.Align.CENTER);
         nameP = Ui.text(Ui.semibold, Ui.MIN_TEXT * k, WHITE);
         nameP.setTextAlign(Paint.Align.CENTER);
-        cityP = Ui.text(Ui.semibold, 26 * k, WHITE);
         theme();
         if (getVisibility() == VISIBLE) build();
     }
@@ -474,8 +595,15 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
             titleP.setTextSize(52 * k);
         }
         Rtl.text(c, title, cx, titleY, titleP);
-        Rtl.text(c, line, cx, titleY + 46 * k, lineP);
-        if (step == 3) drawPeople(c, cx);
+        // A line too wide for the card (the privacy note, longer languages) breaks at the space nearest its middle.
+        if (lineP.measureText(line) <= card.width() - 96 * k || line.indexOf(' ') < 0) Rtl.text(c, line, cx, titleY + 46 * k, lineP);
+        else {
+            int mid = line.length() / 2, at = line.lastIndexOf(' ', mid), after = line.indexOf(' ', mid);
+            if (at < 0 || (after > 0 && after - mid < mid - at)) at = after;
+            Rtl.text(c, line.substring(0, at), cx, titleY + 46 * k, lineP);
+            Rtl.text(c, line.substring(at + 1), cx, titleY + 80 * k, lineP);
+        }
+        if (step == STEPS - 1) drawPeople(c, cx);
         for (int ri = 0; ri < rows.size(); ri++) {
             Row r = rows.get(ri);
             if (r.type == OPTIONS) drawOptions(c, r, ri == row);
@@ -495,13 +623,32 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
             if (b != null) Rtl.bitmap(c, b, x - d / 2, top, image);
             Rtl.text(c, names.get(i), x, top + d + 34 * k, nameP);
         }
-        float cw = Symbols.width(getContext(), "sunny", 30 * k) + 10 * k + cityP.measureText(city);
-        Symbols.draw(getContext(), c, "sunny", cx - cw / 2 + 15 * k, 568 * k - Ui.halfCap(cityP), 30 * k, cityP.getColor());
-        Rtl.text(c, city, cx - cw / 2 + 40 * k, 568 * k, cityP);
     }
 
     private void drawOptions(Canvas c, Row r, boolean rowFocused) {
         if (r.head != null) Rtl.text(c, r.head, card.centerX(), r.headY, headP);
+        if (r.spin) {
+            RectF o = r.rects.get(0);
+            float grow = rowFocused ? 1.04f : 1, rr = o.height() / 2;
+            c.save();
+            c.scale(grow, grow, o.centerX(), o.centerY());
+            fill.setShader(null);
+            fill.setColor(rowFocused ? WHITE : Ui.alpha(WHITE, night ? 0.1f : 0.4f));
+            c.drawRoundRect(o, rr, rr, fill);
+            int ink = rowFocused ? INK : (night ? WHITE : INK);
+            optionP.setColor(ink);
+            optionP.setTextSize(30 * k);
+            float ty = o.centerY() + Ui.halfCap(optionP);
+            Rtl.text(c, spinLabel(r), o.centerX(), ty, optionP);
+            if (r.action == null) {   // ‹ › where there's more to either side
+                int i = current(r);
+                optionP.setColor(Ui.alpha(ink, 0.45f));
+                if (i > 0) Rtl.text(c, "‹", o.left + 34 * k, ty, optionP);
+                if (i < r.values.length - 1) Rtl.text(c, "›", o.right - 34 * k, ty, optionP);
+            }
+            c.restore();
+            return;
+        }
         for (int i = 0; i < r.rects.size(); i++) {
             RectF o = r.rects.get(i);
             boolean focused = rowFocused && i == col, picked = r.values[i].equals(r.value);
