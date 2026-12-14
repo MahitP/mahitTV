@@ -227,7 +227,7 @@ var Data = (function () {
   var QUERY = '&current=temperature_2m,weather_code,is_day,relative_humidity_2m,wind_speed_10m,uv_index'
       + '&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,weather_code,precipitation_probability_max,uv_index_max'
       + '&hourly=temperature_2m,weather_code,is_day,precipitation_probability&timezone=auto&forecast_days=8&forecast_hours=48';
-  var weather = null, weatherAt = 0, fetchingWeather = false;
+  var weather = null, weatherAt = 0, fetchingWeather = false, weatherFailed = false;
   (function () {
     var w = stored('weather');
     // Fetched with another query (an older version): shown, and fetched again now.
@@ -303,7 +303,8 @@ var Data = (function () {
     getMeteo('api.open-meteo.com/v1/forecast?latitude=' + Prefs.latitude() + '&longitude=' + Prefs.longitude() + QUERY, function (err, body) {
       fetchingWeather = false;
       if (at !== place()) { refreshWeather(); return; }   // another city was picked meanwhile
-      if (err) return;
+      if (err) { if (!weatherFailed) { weatherFailed = true; changed(); } return; }
+      weatherFailed = false;
       weather = parseWeather(body);
       weatherAt = Date.now();
       store('weather', {place: at, body: body, at: weatherAt, query: QUERY});
@@ -920,9 +921,11 @@ var Data = (function () {
     settingsChanged: function () { pricesAt = 0; refreshPrices(); changed(); },
     findCity: findCity,
     /** Another city picked: its weather now (none shown until it comes). */
-    cityChanged: function () { weather = null; weatherAt = 0; refreshWeather(); changed(); },
+    cityChanged: function () { weather = null; weatherAt = 0; weatherFailed = false; refreshWeather(); changed(); },
     get weather() { return weather; },
     get weatherAt() { return weatherAt; },
+    /** True once a fetch failed with no forecast to show: "No weather data", not "Loading…". */
+    get weatherFailed() { return weatherFailed; },
     prices: prices,
     changes: changes,
     get pricesAt() { return pricesAt; },

@@ -234,7 +234,7 @@ final class WeatherOverlay extends View implements Choreographer.FrameCallback {
         city = Prefs.city();
         hoursHead = Ui.tr("Hourly Forecast").toUpperCase(Ui.locale());
         weekHead = Ui.tr("7-Day Forecast").toUpperCase(Ui.locale());
-        empty = Ui.tr("The forecast isn't here yet. It comes with the internet.");
+        empty = Ui.tr("The forecast isn’t here yet. It comes with the internet.");
         credit = Ui.tr("Weather data by Open-Meteo.com");   // CC BY 4.0 asks for it
         hasData = !Double.isNaN(wx.temp);
         if (!hasData) return;

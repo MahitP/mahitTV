@@ -244,7 +244,7 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
             case MOVE_OUT: return Ui.tr("Move to All Apps");
             case MOVE: return Ui.tr("Edit Home Screen");
             case INFO: return Ui.tr("App Info");
-            case LOCK: return locked ? Ui.tr("Don't Require Passcode") : Ui.tr("Require Passcode");
+            case LOCK: return locked ? Ui.tr("Don’t Require Passcode") : Ui.tr("Require Passcode");
             case HIDE: return Ui.tr("Hide from Continue Watching");
             case DELETE: return asking ? Ui.tr("Delete") : Ui.tr("Remove App");
             default: return Ui.tr("Cancel");

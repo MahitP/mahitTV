@@ -93,7 +93,7 @@ public class QuickPanelActivity extends Activity {
                     new Intent("com.android.tv.settings.DEVICES").setPackage(TV_SETTINGS),
                     new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)),
             new Tile(Ui.tr("Accessibility"), "accessibility", 0xFF30D158, new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)),
-            new Tile(Ui.tr("Settings"), "settings", 0xFF8E8E9A, new Intent(Settings.ACTION_SETTINGS)),
+            new Tile(Ui.tr("TV Settings"), "settings", 0xFF8E8E9A, new Intent(Settings.ACTION_SETTINGS)),
         };
     }
 

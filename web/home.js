@@ -461,7 +461,7 @@
   var GUIDES = {
     music: {title: 'Apple Music', symbol: 'music', top: '#2C2C2E', bottom: '#000000', qr: 'applemusic', steps: function () {
       return [tr('Play music in Apple Music on your iPhone or iPad.'), tr('Tap the AirPlay button and choose this TV.'),
-        tr("Or install Apple Music for Android TV from Google Play, where it's offered.")];
+        tr("Or install Apple Music for Android TV from Google Play, where it’s offered.")];
     }},
     facetime: {title: 'FaceTime', symbol: 'videocam', top: '#65DE6A', bottom: '#1DB33A', qr: 'facetime', steps: function () {
       return [tr('Start the FaceTime call on your iPhone or iPad.'), tr('Open Control Center and choose Screen Mirroring, then this TV.'),
@@ -1914,7 +1914,7 @@
   /** "TONIGHT" above the title, as on Android (Recs.periodLabel). */
   function periodLabel() {
     var h = new Date().getHours();
-    return h >= 5 && h < 12 ? tr('THIS MORNING') : h >= 12 && h < 18 ? tr('THIS AFTERNOON') : tr('TONIGHT');
+    return (h >= 5 && h < 12 ? tr('This Morning') : h >= 12 && h < 18 ? tr('This Afternoon') : tr('Tonight')).toUpperCase();
   }
 
   function fmtRating(v) {
@@ -2328,7 +2328,7 @@
   /** The profile panel's last row: Lock, Home Settings and the TV's settings, cells as wide as they can share. */
   function ccCells() {
     var b = [{label: tr('Lock'), glyph: 'glyph-lock', run: lockNow},
-      {label: tr('Home Settings'), symbol: 'settings', run: function () { openSettings(); }}];
+      {label: tr('Settings'), symbol: 'settings', run: function () { openSettings(); }}];
     if (TV.canOpenSettings || PREVIEW) b.push({label: tr('TV Settings'), symbol: 'tv_settings', run: TV.canOpenSettings ? tvSettings : googleOnly});
     return b;
   }
@@ -2671,7 +2671,7 @@
     el('div', 'head', card, Data.city || tr('Weather'));
     var w = Data.weather;
     if (!w) {
-      el('div', 'cond', card, tr('No weather data right now.')).style.top = '60px';
+      el('div', 'cond', card, Data.weatherFailed ? tr('No weather data right now.') : tr('Loading…')).style.top = '60px';
       return;
     }
     var now = el('div', 'now', card);
@@ -3887,18 +3887,18 @@
 
   function sections() {
     return [
-      {id: 'profiles', label: tr('Profiles & PINs'), symbol: 'lock', rows: profileRows,
-        desc: tr("Who's watching, their PINs and their Dock.")},
+      {id: 'profiles', label: tr('Profiles & Passcodes'), symbol: 'lock', rows: profileRows,
+        desc: tr("Who’s watching, their passcodes and their Dock.")},
       {id: 'look', label: tr('Appearance & Startup'), symbol: 'screensaver', rows: lookRows,
         desc: tr('Theme, wallpaper, screensaver and the startup.')},
       {id: 'place', label: tr('Location & Media'), symbol: 'sunny', rows: placeRows,
-        desc: tr('Your city, weather and the Top Shelf\'s picks.')},
+        desc: tr('Your city, weather and the Top Shelf’s picks.')},
       {id: 'welly', label: tr('Welly'), symbol: 'sparkles', rows: wellyRows,
-        desc: tr("Welly's brain and what it remembers.")},
+        desc: tr("Welly’s brain and what it remembers.")},
       {id: 'system', label: tr('System'), symbol: 'tv', rows: systemRows,
         desc: tr('Language, the Dock and this TV.')},
       {id: 'reset', label: tr('Reset & Restore'), symbol: 'sync', rows: resetRows,
-        desc: tr("Start over, or bring back the TV's own home screen.")}
+        desc: tr("Start over, or bring back the TV’s own home screen.")}
     ];
   }
 
@@ -3922,7 +3922,7 @@
     var me = person(), groups = [{rows: [
       {label: tr('Profile'), value: me.name, opens: true, step: function () { showLock({from: 'switch', cancel: true}); }},
       {label: tr('Lock'), step: function () { lockNow(); }},
-      {label: tr('Change PIN'), opens: true, dim: me.role === 'guest', step: function () { changeOwnPin(); }}
+      {label: tr('Change Passcode'), opens: true, dim: me.role === 'guest', step: function () { changeOwnPin(); }}
     ]}];
     if (me.role !== 'guest') {   // a profile character or the photo (Guest keeps nothing)
       groups[0].rows.splice(1, 0, {label: tr('Picture'), choice: {title: tr('Picture'), current: Profiles.character(me),
@@ -3934,20 +3934,20 @@
       var pins = [];
       people().forEach(function (p) {
         if (p.id === me.id || p.role === 'guest') return;
-        var set = Profiles.needsPin(p), options = [['set', tr('Set PIN')]];
-        if (set) options.push(['remove', tr('Remove PIN')]);
-        pins.push({label: trf("{name}'s PIN", {name: p.name}), value: status(set),
-          choice: {title: trf("{name}'s PIN", {name: p.name}), options: options, current: null,
+        var set = Profiles.needsPin(p), options = [['set', tr('Set Passcode')]];
+        if (set) options.push(['remove', tr('Remove Passcode')]);
+        pins.push({label: trf("{name}’s Passcode", {name: p.name}), value: status(set),
+          choice: {title: trf("{name}’s Passcode", {name: p.name}), options: options, current: null,
             set: function (v) { if (v === 'remove') removePin(p); else setPinFor(p); }}});
       });
-      if (pins.length) more.push(pageRow(tr('Family PINs'), 'lock', function () {
-        return [{rows: pins, footer: tr("Changing someone else's PIN asks for the manager's PIN.")}];
+      if (pins.length) more.push(pageRow(tr('Family Passcodes'), 'lock', function () {
+        return [{rows: pins, footer: tr("Changing someone else’s passcode asks for the manager’s passcode.")}];
       }));
     }
     // Screen Time reads Android's usage records (ScreenTime.java); a web app has none.
     more.unshift(pageRow(tr('Screen Time'), 'bedtime', function () {
       return [{rows: [{label: tr('Today'), value: tr('Only on Google TV'), dim: true, step: googleOnly}],
-        footer: tr("Today's time in each app, from the TV's own records. Nothing leaves the TV.")}];
+        footer: tr("Today’s time in each app, from the TV’s own records. Nothing leaves the TV.")}];
     }));
     groups.push({rows: more});
     return groups;
@@ -3988,7 +3988,7 @@
       inks.push({label: tr('Clock Colour'), choice: {title: tr('Clock Colour'), current: Prefs.clockColor(), set: function (v) { Prefs.set('clockColor', v); }, options: opts}});
     }
     if (style === 'photos') {
-      saver.push({label: tr('Watch from the screensaver'), toggle: Prefs.saverWatch(),
+      saver.push({label: tr('Watch from the Screensaver'), toggle: Prefs.saverWatch(),
         step: function () { Prefs.set('saverWatch', !Prefs.saverWatch()); }});
     }
     saver.push({label: tr('Preview'), opens: true, step: function () { showSaver(); }});
@@ -4027,9 +4027,9 @@
   /** Appearance → Startup & Accessibility. */
   function startupRows() {
     return [
-        {label: tr('Startup animation & chime'), toggle: Prefs.intro(), step: function () { Prefs.set('intro', !Prefs.intro()); }},
+        {label: tr('Startup Animation & Chime'), toggle: Prefs.intro(), step: function () { Prefs.set('intro', !Prefs.intro()); }},
         {label: tr('Preview Startup Animation'), opens: true, step: function () { replayIntro(); }},
-        {label: tr('Navigation sounds'), toggle: Prefs.sounds(), step: function () {
+        {label: tr('Navigation Sounds'), toggle: Prefs.sounds(), step: function () {
           Prefs.set('sounds', !Prefs.sounds());
           if (Prefs.sounds()) Sound.toggle(true);   // off is heard as it goes (settingsOk); on, once it's on
         }},
@@ -4204,10 +4204,10 @@
     var widgets = [
       {label: tr('Top Shelf'), choice: {title: tr('Top Shelf'), current: Prefs.topShelf(), options: topShelfOptions(),
         set: function (v) { Prefs.set('topShelf', v); follow(); }}},
-      {label: tr('Weather widget'), toggle: Prefs.weather(), step: function () { Prefs.set('weather', !Prefs.weather()); renderPanels(); }},
+      {label: tr('Weather Widget'), toggle: Prefs.weather(), step: function () { Prefs.set('weather', !Prefs.weather()); renderPanels(); }},
       {label: tr('Forecast'), choice: {title: tr('Forecast'), current: Prefs.forecast(), options: [['hours', tr('Next hours')], ['days', tr('Next days')]],
         set: function (v) { Prefs.set('forecast', v); renderPanels(); }}},
-      {label: tr('Quotes widget'), toggle: Prefs.quotes(), step: function () { Prefs.set('quotes', !Prefs.quotes()); Data.settingsChanged(); }}
+      {label: tr('Quotes Widget'), toggle: Prefs.quotes(), step: function () { Prefs.set('quotes', !Prefs.quotes()); Data.settingsChanged(); }}
     ];
     var names = ['Bitcoin', 'Ethereum', 'Solana', tr('Dollar')];
     var count = Data.currency === 'BRL' ? 4 : 3;
@@ -4235,8 +4235,8 @@
 
   /** The picks' key and sources: only the manager changes them (upstream's rows come without profiles). */
   function pickRows() {
-    if (person().role !== 'manager') return [{label: tr('TMDB key'), value: status(!!Prefs.tmdbKey()), fixed: true}];
-    var rows = [{label: tr('TMDB key'), value: Prefs.tmdbKey().length >= 4 ? '•••• ' + Prefs.tmdbKey().slice(-4) : status(false),
+    if (person().role !== 'manager') return [{label: tr('TMDB Key'), value: status(!!Prefs.tmdbKey()), fixed: true}];
+    var rows = [{label: tr('TMDB Key'), value: Prefs.tmdbKey().length >= 4 ? '•••• ' + Prefs.tmdbKey().slice(-4) : status(false),
       opens: true, tmdb: true, step: function () { openKey(); }}];
     var sv = Data.services();
     for (var j = 0; j < sv.length; j++) {
@@ -4245,10 +4245,10 @@
           step: function () { Prefs.setServiceOff(key, !Prefs.serviceOff(key)); Data.refresh(); Data.settingsChanged(); }});
       })(sv[j].key, sv[j].name);
     }
-    rows.push({label: tr('Cartoons and anime'), toggle: !Prefs.hideAnimation(),
+    rows.push({label: tr('Cartoons and Anime'), toggle: !Prefs.hideAnimation(),
       step: function () { Prefs.set('hideAnimation', !Prefs.hideAnimation()); Data.refresh(); }});
     if (nuvio()) {
-      rows.push({label: tr('Open picks in'), choice: {title: tr('Open picks in'), current: Prefs.openPicks(),
+      rows.push({label: tr('Open Picks In'), choice: {title: tr('Open Picks In'), current: Prefs.openPicks(),
         options: [['apps', tr('Streaming apps')], ['nuvio', 'Nuvio']], set: function (v) { Prefs.set('openPicks', v); }}});
     }
     return rows;
@@ -4258,17 +4258,17 @@
     var me = person(), host = (CONFIG.ollamaUrl || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
     return [
       {rows: [
-        {label: tr('Gemini key'), value: status(!!CONFIG.geminiKey), fixed: true},
+        {label: tr('Gemini Key'), value: status(!!CONFIG.geminiKey), fixed: true},
         {label: tr('Ollama'), value: host || tr('status|Not set'), fixed: true}
-      ], footer: tr('Set in config.properties: gemini_key, welly_model and ollama_url.')},
+      ], footer: CONFIG.geminiKey || CONFIG.ollamaUrl ? '' : tr('Not set up yet. The README says how.')},
       {rows: [
-        {label: trf("Clear Welly's memory for {name}", {name: me.name}), dim: me.role === 'guest',
+        {label: trf("Clear Welly’s memory for {name}", {name: me.name}), dim: me.role === 'guest',
           step: function () {
             if (me.role === 'guest') return;
-            confirmChoice(trf("Clear Welly's memory for {name}", {name: me.name}), tr('Clear'), function () {
+            confirmChoice(trf("Clear Welly’s memory for {name}", {name: me.name}), tr('Clear'), function () {
               Profiles.clearLog();
               if (window.Welly && Welly.clearMemory) Welly.clearMemory();
-              toast(trf("Cleared Welly's memory for {name}.", {name: me.name}));
+              toast(trf("Cleared Welly’s memory for {name}.", {name: me.name}));
             });
           }}
       ]}
@@ -4281,7 +4281,7 @@
       {label: tr('Language'), value: picked === 'auto' ? tr('Automatic') : I18N.languageName(picked), opens: true, language: true,
         step: function () { openLanguages(); }},
       {label: tr('Dock'), opens: true, shelf: true, step: function () { openShelfEdit(); }},
-      {label: tr('About this TV'), opens: true, about: true, step: function () { openAbout(); }}
+      {label: tr('About This TV'), opens: true, about: true, step: function () { openAbout(); }}
     ];
     if (TV.canOpenSettings) rows.push({label: tr('TV Settings'), opens: true, step: function () { tvSettings(); }});
     var groups = [{rows: rows}, {rows: [{label: tr('Run Setup Again'), opens: true, step: function () { runSetup(); }}],
@@ -4310,7 +4310,7 @@
   }
 
   function dateTimeRow() {
-    var name = (TV.zone() || '').replace(/_/g, ' '), value = zoneWrong() ? tr('Check the time zone') : name;
+    var name = (TV.zone() || '').replace(/_/g, ' '), value = zoneWrong() ? tr('Check the Time Zone') : name;
     if (!TV.canOpenSettings && !PREVIEW) return {label: tr('Date & Time'), value: value, fixed: true};
     return {label: tr('Date & Time'), value: value, opens: true, step: function () { (TV.canOpenSettings ? tvSettings : googleOnly)(); }};
   }
@@ -4324,9 +4324,8 @@
   function resetRows() {
     return [
       {rows: [{label: tr('Reset mahitTV Data'), step: function () { resetData(); }}],
-        footer: tr("Clears every profile's Dock, theme, PIN changes, Welly memory and history. Language, city and remote buttons stay. Asks for the manager's PIN.")},
-      {rows: [{label: tr('Restore Original TV'), value: tr('Google TV only'), fixed: true, dim: true}],
-        footer: tr('Restore Original TV is on Google TV only.')}
+        footer: tr("Clears every profile’s Dock, theme, passcode changes, Welly memory and history. Language, city and remote buttons stay. Asks for the manager’s passcode.")},
+      {rows: [{label: tr('Restore Original TV'), value: tr('Only on Google TV'), fixed: true, dim: true}]}
     ];
   }
 
@@ -4336,14 +4335,14 @@
   function withManager(then) {
     var m = Profiles.manager();
     if (!Profiles.needsPin(m)) { then(); return; }
-    Lock.ask({title: trf("Enter {name}'s PIN", {name: m.name}), profile: m,
+    Lock.ask({title: trf("Enter {name}’s Passcode", {name: m.name}), profile: m,
       verify: function (d) { return Profiles.checkPin(m, d); }, done: function () { then(); }});
   }
 
   /** A new PIN for p, twice; then `done`. */
   function askNewPin(p, done) {
-    Lock.ask({title: trf('New PIN for {name}', {name: p.name}), profile: p, done: function (first) {
-      Lock.ask({title: tr('Enter the new PIN again'), profile: p,
+    Lock.ask({title: trf('Enter a New Passcode for {name}', {name: p.name}), profile: p, done: function (first) {
+      Lock.ask({title: tr('Enter the New Passcode Again'), profile: p,
         verify: function (again) { return again === first; },
         done: function () { Profiles.setPin(p, first); Lock.close(); done(); }});
     }});
@@ -4351,14 +4350,14 @@
 
   function changeOwnPin() {
     var me = person();
-    if (me.role === 'guest') { toast(tr('Guest has no PIN.')); return; }
-    function next() { askNewPin(me, function () { toast(tr('PIN changed.')); renderSettings(); }); }
+    if (me.role === 'guest') { toast(tr('Guest has no passcode.')); return; }
+    function next() { askNewPin(me, function () { toast(tr('Your passcode is changed.')); renderSettings(); }); }
     if (!Profiles.needsPin(me)) { next(); return; }
-    Lock.ask({title: tr('Enter your current PIN'), profile: me, verify: function (d) { return Profiles.checkPin(me, d); }, done: next});
+    Lock.ask({title: tr('Enter Passcode'), profile: me, verify: function (d) { return Profiles.checkPin(me, d); }, done: next});
   }
 
   function setPinFor(p) {
-    withManager(function () { askNewPin(p, function () { toast(trf('PIN set for {name}.', {name: p.name})); renderSettings(); }); });
+    withManager(function () { askNewPin(p, function () { toast(trf('{name}’s passcode is set.', {name: p.name})); renderSettings(); }); });
   }
 
   function removePin(p) {
@@ -4366,7 +4365,7 @@
     withManager(function () {
       Profiles.setPin(p, '');
       Lock.close();
-      toast(trf('PIN removed for {name}.', {name: p.name}));
+      toast(trf('{name} has no passcode now.', {name: p.name}));
       renderSettings();
     });
   }
@@ -4645,7 +4644,7 @@
     el('div', 'title', box, tr('City'));
     var list = el('div', 'list', box), holder = el('div', 'rows', list);
     list.style.height = Math.min(cityRows(), 7) * 78 + 'px';
-    textField(holder, Z.CITY, typed, tr("Type the city's name"), tr('City'));
+    textField(holder, Z.CITY, typed, tr("Type the city’s name"), tr('City'));
     var search = el('div', 'row', holder, tr('Search'));
     sym('chevron_right', el('span', 'value', search));
     hover(search, Z.CITY, 1);
@@ -4694,7 +4693,7 @@
       if (st.zone !== Z.CITY) { cityStatus = ''; return; }
       cityFound = found || [];
       if (cityFound.length) st.city = 2;   // on the first place found
-      setCityStatus(err ? trf("Couldn't search now: {error}", {error: err.message}) : cityFound.length ? '' : tr('No city with that name.'));
+      setCityStatus(err ? trf("Couldn’t search now: {error}", {error: why(err)}) : cityFound.length ? '' : tr('No city with that name.'));
     });
   }
 
@@ -4729,15 +4728,15 @@
   function keyRows() { return keyAsking ? 2 : Prefs.tmdbKeyOnTV() ? 3 : 2; }
 
   function keySteps() {
-    return tr("The key brings the picks: what's trending on your streaming apps, with their photos on the screensaver.") + '\n'
+    return tr("The key brings the picks: what’s trending on your streaming apps, with their photos on the screensaver.") + '\n'
       + tr('Free, and it takes two minutes:') + '\n1. ' + tr('Create an account at themoviedb.org.')
-      + '\n2. ' + tr('Open Settings → API and request a developer key.');
+      + '\n2. ' + tr('Open Settings › API and request a developer key.');
   }
 
   function renderKey() {
     var box = $('keypick').firstChild, old = fieldOf('keypick'), typed = old ? old.value : '', inField = typingIn('keypick');
     box.innerHTML = '';
-    el('div', 'title', box, keyAsking ? tr('Remove the TMDB key?') : tr('TMDB key'));
+    el('div', 'title', box, keyAsking ? tr('Remove the TMDB key?') : tr('TMDB Key'));
     var list = el('div', 'list', box), holder = el('div', 'rows', list);
     list.style.height = keyRows() * 78 + 'px';
     if (keyAsking) {
@@ -4746,7 +4745,7 @@
       updateFocus();
       return;
     }
-    var keyField = textField(holder, Z.KEY, typed, tr('API Read Access Token or API Key'), tr('TMDB key'));
+    var keyField = textField(holder, Z.KEY, typed, tr('API Read Access Token or API Key'), tr('TMDB Key'));
     // A v3 key is lowercase hex: the TV's keyboard mustn't capitalize it (the city's field wants capitals).
     keyField.setAttribute('autocapitalize', 'none');
     keyField.setAttribute('autocorrect', 'off');
@@ -4794,12 +4793,12 @@
     closeField('keypick');
     if (!typed.replace(/\s+/g, '')) { st.key = 0; openField('keypick'); updateFocus(); return; }
     if (keyStatus === tr('Checking the key with TMDB…')) return;
-    if (!key) { setKeyStatus(tr("That doesn't look like a TMDB key."), true); return; }
+    if (!key) { setKeyStatus(tr("That doesn’t look like a TMDB key."), true); return; }
     setKeyStatus(tr('Checking the key with TMDB…'));
     var mine = ++keySeq;   // an answer for a sheet already closed is dropped
     Data.checkKey(key, function (err) {
       if (mine !== keySeq || st.zone !== Z.KEY) return;
-      if (err) { setKeyStatus(err.rejected ? tr('TMDB refused this key.') : trf("Couldn't reach TMDB: {error}", {error: err.message}), true); return; }
+      if (err) { setKeyStatus(err.rejected ? tr('TMDB refused this key.') : trf("Couldn’t reach TMDB: {error}", {error: why(err)}), true); return; }
       Prefs.set('tmdbKey', key);
       if (fieldOf('keypick')) fieldOf('keypick').value = '';
       Data.keyChanged();
@@ -4866,7 +4865,7 @@
   function renderAbout(info) {
     var box = $('about').firstChild;
     box.innerHTML = '';
-    el('div', 'title', box, tr('About this TV'));
+    el('div', 'title', box, tr('About This TV'));
     var list = el('div', 'list', box), holder = el('div', 'rows', list);
     var rows = [
       [tr('Model'), info && info.model], [tr('Firmware'), info && info.firmware], [tr('System'), info && info.system],
@@ -4978,7 +4977,7 @@
           name || id, service ? service[0] : '', id);
       }
       TV.launch(id, params || null, function (ok) {
-        if (!ok) toast(trf("Couldn't open {app}.", {app: name || id}));
+        if (!ok) toast(trf("Couldn’t open {app}.", {app: name || id}));
       });
     };
   }
@@ -5081,6 +5080,17 @@
     }
   }
 
+  /** A failure in a few plain words for the screen, as Android's Ui.why. */
+  function why(err) {
+    var m = String(err && err.message || '').toLowerCase();
+    if (m.indexOf('no connection') >= 0) return tr('no internet connection');
+    if (/timeout|timed out/.test(m)) return tr('it took too long');
+    if (/http 40[13]\b|rejected/.test(m)) return tr('not allowed');
+    if (/http 5\d\d/.test(m)) return tr('the server is down');
+    if (/refused|http 4\d\d/.test(m)) return tr('the server refused');
+    return tr('something went wrong');
+  }
+
   // MARK: - The website (tv.mahit.dev)
 
   /** An app's own website in a new tab, once its launch screen has begun to grow. */
@@ -5090,7 +5100,7 @@
     setTimeout(function () {
       var w = window.open(url, '_blank');
       if (w) { try { w.opener = null; } catch (e) {} }
-      else toast('Allow pop-ups for this page to open ' + (name || 'the app') + '’s website.');
+      else toast(name ? trf('Allow pop-ups for this page to open {app}’s website.', {app: name}) : tr('Allow pop-ups for this page to open the app’s website.'));
     }, 380);
   }
 
@@ -5118,8 +5128,8 @@
       webSheet = {node: n, title: el('div', 'title', card), text: el('div', 'text', card), url: el('div', 'url', card), at: 0};
       var row = el('div', 'btns', card);
       webSheet.btns = [el('button', '', row), el('button', '', row)];
-      webSheet.btns[0].textContent = 'Done';
-      webSheet.btns[1].textContent = 'mahitTV Settings';
+      webSheet.btns[0].textContent = tr('Done');
+      webSheet.btns[1].textContent = tr('Settings');
       webSheet.btns[0].onclick = function (e) { e.stopPropagation(); closeWebSheet(); };
       webSheet.btns[1].onclick = function (e) { e.stopPropagation(); closeWebSheet(); openSettings(); };
       webSheet.btns[0].onmouseover = function () { webFocus(0); };
@@ -5136,10 +5146,10 @@
         e.stopPropagation();
       }, true);
     }
-    webSheet.title.textContent = b[0] + ' Settings';
+    webSheet.title.textContent = trf('{browser} Settings', {browser: b[0]});
     webSheet.text.textContent = b[1]
-      ? (copied ? 'Copied to your clipboard. ' : '') + 'Browsers don’t let a web page open their settings, so paste this into the address bar:'
-      : (b[0] === 'Safari' ? 'Press ⌘ , (Command-comma) to open Safari Settings.' : 'Open ' + b[0] + '’s menu and choose Settings.');
+      ? (copied ? tr('Copied to your clipboard.') + ' ' : '') + tr('Browsers don’t let a web page open their settings, so paste this into the address bar:')
+      : (b[0] === 'Safari' ? tr('Press ⌘ , (Command-comma) to open Safari Settings.') : trf('Open {browser}’s menu and choose Settings.', {browser: b[0]}));
     webSheet.url.textContent = b[1];
     webSheet.url.style.display = b[1] ? '' : 'none';
     webSheet.open = true;
@@ -5161,7 +5171,7 @@
   function tvSettings() {
     if (TV.name === 'browser') { webSettings(); return; }
     TV.settings(function (ok) {
-      if (!ok) toast(tr("Couldn't open TV Settings"));
+      if (!ok) toast(tr("Couldn’t open TV Settings"));
     });
   }
 
@@ -5846,7 +5856,8 @@
   if (TV.name === 'browser') {
     var hint = el('div', '', body);
     hint.id = 'webhint';
-    hint.innerHTML = '<b>← ↑ → ↓</b> and <b>Enter</b> to move, or just click · <b>Esc</b> goes back · apps open their real websites';
+    hint.innerHTML = trf('{arrows} and {enter} to move, or just click · {esc} goes back · apps open their real websites',
+      {arrows: '<b>← ↑ → ↓</b>', enter: '<b>Enter</b>', esc: '<b>Esc</b>'});
     setTimeout(function () { if (!Intro.showing()) setClass(hint, 'on', true); }, 6500);
     setTimeout(function () { setClass(hint, 'on', false); }, 15500);
   }
@@ -5901,7 +5912,7 @@
       else Setup.show($('setup'), setupOptions(function () { showLock({from: 'intro'}); }));   // a new TV: the welcome setup first
     });
   }
-  if (!PREVIEW && zoneWrong()) setTimeout(function () { toast(tr("The TV's clock looks set to the wrong time zone. Fix it in Home Settings › Location & Media.")); }, 8000);
+  if (!PREVIEW && zoneWrong()) setTimeout(function () { toast(tr("The TV’s clock looks set to the wrong time zone. Check Settings › Location & Media › Date & Time.")); }, 8000);
   // The Top Shelf pages by itself while the focus is elsewhere (and not on an app whose pick it shows).
   Ambient.init($('ambient'), function () { return st.tab === TAB.TV && !saverOn && !document.hidden; });
   updateAmbient();

@@ -86,7 +86,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
     private WellyMemory memory;
     private ProfileManager.Profile profile;   // who Welly talks to (MAHITTV-PROFILES-SPEC.md §4)
     private String person = "";
-    private int generation = -1;
+    private int generation = -1, textsPrefs = -1;   // texts() again on a new language or a new City
 
     // What's on screen.
     private String greeting = "", caption = "", userWords = "", userFit = "", hint = "", note = "";
@@ -308,7 +308,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
             return;
         }
         if (!SpeechRecognizer.isRecognitionAvailable(activity)) {
-            note(Ui.tr("Voice isn't available on this TV. Type instead."));
+            note(Ui.tr("Voice isn’t available on this TV. Type instead."));
             return;
         }
         if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -329,7 +329,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         try {
             recognizer.startListening(i);
         } catch (Exception e) {
-            note(Ui.tr("Voice isn't available on this TV. Type instead."));
+            note(Ui.tr("Voice isn’t available on this TV. Type instead."));
             return;
         }
         listening = true;
@@ -341,12 +341,12 @@ final class WellyView extends View implements Choreographer.FrameCallback {
     }
 
     void resume() {
-        if (Ui.generation != generation) texts();
+        if (Ui.generation != generation || Prefs.version != textsPrefs) texts();
         person();
         if (wantListen) {
             wantListen = false;
             if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) listen();
-            else note(Ui.tr("Voice isn't available on this TV. Type instead."));
+            else note(Ui.tr("Voice isn’t available on this TV. Type instead."));
         }
         kick();
     }
@@ -379,7 +379,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
             switch (c.type) {
                 case WellyCards.MEDIA:
                     emote(WellyBot.State.PLAY, WellyBot.Expression.LOVE);
-                    if (!(c.entry != null ? tools.openWatched(c.entry) : tools.openPick(c.pick))) note(Ui.tr("That app isn't on this TV."));
+                    if (!(c.entry != null ? tools.openWatched(c.entry) : tools.openPick(c.pick))) note(Ui.tr("That app isn’t on this TV."));
                     break;
                 case WellyCards.HOME:
                     emote(WellyBot.State.BURST, WellyBot.Expression.HEUREUX);
@@ -703,14 +703,15 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         @Override public void onResults(Bundle b) {
             String best = best(b);
             listeningOff();
-            if (best == null || best.trim().isEmpty()) note(Ui.tr("I didn't catch that."));
+            if (best == null || best.trim().isEmpty()) note(Ui.tr("I didn’t catch that."));
             else send(best);
         }
 
         @Override public void onError(int error) {
             listeningOff();
-            if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) note(Ui.tr("I didn't catch that."));
-            else if (error != SpeechRecognizer.ERROR_CLIENT) note(Ui.tr("Voice isn't available on this TV. Type instead."));
+            if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) note(Ui.tr("I didn’t catch that."));
+            else if (WellyPeek.offline(error)) note(Ui.tr("I couldn’t hear that: no internet connection."));
+            else if (error != SpeechRecognizer.ERROR_CLIENT) note(Ui.tr("Voice isn’t available on this TV. Type instead."));
         }
 
         private String best(Bundle b) {
@@ -787,10 +788,12 @@ final class WellyView extends View implements Choreographer.FrameCallback {
 
     private void texts() {
         generation = Ui.generation;
+        textsPrefs = Prefs.version;
         pills[0] = Ui.tr("What am I watching?");
         pills[1] = Ui.tr("Dim my room & pick a movie");
         pills[2] = Ui.tr("Live sports scores");
-        pills[3] = Ui.tr("South Brunswick weather");
+        String city = Prefs.city().split(",")[0].trim();   // the City set in Settings, before its comma
+        pills[3] = city.isEmpty() ? Ui.tr("Weather") : Ui.trf("{city} weather", "city", city);
         pills[4] = Ui.tr("What’s on tonight?");
         pills[5] = Ui.tr("Roast my watchlist");
         placeholder = Ui.tr("Ask Welly…");
@@ -799,7 +802,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         hint = guest ? Ui.tr("Guest Mode · nothing is saved") : Ui.tr("Ask me anything, or pick one below.");
         greeting = guest ? Ui.tr("Hey there.") : Ui.trf("Hey {name}.", "name", person);
         caption = " · " + moodWord(mood);
-        statusWeather = Ui.tr("Checking South Brunswick skies…");
+        statusWeather = city.isEmpty() ? Ui.tr("Checking the skies…") : Ui.trf("Checking {city} skies…", "city", city);
         statusTitles = Ui.tr("Judging your watchlist…");
         statusWatching = Ui.tr("Checking where you left off…");
         statusScores = Ui.tr("Squinting at the scoreboard…");

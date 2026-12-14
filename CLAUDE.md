@@ -63,10 +63,10 @@ before you do it, and let them do the taps on the TV.
 4. **The TMDB key is theirs and secret.** Ask them to create one (free: themoviedb.org → Settings → API) and paste it
    after `tmdb_key=` in `config.properties` themselves. Don't ask for it in the chat, never print it, never commit
    it. If they paste it in the chat anyway, put it only in `config.properties`. With the release's APK (no
-   `config.properties`), they add it on the TV themselves: Home Settings > TMDB key (a QR code for their phone, or typed).
+   `config.properties`), they add it on the TV themselves: Settings > TMDB key (a QR code for their phone, or typed).
    Without a key everything works except the picks and their photos on the screensaver (photos they send themselves
    still show).
-   The same goes for the optional `watchmode_key` (free, watchmode.com; makes picks open the title's page): theirs, secret, only in `config.properties`, or sent to the TV in Home Settings > Watchmode key.
+   The same goes for the optional `watchmode_key` (free, watchmode.com; makes picks open the title's page): theirs, secret, only in `config.properties`, or sent to the TV in Settings > Watchmode key.
    And for `plex_url` and `plex_token` (Google TV only; their Plex server's newest titles join the picks): the token opens
    their Plex account, so suggest a Plex Home managed user's (the README says how), and it goes only in `config.properties`.
    The optional Immich key (with `immich_server`, their own Immich server: My Photos come from it) is even more theirs:
@@ -164,7 +164,7 @@ Developer Mode; Samsung's home screen stays. Two ways:
 
 - **The release, no tools:** TizenBrew Installer (github.com/reisxd/TizenBrewInstaller) installs the latest GitHub
   release when they type `simbasjungles/free-my-tv`, and on 2023+ TVs signs it with their Samsung account. That build
-  has no TMDB key built in (they type theirs in *Home Settings* → *TMDB key*) and takes the city from the TV's time
+  has no TMDB key built in (they type theirs in *Settings › Location & Media › TMDB Key*) and takes the city from the TV's time
   zone. Walk them through the README's steps.
 - **Their own build** (their city, their TMDB key), below.
 
@@ -215,7 +215,7 @@ Developer Mode; Samsung's home screen stays. Two ways:
    reopens it when the TV comes on worked on a 2019 RU7099 and a 2020 Q80T (a fork's opt-in build, #356), but only
    signed with a Partner-level distributor certificate bound to that TV's DUID, which the person requests from Samsung
    with their own account (Samsung decides who gets that level): the release and TizenBrew's builds can't carry it,
-   a build with another author certificate means uninstalling first (Home Settings and the TMDB key go with it), and
+   a build with another author certificate means uninstalling first (Settings and the TMDB key go with it), and
    certificates, their passwords and the DUID never go in the chat.
 
 ## Releases
@@ -233,7 +233,7 @@ TizenBrew Installer takes the first `.wgt` of the latest GitHub release, so ever
 with a Tizen certificate (`--sign`), which 2017-2022 TVs install as it is; on 2023+ TVs the installer signs it again
 with the person's Samsung certificate. Sign every release with the same author certificate: older TVs refuse an
 update signed by another. `python3 webos/build.py --generic` makes the LG `.ipk` that goes along.
-The release's `FreeMyTV.apk` updates itself (`Updates`: a weekly job, and Home Settings > Updates): it reads
+The release's `FreeMyTV.apk` updates itself (`Updates`: a weekly job, and Settings > Updates): it reads
 `releases/latest`, so keep the asset named `FreeMyTV.apk`, sign it with the project's key, and raise `versionName`
 (compared number by number with the tag, `v1.3.0` > `1.2`) and `versionCode` (Android refuses a lower one). Before
 uploading, `apksigner verify --print-certs FreeMyTV.apk` must show the release certificate
@@ -336,9 +336,9 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   saving it. Never log it. Nothing may escape KeyPage's threads: `:home`'s watchdog counts it as a home screen crash.
   The Watchmode key has the same screen and page (`Prefs.watchmodeKey`, read through `Recs.watchmodeKey()`, checked with
   `/status/`), on Google TV and Android TV only.
-  On LG and Samsung it's typed in Home Settings (no QR: a web app can't serve a page): `Prefs.tmdbKey()` (localStorage)
+  On LG and Samsung it's typed in Settings (no QR: a web app can't serve a page): `Prefs.tmdbKey()` (localStorage)
   wins over `CONFIG.tmdbKey`, and `Data.keyChanged()` fetches the picks again.
-- Continue Watching gets `READ_TV_LISTINGS` with `pm grant` through the TV's own ADB only when picked in Home Settings;
+- Continue Watching gets `READ_TV_LISTINGS` with `pm grant` through the TV's own ADB only when picked in Settings;
   *Original* revokes it with `pm revoke`. Watch Next pictures load only from the TV (`content://`, `android.resource://`),
   never from the network (Up Next asks TMDB for the title's backdrop instead). The app talks only to TMDB, Open-Meteo, YouTube's public channel feeds and thumbnails (`YouTubeFeed`: no account, no key), Binance, Watchmode (with a `watchmode_key`), your Plex
   server (with a `plex_url`), your Immich server (with `immich_server` and its key), Trakt (with a `trakt_client_id`,
@@ -376,7 +376,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
 - Settings come from `config.properties` through the generated `out/gen/io/freemytv/Config.java` (never edit that).
   Built with `--generic`, the place values are empty and `Place` fills them from the TV's time zone
   (`app/assets/zones.json`, written by `tools/make_zones.py` with `web/zones.js`).
-  What the person changes on the TV (`Prefs`: Home Settings, Shelf, Remote Buttons, Sleep Timer) wins over those first values.
+  What the person changes on the TV (`Prefs`: Settings, Shelf, Remote Buttons, Sleep Timer) wins over those first values.
 - `ImmichPhotos` (with `immich_server` and the key sent to that TV; without the key My Photos is unchanged): every 6
   hours, on the home screen's resume, a random choice from the server (`POST /api/search/random`, or one album,
   `Prefs.photoSource`) is downloaded one photo at a time into `Photos.privateInbox` and imported right away, so at most
@@ -644,7 +644,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   passcode. `locked-apps.txt` starts with `!kids` and lists the allowed ones. The Dock is `Kids.DOCK_SCALE` bigger and
   starts with the shows watched in allowed apps (`Kids.shows`, from the profile's `WatchLog`; TMDB backdrops in
   cache/kids), which open straight into the title; holding OK on one offers only Hide (other apps have no menu there). Google TV only.
-- Recent Apps (`RecentApps`, over a 96×54 `ScreenBlur` copy of the window) is off by default: *Home Settings* →
+- Recent Apps (`RecentApps`, over a 96×54 `ScreenBlur` copy of the window) is off by default: *Settings* →
   *Recent Apps* (`Prefs.recents()`: `off`, `drawer`, `home`) adds the drawer shortcut and the app-switch key, and `home`
   also two Home presses within 700 ms (`HomeActivity.onNewIntent`; not offered on Xiaomi TVs, whose remote sends one
   press as a burst); Top Buttons can add it on its own. Only while it's open, it reads the list through the TV's ADB
@@ -674,7 +674,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   followed. The address goes through `lan_server` in `build.sh`: plain HTTP only to the local network. Untested: the
   owner has no Home Assistant yet.
 - What's playing (`NowPlaying`) comes from the apps' media sessions, which Android hands only to an allowed notification
-  listener. A listener could read every notification, so ours follows Home Settings' *Now Playing widget* (off by
+  listener. A listener could read every notification, so ours follows Settings' *Now Playing widget* (off by
   default): turning it on allows it through ADB (`HomeMode.nowPlayingAccess`, `cmd notification allow_listener`; the
   `enabled_notification_listeners` setting grants nothing since Android 8) and proves it took (`Capabilities.LISTENER`,
   else the row shows Unavailable); turning it off, *Original* and the watchdog's revert take it back. The switch to
@@ -689,7 +689,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   symbol; → from Welly opens it into a capsule, ↓ ↑ step through the others (a knock past either end), OK is the
   activity's one control. AirPods joining opens it by itself. It never comes near the right cluster or the logo.
   The web app has it too (`#island`), shown only in the preview: LG and Samsung can't tell what's playing.
-- *At power-on* (Home Settings, `Prefs.powerOn()`: `tv`, the default, `home` or `live`; #396, #346) acts only after a
+- *At power-on* (Settings, `Prefs.powerOn()`: `tv`, the default, `home` or `live`; #396, #346) acts only after a
   full start, never on a wake from standby. `HomeActivity` keeps the uptime of the first time the home screen came up
   in this start (`HomeMode.noteHomeShown`, the file `home-shown` with `Settings.Global.BOOT_COUNT`). `live`: 10 s later,
   if no key reached our window and it's still in front, it opens Live TV as the button does. `home`: a `POWER_ON` job
@@ -698,7 +698,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   Android 14) is still older than that uptime (a key moves it; a Changhong on
   MediaTek stamped it once at 23 s, Home came up at 26 s and its TV center took the screen at 27 s). An unreadable
   stamp counts as a key: nothing moves.
-- *Status icons* (Home Settings, off by default): Wi-Fi or Ethernet, Bluetooth audio (A2DP and headset only: a
+- *Status icons* (Settings, off by default): Wi-Fi or Ethernet, Bluetooth audio (A2DP and headset only: a
   Bluetooth remote is always connected) and a mounted removable drive. Nothing listens while the row is off; Android
   12+ asks for `BLUETOOTH_CONNECT` (*Nearby devices*) when it's turned on, and without it only that icon is missing.
 - A mouse or an air mouse works on the home screen and in Settings (`onTouchEvent`, `onHoverEvent`,

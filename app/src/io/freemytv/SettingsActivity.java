@@ -464,7 +464,7 @@ public class SettingsActivity extends Activity {
             tint.setColor(dark ? 0x2616212D : 0x1FFFFFFF);
             sideVeil.setColor(dark ? 0x52000000 : 0x38162130);
             setFocusable(true);
-            setContentDescription(Ui.tr("mahitTV Settings"));
+            setContentDescription(Ui.tr("Settings"));
             // TalkBack: one item per row, id = row + 1.
             spoken = new Spoken(this, new Spoken.Source() {
                 @Override public void items(List<Integer> out) { for (int i = 1; i <= rowCount(); i++) out.add(i); }
@@ -505,7 +505,7 @@ public class SettingsActivity extends Activity {
                 }
                 case HOME_CHOICE: {
                     String name = row == 0 ? "mahitTV, " + Ui.tr("no ads, with the new screensaver")
-                            : "Original, " + Ui.tr("the TV's factory home screen");
+                            : Ui.tr("Original TV") + ", " + Ui.tr("the TV’s factory home screen");
                     boolean inUse = (row == 0) == freeActive();
                     return name + (inUse ? Ui.tr(". In use") : "") + ", " + Ui.trf("{i} of {n}", "i", row + 1, "n", 2);
                 }
@@ -854,19 +854,19 @@ public class SettingsActivity extends Activity {
         /** What a section holds, in one line under its title; -1 (the root) the whole app. */
         private static String sectionDescription(int s) {
             switch (s) {
-                case S_PROFILES: return Ui.tr("Who's watching, their PINs and their Dock.");
+                case S_PROFILES: return Ui.tr("Who’s watching, their passcodes and their Dock.");
                 case S_APPEARANCE: return Ui.tr("Theme, wallpaper, screensaver and the startup.");
-                case S_LOCATION: return Ui.tr("Your city, weather and the Top Shelf's picks.");
+                case S_LOCATION: return Ui.tr("Your city, weather and the Top Shelf’s picks.");
                 case S_SMART_HOME: return Ui.tr("The Kasa lights the Home tab turns on and off.");
-                case S_WELLY: return Ui.tr("Welly's brain and what it remembers.");
+                case S_WELLY: return Ui.tr("Welly’s brain and what it remembers.");
                 case S_SYSTEM: return Ui.tr("Home screen, remote buttons and the TV itself.");
-                case S_RESET: return Ui.tr("Start over, or bring back the TV's own home screen.");
-                default: return Ui.tr("Your TV's home screen and screensaver");
+                case S_RESET: return Ui.tr("Start over, or bring back the TV’s own home screen.");
+                default: return Ui.tr("Your TV’s home screen and screensaver");
             }
         }
 
         private static String aboutDescription() {
-            return Ui.tr("Which home screen is on, how it compares with the TV's own, and the latest notices.");
+            return Ui.tr("Which home screen is on, how it compares with the TV’s own, and the latest notices.");
         }
 
         /** The screen's title: centred at the top (tvOS), or at the top of the Floating Sidebar's panel. */
@@ -903,7 +903,7 @@ public class SettingsActivity extends Activity {
                 c.drawPath(emblemPath, groupRim);
                 c.restore();
                 if (face == null) Symbols.draw(ctx, c, symbol, LEFT_CX * k, (EMBLEM_TOP + EMBLEM / 2) * k, EMBLEM_SYMBOL * k, primary);
-                if (sidebar) Rtl.text(c, s < 0 ? Ui.tr("mahitTV Settings") : sectionName(s), LEFT_CX * k, 346 * k, title);
+                if (sidebar) Rtl.text(c, s < 0 ? Ui.tr("Settings") : sectionName(s), LEFT_CX * k, 346 * k, title);
                 // tvOS: under the picture, a line about what's focused (the root's rows) or open.
                 String text = screen == ABOUT || root && focus >= SECTIONS ? aboutDescription()
                         : isPage(s) ? pageDescription(s) : sectionDescription(root ? focus : s);
@@ -976,11 +976,11 @@ public class SettingsActivity extends Activity {
             String line;
             String recsError = recs.optString("error");
             int count = recs.optInt("count");
-            if (!hasKey) line = Ui.tr("No TMDB key: see the README (config.properties).");
-            else if (recsError.equals(Recs.NO_KNOWN_APPS)) line = Ui.tr("None of the TV's streaming apps can give picks.");
-            else if (recsError.equals(Recs.NO_APPS)) line = Ui.trf("TMDB has none of the TV's apps for tmdb_region={region}.", "region", Recs.REGION);
-            else if (!recsError.isEmpty()) line = Ui.trf("Error: {error}.", "error", recsError);
-            else if (count > 0) line = Ui.trf("On · {n} titles from the TV's apps, 3 new ones every hour.", "n", count);
+            if (!hasKey) line = Ui.tr("No TMDB key yet: Settings › Location & Media › TMDB Key.");
+            else if (recsError.equals(Recs.NO_KNOWN_APPS)) line = Ui.tr("None of the TV’s streaming apps can give picks.");
+            else if (recsError.equals(Recs.NO_APPS)) line = Ui.trf("TMDB has none of this TV’s apps in {region}.", "region", Recs.REGION);
+            else if (!recsError.isEmpty()) line = Ui.trf("Couldn’t reach TMDB: {error}", "error", Ui.why(recsError));
+            else if (count > 0) line = Ui.trf("On · {n} titles from the TV’s apps, 3 new ones every hour.", "n", count);
             else line = Ui.tr("Fetching titles…");
             ovRecs = TextUtils.ellipsize(line, notice, (LIST_R - LIST_X - 2 * INSET) * k, TextUtils.TruncateAt.END).toString();
             ovCredit = Ui.tr("This product uses the TMDB API but is not endorsed or certified by TMDB.")
@@ -1018,12 +1018,12 @@ public class SettingsActivity extends Activity {
             y += GROUP_GAP * k;
 
             // Original and mahitTV, measured the last time each was on.
-            y = drawHeader(c, Ui.tr("COMPARISON"), y);
+            y = drawHeader(c, Ui.tr("Comparison"), y);
             float pitch = 48 * k, colA = right - 230 * k;
             drawContainer(c, y, y + 4 * pitch);
             metricValue.setColor(secondary);
             float b = y + pitch / 2 + Ui.halfCap(metricValue);
-            Rtl.text(c, Ui.tr("Original"), colA, b, metricValue);
+            Rtl.text(c, Ui.tr("Original TV"), colA, b, metricValue);
             Rtl.text(c, "mahitTV", right, b, metricValue);
             metricValue.setColor(primary);
             metricLabel.setColor(primary);
@@ -1038,14 +1038,14 @@ public class SettingsActivity extends Activity {
             y += 4 * pitch + GROUP_GAP * k;
 
             // The Top Shelf's picks, with the credit TMDB asks for.
-            y = drawHeader(c, Ui.tr("RECOMMENDATIONS"), y);
+            y = drawHeader(c, Ui.tr("Recommendations"), y);
             drawContainer(c, y, y + row);
             notice.setColor(primary);
             Rtl.text(c, ovRecs, x, y + row / 2 + Ui.halfCap(notice), notice);
             y = drawFooter(c, SLOT_CREDIT, ovCredit, y + row, footerPaint) + GROUP_GAP * k;
 
             // How the last switches went.
-            y = drawHeader(c, Ui.tr("NOTICES"), y);
+            y = drawHeader(c, Ui.tr("Notices"), y);
             int shown = Math.max(1, ovNotices);
             drawContainer(c, y, y + shown * row);
             for (int i = 0; i < shown; i++) {
@@ -1536,15 +1536,15 @@ public class SettingsActivity extends Activity {
                     int current = freeActive() ? 0 : 1;
                     cellText[0] = "mahitTV";
                     cellValue[0] = Ui.tr("No ads, with the new screensaver");
-                    cellText[1] = Ui.tr("Original");
-                    cellValue[1] = Ui.tr("The TV's factory home screen");
+                    cellText[1] = Ui.tr("Original TV");
+                    cellValue[1] = Ui.tr("The TV’s factory home screen");
                     for (int i = 0; i < 2; i++) {
                         cellKind[i] = KIND_CHECK;
                         cellOn[i] = i == current;
                     }
                     pushedTitle = Ui.tr("Home Screen");
                     footerA = Ui.tr("Switching takes a few seconds; the screen blinks while it measures.");
-                    footerB = Ui.tr("Original asks for the manager's PIN.");
+                    footerB = Ui.tr("Original TV asks for the manager’s passcode.");
                     break;
                 }
                 case REMOTE_KEYS: {
@@ -1563,7 +1563,7 @@ public class SettingsActivity extends Activity {
                     pushedTitle = Ui.tr("Remote Buttons");
                     footerA = remoteNote();
                     // No key service on this TV (RemoteKeys.FILTER_SAFE): inside other apps the buttons do nothing.
-                    if (!RemoteKeys.FILTER_SAFE) footerB = Ui.tr("On this TV they work on mahitTV's home screen only.");
+                    if (!RemoteKeys.FILTER_SAFE) footerB = Ui.tr("On this TV they work on mahitTV’s home screen only.");
                     else if (RemoteKeys.doublePress()) footerB = Ui.tr("Pressed twice or held: a second or a third app.");
                     break;
                 }
@@ -1595,7 +1595,7 @@ public class SettingsActivity extends Activity {
                             cellOn[i] = PhoneRemote.secret(getContext()) != null;
                         }
                     }
-                    pushedTitle = keyPhone ? Ui.tr("Phone Remote") : keyWatchmode ? Ui.tr("Watchmode key") : Ui.tr("TMDB key");
+                    pushedTitle = keyPhone ? Ui.tr("Phone Remote") : keyWatchmode ? Ui.tr("Watchmode Key") : Ui.tr("TMDB Key");
                     footerA = keyStatus;
                     footerB = keyPurpose;
                     break;
@@ -1667,11 +1667,11 @@ public class SettingsActivity extends Activity {
                 case CLEAN: {
                     pushedTitle = Ui.tr("Clean Up This TV");
                     if (cleanPlanAt < 0) {
-                        pushedNote = fitValue(busyText().isEmpty() ? Ui.tr("Reading this TV's apps…") : busyText(), 900 * k);
+                        pushedNote = fitValue(busyText().isEmpty() ? Ui.tr("Reading this TV’s apps…") : busyText(), 900 * k);
                         break;
                     }
                     if (cleanRowIds.length == 0) {
-                        pushedNote = !cleanError.isEmpty() ? cleanError : Ui.tr("Nothing on this TV is on its list: it's already clean.");
+                        pushedNote = !cleanError.isEmpty() ? cleanError : Ui.tr("Nothing on this TV is on its list: it’s already clean.");
                         break;
                     }
                     cleanCache();
@@ -1999,15 +1999,15 @@ public class SettingsActivity extends Activity {
 
         private String sectionName(int s) {
             switch (s) {
-                case S_PROFILES: return Ui.tr("Profiles & PINs");
+                case S_PROFILES: return Ui.tr("Profiles & Passcodes");
                 case S_APPEARANCE: return Ui.tr("Appearance & Startup");
                 case S_LOCATION: return Ui.tr("Location & Media");
                 case S_SMART_HOME: return Ui.tr("Smart Home");
                 case S_WELLY: return "Welly";
-                case S_SYSTEM: return Ui.tr("System & Original TV");
+                case S_SYSTEM: return Ui.tr("System");
                 case P_APP_LOCK: return AppLock.kids(getContext()) ? Ui.tr("Kids Mode") : Ui.tr("App Lock");
                 case P_SCREEN_TIME: return Ui.tr("Screen Time");
-                case P_PINS: return Ui.tr("Family PINs");
+                case P_PINS: return Ui.tr("Family Passcodes");
                 case P_WIDGETS: case P_NOW: return Ui.tr("Widgets");
                 case P_SAVER: return Ui.tr("Screensaver");
                 case P_AMBIENCE: return Ui.tr("Holidays & Weather");
@@ -2033,7 +2033,7 @@ public class SettingsActivity extends Activity {
                 String text = busyText();
                 return text.isEmpty() ? Ui.tr("Starting…") : text;
             }
-            return freeActive() ? "mahitTV" : Ui.tr("Original");
+            return freeActive() ? "mahitTV" : Ui.tr("Original TV");
         }
 
         private boolean originalNow() {
@@ -2226,7 +2226,7 @@ public class SettingsActivity extends Activity {
 
         private String groupTitle(int g) {
             switch (g) {
-                case G_PINS: return Ui.tr("Family PINs");
+                case G_PINS: return Ui.tr("Family Passcodes");
                 case G_LOOK: return Ui.tr("Look");
                 case G_SAVER: return Ui.tr("Screensaver");
                 case G_STARTUP: return Ui.tr("Startup & Accessibility");
@@ -2255,42 +2255,36 @@ public class SettingsActivity extends Activity {
             Context c = getContext();
             switch (g) {
                 case G_YOU: return ProfileManager.current(c).guest()
-                        ? Ui.tr("Guest's Dock, theme and Welly chats are forgotten when the TV locks.") : null;
-                case G_PINS: return Ui.tr("Changing a PIN asks for the manager's PIN.");
-                case G_GLOW: return Ui.tr("A light around the picture in the album art's colours, pulsing with the beat while a music app plays.");
+                        ? Ui.tr("Guest’s Dock, theme and Welly chats are forgotten when the TV locks.") : null;
+                case G_PINS: return Ui.tr("Changing a passcode asks for the manager’s passcode.");
+                case G_GLOW: return Ui.tr("A light around the picture in the album art’s colours, pulsing with the beat while a music app plays.");
                 case G_AMBIENCE: return Ui.tr("On the TV tab. Fairy Lights, the greeting and the snow show while the Holiday Look does.");
                 case G_GLANCE: return Ui.tr("Glass tiles on either side of the clock on the TV tab, while Show Widgets is on. When more are on than fit, they take turns every 12 seconds.");
-                case G_SCREEN_TIME: return Ui.tr("Today's time in each app, from the TV's own records. Nothing leaves the TV.");
+                case G_SCREEN_TIME: return Ui.tr("Today’s time in each app, from the TV’s own records. Nothing leaves the TV.");
                 case G_APP_LOCK:
                     if (AppLock.kids(c)) {
                         ProfileManager.Profile m = ProfileManager.manager(c);
-                        return AppLock.hasCode(c) ? Ui.trf("Only the allowed apps show and open, with the shows watched in them as big posters. Settings, other apps and leaving this profile need {name}'s passcode.", "name", m.name)
+                        return AppLock.hasCode(c) ? Ui.trf("Only the allowed apps show and open, with the shows watched in them as big posters. Settings, other apps and leaving this profile need {name}’s passcode.", "name", m.name)
                                 : Ui.trf("Kids mode starts once {name} has a passcode.", "name", m.name);
                     }
-                    return Ui.tr("Locked apps ask for a passcode when opened from mahitTV. Forgot the App Passcode? Your profile's passcode resets it.");
-                case G_PHOTOS: return Photos.files(c).isEmpty() ? Ui.tr("Send them from a computer: see “Your own photos” in the README.") : null;
+                    return Ui.tr("Locked apps ask for a passcode when opened from mahitTV. Forgot the App Passcode? Your profile’s passcode resets it.");
+                case G_PHOTOS: return Photos.files(c).isEmpty() ? Ui.tr("Send photos from a computer and they show up here.") : null;
                 case G_SAVER: return Ui.tr("Photos, a depth-layered Nature Clock, Aurora, Apple Aerials, a dim clock on black or Welly napping on a hill.");
                 case G_STARTUP: return Ui.tr("The Liquid Glass mahitTV startup when the TV turns on.");
                 case G_WEATHER: return Ui.tr("Weather data by Open-Meteo.com. Location data based on GeoNames.");
                 case G_WIDGETS: return Prefs.quotes() ? null : Ui.tr("Turn on the Quotes widget to pick its coins.");
-                case G_MEDIA: return Ui.tr("Keys live only in config.properties on the computer, never on screen.");
-                case G_LIGHTS: {
-                    String read = Ui.tr("Read only: the Home tab turns the lights on and off.");
-                    for (int i = 0; i < LIGHTS.length; i++) {   // one says "Not set up": where it's set
-                        if (light(R_LIGHT + i) == null) return read + " " + Ui.tr("Not in kasa= in config.properties on the computer.");
-                    }
-                    return read;
-                }
-                case G_BRAIN: return Ui.tr("Set in config.properties: gemini_key, welly_model and ollama_url.");
+                case G_MEDIA: return Ui.tr("Keys are kept only on this TV and are never shown.");
+                case G_LIGHTS: return Ui.tr("Read only: the Home tab turns the lights on and off.");
+                case G_BRAIN: return WellyBrain.configured() ? null : Ui.tr("Not set up yet. The README says how.");
                 case G_MEMORY: return armed == R_FORGET ? Ui.tr("OK again clears it. Any other key keeps it.")
-                        : Ui.tr("Clears Welly's chats, what it learned and this profile's watch history.");
-                case G_REMOTE: return Ui.tr("Turns off the promo and tracking apps CleanYourTV lists for this TV. Nothing is uninstalled, and Original turns them back on. Asks for the manager's PIN.");
+                        : Ui.tr("Clears Welly’s chats, what it learned and this profile’s watch history.");
+                case G_REMOTE: return Ui.tr("Turns off the promo and tracking apps CleanYourTV lists for this TV. Nothing is uninstalled, and Original TV turns them back on. Asks for the manager’s passcode.");
                 case G_TV: return Ui.tr("Also lists system apps that only have a phone-style entry.");
-                case G_DEBUG: return Ui.tr("Some TVs turn USB debugging off after an update or a restart, and Close, Welly's TV controls and Original stop working. This turns it back on within a minute.");
+                case G_DEBUG: return Ui.tr("Some TVs turn USB debugging off after an update or a restart, and Close, Welly’s TV controls and Original TV stop working. This turns it back on within a minute.");
                 case G_RESET: return armed == R_RESET ? Ui.tr("OK again resets it. Any other key keeps it.")
-                        : Ui.tr("Clears every profile's Dock, theme, PIN changes, Welly memory and history. Language, city and remote buttons stay. Asks for the manager's PIN.");
+                        : Ui.tr("Clears every profile’s Dock, theme, passcode changes, Welly memory and history. Language, city and remote buttons stay. Asks for the manager’s passcode.");
                 case G_RESTORE: return armed == R_RESTORE ? Ui.tr("OK again restores it. Any other key keeps mahitTV.")
-                        : Ui.tr("Turns mahitTV mode off and brings back the TV's own home screen; mahitTV stays installed. Asks for the manager's PIN.");
+                        : Ui.tr("Turns mahitTV mode off and brings back the TV’s own home screen; mahitTV stays installed. Asks for the manager’s passcode.");
                 default: return null;
             }
         }
@@ -2421,7 +2415,7 @@ public class SettingsActivity extends Activity {
                 handler.post(() -> {
                     usageGranting = false;
                     if (ok) loadUsage();
-                    else Toast.makeText(c, Ui.tr("Couldn't turn on Screen Time."), Toast.LENGTH_LONG).show();
+                    else Toast.makeText(c, Ui.tr("Couldn’t turn on Screen Time."), Toast.LENGTH_LONG).show();
                     cellsDirty = true;
                     invalidate();
                 });
@@ -2492,7 +2486,7 @@ public class SettingsActivity extends Activity {
 
         private static String lightName(int i) {
             switch (i) {
-                case 0: return Ui.tr("Parents' Room Tube Light");
+                case 0: return Ui.tr("Parents’ Room Tube Light");
                 case 1: return Ui.tr("My Room Lamp");
                 case 2: return Ui.tr("My Room Tube Light");
                 default: return Ui.tr("Living Room Lightbulb");
@@ -2528,7 +2522,7 @@ public class SettingsActivity extends Activity {
                 case R_GUEST: return Ui.tr("Guest Mode: nothing is saved");
                 case R_SWITCH: return Ui.tr("Switch Profile");
                 case R_CHARACTER: return Ui.tr("Picture");
-                case R_CHANGE_PIN: return Ui.tr("Change PIN");
+                case R_CHANGE_PIN: return Ui.tr("Change Passcode");
                 case R_DOCK: return Ui.tr("Dock");
                 case R_LOCKED_APPS: return AppLock.kids(getContext()) ? Ui.tr("Allowed Apps") : Ui.tr("Locked Apps");
                 case R_GLOW: return Ui.tr("Music Glow");
@@ -2585,32 +2579,32 @@ public class SettingsActivity extends Activity {
                 case R_SETUP: return Ui.tr("Run Setup Again");
                 case R_INTRO_PREVIEW: return Ui.tr("Preview Startup Animation");
                 case R_PHOTOS: return Ui.tr("My Photos");
-                case R_INTRO: return Ui.tr("Startup animation & chime");
-                case R_SOUNDS: return Ui.tr("Navigation sounds");
-                case R_MOTION: return Ui.tr("Reduce motion");
-                case R_TRANSPARENCY: return Ui.tr("Reduce transparency");
+                case R_INTRO: return Ui.tr("Startup Animation & Chime");
+                case R_SOUNDS: return Ui.tr("Navigation Sounds");
+                case R_MOTION: return Ui.tr("Reduce Motion");
+                case R_TRANSPARENCY: return Ui.tr("Reduce Transparency");
                 case R_CITY: return Ui.tr("City");
                 case R_DATE_TIME: return Ui.tr("Date & Time");
                 case R_TEMPERATURE: return Ui.tr("Temperature");
-                case R_WEATHER: return Ui.tr("Weather widget");
+                case R_WEATHER: return Ui.tr("Weather Widget");
                 case R_FORECAST: return Ui.tr("Forecast");
-                case R_PLAYING: return Ui.tr("Now Playing widget");
+                case R_PLAYING: return Ui.tr("Now Playing Widget");
                 case R_UP_NEXT: return Ui.tr("Up Next in Control Center");
-                case R_QUOTES: return Ui.tr("Quotes widget");
-                case R_SAVER: return Ui.tr("Watch from the screensaver");
-                case R_TMDB: return Ui.tr("TMDB key");
-                case R_WATCHMODE: return Ui.tr("Watchmode key");
+                case R_QUOTES: return Ui.tr("Quotes Widget");
+                case R_SAVER: return Ui.tr("Watch from the Screensaver");
+                case R_TMDB: return Ui.tr("TMDB Key");
+                case R_WATCHMODE: return Ui.tr("Watchmode Key");
                 case R_PICKS_FROM: return Ui.tr("Picks from");
-                case R_CARTOONS: return Ui.tr("Cartoons and anime");
+                case R_CARTOONS: return Ui.tr("Cartoons and Anime");
                 case R_TRAKT: return "Trakt";
                 case R_PHOTO_SOURCE: return Ui.tr("My Photos");
                 case R_CLOCK: return Ui.tr("Clock");
-                case R_POWER_ON: return Ui.tr("At power-on");
-                case R_TOP_SHELF: return Ui.tr("Top Shelf auto-advance");
-                case R_CHECK: return Ui.tr("Check again");
+                case R_POWER_ON: return Ui.tr("At Power-On");
+                case R_TOP_SHELF: return Ui.tr("Top Shelf Auto-Advance");
+                case R_CHECK: return Ui.tr("Check Again");
                 case R_GEMINI: return "Gemini";
-                case R_OLLAMA: return Ui.tr("Ollama fallback");
-                case R_FORGET: return Ui.trf("Clear Welly's memory for {name}", "name", ProfileManager.current(c).name);
+                case R_OLLAMA: return Ui.tr("Ollama Fallback");
+                case R_FORGET: return Ui.trf("Clear Welly’s memory for {name}", "name", ProfileManager.current(c).name);
                 case R_HOME: return Ui.tr("Home Screen");
                 case R_SCREENSAVER: return Ui.tr("Preview");
                 case R_TOP_BUTTONS: return Ui.tr("Top Buttons");
@@ -2628,8 +2622,8 @@ public class SettingsActivity extends Activity {
                 case R_TV_ACCESSIBILITY: return Ui.tr("Accessibility");
                 case R_TV_REMOTES: return Ui.tr("Remotes & Accessories");
                 case R_LANGUAGE: return Ui.tr("Language");
-                case R_SYSTEM_APPS: return Ui.tr("Show system apps");
-                case R_APP_COUNT: return Ui.tr("Apps found");
+                case R_SYSTEM_APPS: return Ui.tr("Show System Apps");
+                case R_APP_COUNT: return Ui.tr("Apps Found");
                 case R_SAVER_STYLE: return Ui.tr("saver|Type");   // Screensaver › Type, as tvOS
                 case R_SAVER_SCENE: return Ui.tr("Screensaver Scene");
                 case R_SAVER_CLOCK: return Ui.tr("Clock Style");
@@ -2656,7 +2650,7 @@ public class SettingsActivity extends Activity {
             }
             if (id >= R_COIN && id < R_LIGHT) return onOff(Prefs.quotes() && Prefs.coin(id - R_COIN));
             if (id >= R_OTHER && id < R_COIN) {
-                return ProfileManager.needsPin(c, other(id)) ? Ui.tr("Set") : Ui.tr("No PIN");
+                return ProfileManager.needsPin(c, other(id)) ? Ui.tr("Set") : Ui.tr("No Passcode");
             }
             if (armed == id) return Ui.tr("Press OK again");
             if (id >= R_USAGE && id < R_USAGE + ScreenTime.TOP) {
@@ -2670,7 +2664,7 @@ public class SettingsActivity extends Activity {
                     ProfileManager.Profile me = ProfileManager.current(c);
                     return me.manager() ? Ui.tr("Manager") : me.guest() ? Ui.tr("Guest") : Ui.tr("Family");
                 }
-                case R_CHANGE_PIN: return ProfileManager.needsPin(c, ProfileManager.current(c)) ? "" : Ui.tr("No PIN");
+                case R_CHANGE_PIN: return ProfileManager.needsPin(c, ProfileManager.current(c)) ? "" : Ui.tr("No Passcode");
                 case R_LOCKED_APPS: {
                     int n = AppLock.kids(c) ? AppLock.allowedApps(c).size() : AppLock.lockedApps(c).size();
                     return n == 0 ? Ui.tr("Off") : Ui.plural("plural|one:{n} app|other:{n} apps", n);
@@ -2708,7 +2702,7 @@ public class SettingsActivity extends Activity {
                 case R_MOTION: return onOff(reduceMotion);
                 case R_TRANSPARENCY: return onOff(highContrast);
                 case R_CITY: return !cityStatus.isEmpty() ? cityStatus : Prefs.city().isEmpty() ? "—" : Prefs.city();
-                case R_DATE_TIME: return zoneWrong ? Ui.tr("Check the time zone") : zoneName;
+                case R_DATE_TIME: return zoneWrong ? Ui.tr("Check the Time Zone") : zoneName;
                 case R_TEMPERATURE: {
                     String unit = Prefs.temperature();
                     return unit.equals("C") ? "°C" : unit.equals("F") ? "°F" : Ui.tr("unit|Automatic");
@@ -2735,7 +2729,7 @@ public class SettingsActivity extends Activity {
                 }
                 case R_POWER_ON: {
                     String power = Prefs.powerOn();
-                    return power.equals("home") ? Ui.tr("power|Home screen") : power.equals("live") ? Ui.tr("Live TV") : Ui.tr("TV's choice");
+                    return power.equals("home") ? Ui.tr("power|Home screen") : power.equals("live") ? Ui.tr("Live TV") : Ui.tr("TV’s choice");
                 }
                 case R_TOP_SHELF: return Ui.trf("Every {n} s", "n", TOP_SHELF_SECONDS);
                 case R_CHECK: return checking > 0 ? Ui.tr("Checking…") : "";
@@ -3048,7 +3042,7 @@ public class SettingsActivity extends Activity {
                     l.add(new String[] {"12", Ui.tr("12 hours")});
                     break;
                 case R_POWER_ON:
-                    l.add(new String[] {"tv", Ui.tr("TV's choice")});
+                    l.add(new String[] {"tv", Ui.tr("TV’s choice")});
                     l.add(new String[] {"home", Ui.tr("power|Home screen")});
                     l.add(new String[] {"live", Ui.tr("Live TV")});
                     break;
@@ -3136,8 +3130,8 @@ public class SettingsActivity extends Activity {
                     l.add(new String[] {AppLock.WITH_APP, Ui.tr("App Passcode")});
                     break;
                 default:   // another profile's PIN
-                    l.add(new String[] {"set", Ui.tr("Set PIN")});
-                    l.add(new String[] {"remove", Ui.tr("Remove PIN")});
+                    l.add(new String[] {"set", Ui.tr("Set Passcode")});
+                    l.add(new String[] {"remove", Ui.tr("Remove Passcode")});
             }
             return l;
         }
@@ -3398,7 +3392,7 @@ public class SettingsActivity extends Activity {
                     ProfileManager.Profile me = ProfileManager.current(c);
                     WellyMemory.clear(c, me);
                     WatchLog.clear(c);
-                    say(Ui.trf("Welly's memory for {name} is cleared.", "name", me.name));
+                    say(Ui.trf("Welly’s memory for {name} is cleared.", "name", me.name));
                     return false;
                 case R_HOME:
                     if (busy()) return false;
@@ -3449,7 +3443,7 @@ public class SettingsActivity extends Activity {
                 case R_RESET:
                 case R_RESTORE: {
                     if (id == R_RESTORE && originalNow()) {
-                        say(Ui.tr("The TV's original home screen is already on."));
+                        say(Ui.tr("The TV’s original home screen is already on."));
                         return false;
                     }
                     if (id == R_RESTORE && busy()) return false;
@@ -3578,9 +3572,9 @@ public class SettingsActivity extends Activity {
             cleanError = clean.optString("error");
             cleanModel = clean.optString("title");
             cleanKind = clean.optInt("kind");
-            String from = cleanKind == Debloat.EXACT ? Ui.trf("CleanYourTV's list for {model}.", "model", cleanModel)
-                    : cleanKind == Debloat.SIMILAR ? Ui.trf("CleanYourTV's list for a similar TV: {model}.", "model", cleanModel)
-                    : Ui.trf("CleanYourTV's list for the TV with the most apps in common: {model}.", "model", cleanModel);
+            String from = cleanKind == Debloat.EXACT ? Ui.trf("CleanYourTV’s list for {model}.", "model", cleanModel)
+                    : cleanKind == Debloat.SIMILAR ? Ui.trf("CleanYourTV’s list for a similar TV: {model}.", "model", cleanModel)
+                    : Ui.trf("CleanYourTV’s list for the TV with the most apps in common: {model}.", "model", cleanModel);
             cleanFrom = cleanModel.isEmpty() ? "" : from;
             cleanItems = clean.optJSONArray("items");
             if (cleanItems == null) cleanItems = new JSONArray();
@@ -3632,16 +3626,16 @@ public class SettingsActivity extends Activity {
         private String cleanHint(int id) {
             if (id == CLEAN_APPLY) {
                 return armed == ARM_CLEAN ? Ui.tr("OK again turns them off. Any other key keeps them.")
-                        : Ui.tr("Nothing is uninstalled: they're only turned off, and Original turns them back on.");
+                        : Ui.tr("Nothing is uninstalled: they’re only turned off, and Original TV turns them back on.");
             }
             if (id == CLEAN_UNDO) return Ui.tr("Turns back on only what Clean Up turned off.");
             switch (cleanItem(id).optInt("w")) {
                 case Debloat.SAFE: return Ui.tr("OK chooses whether this one goes off.");
-                case Debloat.SYSTEM: return Ui.tr("Stays on: Android or the TV needs it to start, or it's a factory menu.");
-                case Debloat.TV_NEEDS: return Ui.tr("Stays on: the TV's inputs or remote use it.");
+                case Debloat.SYSTEM: return Ui.tr("Stays on: Android or the TV needs it to start, or it’s a factory menu.");
+                case Debloat.TV_NEEDS: return Ui.tr("Stays on: the TV’s inputs or remote use it.");
                 case Debloat.WIFI: return Ui.tr("Stays on: turning it off would erase a saved Wi-Fi network.");
                 case Debloat.HOME: return Ui.tr("Stays on: only Home Screen switches home screens and screensavers.");
-                default: return Ui.tr("Stays on: I couldn't check what the TV's inputs need. Try again later.");
+                default: return Ui.tr("Stays on: I couldn’t check what the TV’s inputs need. Try again later.");
             }
         }
 
@@ -3790,14 +3784,14 @@ public class SettingsActivity extends Activity {
         private String pinTitle() {
             Context c = getContext();
             switch (pinStep) {
-                case PIN_OLD: return Ui.tr("Enter your current PIN");
-                case PIN_NEW: return pinFor.id.equals(ProfileManager.current(c).id) ? Ui.tr("Enter a new PIN")
-                        : Ui.trf("Enter a new PIN for {name}", "name", pinFor.name);
-                case PIN_CONFIRM: return Ui.tr("Enter the new PIN again");
+                case PIN_OLD: return Ui.tr("Enter Passcode");
+                case PIN_NEW: return pinFor.id.equals(ProfileManager.current(c).id) ? Ui.tr("Enter a New Passcode")
+                        : Ui.trf("Enter a New Passcode for {name}", "name", pinFor.name);
+                case PIN_CONFIRM: return Ui.tr("Enter the New Passcode Again");
                 case PIN_LOCK: return Ui.tr("Enter Passcode");
                 case PIN_APP_NEW: return Ui.tr("Enter a New App Passcode");
                 case PIN_APP_CONFIRM: return Ui.tr("Enter the New Passcode Again");
-                default: return Ui.trf("Enter {name}'s PIN", "name", ProfileManager.manager(c).name);
+                default: return Ui.trf("Enter {name}’s Passcode", "name", ProfileManager.manager(c).name);
             }
         }
 
@@ -3805,11 +3799,11 @@ public class SettingsActivity extends Activity {
             if (pinStep == PIN_LOCK || pinStep == PIN_APP_NEW || pinStep == PIN_APP_CONFIRM) return Ui.tr("App Lock");
             if (pinStep != PIN_MANAGER) return pinFor.name;
             switch (pinThen) {
-                case THEN_SET: return Ui.trf("To set {name}'s PIN", "name", pinFor.name);
-                case THEN_REMOVE: return Ui.trf("To remove {name}'s PIN", "name", pinFor.name);
+                case THEN_SET: return Ui.trf("To set {name}’s passcode", "name", pinFor.name);
+                case THEN_REMOVE: return Ui.trf("To remove {name}’s passcode", "name", pinFor.name);
                 case THEN_RESET: return Ui.tr("To reset all mahitTV data");
                 case THEN_CLEAN: return Ui.tr("To clean up this TV");
-                default: return Ui.tr("To restore the TV's original home screen");
+                default: return Ui.tr("To restore the TV’s original home screen");
             }
         }
 
@@ -3932,7 +3926,7 @@ public class SettingsActivity extends Activity {
                         leavePin();
                     } else {
                         startPinStep(PIN_APP_NEW);
-                        fail(Ui.tr("The passcodes didn't match. Try again."));
+                        fail(Ui.tr("The passcodes didn’t match. Try again."));
                     }
                     break;
                 case PIN_OLD:
@@ -3951,12 +3945,12 @@ public class SettingsActivity extends Activity {
                     if (d.equals(pinFirst)) {
                         ProfileManager.setPin(c, pinFor, d);
                         AppLock.profileChanged(c);   // the remote's buttons know whether there's a code to ask
-                        say(pinFor.id.equals(ProfileManager.current(c).id) ? Ui.tr("Your PIN is changed.")
-                                : Ui.trf("{name}'s PIN is set.", "name", pinFor.name));
+                        say(pinFor.id.equals(ProfileManager.current(c).id) ? Ui.tr("Your passcode is changed.")
+                                : Ui.trf("{name}’s passcode is set.", "name", pinFor.name));
                         leavePin();
                     } else {
                         startPinStep(PIN_NEW);
-                        fail(Ui.tr("The PINs didn't match. Enter the new one again."));
+                        fail(Ui.tr("The passcodes didn’t match. Try again."));
                     }
             }
             invalidate();
@@ -3972,7 +3966,7 @@ public class SettingsActivity extends Activity {
                     return;
                 case THEN_REMOVE:
                     ProfileManager.setPin(c, pinFor, "");
-                    say(Ui.trf("{name} has no PIN now.", "name", pinFor.name));
+                    say(Ui.trf("{name} has no passcode now.", "name", pinFor.name));
                     leavePin();
                     return;
                 case THEN_RESET:
@@ -3998,7 +3992,7 @@ public class SettingsActivity extends Activity {
 
         private void wrongPin(ProfileManager.Profile p) {
             long wait = ProfileManager.waitLeft(p);
-            fail(wait > 0 ? Ui.trf("Too many tries. Wait {n} s.", "n", (wait + 999) / 1000) : Ui.tr("Wrong PIN. Try again."));
+            fail(wait > 0 ? Ui.trf("Too many tries. Wait {n} s.", "n", (wait + 999) / 1000) : Ui.tr("Wrong passcode. Try again."));
         }
 
         /** Wrong: the head-shake (±18 px), the knock, the dots clear and the message says why. */
@@ -4495,7 +4489,7 @@ public class SettingsActivity extends Activity {
                     // The link is sent from a computer (it opens the calendar, so it's never typed into Settings or kept in Prefs).
                     if (Prefs.glanceCalendar()) new Thread(() -> {
                         if (Secrets.get(c, Secrets.ICAL_URL).isEmpty()) post(() -> Toast.makeText(c, Ui.tr(
-                                "Send your calendar's iCal link from a computer: python3 tools/send_key.py ical_url"), Toast.LENGTH_LONG).show());
+                                "Send your calendar’s iCal link from a computer: python3 tools/send_key.py ical_url"), Toast.LENGTH_LONG).show());
                     }).start();
                     return;
                 }
@@ -4566,7 +4560,7 @@ public class SettingsActivity extends Activity {
             if (Ui.tr("Searching…").equals(cityStatus)) return;
             EditText field = new EditText(activity);
             field.setSingleLine(true);
-            field.setHint(Ui.tr("Type the city's name"));
+            field.setHint(Ui.tr("Type the city’s name"));
             field.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
             AlertDialog dialog = new AlertDialog.Builder(activity, dialogTheme())
                     .setTitle(Ui.tr("City"))
@@ -4625,7 +4619,7 @@ public class SettingsActivity extends Activity {
                     error = found.isEmpty() ? Ui.tr("No city with that name.") : "";
                 } catch (Exception e) {
                     found = new ArrayList<>();
-                    error = Ui.trf("Couldn't search now: {error}", "error", e.getMessage());
+                    error = Ui.trf("Couldn’t search now: {error}", "error", Ui.why(e));
                     AppLog.w("city search: " + e.getMessage());
                 }
                 List<String[]> result = found;
@@ -4671,7 +4665,7 @@ public class SettingsActivity extends Activity {
             stopKeyPage();
             InetAddress lan = KeyPage.lanAddress(getContext());
             if (lan == null) {
-                setKeyStatus(Ui.tr("The TV isn't on a network: connect it, or type the key."), true);
+                setKeyStatus(Ui.tr("The TV isn’t on a network: connect it, or type the key."), true);
             } else {
                 try {
                     keyPage = new KeyPage(lan, keyWatchmode, keyListener);
@@ -4681,7 +4675,8 @@ public class SettingsActivity extends Activity {
                     setKeyStatus(Ui.tr("Waiting for your phone. The code works for 5 minutes."), false);
                 } catch (IOException | RuntimeException e) {
                     stopKeyPage();
-                    setKeyStatus(Ui.trf("Error: {error}.", "error", e.getMessage()), true);
+                    setKeyStatus(Ui.trf("Couldn’t show the code: {error}", "error", Ui.why(e)), true);
+                    AppLog.w("key page: " + e);
                 }
             }
             keyRowsChanged();
@@ -4708,7 +4703,7 @@ public class SettingsActivity extends Activity {
         /** Off the UI thread: checks the key with TMDB and saves it if it works. Null when it's saved, else why not. */
         private String saveKey(String pasted) {
             String key = Recs.cleanKey(pasted);
-            String why = key.isEmpty() ? Ui.tr("That doesn't look like a TMDB key.") : Recs.checkKey(key);
+            String why = key.isEmpty() ? Ui.tr("That doesn’t look like a TMDB key.") : Recs.checkKey(key);
             if (why == null) Prefs.setTmdbKey(key);
             keyChecked(why, false, Ui.tr("Saved. The picks arrive in a moment."));
             return why;
@@ -4717,9 +4712,9 @@ public class SettingsActivity extends Activity {
         /** As saveKey, for the Watchmode key. */
         private String saveWatchmodeKey(String pasted) {
             String key = Recs.cleanKey(pasted);
-            String why = key.isEmpty() ? Ui.tr("That doesn't look like a Watchmode key.") : Recs.checkWatchmodeKey(key);
+            String why = key.isEmpty() ? Ui.tr("That doesn’t look like a Watchmode key.") : Recs.checkWatchmodeKey(key);
             if (why == null) Prefs.setWatchmodeKey(key);
-            keyChecked(why, true, Ui.tr("Saved. The picks' pages arrive in a moment."));
+            keyChecked(why, true, Ui.tr("Saved. The picks’ pages arrive in a moment."));
             return why;
         }
 
@@ -4778,12 +4773,12 @@ public class SettingsActivity extends Activity {
             if (keyChecking) return;
             EditText field = new EditText(activity);
             field.setSingleLine(true);
-            field.setHint(keyWatchmode ? Ui.tr("Watchmode key") : Ui.tr("API Read Access Token or API Key"));
+            field.setHint(keyWatchmode ? Ui.tr("Watchmode Key") : Ui.tr("API Read Access Token or API Key"));
             field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
                     | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
             field.setImeOptions(EditorInfo.IME_ACTION_DONE);
             AlertDialog dialog = new AlertDialog.Builder(activity, dialogTheme())
-                    .setTitle(keyWatchmode ? Ui.tr("Watchmode key") : Ui.tr("TMDB key"))
+                    .setTitle(keyWatchmode ? Ui.tr("Watchmode Key") : Ui.tr("TMDB Key"))
                     .setView(field)
                     .setPositiveButton(Ui.tr("Save"), (d, which) -> typedKey(field.getText().toString()))
                     .setNegativeButton(Ui.tr("Cancel"), null)
@@ -4933,7 +4928,7 @@ public class SettingsActivity extends Activity {
             String user = Trakt.user(c).isEmpty() ? "Trakt" : Trakt.user(c);
             new AlertDialog.Builder(activity, dialogTheme())
                     .setTitle("Trakt")
-                    .setMessage(Ui.trf("Sign out of {name}? The picks go back to TMDB's alone.", "name", user))
+                    .setMessage(Ui.trf("Sign out of {name}? The picks go back to TMDB’s alone.", "name", user))
                     .setPositiveButton(Ui.tr("Sign out"), (d, which) -> { Trakt.signOut(c); invalidate(); })
                     .setNegativeButton(Ui.tr("Cancel"), null)
                     .show();
@@ -4948,7 +4943,7 @@ public class SettingsActivity extends Activity {
                     ? Ui.trf("TCL blocks mahitTV from running in the background, so nothing changed. From a computer, "
                             + "run this, then try again: {command}", "command",
                             "adb shell \"appops set io.freemytv AUTO_START allow || appops set io.freemytv APP_AUTO_START allow\"")
-                    : Ui.tr("The TV didn't let mahitTV run in the background, so nothing changed. Try again in a minute.");
+                    : Ui.tr("The TV didn’t let mahitTV run in the background, so nothing changed. Try again in a minute.");
         }
 
         private final KeyPage.Listener keyListener = new KeyPage.Listener() {
@@ -4986,8 +4981,8 @@ public class SettingsActivity extends Activity {
             String steps = Ui.tr("Use your phone as the remote:")
                     + "\n1. " + Ui.tr("Connect the phone to the same Wi-Fi as the TV.")
                     + "\n2. " + Ui.tr("Scan this code with its camera.")
-                    + "\n3. " + Ui.tr("Swipe to move, tap to select, hold for more. Type on the phone's keyboard.")
-                    + "\n" + Ui.tr("Add the page to the phone's home screen to keep it.");
+                    + "\n3. " + Ui.tr("Swipe to move, tap to select, hold for more. Type on the phone’s keyboard.")
+                    + "\n" + Ui.tr("Add the page to the phone’s home screen to keep it.");
             int width = Math.round((LIST_R - LIST_X - 2 * INSET - QR_SIDE - 40) * k);
             keySteps = StaticLayout.Builder.obtain(steps, 0, steps.length(), footerPaint, width).setLineSpacing(6 * k, 1).build();
             keyPurpose = Ui.tr("Anyone with the code can control the TV from the home network. Forget Phones makes a new one.");
@@ -5017,8 +5012,8 @@ public class SettingsActivity extends Activity {
                     phoneTries = tries + 1;
                     handler.postDelayed(phonePoll, 500);
                 } else {
-                    setKeyStatus(KeyPage.lanAddress(getContext()) == null ? Ui.tr("The TV isn't on a network.")
-                            : Ui.tr("Needs mahitTV mode: turn it on in System & Original TV → Home Screen."), true);
+                    setKeyStatus(KeyPage.lanAddress(getContext()) == null ? Ui.tr("The TV isn’t on a network.")
+                            : Ui.tr("Needs mahitTV mode: Settings › System › Home Screen."), true);
                 }
             }
             keyRowsChanged();
@@ -5042,12 +5037,12 @@ public class SettingsActivity extends Activity {
                     + "\n2. " + Ui.tr("Copy the API key it gives you.")
                     + "\n3. " + Ui.tr("Scan this code with your phone and paste the key there.")
                     : "\n1. " + Ui.tr("Create an account at themoviedb.org.")
-                    + "\n2. " + Ui.tr("Open Settings → API and request a developer key.")
+                    + "\n2. " + Ui.tr("Open Settings › API and request a developer key.")
                     + "\n3. " + Ui.tr("Scan this code with your phone and paste the API Read Access Token (or the API Key) there."));
             int width = Math.round((LIST_R - LIST_X - 2 * INSET - QR_SIDE - 40) * k);
             keySteps = StaticLayout.Builder.obtain(steps, 0, steps.length(), footerPaint, width).setLineSpacing(6 * k, 1).build();
-            String purpose = watchmode ? Ui.tr("The key makes a pick open the title's page in its app, where the app allows it.")
-                    : Ui.tr("The key brings the picks: what's trending on your streaming apps, with their photos on the screensaver.");
+            String purpose = watchmode ? Ui.tr("The key makes a pick open the title’s page in its app, where the app allows it.")
+                    : Ui.tr("The key brings the picks: what’s trending on your streaming apps, with their photos on the screensaver.");
             keyPurpose = purpose;
             keyHelp = purpose + " " + steps.replace('\n', ' ');
             startKeyPage();

@@ -151,7 +151,7 @@ final class Performance {
                     act.getWindow().removeOnFrameMetricsAvailableListener(listener);
                 } catch (RuntimeException ignored) {
                 }
-                if (tell) Toast.makeText(act, Ui.tr("mahitTV will use lighter animations to stay smooth on this TV. Settings > System > Performance changes it."),
+                if (tell) Toast.makeText(act, Ui.tr("mahitTV will use lighter animations to stay smooth on this TV. Settings › System › Performance changes it."),
                         Toast.LENGTH_LONG).show();
             });
             t.quitSafely();

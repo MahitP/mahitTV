@@ -16,7 +16,7 @@
   if (!H) return;
 
   // house.json's names, as literal tr() calls so tools/translate.py packs them (HouseView uses the same).
-  var NAMES = {"Parents' Room": tr('Parents\' Room'), 'My Room': tr('My Room'), 'Living Room': tr('Living Room'),
+  var NAMES = {"Parents' Room": tr('Parents’ Room'), 'My Room': tr('My Room'), 'Living Room': tr('Living Room'),
     'Lamp': tr('Lamp'), 'Lightbulb': tr('Lightbulb'), 'Tube Light': tr('Tube Light')};
   function name(text) { return NAMES[text] || text; }
 

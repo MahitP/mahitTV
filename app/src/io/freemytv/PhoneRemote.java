@@ -442,11 +442,11 @@ final class PhoneRemote {
                 .replace("{mute}", esc(Ui.tr("Mute")))
                 .replace("{type}", esc(Ui.tr("Type on the TV")))
                 .replace("{send}", esc(Ui.tr("Send")))
-                .replace("{offline}", esc(Ui.tr("Can't reach the TV. Is the phone on the same Wi-Fi?")))
+                .replace("{offline}", esc(Ui.tr("Can’t reach the TV. Is the phone on the same Wi-Fi?")))
                 .replace("{lights}", esc(Ui.tr("Lights")))
                 .replace("{askwelly}", esc(Ui.tr("Ask Welly…")))
                 .replace("{thinking}", esc(Ui.tr("Thinking it over…")))
-                .replace("{noanswer}", esc(Ui.tr("Welly isn't answering. Try again.")))
+                .replace("{noanswer}", esc(Ui.tr("Welly isn’t answering. Try again.")))
                 .getBytes(StandardCharsets.UTF_8);
     }
 

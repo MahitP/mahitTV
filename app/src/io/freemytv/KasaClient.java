@@ -259,9 +259,9 @@ final class KasaClient implements SmartHome.Bridge {
     /** A reason above, translated for the screen (spelled out so tools/translate.py finds them). */
     static String says(String problem) {
         switch (problem) {
-            case NEEDS_KLAP: return Ui.tr("Needs KLAP (newer Kasa firmware)");
+            case NEEDS_KLAP: return Ui.tr("This plug’s newer firmware isn’t supported yet");
             case NO_ANSWER: return Ui.tr("No answer");
-            case NOT_HERE: return Ui.tr("Not on this TV's network: add it again in the Kasa app");
+            case NOT_HERE: return Ui.tr("Not on this TV’s network: add it again in the Kasa app");
             default: return Ui.tr(problem);
         }
     }

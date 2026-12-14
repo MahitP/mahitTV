@@ -19,14 +19,14 @@
     'watching': tr('What am I watching?'),
     'movie-mode': tr('Dim my room & pick a movie'),
     'scores': tr('Live sports scores'),
-    'weather': tr('South Brunswick weather'),
+    'weather': tr('Weather'),   // cityWords() puts the City in
     'tonight': tr('What’s on tonight?'),
     'roast': tr('Roast my watchlist')
   };
   var MOODS = {'Curious': tr('Curious'), 'Smug': tr('Smug'), 'Sleepy': tr('Sleepy'), 'On it': tr('On it'), 'Embarrassed': tr('Embarrassed')};
   // While thinking, a line that follows the tool at work (the same lines as the Android app).
   var STATUS = {
-    weather: tr('Checking South Brunswick skies…'),
+    weather: tr('Checking the skies…'),
     titles: tr('Judging your watchlist…'),
     scores: tr('Squinting at the scoreboard…'),
     lights: tr('Finding the light switch…'),
@@ -197,6 +197,7 @@
     els.flyText = el('div', 't', els.fly);
     pills = [];
     pillFocus = [];
+    cityWords();
     for (var i = 0; i < P.pills.length; i++) {
       var p = P.pills[i], b = el('div', 'pill', els.pills, PROMPTS[p.id] || p.prompt);
       pills.push({node: b, data: p});
@@ -215,8 +216,18 @@
     node.onclick = function () { row = r; index = i; paint(); Welly.ok(); };
   }
 
+  /** The weather chip and status line say the City set in Settings (its part before a comma). */
+  function cityWords() {
+    var city = (window.Prefs && Prefs.city ? Prefs.city() || '' : '').split(',')[0].replace(/^\s+|\s+$/g, '');
+    PROMPTS.weather = city ? trf('{city} weather', {city: city}) : tr('Weather');
+    STATUS.weather = city ? trf('Checking {city} skies…', {city: city}) : tr('Checking the skies…');
+    for (var i = 0; pills && i < pills.length; i++) {   // a City changed in Settings since the chips were built
+      if (pills[i].data.id === 'weather' && pills[i].node.textContent !== PROMPTS.weather) pills[i].node.textContent = PROMPTS.weather;
+    }
+  }
+
   function renderWho() {
-    var line = 'Welly  ·  ' + (isGuest() ? tr('Guest Mode') : (MOODS[mood] || mood));
+    var line = 'Welly  ·  ' + (MOODS[mood] || mood);   // Guest Mode is the hint's line, under it
     if (preview()) line += '  ·  ' + tr('Preview');
     els.who.textContent = line;
     els.whoW = els.who.offsetWidth || 300;
@@ -278,6 +289,7 @@
   function size(r) { return r === 'bot' ? 1 : r === 'cards' ? cards.length : r === 'pills' ? pills.length : 2; }
 
   function paint() {
+    cityWords();
     var i;
     for (i = 0; i < cardFocus.length; i++) cardFocus[i].set(focused && row === 'cards' && index === i ? 1 : 0);
     for (i = 0; i < pills.length; i++) {
@@ -466,6 +478,7 @@
 
   /** The thinking line follows the tool at work (a pill's tool in the preview). */
   function status(tool) {
+    cityWords();
     els.status = STATUS[TOOL_STATUS[tool] || 'other'];
     if (thinkingNow) lines();
   }
@@ -527,6 +540,7 @@
       return;
     }
     var guess = preview() ? previewAnswer(text) : null;
+    cityWords();
     els.status = STATUS[TOOL_STATUS[guess ? PILL_TOOL[guess.id] : ''] || 'other'];
     thinking(text);
     if (preview() || (!CONFIG.geminiKey && !CONFIG.ollamaUrl)) {
@@ -535,7 +549,7 @@
         var p = guess;
         if (!p) {
           say(text, preview() ? tr('In Preview I can only answer the questions below.')
-            : tr('I don\'t have a brain yet. Add a free Gemini key (gemini_key) or your Mac\'s Ollama (ollama_url) to config.properties, then build again.'), 'Embarrassed');
+            : tr('I’m not set up to answer yet. The README says how.'), 'Embarrassed');
           return;
         }
         // The preview acts out what it says: the lights it names change on the Home tab too.
@@ -878,7 +892,7 @@
     var messages = [{role: 'system', content: system()}].concat(history), list = [], rounds = 0, chain = brains();
 
     function attempt(i) {
-      if (i >= chain.length) { done(tr('I can\'t reach my brain right now. Check the TV\'s internet and try again.'), [], false); return; }
+      if (i >= chain.length) { done(tr('I can’t reach my brain right now. Check the TV’s internet and try again.'), [], false); return; }
       var b = chain[i];
       post(b, {model: b.model, messages: messages, tools: TOOLS}, function (status, json) {
         if (status === 429) skipUntil[b.id] = Date.now() + STICKY;
@@ -1001,7 +1015,7 @@
 
   function listen() {
     var R = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!R) { say('', tr('Voice isn\'t available on this TV. Type instead.'), 'Embarrassed'); return; }
+    if (!R) { say('', tr('Voice isn’t available on this TV. Type instead.'), 'Embarrassed'); return; }
     if (listening) { try { recognizer.stop(); } catch (e) {} return; }
     try {
       recognizer = new R();

@@ -35,11 +35,11 @@ var Glance = (function () {
 
   function countdownName(w) {
     switch (w) {
-      case 'newyear': return tr("New Year's Day");
-      case 'valentine': return tr("Valentine's Day");
+      case 'newyear': return tr("New Year’s Day");
+      case 'valentine': return tr("Valentine’s Day");
       case 'easter': return tr('Easter');
-      case 'mother': return tr("Mother's Day");
-      case 'father': return tr("Father's Day");
+      case 'mother': return tr("Mother’s Day");
+      case 'father': return tr("Father’s Day");
       case 'halloween': return tr('Halloween');
       case 'thanksgiving': return tr('Thanksgiving');
       case 'christmas': return tr('Christmas');
@@ -377,7 +377,7 @@ var Glance = (function () {
     if (wx && wx.uv !== null && wx.uv !== undefined && Prefs.flag('glanceUv')) {
       var u = Math.round(wx.uv);
       l.push(card(tr('UV Index'), '<div class="g-big g-mid">' + esc(u + ' · ' + uvName(u)) + '</div>' +
-        (wx.uvMax !== null ? '<div class="g-line">' + esc(trf("Today's highest: {n}", {n: Math.round(wx.uvMax)})) + '</div>' : '')));
+        (wx.uvMax !== null ? '<div class="g-line">' + esc(trf("Today’s highest: {n}", {n: Math.round(wx.uvMax)})) + '</div>' : '')));
     }
     var air = Prefs.flag('glanceAir') ? Data.air() : null;
     if (air !== null) {

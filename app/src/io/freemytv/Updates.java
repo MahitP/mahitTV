@@ -159,7 +159,7 @@ final class Updates {
             case CURRENT: return System.currentTimeMillis() - o.optLong("at") < WEEK + 24 * 3600_000L ? Ui.tr("Up to date") : Ui.tr("Check now");
             case BUILD: return Ui.trf("{version} is out: build it again", "version", v);
             case READY: return Ui.trf("Install {version}", "version", v);
-            case FAILED: return OFFLINE.equals(o.optString("error")) ? Ui.tr("No connection") : Ui.tr("Couldn't update");
+            case FAILED: return OFFLINE.equals(o.optString("error")) ? Ui.tr("No connection") : Ui.tr("Couldn’t update");
             default: return Ui.tr("Check now");
         }
     }

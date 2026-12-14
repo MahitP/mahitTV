@@ -185,6 +185,9 @@ final class HomeData {
     final double[] changes = {Double.NaN, Double.NaN, Double.NaN, Double.NaN};
     volatile long pricesAt, weatherAt;
     volatile Weather weather = new Weather();
+
+    /** True once a fetch failed and there's no forecast: the card says so instead of Loading…. */
+    boolean weatherFailed() { return weatherFailedAt != 0 && Double.isNaN(weather.temp); }
     /** The US air quality index now (the Glance card's, fetched only while it's on), -1 until known. */
     volatile int aqi = -1;
     private volatile long aqiAt, aqiFailedAt;
@@ -439,8 +442,10 @@ final class HomeData {
                             .putString("weatherQuery", WEATHER_QUERY).apply();
                     notifyListeners();
                 } catch (Exception e) {
+                    boolean first = weatherFailedAt == 0;
                     weatherFailedAt = System.currentTimeMillis();
                     AppLog.w("weather: " + e.getMessage());
+                    if (first) notifyListeners();   // the card's Loading… becomes No weather data
                 } finally {
                     fetchingWeather = false;
                 }

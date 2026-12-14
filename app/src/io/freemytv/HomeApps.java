@@ -663,7 +663,7 @@ final class HomeApps {
         items.add(shortcut(INPUT_SHEET, "cc-inputs", Ui.tr("Inputs"), "input"));
         items.add(shortcut(SAVER, "screensaver", Ui.tr("Screensaver"), "screensaver"));
         items.add(shortcut(LOCK, "lock", Ui.tr("Lock"), "lock"));
-        items.add(shortcut(SETTINGS, "settings", Ui.tr("Home Settings"), "settings"));
+        items.add(shortcut(SETTINGS, "settings", Ui.tr("Settings"), "settings"));
         items.add(shortcut(ANDROID_SETTINGS, "tv-settings", Ui.tr("TV Settings"), "tv_settings"));
         return items;
     }

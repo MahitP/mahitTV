@@ -194,6 +194,11 @@ final class WellyPeek extends View implements Choreographer.FrameCallback, Recog
         });
     }
 
+    /** The recognizer's errors that mean the network, not a TV without voice. */
+    static boolean offline(int error) {
+        return error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT || error == SpeechRecognizer.ERROR_SERVER;
+    }
+
     @Override public void onError(int error) {
         if (state != LISTENING) return;
         release();
@@ -202,7 +207,7 @@ final class WellyPeek extends View implements Choreographer.FrameCallback, Recog
             return;
         }
         WellyBrain.Reply r = new WellyBrain.Reply();
-        r.text = Ui.tr("Voice isn't available on this TV. Type instead.");
+        r.text = offline(error) ? Ui.tr("I couldn’t hear that: no internet connection.") : Ui.tr("Voice isn’t available on this TV. Type instead.");
         r.error = true;
         say(r);
     }

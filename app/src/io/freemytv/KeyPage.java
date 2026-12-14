@@ -260,23 +260,23 @@ final class KeyPage {
     private byte[] form() {
         StringBuilder b = top();
         if (watchmode) {
-            b.append("<p>").append(esc(Ui.tr("The key makes a pick open the title's page in its app, where the app allows it.")))
+            b.append("<p>").append(esc(Ui.tr("The key makes a pick open the title’s page in its app, where the app allows it.")))
                     .append("</p><p>").append(esc(Ui.tr("Free, and it takes two minutes:"))).append("</p><ol><li>")
                     .append(esc(Ui.tr("Create an account at api.watchmode.com."))).append("</li><li>")
                     .append(esc(Ui.tr("Copy the API key it gives you."))).append("</li><li>")
                     .append(esc(Ui.tr("Paste the key here:"))).append("</li></ol>")
                     .append("<p><a class=b href=\"https://api.watchmode.com/requestApiKey/\" target=_blank rel=noreferrer>")
-                    .append(esc(Ui.tr("Open Watchmode's API page"))).append("</a></p>");
-            return bottom(keyField(b, Ui.tr("Watchmode key")));
+                    .append(esc(Ui.tr("Open Watchmode’s API page"))).append("</a></p>");
+            return bottom(keyField(b, Ui.tr("Watchmode Key")));
         }
-        b.append("<p>").append(esc(Ui.tr("The key brings the picks: what's trending on your streaming apps, with their photos on the screensaver.")))
+        b.append("<p>").append(esc(Ui.tr("The key brings the picks: what’s trending on your streaming apps, with their photos on the screensaver.")))
                 .append("</p><p>").append(esc(Ui.tr("Free, and it takes two minutes:"))).append("</p><ol><li>")
                 .append(esc(Ui.tr("Create an account at themoviedb.org."))).append("</li><li>")
-                .append(esc(Ui.tr("Open Settings → API and request a developer key."))).append("</li><li>")
+                .append(esc(Ui.tr("Open Settings › API and request a developer key."))).append("</li><li>")
                 .append(esc(Ui.tr("Paste the API Read Access Token (or the API Key) here:"))).append("</li></ol>")
                 .append("<p><a class=b href=\"https://www.themoviedb.org/settings/api\" target=_blank rel=noreferrer>")
-                .append(esc(Ui.tr("Open TMDB's API page"))).append("</a></p>");
-        return bottom(keyField(b, Ui.tr("TMDB key")));
+                .append(esc(Ui.tr("Open TMDB’s API page"))).append("</a></p>");
+        return bottom(keyField(b, Ui.tr("TMDB Key")));
     }
 
     private StringBuilder keyField(StringBuilder b, String name) {
@@ -308,7 +308,7 @@ final class KeyPage {
                 .append("border-radius:12px;background:#f5f5f7;color:#1c1c1e;font:600 17px system-ui,sans-serif;text-align:center;")
                 .append("text-decoration:none}.b{background:#3a3a3c;color:#f5f5f7}.s{color:#98989d;font-size:15px}")
                 .append(".ok{color:#7ee08a;font-size:20px}.no{color:#ffc266;font-size:20px}</style>")
-                .append("<h1>").append(esc(watchmode ? Ui.tr("Watchmode key") : Ui.tr("TMDB key"))).append(" · mahitTV</h1>");
+                .append("<h1>").append(esc(watchmode ? Ui.tr("Watchmode Key") : Ui.tr("TMDB Key"))).append(" · mahitTV</h1>");
     }
 
     private static byte[] bottom(StringBuilder b) {
