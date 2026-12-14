@@ -8,7 +8,7 @@
 
 [Website](https://tv.mahit.dev) · [Install](#install) · [Try the demo](https://tv.mahit.dev/demo/)
 
-<img src=".github/screenshots/home.webp" width="880" alt="Welly's home screen: a Clock Scene of a green valley with the time behind the hills, and a glass Dock of apps">
+<img src="docs/assets/screens/home.webp" width="880" alt="Welly's home screen: a Clock Scene of a green valley with the time behind the hills, and a glass Dock of apps">
 
 </div>
 
@@ -17,28 +17,28 @@
 Your apps on a glass Dock and nothing you didn't ask for: no ads, no sponsored rows. Above it, a Clock Scene that
 changes with the time of day, the time set behind the hills. Rest on an app and its Top Shelf shows what's new there.
 
-<img src=".github/screenshots/top-shelf.webp" width="880" alt="The Top Shelf: a show's backdrop, its details and a Play button above the Dock">
+<img src="docs/assets/screens/top-shelf.webp" width="880" alt="The Top Shelf: a show's backdrop, its details and a Play button above the Dock">
 
 ## Welly, the assistant
 
 Press the remote's mic and ask. Welly opens apps, finds something to watch, sets the volume or a sleep timer, dims the
 lights, catches you up on a show and reminds you of things. It answers in a sentence and a few cards.
 
-<img src=".github/screenshots/welly.webp" width="880" alt="Welly answering 'Dim my room and pick a movie' with two light cards and a movie card">
+<img src="docs/assets/screens/welly.webp" width="880" alt="Welly answering 'Dim my room and pick a movie' with two light cards and a movie card">
 
 ## Your home
 
 A little 3D house of your rooms and lamps. Turn the lights on and off from the couch. Home Assistant brings the AC,
 scenes and the doorbell camera, which pops up over whatever is playing.
 
-<img src=".github/screenshots/house.webp" width="880" alt="The Home tab: a 3D floor plan with two lamps lit in one bedroom">
+<img src="docs/assets/screens/house.webp" width="880" alt="The Home tab: a 3D floor plan with two lamps lit in one bedroom">
 
 ## Everyone's TV
 
 Profiles with their own Dock, history and picks, passcodes you type with the arrows, App Lock, and Kids profiles that
 show only the apps you allow, with a daily limit. Control Center is one press away.
 
-<img src=".github/screenshots/control-center-dark.webp" width="880" alt="Control Center in dark mode: now playing, Wi-Fi, Bluetooth, Dark Mode, sleep timer and volume">
+<img src="docs/assets/screens/control-center-dark.webp" width="880" alt="Control Center in dark mode: now playing, Wi-Fi, Bluetooth, Dark Mode, sleep timer and volume">
 
 ## Claude on the TV
 
@@ -46,7 +46,7 @@ Pair Claude Code or Claude Desktop with the TV, and Claude can change any settin
 Dock or show you the screen in a remote card. You choose what each computer may do, and nothing leaves your home
 network.
 
-<img src=".github/screenshots/claude-remote.webp" width="640" alt="Claude's Remote card: the TV's screen, a round clickpad and a Find a Setting field">
+<img src="docs/assets/screens/claude-remote.webp" width="640" alt="Claude's Remote card: the TV's screen, a round clickpad and a Find a Setting field">
 
 Also: Settings in the style of tvOS, Lyrics for what's playing, Music Glow around the picture, screensavers (aerials,
 your photos, Sleepy Welly), Recent Apps, widgets, 29 languages.

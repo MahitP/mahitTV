@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes docs/webos/apps.json, the repository the webOS Homebrew Channel reads (https://freemytv.io/webos/apps.json).
+"""Writes docs/webos/apps.json, the repository the webOS Homebrew Channel reads (https://tv.mahit.dev/webos/apps.json).
 
     python3 tools/homebrew_repo.py Welly-webos.ipk
 
@@ -7,7 +7,7 @@ Run it at release time, on the exact .ipk uploaded to the GitHub release (built 
 commit what it writes with the release: the JSON and a copy of the .ipk in docs/webos/. The Channel downloads `ipkUrl`,
 checks this SHA-256 and size, and installs it with the same Developer Mode installer webos/install.py uses.
 
-Everything the TV fetches comes from freemytv.io. The Channel's service runs on the TV's own Node, whose HTTP parser
+Everything the TV fetches comes from tv.mahit.dev (GitHub Pages). The Channel's service runs on the TV's own Node, whose HTTP parser
 takes at most 8 KB of headers, and GitHub's release download answers with a redirect carrying about 10 KB (most of it a
 Content-Security-Policy): the install stops at "Parse Error: Header overflow" (#234). GitHub Pages answers with under
 1 KB. The manifest goes inline, and full_description.html is what the Channel shows on the app's page.
@@ -21,9 +21,9 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = os.path.join(ROOT, 'docs', 'webos')
 OUT = os.path.join(DIR, 'apps.json')
-SITE = 'https://freemytv.io/webos/'
-ICON = 'https://freemytv.io/assets/icon-512.png'
-SOURCE = 'https://github.com/simbasjungles/free-my-tv'
+SITE = 'https://tv.mahit.dev/webos/'
+ICON = 'https://tv.mahit.dev/assets/icon-512.png'
+SOURCE = 'https://github.com/MahitP/welly'
 
 
 def write(sha256, size, ipk):
@@ -36,7 +36,7 @@ def write(sha256, size, ipk):
         'version': version,
         'type': 'web',
         'title': app['title'],
-        'appDescription': 'A fast, ad-free home screen: your apps on a glass shelf, the weather and prices, day and night.',
+        'appDescription': 'A calm, ad-free home screen for your TV: your apps on a glass Dock, Clock Scenes, the weather, day and night.',
         'iconUri': ICON,
         'sourceUrl': SOURCE,
         'rootRequired': False,
