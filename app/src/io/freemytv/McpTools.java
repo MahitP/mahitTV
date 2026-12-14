@@ -255,6 +255,24 @@ final class McpTools implements Mcp.Host {
         }
     }
 
+    /** What a call did, in the TV's language where it can be (Activity, the dynamic dot): the settings it changed by name. */
+    String activity(Mcp.Tool tool, JSONObject args) {
+        if (tool.name.equals("tv_set_setting")) {
+            List<String> names = new ArrayList<>();
+            List<String> keys = new ArrayList<>();
+            if (!args.optString("key").isEmpty()) keys.add(args.optString("key"));
+            JSONObject changes = args.optJSONObject("changes");
+            if (changes != null) for (java.util.Iterator<String> it = changes.keys(); it.hasNext(); ) keys.add(it.next());
+            for (String k : keys) {
+                SettingsActivity.SettingsView.Catalog.Entry x = SettingsActivity.SettingsView.Catalog.entry(k);
+                if (x != null) names.add(SettingsActivity.SettingsView.Catalog.rowName(context, x.row));
+            }
+            if (!names.isEmpty()) return android.text.TextUtils.join(", ", names);
+        }
+        if (tool.name.equals("tv_open") && !args.optString("what").isEmpty()) return args.optString("what");
+        return Ui.tr(tool.title);   // most titles are words the catalogues already have (Volume, Sleep Timer, Dock…)
+    }
+
     /** Whether a call changed something (for the activity and the dynamic dot): every tool past Read, minus previews. */
     static boolean changes(Mcp.Tool tool, JSONObject args) {
         return tool.tier > Mcp.READ && !args.optBoolean("preview") && !(tool.name.equals("tv_my_list") && "list".equals(args.optString("action")))

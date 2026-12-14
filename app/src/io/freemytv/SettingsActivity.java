@@ -591,9 +591,37 @@ public class SettingsActivity extends Activity {
 
         /** Pair a Computer: a new 6-digit code, for 2 minutes; the computer types it with tools/tv_mcp.py pair. */
         private void pairComputer() {
-            String code = ClaudeLink.at(getContext().getFilesDir()).startPairing(System.currentTimeMillis());
-            Sheet.tell(activity, dark, Ui.trf("Code: {code}", "code", code.substring(0, 3) + " " + code.substring(3)),
-                    Ui.tr("On the computer, run python3 tools/tv_mcp.py pair and type this code. It works for 2 minutes."));
+            ClaudeLink link = ClaudeLink.at(getContext().getFilesDir());
+            String code = link.startPairing(System.currentTimeMillis());
+            // As Apple TV pairs a Remote: only the digits, big, and one line. It closes by itself once the computer is in.
+            Sheet s = Sheet.tell(activity, dark, code.substring(0, 3) + " " + code.substring(3),
+                    Ui.tr("Type this code on your computer to pair it with this TV. It works for 2 minutes."));
+            handler.postDelayed(new Runnable() {
+                @Override public void run() {
+                    long now = System.currentTimeMillis();
+                    if (!s.isShowing()) {
+                        link.cancelPairing();   // closed with OK or Back: the code goes with it
+                        return;
+                    }
+                    if (link.code(now) != null) {
+                        handler.postDelayed(this, 500);
+                        return;
+                    }
+                    s.dismiss();
+                    ClaudeLink.Computer newest = null;
+                    for (ClaudeLink.Computer pc : link.computers()) if (newest == null || pc.paired > newest.paired) newest = pc;
+                    boolean paired = newest != null && now - newest.paired < ClaudeLink.CODE_MS;
+                    Pill.show(activity, paired ? Ui.trf("Paired with {name}", "name", newest.name) : Ui.tr("The code ran out. Pair again for a new one."));
+                    if (paired) openSection(section, R_CLAUDE_PC + link.computers().indexOf(newest));
+                    Click k = Click.current();
+                    if (k != null && paired) k.toggle(true);   // the "on" chime: it worked
+                }
+            }, 500);
+        }
+
+        /** What Claude did, as the activity keeps it (ClaudeLink logs "Paired" in English). */
+        private static String activityWhat(String what) {
+            return "Paired".equals(what) ? Ui.tr("state|Paired") : what;
         }
 
         /** A row by its Catalog key, focused on its page (Claude's tv_show_setting). */
@@ -2662,7 +2690,7 @@ public class SettingsActivity extends Activity {
             }
             if (id == R_CLAUDE_ACTIVITY) {
                 List<ClaudeLink.Action> a = ClaudeLink.at(c.getFilesDir()).activity();
-                return a.isEmpty() ? Ui.tr("Nothing yet") : a.get(0).what;
+                return a.isEmpty() ? Ui.tr("Nothing yet") : activityWhat(a.get(0).what);
             }
             if (id >= R_OTHER && id < R_COIN) {
                 return ProfileManager.needsPin(c, other(id)) ? Ui.tr("Set") : Ui.tr("No Passcode");
@@ -3111,7 +3139,7 @@ public class SettingsActivity extends Activity {
                 java.text.DateFormat when = android.text.format.DateFormat.getTimeFormat(c);
                 for (ClaudeLink.Action a : ClaudeLink.at(c.getFilesDir()).activity()) {
                     if (lines.length() > 0) lines.append('\n');
-                    lines.append(when.format(new java.util.Date(a.at))).append("  ").append(a.computer).append(" · ").append(a.what);
+                    lines.append(when.format(new java.util.Date(a.at))).append("  ").append(a.computer).append(" · ").append(activityWhat(a.what));
                     if (lines.length() > 900) break;
                 }
                 Sheet.tell(activity, dark, Ui.tr("Claude’s Activity"), lines.length() == 0 ? Ui.tr("Nothing yet.") : lines.toString());

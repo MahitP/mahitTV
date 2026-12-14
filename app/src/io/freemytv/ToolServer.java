@@ -278,7 +278,7 @@ final class ToolServer {
             JSONObject args = req.optJSONObject("params").optJSONObject("arguments");
             JSONObject result = answer == null ? null : answer.optJSONObject("result");
             boolean ran = result != null && "complete".equals(result.optString("resultType")) && !result.optBoolean("isError");
-            link.called(now, computer.name, tool.title, ran && McpTools.changes(tool, args == null ? new JSONObject() : args));
+            link.called(now, computer.name, mcp.activity(tool, args == null ? new JSONObject() : args), ran && McpTools.changes(tool, args == null ? new JSONObject() : args));
             AppLog.w("Connect Claude: " + tool.name);   // the name only, never the arguments
             new android.os.Handler(android.os.Looper.getMainLooper()).post(HomeActivity::claudeIfFront);   // the dynamic dot
         }
