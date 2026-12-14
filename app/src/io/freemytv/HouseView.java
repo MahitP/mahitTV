@@ -62,7 +62,7 @@ final class HouseView extends View implements Choreographer.FrameCallback {
     private static final int DISC_POINTS = 20;
     // The pill and the dots, in 1920×1080 units: the tvOS safe area, under the tab bar.
     private static final float SAFE_L = 90, SAFE_R = 1830, SAFE_T = 128, SAFE_B = 1020, DOT_R = 8, FADE_H = 200;
-    private static final int AMBER = 0xFFFFC07A, PILL = 0xCC1C1C1E, OCCLUSION = 0xFF3C2C1E, SHADOW = 0xFF28201A;
+    private static final int AMBER = 0xFFFFC07A, PILL = 0xCC1C1C1E, TILE_LIT = 0xF2F5F5F7, INK = 0xFF1C1C1E, OCCLUSION = 0xFF3C2C1E, SHADOW = 0xFF28201A;
 
     /** house.json as read (metres; x right, y toward the viewer, z up). */
     private static final class Model {
@@ -115,8 +115,11 @@ final class HouseView extends View implements Choreographer.FrameCallback {
     private final Spring shown = new Spring(0.2f, 1f, 0);   // the pill, while the house has the focus
     private final Spring drift = new Spring(Spring.ROOM_FADE, 0);   // the idle drift's strength, eased in and out
     private int index, pillIndex = -1;
-    private boolean focused, pillPlaced, running, bumped;
+    private boolean focused, pillPlaced, running, bumped, oldLit;
     private String pillName = "", pillState = "", pillSub = "", oldName = "", oldState = "", oldSub = "";
+    /** The light's tile (Apple Home's accessory tile), in 1920×1080 units. */
+    private static final float TILE_H = 80, TILE_R = 22, TILE_PAD = 15, TILE_ICON = 50, TILE_GAP = 16, TILE_END = 28, TILE_SUB = 34;
+    private float stateCap;
     private float pillNameW, pillStateW, pillSubW, oldNameW, oldStateW, oldSubW, pillAge = 1;
     private long lastNanos, lastKey;
     private float clock;   // seconds, from the frame times
@@ -396,11 +399,13 @@ final class HouseView extends View implements Choreographer.FrameCallback {
             oldNameW = pillNameW;
             oldStateW = pillStateW;
             oldSubW = pillSubW;
+            oldLit = on[pillIndex];
             pillAge = Spring.instant ? 1 : 0;
         }
         pillIndex = f;
-        pillName = name(m.roomName[m.fixtureRoom[f]]) + "  ·  " + name(m.fixtureName[f]);
-        pillState = "  ·  " + (on[f] ? Ui.tr("On") : Ui.tr("Off"));
+        // An Apple Home accessory tile: the light's name, then its room and state.
+        pillName = name(m.fixtureName[f]);
+        pillState = name(m.roomName[m.fixtureRoom[f]]) + "  ·  " + (on[f] ? Ui.tr("On") : Ui.tr("Off"));
         if (d == null && !Config.PREVIEW) pillSub = Ui.tr("Not connected: add its IP to kasa= in config.properties");
         else if (d != null && !d.reachable && !d.problem.isEmpty()) pillSub = KasaClient.says(d.problem);
         else pillSub = "";
@@ -739,10 +744,12 @@ final class HouseView extends View implements Choreographer.FrameCallback {
         h = height;
         k = width / 1920f;
         nameP = Ui.text(Ui.semibold, 26 * k, 0xFFFFFFFF);
-        stateP = Ui.text(Ui.regular, 26 * k, 0xB3FFFFFF);
+        stateP = Ui.text(Ui.regular, 21 * k, 0xB3FFFFFF);
         subP = Ui.text(Ui.regular, 22 * k, 0xB3FFFFFF);
         nameCap = Ui.halfCap(nameP);
         subCap = Ui.halfCap(subP);
+        stateCap = Ui.halfCap(stateP);
+        Symbols.warm(getContext(), "lightbulb", TILE_ICON * 0.55f * k);
         edge.setStrokeWidth(Math.max(1, k));
         face.setStrokeWidth(Math.max(1, 0.8f * k));
         int g = 0xFFC07A;
@@ -1394,8 +1401,7 @@ final class HouseView extends View implements Choreographer.FrameCallback {
     private void drawPill(Canvas c) {
         float a = Ui.clamp(shown.value);
         if (nameP == null || pillName.isEmpty() || dotX.length == 0) return;
-        float padX = 24 * k, lineH = 52 * k, subH = pillSub.isEmpty() ? 0 : 30 * k;
-        float pw = Math.max(pillNameW + pillStateW, pillSubW) + 2 * padX, ph = lineH + subH;
+        float pw = tileW(pillNameW, pillStateW, pillSubW), ph = (TILE_H + (pillSub.isEmpty() ? 0 : TILE_SUB)) * k;
         float tx = Math.max(SAFE_L * k + pw / 2, Math.min(SAFE_R * k - pw / 2, dotX[index]));
         float ty = Math.max(SAFE_T * k, Math.min(SAFE_B * k - ph, dotY[index] - dotR[index] - 16 * k - ph));
         if (Math.abs(pillX.target - tx) > 0.5f || Math.abs(pillY.target - ty) > 0.5f) {
@@ -1411,31 +1417,43 @@ final class HouseView extends View implements Choreographer.FrameCallback {
         if (a < 0.01f) return;
         float t = pillAge, outA = a * Ui.clamp(1 - t * 0.26f / 0.12f), inA = a * Ui.clamp((t * 0.26f - 0.06f) / 0.2f);
         if (outA > 0.01f && !oldName.isEmpty()) {
-            float ow = Math.max(oldNameW + oldStateW, oldSubW) + 2 * padX, oh = lineH + (oldSub.isEmpty() ? 0 : 30 * k);
-            capsule(c, pillX.value - ow / 2, pillY.value, ow, oh, outA, oldName, oldState, oldSub, oldNameW, false);
+            float ow = tileW(oldNameW, oldStateW, oldSubW), oh = (TILE_H + (oldSub.isEmpty() ? 0 : TILE_SUB)) * k;
+            tile(c, pillX.value - ow / 2, pillY.value, ow, oh, outA, oldName, oldState, oldSub, oldLit);
         }
-        capsule(c, pillX.value - pw / 2, pillY.value, pw, ph, t >= 1 ? a : inA, pillName, pillState, pillSub, pillNameW,
-                on[index]);
+        tile(c, pillX.value - pw / 2, pillY.value, pw, ph, t >= 1 ? a : inA, pillName, pillState, pillSub, on[index]);
     }
 
-    private void capsule(Canvas c, float left, float top, float pw, float ph, float a, String name, String state,
-            String sub, float nameW, boolean lit) {
+    private float tileW(float nameW, float stateW, float subW) {
+        float text = (TILE_PAD + TILE_ICON + TILE_GAP + TILE_END) * k + Math.max(nameW, stateW);
+        return Math.max(text, subW + 2 * TILE_PAD * k);
+    }
+
+    /**
+     * The focused light as an Apple Home accessory tile: the bulb in a circle, its name, then room and state. Off it's
+     * smoke glass with white text; on it turns light, as Home's tiles do, with an amber bulb and dark text.
+     */
+    private void tile(Canvas c, float left, float top, float pw, float ph, float a, String name, String state,
+            String sub, boolean lit) {
         if (a < 0.01f) return;
-        float padX = 24 * k, lineH = 52 * k;
+        float r = TILE_R * k, icon = TILE_ICON * k, th = TILE_H * k;
         pillRect.set(left, top, left + pw, top + ph);
-        fill.setColor(Ui.alpha(PILL, a));
-        c.drawRoundRect(pillRect, 26 * k, 26 * k, fill);
+        fill.setColor(Ui.alpha(lit ? TILE_LIT : PILL, a));
+        c.drawRoundRect(pillRect, r, r, fill);
         edge.setStrokeWidth(Math.max(1, k));
-        edge.setColor(Ui.alpha(0x29FFFFFF, a));
-        c.drawRoundRect(pillRect, 26 * k, 26 * k, edge);
-        float base = top + lineH / 2 + nameCap;
-        nameP.setAlpha(Math.round(255 * a));
-        Rtl.text(c, name, left + padX, base, nameP);
-        stateP.setColor(Ui.alpha(lit ? AMBER : 0xB3FFFFFF, a));
-        Rtl.text(c, state, left + padX + nameW, base, stateP);
+        edge.setColor(Ui.alpha(lit ? 0x1F000000 : 0x29FFFFFF, a));
+        c.drawRoundRect(pillRect, r, r, edge);
+        float ix = left + TILE_PAD * k + icon / 2, iy = top + th / 2;
+        fill.setColor(Ui.alpha(lit ? AMBER : 0x2EFFFFFF, a));
+        c.drawCircle(ix, iy, icon / 2, fill);
+        Symbols.draw(getContext(), c, "lightbulb", ix, iy, icon * 0.55f, Ui.alpha(lit ? 0xFFFFFFFF : 0xD9FFFFFF, a));
+        float tx = ix + icon / 2 + TILE_GAP * k;
+        nameP.setColor(Ui.alpha(lit ? INK : 0xFFFFFFFF, a));
+        Rtl.text(c, name, tx, top + th * 0.37f + nameCap, nameP);
+        stateP.setColor(Ui.alpha(lit ? 0x991C1C1E : 0xB3FFFFFF, a));
+        Rtl.text(c, state, tx, top + th * 0.69f + stateCap, stateP);
         if (!sub.isEmpty()) {
-            subP.setAlpha(Math.round(0xB3 * a));
-            Rtl.text(c, sub, left + padX, top + lineH + 15 * k - 6 * k + subCap, subP);
+            subP.setColor(Ui.alpha(lit ? 0x991C1C1E : 0xB3FFFFFF, a));
+            Rtl.text(c, sub, left + TILE_PAD * k, top + th + TILE_SUB * k / 2 - 4 * k + subCap, subP);
         }
     }
 
