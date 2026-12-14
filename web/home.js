@@ -2999,6 +2999,7 @@
     killFx(fxRecents);
     el('div', 'hz hz-day', layer);
     el('div', 'hz hz-night', layer);
+    if (hasClass(body, 'clock-scenes')) Saver.wall(layer);   // as Android: the wallpaper behind Recent Apps
     recentList = recentApps();
     var row = recentRow = el('div', 'row', layer);   // drawPage places its cards (rebuilt on every open)
     for (var i = 0; i < recentList.length; i++) {

@@ -109,6 +109,27 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .hz { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
 .hz-night, .night .hz-day { opacity: 0; }
 .night .hz-night { opacity: 1; }
+/* The house's Clock Scene, blurred, over that Horizon once it's in (Saver.wall; Android: Backdrop.sceneNow): veiled for
+ * the ink (Apple's dimming layer, a little more for the titles), the corners a little darker, drifting very slowly
+ * (1.03–1.07×, ±16 px over two minutes, as LockView), still on lite TVs. */
+.scenewall { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; opacity: 0; -webkit-transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1); transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
+.scenewall.on { opacity: 1; }
+.scenewall .pic { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background-size: cover; background-position: center; -webkit-transform: scale(1.05); transform: scale(1.05); -webkit-animation: scenedrift 120s ease-in-out infinite; animation: scenedrift 120s ease-in-out infinite; }
+.scenewall::before, .scenewall::after { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.scenewall::before { background: rgba(255, 255, 255, 0.5); }
+.night .scenewall::before { background: rgba(0, 0, 0, 0.42); }
+.scenewall::after {
+  background: -webkit-radial-gradient(center, ellipse, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.12) 100%);
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.12) 100%);
+}
+.night .scenewall::after {
+  background: -webkit-radial-gradient(center, ellipse, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.3) 100%);
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.3) 100%);
+}
+@-webkit-keyframes scenedrift { 0%, 100% { -webkit-transform: scale(1.05); } 25% { -webkit-transform: translateX(16px) scale(1.07); } 50% { -webkit-transform: scale(1.05); } 75% { -webkit-transform: translateX(-16px) scale(1.03); } }
+@keyframes scenedrift { 0%, 100% { transform: scale(1.05); } 25% { transform: translateX(16px) scale(1.07); } 50% { transform: scale(1.05); } 75% { transform: translateX(-16px) scale(1.03); } }
+.lite .scenewall .pic { -webkit-animation: none; animation: none; }
+.lite .scenewall { -webkit-transition: none; transition: none; }
 #sky .photo {
   position: absolute;
   left: 0;

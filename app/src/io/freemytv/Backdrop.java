@@ -314,6 +314,42 @@ final class Backdrop {
         return Bitmap.createBitmap(reduce(photo, SOFT_W, SOFT_H, 3, 3), SOFT_W, SOFT_H, Bitmap.Config.ARGB_8888);
     }
 
+    private static Bitmap scene;
+    private static int sceneAt = -1;
+
+    /**
+     * This quarter hour's Clock Scene, blurred as softOf: the house's picture behind the screens nobody owns yet
+     * ("Who's Watching?", the welcome) and behind Settings when Home left none. Blocking (a worker's), kept per scene.
+     */
+    static synchronized Bitmap sceneNow(android.content.Context c) throws java.io.IOException {
+        int i = DreamView.Nature.forTime(System.currentTimeMillis());
+        if (scene == null || sceneAt != i) {
+            Bitmap photo = DreamView.Nature.photo(c, i, 480);
+            Bitmap soft = softOf(photo);
+            photo.recycle();
+            veilFor(soft, true);   // works out both veils here, so drawing never reads its pixels
+            scene = soft;
+            sceneAt = i;
+        }
+        return scene;
+    }
+
+    interface SceneReady { void ready(Bitmap scene, float veilDay, float veilNight); }
+
+    /** sceneNow on a worker, then `then` on `v`'s UI thread with it and its veils; on a failure only a log line. */
+    static void sceneLater(android.view.View v, String who, SceneReady then) {
+        android.content.Context app = v.getContext().getApplicationContext();
+        new Thread(() -> {
+            try {
+                Bitmap b = sceneNow(app);
+                float day = veilFor(b, false), night = veilFor(b, true);
+                v.post(() -> then.ready(b, day, night));
+            } catch (Throwable t) {   // :home's watchdog counts an escaped exception as a crash
+                AppLog.w(who + ": the scene behind it didn't load: " + t);
+            }
+        }, "scene-wall").start();
+    }
+
     /** Halved at each step (a true average, no aliasing), then blurred (box passes of radius r). */
     private static int[] reduce(Bitmap full, int w, int h, int radius, int passes) {
         Bitmap b = full;

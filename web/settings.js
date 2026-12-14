@@ -116,6 +116,7 @@ var Settings = (function () {
     el('div', 'side', node);
     el('div', 'hz hz-day', node);
     el('div', 'hz hz-night', node);
+    if ((' ' + document.body.className + ' ').indexOf(' clock-scenes ') >= 0) Saver.wall(node);   // as Android: the wallpaper behind Settings
     el('div', 'veil', node);
 
     // The left pane: the emblem, the title, a line about the section, then the sections.

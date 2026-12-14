@@ -740,5 +740,24 @@ var Saver = (function () {
     return 0;
   }
 
-  return {show: show, hide: hide, key: key, showing: function () { return on; }, SCENES: SCENES, INKS: INKS, homeScene: homeScene, firstScene: firstScene};
+  /**
+   * This quarter hour's Clock Scene, blurred (its -glass.jpg), into `parent`: the house's picture behind "Who's
+   * Watching?", the welcome, and Settings and Recent Apps with Clock Scenes (Android: Backdrop.sceneNow). It fades in
+   * over the Horizon once loaded, veiled for the ink, and drifts slowly (home.css .scenewall).
+   */
+  function wall(parent) {
+    var node = document.createElement('div'), pic = document.createElement('div'), img = new Image();
+    node.className = 'scenewall';
+    pic.className = 'pic';
+    node.appendChild(pic);
+    parent.appendChild(node);
+    img.onload = function () {
+      pic.style.backgroundImage = 'url(' + img.src + ')';
+      node.className = 'scenewall on';
+    };
+    img.src = 'scenes/scene-' + SCENES[firstScene(Date.now())].id + '-glass.jpg';
+    return node;
+  }
+
+  return {show: show, hide: hide, key: key, showing: function () { return on; }, SCENES: SCENES, INKS: INKS, homeScene: homeScene, firstScene: firstScene, wall: wall};
 })();

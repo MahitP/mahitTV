@@ -608,9 +608,7 @@ public class SettingsActivity extends Activity {
             Context app = getContext().getApplicationContext();
             new Thread(() -> {
                 try {
-                    Bitmap photo = DreamView.Nature.photo(app, DreamView.Nature.forTime(System.currentTimeMillis()), 480);
-                    Bitmap small = Backdrop.softOf(photo);
-                    photo.recycle();
+                    Bitmap small = Backdrop.sceneNow(app);
                     handler.post(() -> {
                         ownWall = small;
                         invalidate();

@@ -64,6 +64,7 @@ var Lock = (function () {
     bg = el('div', 'bg' + (glass ? ' glass' : ''), layer);
     el('div', 'hz hz-day', bg);
     el('div', 'hz hz-night', bg);
+    Saver.wall(bg);
     el('div', 'veil', bg);
     title = el('div', 'title', layer, tr("Who's Watching?"));
     cards = [];
