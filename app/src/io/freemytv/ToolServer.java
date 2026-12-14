@@ -25,8 +25,11 @@ import java.util.concurrent.atomic.AtomicInteger;
  *   POST /<secret>/tool/<name>    one call, its arguments as a JSON object; answers {"failed":…,"result":…}
  *   POST /<secret>/ask            Phone Remote's Ask Welly: {"q":…} to Welly's brain, nothing shown on the TV;
  *                                 answers {"reply":…,"mood":…,"error":…}
- * Answers can be read by this TV's own Phone Remote page (another port, same address: CORS for that origin only).
- * Plain HTTP, like Phone Remote: only private addresses are answered.
+ * The secret can also come as "Authorization: Bearer <secret>", with the same paths minus the secret (/tools,
+ * /tool/<name>, /ask), so it stays out of URLs and logs. A request from a web page (an Origin header) is answered only
+ * from this TV's own Phone Remote page (another port, same address: CORS for that origin only); any other is 403, so a
+ * site open in a browser at home can't reach the TV (DNS rebinding). Plain HTTP, like Phone Remote: only private
+ * addresses are answered.
  */
 final class ToolServer {
     static final int PORT = 7080;
@@ -141,13 +144,18 @@ final class ToolServer {
         if (head == null) return;
         String[] line = head.substring(0, Math.max(0, head.indexOf("\r\n"))).split(" ");
         String method = line.length > 1 ? line[0] : "", target = line.length > 1 ? line[1] : "";
+        String origin = sameTv(head);
+        if (origin == null && header(head, "origin") != null) {
+            PhoneRemote.respond(out, "403 Forbidden", "text/plain", new byte[0]);
+            return;
+        }
         String s = secret;
         String route = s == null ? null : route(target, s);
+        if (route == null && s != null && bearer(head, s)) route = route(target, "");
         if (route == null) {
             PhoneRemote.respond(out, "404 Not Found", "text/plain", new byte[0]);
             return;
         }
-        String origin = sameTv(head);
         String cors = origin == null ? "" : "Access-Control-Allow-Origin: " + origin + "\r\nVary: Origin\r\n";
         if (route.equals("tools")) {
             if (method.equals("GET")) json(out, "200 OK", WellyTools.schema().toString(), cors);
@@ -233,11 +241,22 @@ final class ToolServer {
         return null;
     }
 
-    /** "tools", "tool/<name>", or null when the path isn't this TV's (wrong or old secret, or another shape). */
+    /** Whether the request carries "Authorization: Bearer <secret>" (compared in constant time). Pure, for tests. */
+    static boolean bearer(String head, String secret) {
+        String auth = header(head, "authorization");
+        if (auth == null || !auth.regionMatches(true, 0, "Bearer ", 0, 7) || secret.isEmpty()) return false;
+        return java.security.MessageDigest.isEqual(auth.substring(7).trim().getBytes(StandardCharsets.UTF_8),
+                secret.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * "tools", "tool/<name>", "ask", or null when the path isn't this TV's (wrong or old secret, or another shape). An
+     * empty secret reads the paths that go with a Bearer header (/tools, /tool/<name>, /ask).
+     */
     static String route(String target, String secret) {
         int query = target.indexOf('?');
         if (query >= 0) target = target.substring(0, query);
-        String base = "/" + secret + "/";
+        String base = secret.isEmpty() ? "/" : "/" + secret + "/";
         if (!target.startsWith(base)) return null;
         String rest = target.substring(base.length());
         if (rest.equals("tools") || rest.equals("ask")) return rest;

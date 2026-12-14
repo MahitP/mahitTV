@@ -51,6 +51,21 @@ def main():
 
     init = tv_mcp.reply({'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {'protocolVersion': '2025-06-18'}}, tv)
     assert init['result']['capabilities'] == {'tools': {}} and init['result']['protocolVersion'] == '2025-06-18'
+    newer = tv_mcp.reply({'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {'protocolVersion': '2099-01-01'}}, tv)
+    assert newer['result']['protocolVersion'] == '2025-11-25'   # an unknown version: the newest legacy one
+    # 2026-07-28: no initialize; server/discover, and every request names its version.
+    meta = {'_meta': {'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+                      'io.modelcontextprotocol/clientInfo': {'name': 't', 'version': '1'},
+                      'io.modelcontextprotocol/clientCapabilities': {}}}
+    found = tv_mcp.reply({'jsonrpc': '2.0', 'id': 'd', 'method': 'server/discover', 'params': meta}, tv)['result']
+    assert found['resultType'] == 'complete' and found['supportedVersions'] == ['2026-07-28']
+    assert found['capabilities'] == {'tools': {}} and found['_meta']['io.modelcontextprotocol/serverInfo']['name'] == 'mahittv'
+    assert found['cacheScope'] == 'private' and found['ttlMs'] > 0 and found['instructions']
+    modern = tv_mcp.reply({'jsonrpc': '2.0', 'id': 'l', 'method': 'tools/list', 'params': meta}, tv)['result']
+    assert modern['resultType'] == 'complete' and modern['tools'][0]['name'] == 'volume' and 'ttlMs' in modern
+    old = dict(meta['_meta'], **{'io.modelcontextprotocol/protocolVersion': '1900-01-01'})
+    refused = tv_mcp.reply({'jsonrpc': '2.0', 'id': 'x', 'method': 'tools/list', 'params': {'_meta': old}}, tv)['error']
+    assert refused['code'] == -32022 and refused['data']['requested'] == '1900-01-01' and '2026-07-28' in refused['data']['supported']
     assert tv_mcp.reply({'jsonrpc': '2.0', 'method': 'notifications/initialized'}, tv) is None
     listed = tv_mcp.reply({'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list'}, tv)['result']['tools']
     assert listed == [{'name': 'volume', 'description': 'Volume', 'inputSchema': SCHEMA[0]['function']['parameters']}]
