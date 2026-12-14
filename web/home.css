@@ -948,7 +948,7 @@ body:not(.has-photo) #sky .veil { opacity: 0; }
 #tabs .lens .mid { width: 1px; -webkit-transform-origin: 0 0; transform-origin: 0 0; }
 /* While it moves, the glass catches the light: a soft highlight that runs against the motion. */
 #tabs .lens .shine { position: absolute; left: 0; top: 3px; width: 80px; height: 45px; border-radius: 23px; opacity: 0; background: -webkit-radial-gradient(50% 50%, ellipse, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 70%); background: radial-gradient(ellipse at 50% 50%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 70%); }
-.grid-open #tabs { opacity: 0; }
+.grid-open #tabs, .grid-open #island { opacity: 0 !important; }   /* the dot beside the bar goes with it (Android draws them together) */
 
 /* Home and Welly: the TV tab's content steps aside; the same background stays, frosted and dimmed as under the grid. */
 .tab-home #hero, .tab-home #details, .tab-home #dots, .tab-home #chevron, .tab-home #quotes, .tab-home #platter, .tab-home #tiles, .tab-home #dockname, .tab-home #apps.sheet,

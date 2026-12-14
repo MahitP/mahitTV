@@ -490,9 +490,11 @@ var browser = null;
   var air = await page.evaluate(function () {
     var n = document.getElementById('island'), r = n.querySelector('.mid').getBoundingClientRect(), tabs = document.getElementById('tabs').getBoundingClientRect();
     return {a: parseFloat(getComputedStyle(n).opacity), state: Home.testIsland(), title: document.querySelector('#live-airpods .t').textContent,
-      wide: r.right - tabs.right, glyph: document.querySelector('#airglyph').className.indexOf('on') >= 0};
+      wide: r.right - tabs.right, glyph: document.querySelector('#airglyph').className.indexOf('on') >= 0, body: document.body.className, zone: FreeMyTV.state.zone};
   });
-  assert.ok(air.a > 0.9 && air.state.shows === 'airpods' && air.title && air.glyph && air.wide > 150, 'A: the dot opens on AirPods, and the glyph: ' + JSON.stringify(air));
+  // Still in the app grid here: the tab bar is away, and the dot with it (as on Android, which draws them together).
+  assert.strictEqual(air.zone, 'apps', 'still in the grid');
+  assert.ok(air.a < 0.1 && air.state.shows === 'airpods' && air.title && air.glyph && air.wide > 150, 'A: the dot opens on AirPods (hidden with the tab bar in the grid), and the glyph: ' + JSON.stringify(air));
   await page.waitForTimeout(4000);
   var after = await page.evaluate(function () { return Home.testIsland(); });
   assert.ok(after.open === 0 && after.shows === 'music' && after.lives[2].on, 'the alert closes back to the song, AirPods still there: ' + JSON.stringify(after));
