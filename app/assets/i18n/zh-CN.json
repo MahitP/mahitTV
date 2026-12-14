@@ -540,6 +540,7 @@
  "Paste the key here:": "在此粘贴密钥:",
  "PatchWall button": "PatchWall 键",
  "Pause for 10 Minutes": "暂停 10 分钟",
+ "Paused": "已暂停",
  "Performance": "性能",
  "Phone Remote": "手机遥控器",
  "Photo Frame": "相框",
@@ -1038,6 +1039,7 @@
  "plural|one:{n} new app is in All Apps, at the end|other:{n} new apps are in All Apps, at the end": "other:{n} 个新应用位于“所有应用”的末尾",
  "plural|one:{n} photo|other:{n} photos": "other:{n} 张照片",
  "plural|one:{n} season|other:{n} seasons": "other:{n} 季",
+ "plural|one:{n} setting|other:{n} settings": "other:{n} 项设置",
  "power|Home screen": "主屏幕",
  "prices from {ago}": "{ago}的行情",
  "quotes|{ago}": "{ago}",
@@ -1162,5 +1164,6 @@
  "{title} is off Continue Watching. It comes back if you watch it again.": "{title}已从继续观看中移除。再次观看时会重新出现。",
  "{title}: {n} minutes left. You’re so close, finish it.": "《{title}》：还剩 {n} 分钟。快看完了，一口气看完吧。",
  "{url}, code {code}": "{url},代码 {code}",
- "{version} is out: build it again": "{version} 已发布：请重新构建"
+ "{version} is out: build it again": "{version} 已发布：请重新构建",
+ "{who} changed {what}": "{who} 更改了{what}"
 }

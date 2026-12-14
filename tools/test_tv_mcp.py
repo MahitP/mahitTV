@@ -135,6 +135,15 @@ def paired():
         assert 'pair again' in str(e)
     server.shutdown()
     assert tv_mcp.pick([{'tv': 'a', 'name': 'Bedroom'}, {'tv': 'b', 'name': 'Living Room'}], 'living room')['tv'] == 'b'
+    # The Mac's own tools: listed with the TV's, run here, only with paths that exist and private addresses.
+    listed = tv_mcp.with_mac_tools({'method': 'tools/list', 'id': 1}, {'result': {'tools': [{'name': 'tv_status'}]}}, 'h')
+    assert [t['name'] for t in listed['result']['tools']][:2] == ['tv_status', 'tv_send_photos']
+    assert tv_mcp.with_mac_tools({'method': 'tools/list', 'id': 1}, None, 'h') is None   # asked of the TV first
+    assert tv_mcp.with_mac_tools({'method': 'tools/call', 'id': 1, 'params': {'name': 'tv_status'}}, None, 'h') is None
+    bad = tv_mcp.with_mac_tools({'method': 'tools/call', 'id': 1, 'params': {'name': 'tv_check_tv', 'arguments': {'address': '8.8.8.8'}}}, None, 'h')
+    assert bad['result']['isError'] is True
+    nofile = tv_mcp.mac_call('tv_send_photos', {'paths': ['/no/such/photo.jpg']}, 'h')
+    assert nofile[1] is True and 'Not on this Mac' in nofile[0]
     assert not tv_mcp.private('8.8.8.8') and tv_mcp.private('192.168.1.5') and not tv_mcp.private('tv.local')
 
 

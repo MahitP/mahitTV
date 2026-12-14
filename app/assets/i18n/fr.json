@@ -540,6 +540,7 @@
  "Paste the key here:": "Collez la clé ici :",
  "PatchWall button": "Bouton PatchWall",
  "Pause for 10 Minutes": "Pause de 10 minutes",
+ "Paused": "En pause",
  "Performance": "Performances",
  "Phone Remote": "Télécommande sur téléphone",
  "Photo Frame": "Cadre photo",
@@ -1038,6 +1039,7 @@
  "plural|one:{n} new app is in All Apps, at the end|other:{n} new apps are in All Apps, at the end": "one:{n} nouvelle app est dans Toutes les apps, à la fin|many:{n} de nouvelles apps sont dans Toutes les apps, à la fin|other:{n} nouvelles apps sont dans Toutes les apps, à la fin",
  "plural|one:{n} photo|other:{n} photos": "one:{n} photo|many:{n} de photos|other:{n} photos",
  "plural|one:{n} season|other:{n} seasons": "one:{n} saison|many:{n} de saisons|other:{n} saisons",
+ "plural|one:{n} setting|other:{n} settings": "one:{n} réglage|many:{n} de réglages|other:{n} réglages",
  "power|Home screen": "Écran d'accueil",
  "prices from {ago}": "cours d'{ago}",
  "quotes|{ago}": "{ago}",
@@ -1162,5 +1164,6 @@
  "{title} is off Continue Watching. It comes back if you watch it again.": "{title} n'est plus dans Reprendre. Il reviendra si vous le regardez à nouveau.",
  "{title}: {n} minutes left. You’re so close, finish it.": "{title} : {n} minutes restantes. Vous y êtes presque, terminez-le.",
  "{url}, code {code}": "{url}, code {code}",
- "{version} is out: build it again": "La {version} est sortie : recompilez-la"
+ "{version} is out: build it again": "La {version} est sortie : recompilez-la",
+ "{who} changed {what}": "{who} a modifié : {what}"
 }

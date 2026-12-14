@@ -506,7 +506,11 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   A new Settings row gets a Catalog entry and its key in `tools/settings-keys.txt` (`test_settings_catalog.py` fails
   otherwise); a key is never renamed. Passcodes, keys, the switch back to Original and Allow Claude itself are NEVER
   rows: Claude can only show them on the TV (`tv_show_setting`, `SettingsActivity.EXTRA_SETTING`). Tokens and codes
-  never go in the chat, a URL or a log; only a tool's name is logged.
+  never go in the chat, a URL or a log; only a tool's name is logged. A call lights Claude in the dynamic dot for a
+  minute (`LIVE_CLAUDE`; OK pauses), and a settings change shows "Claude changed …" on the home screen. Welly has the
+  same settings tools (`find_setting`, `change_setting`, `show_setting`, through `McpTools`). The bridge adds the
+  Mac-side tools (`MAC_TOOLS`: photos, scenes, cards, history, check_tv, run by those scripts). A new MCP tool goes in
+  `tools/mcp-coverage.txt` (`test_mcp_coverage.py`).
   Move to another TV (`MoveTv`, couch-tv #10, owner's wish 2026-12-10): Welly's `move_to_tv` ("move this to the
   bedroom") pauses the playing session and sends its app, title, position and its Watch Next resume link (only into that
   app: `MoveTv.resume`) to the other mahitTV's ToolServer as `play_here` (run by `WellyTools`, kept out of `schema()`),

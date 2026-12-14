@@ -540,6 +540,7 @@
  "Paste the key here:": "Вставте ключ сюди:",
  "PatchWall button": "Кнопка PatchWall",
  "Pause for 10 Minutes": "Пауза на 10 хвилин",
+ "Paused": "Призупинено",
  "Performance": "Продуктивність",
  "Phone Remote": "Пульт на телефоні",
  "Photo Frame": "Фоторамка",
@@ -1038,6 +1039,7 @@
  "plural|one:{n} new app is in All Apps, at the end|other:{n} new apps are in All Apps, at the end": "one:{n} новий додаток — у «Всіх додатках», у кінці|few:{n} нові додатки — у «Всіх додатках», у кінці|many:{n} нових додатків — у «Всіх додатках», у кінці|other:{n} нового додатка — у «Всіх додатках», у кінці",
  "plural|one:{n} photo|other:{n} photos": "one:{n} фото|few:{n} фото|many:{n} фото|other:{n} фото",
  "plural|one:{n} season|other:{n} seasons": "one:{n} сезон|few:{n} сезони|many:{n} сезонів|other:{n} сезону",
+ "plural|one:{n} setting|other:{n} settings": "one:{n} налаштування|few:{n} налаштування|many:{n} налаштувань|other:{n} налаштування",
  "power|Home screen": "Головний екран",
  "prices from {ago}": "курси: {ago}",
  "quotes|{ago}": "{ago}",
@@ -1162,5 +1164,6 @@
  "{title} is off Continue Watching. It comes back if you watch it again.": "{title} прибрано з «Продовжити перегляд». Повернеться, якщо переглянете знову.",
  "{title}: {n} minutes left. You’re so close, finish it.": "«{title}»: залишилося {n} хв. Ви так близько до фіналу, додивіться!",
  "{url}, code {code}": "{url}, код {code}",
- "{version} is out: build it again": "Вийшла {version}: зберіть знову"
+ "{version} is out: build it again": "Вийшла {version}: зберіть знову",
+ "{who} changed {what}": "{who} змінив: {what}"
 }

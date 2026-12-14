@@ -540,6 +540,7 @@
  "Paste the key here:": "కీని ఇక్కడ పేస్ట్ చేయండి:",
  "PatchWall button": "PatchWall బటన్",
  "Pause for 10 Minutes": "10 నిమిషాలు ఆపు",
+ "Paused": "పాజ్ అయింది",
  "Performance": "పనితీరు",
  "Phone Remote": "ఫోన్ రిమోట్",
  "Photo Frame": "ఫోటో ఫ్రేమ్",
@@ -1038,6 +1039,7 @@
  "plural|one:{n} new app is in All Apps, at the end|other:{n} new apps are in All Apps, at the end": "one:{n} కొత్త యాప్ అన్ని యాప్‌లలో, చివర ఉంది|other:{n} కొత్త యాప్‌లు అన్ని యాప్‌లలో, చివర ఉన్నాయి",
  "plural|one:{n} photo|other:{n} photos": "one:{n} ఫోటో|other:{n} ఫోటోలు",
  "plural|one:{n} season|other:{n} seasons": "one:{n} సీజన్|other:{n} సీజన్‌లు",
+ "plural|one:{n} setting|other:{n} settings": "one:{n} సెట్టింగ్|other:{n} సెట్టింగ్‌లు",
  "power|Home screen": "హోమ్ స్క్రీన్",
  "prices from {ago}": "{ago} నాటి ధరలు",
  "quotes|{ago}": "{ago}",
@@ -1162,5 +1164,6 @@
  "{title} is off Continue Watching. It comes back if you watch it again.": "{title} చూడటం కొనసాగించు నుండి తీసివేయబడింది. మళ్లీ చూస్తే తిరిగి వస్తుంది.",
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: {n} నిమిషాలు మిగిలాయి. చాలా దగ్గరలో ఉన్నారు, పూర్తి చేయండి.",
  "{url}, code {code}": "{url}, కోడ్ {code}",
- "{version} is out: build it again": "{version} వచ్చింది: మళ్లీ బిల్డ్ చేయండి"
+ "{version} is out: build it again": "{version} వచ్చింది: మళ్లీ బిల్డ్ చేయండి",
+ "{who} changed {what}": "{who} {what}ను మార్చింది"
 }

@@ -540,6 +540,7 @@
  "Paste the key here:": "Füge den Schlüssel hier ein:",
  "PatchWall button": "PatchWall-Taste",
  "Pause for 10 Minutes": "10 Minuten pausieren",
+ "Paused": "Pausiert",
  "Performance": "Leistung",
  "Phone Remote": "Handy-Fernbedienung",
  "Photo Frame": "Bilderrahmen",
@@ -1038,6 +1039,7 @@
  "plural|one:{n} new app is in All Apps, at the end|other:{n} new apps are in All Apps, at the end": "one:{n} neue App ist in „Alle Apps“, ganz am Ende|other:{n} neue Apps sind in „Alle Apps“, ganz am Ende",
  "plural|one:{n} photo|other:{n} photos": "one:{n} Foto|other:{n} Fotos",
  "plural|one:{n} season|other:{n} seasons": "one:{n} Staffel|other:{n} Staffeln",
+ "plural|one:{n} setting|other:{n} settings": "one:{n} Einstellung|other:{n} Einstellungen",
  "power|Home screen": "Startbildschirm",
  "prices from {ago}": "Kurse von {ago}",
  "quotes|{ago}": "{ago}",
@@ -1162,5 +1164,6 @@
  "{title} is off Continue Watching. It comes back if you watch it again.": "{title} ist aus Weiterschauen raus. Es kommt zurück, wenn du es wieder schaust.",
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: noch {n} Minuten. Du bist so nah dran, schau es zu Ende.",
  "{url}, code {code}": "{url}, Code {code}",
- "{version} is out: build it again": "{version} ist da: neu bauen"
+ "{version} is out: build it again": "{version} ist da: neu bauen",
+ "{who} changed {what}": "{who} hat {what} geändert"
 }

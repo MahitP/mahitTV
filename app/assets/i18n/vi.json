@@ -540,6 +540,7 @@
  "Paste the key here:": "Dán khóa vào đây:",
  "PatchWall button": "Nút PatchWall",
  "Pause for 10 Minutes": "Tạm dừng 10 phút",
+ "Paused": "Đã tạm dừng",
  "Performance": "Hiệu năng",
  "Phone Remote": "Điều khiển bằng điện thoại",
  "Photo Frame": "Khung ảnh",
@@ -1038,6 +1039,7 @@
  "plural|one:{n} new app is in All Apps, at the end|other:{n} new apps are in All Apps, at the end": "other:{n} ứng dụng mới nằm cuối Tất cả ứng dụng",
  "plural|one:{n} photo|other:{n} photos": "other:{n} ảnh",
  "plural|one:{n} season|other:{n} seasons": "other:{n} mùa",
+ "plural|one:{n} setting|other:{n} settings": "other:{n} cài đặt",
  "power|Home screen": "Màn hình chính",
  "prices from {ago}": "giá từ {ago}",
  "quotes|{ago}": "{ago}",
@@ -1162,5 +1164,6 @@
  "{title} is off Continue Watching. It comes back if you watch it again.": "Đã bỏ {title} khỏi Xem tiếp. Sẽ quay lại nếu bạn xem lại.",
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: còn {n} phút. Bạn đã gần xem xong rồi, xem hết luôn đi.",
  "{url}, code {code}": "{url}, mã {code}",
- "{version} is out: build it again": "Đã có {version}: hãy build lại"
+ "{version} is out: build it again": "Đã có {version}: hãy build lại",
+ "{who} changed {what}": "{who} đã đổi {what}"
 }

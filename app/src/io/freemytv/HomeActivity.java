@@ -31,6 +31,8 @@ public class HomeActivity extends Activity {
     static final String EXTRA_UNLOCK = "io.freemytv.UNLOCK", EXTRA_UNLOCK_URI = "io.freemytv.UNLOCK_URI";
     /** Opens Recent Apps (Home held, RemoteKeys). */
     static final String EXTRA_RECENTS = "io.freemytv.RECENTS";
+    /** Connect Claude's tv_lock: the lock screen and profile picker, as leaving the TV for the night. */
+    static final String EXTRA_LOCK = "io.freemytv.LOCK";
     /** Two Home presses this close together open Recent Apps (tvOS's double press of the TV button). */
     static final long DOUBLE_HOME_MS = 400;
     private long lastHome;
@@ -140,6 +142,12 @@ public class HomeActivity extends Activity {
         a.recreate();
     }
 
+    /** Claude just did something from a computer: the dynamic dot shows it. UI thread. */
+    static void claudeIfFront() {
+        HomeActivity a = front;
+        if (a != null && a.home != null) a.home.claudeChanged();
+    }
+
     /** A notice in the pill when the home screen is in front; false when another app is. UI thread. */
     static boolean toastIfFront(String text) {
         HomeActivity a = front;
@@ -215,6 +223,10 @@ public class HomeActivity extends Activity {
         }
         if (intent.hasExtra(EXTRA_UNLOCK)) {
             home.askUnlock(intent.getStringExtra(EXTRA_UNLOCK), intent.getStringExtra(EXTRA_UNLOCK_URI));
+            return;
+        }
+        if (intent.getBooleanExtra(EXTRA_LOCK, false)) {
+            home.showLock();
             return;
         }
         if (intent.getBooleanExtra(EXTRA_RECENTS, false)) {

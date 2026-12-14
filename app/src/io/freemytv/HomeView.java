@@ -576,7 +576,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private static final float ISLAND_LEFT = TV_LOGO_X + TV_LOGO_W + ISLAND_GAP, ISLAND_ICON = 28;
     private static final float[] ISLAND_OPEN = {0.40f, 0.76f}, ISLAND_CLOSE = {0.30f, 0.92f}, ISLAND_SWAP = {0.34f, 0.88f};
     private static final long ISLAND_PAUSE_MS = 30000;   // paused: the song stays this long, so OK can play it again
-    private static final int LIVE_MUSIC = 0, LIVE_FOCUS = 1, LIVE_AIR = 2, LIVE_SLEEP = 3, LIVE_REMIND = 4, LIVE_NET = 5;
+    private static final int LIVE_MUSIC = 0, LIVE_FOCUS = 1, LIVE_AIR = 2, LIVE_SLEEP = 3, LIVE_REMIND = 4, LIVE_NET = 5, LIVE_CLAUDE = 6;
 
     /** One live activity: its symbol and its words (cut when they change), and whether it runs. */
     private static final class Live {
@@ -590,7 +590,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
     }
 
-    private final Live[] lives = {new Live("music"), new Live("moon"), new Live("airpods"), new Live("bedtime"), new Live("bell"), new Live("wifi_off")};
+    private final Live[] lives = {new Live("music"), new Live("moon"), new Live("airpods"), new Live("bedtime"), new Live("bell"), new Live("wifi_off"), new Live("sparkles")};
     /** There (0..1), open (0..1), its open width (px), and the step from one activity to the next (0..1). */
     private final Spring islandShown = new Spring(Spring.LIQUID_PILL, 0), islandOpen = new Spring(ISLAND_OPEN, 0);
     private final Spring islandWidth = new Spring(Spring.LIQUID_PILL, 0), islandSwap = new Spring(ISLAND_SWAP, 1);
@@ -2955,6 +2955,12 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         Live net = lives[LIVE_NET];
         net.title = Ui.tr("No Internet");
         net.sub = Ui.tr("Wi-Fi Settings");
+        // Claude on a paired computer: the last thing it did, for a minute after (ClaudeLink.ACTIVE_MS), or Paused.
+        Live claude = lives[LIVE_CLAUDE];
+        ClaudeLink link = ClaudeLink.at(getContext().getFilesDir());
+        boolean claudePaused = link.pausedUntil() > now;
+        claude.title = Ui.tr("Claude");
+        claude.sub = claudePaused ? Ui.tr("Paused") : link.lastWhat == null ? "" : link.lastWhat;
         boolean was = anyLive();
         music.on = has && (playingNow || now < islandPausedUntil || focusedLive(LIVE_MUSIC));
         focus.on = dndOn;
@@ -2962,6 +2968,11 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         sleep.on = !sleepText.isEmpty();
         remind.on = !remindTitle.isEmpty();
         net.on = offline;
+        claude.on = link.active(now);
+        if (claude.on) {
+            handler.removeCallbacks(islandCheck);
+            handler.postDelayed(islandCheck, (claudePaused ? link.pausedUntil() - now : link.lastCallAt + ClaudeLink.ACTIVE_MS - now) + 50);
+        }
         boolean any = anyLive();
         islandShown.target = any ? 1 : 0;
         if (Spring.instant) islandShown.snap(islandShown.target);
@@ -3108,6 +3119,14 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                     }
                 });
             }).start();
+        } else if (islandAt == LIVE_CLAUDE) {
+            // Pause holds every call from a computer for 10 minutes (ToolServer answers "paused"); OK again resumes.
+            ClaudeLink link = ClaudeLink.at(getContext().getFilesDir());
+            boolean pause = link.pausedUntil() <= System.currentTimeMillis();
+            click.toggle(!pause);
+            if (pause) link.pause(System.currentTimeMillis()); else link.resume();
+            announceForAccessibility(Ui.tr("Claude") + ", " + (pause ? Ui.tr("Paused") : Ui.tr("On")));
+            updateIsland();
         } else if (islandAt == LIVE_NET) {
             click.open();   // offline: the TV's Wi-Fi page
             HomeMode.holdHome(activity, 6_000);
@@ -9377,7 +9396,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 int color = Ui.alpha(ink, ta * (can ? 1 : 0.35f));
                 if (i == LIVE_MUSIC) {
                     if (b == 3) drawGlowSwitch(c, gx, cy, color, glowShown);
-                    else if (b == 1) drawPlayPause(c, gx, cy, color);
+                    else if (b == 1) drawPlayPause(c, gx, cy, color, playing.mediaPlaying);
                     else mediaSkip(c, gx, cy, b == 0 ? -1 : 1, color);
                 } else {
                     fill.setColor(color);
@@ -9397,6 +9416,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             int color = Ui.alpha(focused ? INK : 0xFFFFFFFF, ta);
             if (i == LIVE_AIR || i == LIVE_NET) {
                 Symbols.draw(getContext(), c, "chevron_right", gx, cy, 22 * k, color);   // Control Center, the Wi-Fi page
+            } else if (i == LIVE_CLAUDE) {
+                drawPlayPause(c, gx, cy, color, !lives[LIVE_CLAUDE].sub.equals(Ui.tr("Paused")));   // ‖ pauses Claude, ▶ resumes
             } else {
                 // × to turn Do Not Disturb off.
                 fill.setColor(color);
@@ -9410,11 +9431,21 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         c.restore();
     }
 
+    /** Connect Claude's tv_lock: the lock screen with the profile picker, unless something already covers the screen. */
+    void showLock() {
+        if (!lock.showing() && !intro.showing() && Prefs.setupDone()) lock.show(true, null);
+    }
+
+    /** A call from a computer (Connect Claude): the dot's Claude activity, for a minute. */
+    void claudeChanged() {
+        updateIsland();
+    }
+
     /** ‖ while it plays, ▶ while it doesn't, centred on (gx, cy). */
-    private void drawPlayPause(Canvas c, float gx, float cy, int color) {
+    private void drawPlayPause(Canvas c, float gx, float cy, int color, boolean on) {
         float g = k;
         fill.setColor(color);
-        if (playing.mediaPlaying) {
+        if (on) {
             c.drawRoundRect(gx - 8 * g, cy - 11 * g, gx - 2.5f * g, cy + 11 * g, 2 * g, 2 * g, fill);
             c.drawRoundRect(gx + 2.5f * g, cy - 11 * g, gx + 8 * g, cy + 11 * g, 2 * g, 2 * g, fill);
         } else {

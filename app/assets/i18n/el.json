@@ -540,6 +540,7 @@
  "Paste the key here:": "Επικολλήστε το κλειδί εδώ:",
  "PatchWall button": "Κουμπί PatchWall",
  "Pause for 10 Minutes": "Παύση για 10 λεπτά",
+ "Paused": "Σε παύση",
  "Performance": "Επιδόσεις",
  "Phone Remote": "Τηλεχειριστήριο στο κινητό",
  "Photo Frame": "Κορνίζα",
@@ -1038,6 +1039,7 @@
  "plural|one:{n} new app is in All Apps, at the end|other:{n} new apps are in All Apps, at the end": "one:{n} νέα εφαρμογή είναι στις Όλες οι εφαρμογές, στο τέλος|other:{n} νέες εφαρμογές είναι στις Όλες οι εφαρμογές, στο τέλος",
  "plural|one:{n} photo|other:{n} photos": "one:{n} φωτογραφία|other:{n} φωτογραφίες",
  "plural|one:{n} season|other:{n} seasons": "one:{n} σεζόν|other:{n} σεζόν",
+ "plural|one:{n} setting|other:{n} settings": "one:{n} ρύθμιση|other:{n} ρυθμίσεις",
  "power|Home screen": "Αρχική οθόνη",
  "prices from {ago}": "τιμές: {ago}",
  "quotes|{ago}": "{ago}",
@@ -1162,5 +1164,6 @@
  "{title} is off Continue Watching. It comes back if you watch it again.": "Το {title} βγήκε από τη Συνέχεια παρακολούθησης. Θα επιστρέψει αν το ξαναδείς.",
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: απομένουν {n} λεπτά. Είστε τόσο κοντά, ολοκληρώστε το.",
  "{url}, code {code}": "{url}, κωδικός {code}",
- "{version} is out: build it again": "Βγήκε η {version}: φτιάξτε το ξανά"
+ "{version} is out: build it again": "Βγήκε η {version}: φτιάξτε το ξανά",
+ "{who} changed {what}": "Το {who} άλλαξε: {what}"
 }

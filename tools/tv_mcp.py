@@ -273,6 +273,82 @@ def pair(host=None):
         answer.get('name') or 'the TV', os.path.abspath(__file__)))
 
 
+# Tools that start on this Mac (a photo in Finder, a history file): run by the scripts that already do them, never
+# re-implemented. They read only the paths named in the call; keys never go this way (send_key.py asks in a terminal).
+HERE = os.path.dirname(os.path.abspath(__file__))
+MAC_TOOLS = [
+    ('tv_send_photos', 'Send Photos', 'photos.py', 'Send photos (or folders of them) from this Mac to the TV\'s My Photos.',
+     {'paths': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Files or folders on this Mac'}}, ['paths'], False),
+    ('tv_make_scene', 'Make a Clock Scene', 'scene.py', 'Turn a photo on this Mac into a Clock Scene (the clock behind what\'s in '
+     'front) and send it. The first one downloads a 99 MB depth model.',
+     {'path': {'type': 'string', 'description': 'A photo on this Mac'}, 'name': {'type': 'string', 'description': 'The scene\'s name'}},
+     ['path'], False),
+    ('tv_set_cards', 'Your Cards', 'card.py', 'Put your own cards on the TV tab (Settings > Widgets > Your Cards) from a cards.json '
+     'on this Mac: {"cards": [{"id", "title", "value", "subtitle", "image"}]}, up to 8.',
+     {'path': {'type': 'string', 'description': 'cards.json on this Mac'}}, ['path'], False),
+    ('tv_import_history', 'Import Watch History', 'import_history.py', 'Import a Netflix viewing history CSV or a Google Takeout '
+     'YouTube watch-history.json for a profile (only a summary goes to the TV).',
+     {'path': {'type': 'string', 'description': 'The file on this Mac'}, 'profile': {'type': 'string', 'description': 'Profile id'}},
+     ['path'], False),
+    ('tv_check_tv', 'Check a TV', 'check_tv.py', 'Read-only: will mahitTV be safe on a TV (SAFE, WORKS WITH LIMITS or UNSAFE, and why)?',
+     {'address': {'type': 'string', 'description': 'The TV\'s IP address on the home network'}}, ['address'], True),
+]
+
+
+def mac_tools():
+    return [{'name': n, 'title': t, 'description': d,
+             'inputSchema': {'type': 'object', 'properties': p, 'required': r, 'additionalProperties': False},
+             'annotations': {'readOnlyHint': ro, 'destructiveHint': False, 'openWorldHint': False}}
+            for n, t, _, d, p, r, ro in MAC_TOOLS]
+
+
+def mac_call(name, args, host):
+    """Runs one Mac-side tool: (text, is_error)."""
+    spec = next((m for m in MAC_TOOLS if m[0] == name), None)
+    if spec is None:
+        return 'No tool called %s.' % name, True
+    args = args if isinstance(args, dict) else {}
+    cmd = [sys.executable, os.path.join(HERE, spec[2])]
+    if name == 'tv_check_tv':
+        address = str(args.get('address', ''))
+        if not private(address):
+            return 'address must be a TV on the home network (a private IP address).', True
+        cmd.append(address)
+    else:
+        paths = args.get('paths') if name == 'tv_send_photos' else [args.get('path')]
+        if not isinstance(paths, list) or not paths or len(paths) > 100:
+            return 'Give 1 to 100 paths.', True
+        paths = [os.path.expanduser(str(p)) for p in paths]
+        missing = [p for p in paths if not os.path.exists(p)]
+        if missing:
+            return 'Not on this Mac: %s' % ', '.join(missing), True
+        cmd += [host] + paths
+        if name == 'tv_make_scene' and args.get('name'):
+            cmd += ['--name', str(args['name'])[:40]]
+        if name == 'tv_import_history' and args.get('profile'):
+            cmd += ['--profile', str(args['profile'])[:40]]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=600, stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired:
+        return '%s took more than 10 minutes and was stopped.' % spec[2], True
+    out = (r.stdout + r.stderr).strip()[-3000:]
+    return out or ('Done.' if r.returncode == 0 else 'It failed.'), r.returncode != 0
+
+
+def with_mac_tools(message, answer, host):
+    """tools/list gets the Mac's tools too; their calls run here (None: not one of them, the TV answers)."""
+    method = message.get('method')
+    params = message.get('params') if isinstance(message.get('params'), dict) else {}
+    if method == 'tools/call' and any(m[0] == params.get('name') for m in MAC_TOOLS):
+        text, failed = mac_call(params.get('name'), params.get('arguments'), host)
+        return {'jsonrpc': '2.0', 'id': message.get('id'),
+                'result': {'resultType': 'complete', 'content': [{'type': 'text', 'text': text}], 'isError': failed}}
+    if method == 'tools/list' and isinstance(answer, dict) and isinstance(answer.get('result', {}).get('tools'), list):
+        if not answer['result'].get('nextCursor'):
+            answer['result']['tools'] += mac_tools()
+    return answer
+
+
 class Paired:
     """One paired TV's /mcp: MCP messages passed on as they are, with this computer's token."""
 
@@ -329,7 +405,9 @@ def serve_paired(link):
         except ValueError:
             continue
         try:
-            answer = link.post(message)
+            answer = with_mac_tools(message, None, link.entry['host'])
+            if answer is None:
+                answer = with_mac_tools(message, link.post(message), link.entry['host'])
         except RuntimeError as e:
             answer = None if message.get('id') is None else {
                 'jsonrpc': '2.0', 'id': message.get('id'), 'error': {'code': -32000, 'message': str(e)}}
