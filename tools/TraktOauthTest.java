@@ -1,4 +1,4 @@
-package io.freemytv;
+package dev.mahit.tv;
 
 /** Trakt wants its sign-in requests on the auth host, and a renewal must name the address the person's app registered. */
 public final class TraktOauthTest {

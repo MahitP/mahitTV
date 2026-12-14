@@ -35,7 +35,7 @@ before you do it, and let them do the taps on the TV.
   `FireHomeActivity` only when there is no home task, and once within 3 minutes of boot. Nothing is turned off (no
   `com.amazon.*` package ever is, `mayTurnOff`), so *Original* and the watchdog give Home back by the state alone. The
   person turns the service on in the TV's *Settings* > *Accessibility* (or from the computer:
-  `adb shell settings put secure enabled_accessibility_services io.freemytv/io.freemytv.RemoteKeyService` and
+  `adb shell settings put secure enabled_accessibility_services dev.mahit.tv/dev.mahit.tv.RemoteKeyService` and
   `adb shell settings put secure accessibility_enabled 1`); a Fire OS update can turn it off again. What needs the TV's
   own ADB stays Unavailable unless it ever answered (`adbAuthorized`, `Capabilities.adb`). TV Settings, Wi-Fi and
   Bluetooth are the launcher's own window: opening them holds the takeover for 6 s (`HomeMode.holdHome`). The 2016
@@ -73,13 +73,13 @@ before you do it, and let them do the taps on the TV.
    it opens their photos, so it never goes in `config.properties` or the APK. They send it in their own terminal with
    `python3 tools/send_key.py <IP> immich_api_key` (Android 9+), which asks for it without showing it (yours can't
    answer that).
-5. **Build:** `./build.sh` → `Welly.apk`. Keep `freemytv.keystore`: updates must be signed with the same key.
+5. **Build:** `./build.sh` → `Welly.apk`. Keep `welly.keystore`: updates must be signed with the same key.
 6. **Install:** `adb connect <IP>:5555`. The TV asks *Allow USB debugging?*: tell them to accept and tick *Always
    allow*. Then `adb install -r Welly.apk`. If it hangs, Google Play Protect is asking on the TV (Android 14:
    *Risky app blocked*, "built for an older version of Android", since targetSdk is 33): they choose *More details* →
    *Install anyway* (updates don't ask again). Always through adb: an APK opened on the TV (a file manager, a browser)
    can get *App blocked to protect your device*, with no way past it, where Play Protect blocks sideloaded apps with an
-   accessibility service or a notification listener (#378). On TCL, also `adb shell "appops set io.freemytv AUTO_START allow || appops set io.freemytv APP_AUTO_START allow"`
+   accessibility service or a notification listener (#378). On TCL, also `adb shell "appops set dev.mahit.tv AUTO_START allow || appops set dev.mahit.tv APP_AUTO_START allow"`
    (some firmware calls the operation `APP_AUTO_START`; this tries both; on TCL, Welly also tries this itself over its own ADB just before a switch, `HomeMode.allowAutoStart`, and only the app-op changes):
    TCL's `TclAppBoot` blocks background jobs by default, so the switch (and the watchdog) never run. The log shows
    `forbid bind service ... ModeJob`. An uninstall takes the permission back (moving from their own build to the
@@ -91,7 +91,7 @@ before you do it, and let them do the taps on the TV.
    has a second, separate background killer, `TGuard` (`com.tcl.guard`), which kills the app's processes about a second
    after any other app comes to the front. The switch's benchmark opens the original home screen a few times (that's
    the launcher flashing by during "Measuring…"), so TGuard can kill `ModeJob` there (log: `TGuardMemoryManagerKillHandler
-   ... tguard-kill`, then `Scheduling restart of crashed service io.freemytv/.ModeJob`). The JobScheduler runs the job
+   ... tguard-kill`, then `Scheduling restart of crashed service dev.mahit.tv/.ModeJob`). The JobScheduler runs the job
    again by itself within a minute or two, and a benchmark that fails only logs now (it used to read as "Couldn't turn on
    Welly: Read timed out", #277). Tell them: if the settings screen closes on the stock launcher, wait a minute or two, then press
    Home; Welly opening confirms the switch. No `adb`/`appops` setting turns TGuard off (its content providers aren't
@@ -224,7 +224,7 @@ Every release carries `Welly.apk` for Google TV and Android TV, built with `./bu
 config.properties: no key, and `Place` takes the city, the currency and the region from the TV's time zone through
 `app/assets/zones.json`) and signed with the project's release key, which lives only on the owner's Mac
 (`~/.freemytv/release.keystore`, its password in the login Keychain as `freemytv-release-apk`):
-`FREEMYTV_KEYSTORE=~/.freemytv/release.keystore FREEMYTV_KEYSTORE_PASS="$(security find-generic-password -s
+`WELLY_KEYSTORE=~/.freemytv/release.keystore WELLY_KEYSTORE_PASS="$(security find-generic-password -s
 freemytv-release-apk -w)" ./build.sh --generic`. Sign every release with that key: Android refuses an update signed
 by another, and people who built their own must uninstall it before installing the release.
 
@@ -373,7 +373,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   Arabic's plurals use all six CLDR forms, Hebrew's one, two and other. CJK, Devanagari, Telugu, Arabic and Hebrew use the
   system font.
   Comments in English, short, only where the why isn't obvious.
-- Settings come from `config.properties` through the generated `out/gen/io/freemytv/Config.java` (never edit that).
+- Settings come from `config.properties` through the generated `out/gen/dev/mahit/tv/Config.java` (never edit that).
   Built with `--generic`, the place values are empty and `Place` fills them from the TV's time zone
   (`app/assets/zones.json`, written by `tools/make_zones.py` with `web/zones.js`).
   What the person changes on the TV (`Prefs`: Settings, Shelf, Remote Buttons, Sleep Timer) wins over those first values.
@@ -389,7 +389,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   `.lan`, `.home.arpa`, a one-word name) and lists its host in the generated `network_security_config.xml`, the one
   place cleartext is allowed. A new feature that talks to a server on the user's network goes through it too.
 - Keys that open the user's own servers (the Immich key) stay out of the APK, which any app on the TV can read:
-  `tools/send_key.py` writes one over adb to `Secrets` (`content://io.freemytv.secrets/<name>`, only adb's shell may,
+  `tools/send_key.py` writes one over adb to `Secrets` (`content://dev.mahit.tv.secrets/<name>`, only adb's shell may,
   only the names in `Secrets.NAMES`) into the app's private files, and `Secrets.get` reads it. `content query`
   answers present and when, never the value, so the tool can tell it arrived; adb's `content write` needs
   Android 9. A new feature with such a
@@ -781,7 +781,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   `HomeMode.wakeWatch` starts a shell loop through the TV's ADB (uid 2000, which the hook and `com.hikeen.cleanmaster`
   leave alone): it reads `DisplayPowerController`'s "Unblocked screen on" in the system log and opens the default home
   only while `FallbackHome` is in front. The switch and the boot check start it (a restart ends it), Original and the
-  watchdog's revert stop it; `adb shell pgrep -f 'freemytv-wak[e]'` shows it. Leave `cleanmaster` on: the loop doesn't
+  watchdog's revert stop it; `adb shell pgrep -f 'welly-wak[e]'` shows it. Leave `cleanmaster` on: the loop doesn't
   need it off.
 - After any change, `./build.sh` must end with `Built Welly.apk`.
 - LG and Samsung (`web/`): plain ES5 JavaScript and CSS without variables, grid or backdrop-filter, since older TVs
@@ -804,7 +804,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   TV's side: on LG, Luna (`listLaunchPoints`, `launch`, the inputs; where webOS 6 and newer deny `listLaunchPoints`
   to Developer Mode apps, the list comes from the TV's remote control API on `ws://127.0.0.1:3000` once the TV has
   allowed it (it asks once; a "no" isn't asked again; firmware that gives the page its own origin,
-  `file://io.freemytv-webos`, gets 1008 "invalid origin" there, and the call goes through `webos/service`, a JS
+  `file://dev.mahit.tv-webos`, gets 1008 "invalid origin" there, and the call goes through `webos/service`, a JS
   service in the package whose handshake says `file://`; webOS 22 with 2026 firmware tested), and until then from
   `getAppLoadStatus` over a list of known app ids, which shows the logo bundled in `web/icons/` where there is one, otherwise the name on the brand's color);
   on Samsung, `tizen.application` (`getAppsInfo`, `launch`), the `VIDEOSOURCE` property and

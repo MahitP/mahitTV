@@ -1,0 +1,1931 @@
+package dev.mahit.tv;
+
+import android.app.Activity;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.media.MediaDescription;
+import android.media.MediaMetadata;
+import android.media.session.MediaController;
+import android.media.session.MediaSessionManager;
+import android.media.session.PlaybackState;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.TextUtils;
+import android.text.format.DateUtils;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * What Welly can do (WELLY-HOME-REMOTE-SPEC.md §3.3): each tool returns JSON for the model and cards for the screen.
+ * Runs on WellyBrain's thread; anything that opens an activity or touches the screen goes to the main thread.
+ */
+final class WellyTools {
+    static final class Result {
+        String json;
+        final List<WellyCards.Card> cards = new ArrayList<>();
+        boolean acted;   // it changed something (lights, an app opened): Welly's mood is "On it"
+        boolean failed;
+        String say = "";   // continue_watching: Welly's own line when no brain words it
+
+        Result(String json) {
+            this.json = json;
+        }
+    }
+
+    private static final String TMDB = "https://api.themoviedb.org/3";
+    private static final String BACKDROPS = "https://image.tmdb.org/t/p/w780";
+    private static final int TIMEOUT = 6000;
+
+    private final Activity activity;
+    final Context context;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Map<Integer, Recs.Pick> seen = new ConcurrentHashMap<>();   // titles from searches, by TMDB id
+    volatile WellyMemory memory;
+
+    WellyTools(Activity a) {
+        activity = a;
+        context = a.getApplicationContext();
+    }
+
+    // MARK: - The tools, as the model sees them
+
+    static JSONArray schema() {
+        JSONArray tools = new JSONArray();
+        try {
+            tools.put(tool("search_titles", "Find movies or shows (TMDB), filtered to the streaming apps on this TV. Use a query, or leave it empty and give a genre/runtime to discover.",
+                    "query:string:Title, person or keywords", "kind:string:movie or tv", "max_runtime:integer:Longest runtime in minutes (movies)",
+                    "genre:string:e.g. comedy, thriller, sci-fi, drama, horror, family, documentary"));
+            tools.put(tool("open_title", "Open a title from search_titles in its app.", "!title_id:integer:TMDB id", "!kind:string:movie or tv"));
+            tools.put(tool("my_list", "This person's My List (titles to watch later): add or remove a title from search_titles "
+                    + "(\"add it to my list\"), or list it (\"what's on my list\"). The Top Shelf shows it too.",
+                    "!action:string:add, remove or list", "title_id:integer:TMDB id (add, remove)", "kind:string:movie or tv (add)"));
+            tools.put(tool("whats_playing", "What is playing on the TV right now (title, artist, app)."));
+            tools.put(tool("continue_watching", "This person's own Continue Watching: what they opened or watched lately on this TV, newest first "
+                    + "(title, app, minutes in and left). Use it for \"what am I watching\", \"continue watching\", \"pick up where I left off\". "
+                    + "With hide, takes that title off instead (\"I'm done with that show\"); it comes back when they watch it again.",
+                    "hide:string:A title to take off Continue Watching"));
+            tools.put(tool("whats_on", "TV listings for tonight in the US (TVmaze): broadcast and cable, or streaming premieres.",
+                    "date:string:YYYY-MM-DD, default today", "streaming:boolean:true for streaming services instead of broadcast/cable"));
+            tools.put(tool("scores", "Live and recent scores (ESPN).", "!league:string:nfl, nba, mlb, nhl, mls, wnba, ncaaf, ncaab, epl"));
+            tools.put(tool("weather", "Current weather and the next hours. Defaults to the TV's city.", "place:string:A city, if not the TV's"));
+            tools.put(tool("cast_crossref", "The cast of a title and what else they were in, matched against what this person has watched.",
+                    "!title_id:integer:TMDB id", "!kind:string:movie or tv"));
+            tools.put(tool("insight", "Who's in it and its music: the cast with their characters, and the composer and music supervisor, for "
+                    + "what's playing now (else the last thing this person watched), or a title they name. Use it for \"who is that\", "
+                    + "\"who plays…\", \"what's this music\".", "title:string:A title, if not what's on now"));
+            tools.put(tool("catch_up", "Catch Me Up: a spoiler-free recap of a show up to where this person is, from Continue Watching "
+                    + "(the episode they're on and its season), or the season and episode they say. Use it for \"catch me up\", "
+                    + "\"what happened last time\", \"remind me before I start\".",
+                    "title:string:A show, if not the last one watched", "season:integer:The season they're on, if they say",
+                    "episode:integer:The episode they're about to watch, if they say"));
+            tools.put(tool("family_pick", "Family Pick: 3 films for two or more profiles together, in the genres they share and that none "
+                    + "of them has watched. Never says what another profile watched, only the taste they share.",
+                    "profiles:string:Profile names, comma-separated, or everyone (the default)"));
+            tools.put(tool("recap", "Spoiler-free material for one season of a show (episode summaries of that season only).",
+                    "!title_id:integer:TMDB id of the show", "!season:integer:Season number"));
+            tools.put(tool("lights", "Turn lights on or off.", "!room:string:parents, mine, living or all",
+                    "fixture:string:lamp or bulb (leave out for every light in the room)", "!on:boolean:true to turn on"));
+            tools.put(tool("scene", "Set a lighting scene: movie (lamps on, ceiling bulbs off), bright (all on), off (all off), sleep (all off and a 30 minute sleep timer).",
+                    "!name:string:movie, bright, off or sleep"));
+            if (HomeAssistant.offered() && HomeAssistant.hasEntities()) {
+                tools.put(tool("home", "The smart home through Home Assistant: list the devices, turn one on or off, and the AC or thermostat "
+                        + "(warmer, cooler, a temperature, a mode). Matter devices show here too. Locks, alarms and garage doors are never offered.",
+                        "!action:string:list, on, off, toggle, warmer, cooler, temperature or mode",
+                        "name:string:The device, as list names it (leave out for the AC)",
+                        "value:number:For temperature, the degrees; for warmer or cooler, how many (default 1)",
+                        "mode:string:For mode: cool, heat, auto, heat_cool, dry, fan_only or off"));
+            }
+            tools.put(tool("move_to_tv", "Move what's playing to another TV in the house (\"move this to the bedroom\"): it pauses here and "
+                    + "carries on there, in the same app at the same point where that app allows it.", "tv:string:Which TV, as they said it (bedroom, kitchen…)"));
+            tools.put(tool("launch_app", "Open an app on the TV.", "!name:string:The app's name"));
+            tools.put(tool("input", "Switch to an input.", "!name:string:HDMI 1, HDMI 2…, or Live TV"));
+            tools.put(tool("sleep_timer", "Turn the TV off after some minutes; 0 cancels.", "!minutes:integer:Minutes"));
+            tools.put(tool("reminder", "Set, list or cancel reminders (\"remind me in 20 minutes to check the oven\"). When one is due it pops up over any app: OK is done, Back is again in 10 minutes.",
+                    "!action:string:set, list or cancel",
+                    "when:string:For set, the time as they said it, in English: in 20 minutes, in an hour, at 8 pm, tomorrow at 9 am (within a week)",
+                    "text:string:For set, what to remind them of, short (check the oven); for cancel, a word from it, or all"));
+            tools.put(tool("music", "Control what's playing in any app: play, pause, stop, next, previous, or skip forward or back some seconds.",
+                    "!action:string:play, pause, stop, next, previous, forward or back", "seconds:integer:For forward or back; default 10"));
+            tools.put(tool("volume", "Set or change the TV's volume, or mute it.", "!action:string:set, up, down, mute or unmute",
+                    "level:integer:For set, 0 to 100; for up or down, how much (default 10)"));
+            tools.put(tool("brightness", "Set or change the screen's brightness (\"it's too dark\", \"dim it\").", "!action:string:set, up or down",
+                    "level:integer:For set, 0 to 100; for up or down, how much (default 20)"));
+            tools.put(tool("screen_off", "Turn the TV off (standby). Only when they ask to turn it off."));
+            tools.put(tool("do_not_disturb", "Turn Do Not Disturb (Focus) on or off.", "!on:boolean:true to turn it on"));
+            tools.put(tool("close_app", "Close an app that's running (stops it).", "!name:string:The app's name"));
+            tools.put(tool("youtube", "Search YouTube on the TV and show the results there (videos, channels, music videos, how-tos).",
+                    "!query:string:What to search for"));
+            tools.put(tool("settings", "Open the TV's own settings, at a page if they name one.",
+                    "page:string:wifi, network, bluetooth, picture, sound, apps, date, accessibility, about, or leave out"));
+            tools.put(tool("tv_status", "The TV's state now: volume, brightness, the sleep timer, Do Not Disturb, the network and what's playing, and the TV itself (its model, Android version, local IP address, free storage and memory)."));
+            tools.put(tool("find_setting", "Find Welly's own settings (its home screen, clock, widgets, screensaver, sounds…) by what they call it, with each one's key and value.",
+                    "!query:string:What they call it: clock colour, dark mode, bigger text…"));
+            tools.put(tool("change_setting", "Change one Welly setting by its key from find_setting, as the remote would.",
+                    "!key:string:The key, such as appearance.clock_colour", "!value:string:on, off, or one of its choices"));
+            tools.put(tool("show_setting", "Open Welly's Settings at one setting, for one that takes a passcode or is only changed at the TV.",
+                    "!key:string:The key from find_setting"));
+            tools.put(tool("remember", "Remember a lasting fact about this person (a taste, a show they're on). Only when they tell you something worth keeping.",
+                    "!fact:string:One short sentence"));
+        } catch (JSONException ignored) {
+        }
+        return tools;
+    }
+
+    /** One tool: params are "name:type:description", "!" first for a required one. */
+    private static JSONObject tool(String name, String description, String... params) throws JSONException {
+        JSONObject props = new JSONObject();
+        JSONArray required = new JSONArray();
+        for (String p : params) {
+            String[] s = p.split(":", 3);
+            String n = s[0];
+            if (n.startsWith("!")) {
+                n = n.substring(1);
+                required.put(n);
+            }
+            props.put(n, new JSONObject().put("type", s[1]).put("description", s[2]));
+        }
+        JSONObject parameters = new JSONObject().put("type", "object").put("properties", props);
+        if (required.length() > 0) parameters.put("required", required);
+        return new JSONObject().put("type", "function").put("function",
+                new JSONObject().put("name", name).put("description", description).put("parameters", parameters));
+    }
+
+    /** Runs one tool call. Never throws: a failure is JSON the model can explain. */
+    Result run(String name, JSONObject a) {
+        try {
+            switch (name) {
+                case "search_titles": return searchTitles(a.optString("query"), a.optString("kind"), a.optInt("max_runtime"), a.optString("genre"), a.optInt("cards", 3));
+                case "open_title": return openTitle(a.optInt("title_id"), a.optString("kind", "movie"));
+                case "whats_playing": return whatsPlaying();
+                case "my_list": return myList(a.optString("action", "list"), a.optInt("title_id"), a.optString("kind", "movie"));
+                case "continue_watching": return a.optString("hide").trim().isEmpty() ? continueWatching() : hideWatching(a.optString("hide"));
+                case "whats_on": return whatsOn(a.optString("date"), a.optBoolean("streaming"));
+                case "scores": return scores(a.optString("league", "nfl"));
+                case "weather": return weather(a.optString("place"));
+                case "cast_crossref": return castCrossref(a.optInt("title_id"), a.optString("kind", "movie"));
+                case "insight": return insight(a.optString("title"));
+                case "catch_up": return catchUp(a.optString("title"), a.optInt("season"), a.optInt("episode"));
+                case "family_pick": return familyPick(a.optString("profiles"));
+                case "recap": return recap(a.optInt("title_id"), a.optInt("season", 1));
+                case "lights": return lights(a.optString("room", "all"), a.optString("fixture"), a.optBoolean("on", true));
+                case "scene": return scene(a.optString("name", "movie"));
+                case "launch_app": return launchApp(a.optString("name"));
+                case "move_to_tv": return moveToTv(a.optString("tv"));
+                case "watch_tab": return watchTab();   // DuoRemote's Watch tab; not in schema()
+                case "lights_state": return lightsState();   // Phone Remote's Lights card; not in schema()
+                case "wake_info": return wakeInfo();   // DuoRemote's Turn On button; not in schema()
+                case "for_you": return forYou();   // All Apps' For You tile; not in schema()
+                case "play_here": return playHere(a.optString("app"), a.optString("title"), a.optString("link"), a.optLong("position_ms"));   // another TV's move_to_tv; not in schema()
+                case "home": {
+                    Result r = new Result(HomeAssistant.command(context, a.optString("action", "list"), a.optString("name"),
+                            a.optDouble("value", 0), a.optString("mode")).toString());
+                    r.acted = !"list".equals(a.optString("action", "list"));
+                    return r;
+                }
+                case "input": return input(a.optString("name"));
+                case "sleep_timer": return sleepTimer(a.optInt("minutes"));
+                case "reminder": return reminder(a.optString("action", "set"), a.optString("when"), a.optString("text"));
+                case "music": return music(a.optString("action", "pause"), a.optInt("seconds", 10));
+                case "volume": return volume(a.optString("action", "up"), a.has("level") ? a.optInt("level") : -1);
+                case "brightness": return brightness(a.optString("action", "up"), a.has("level") ? a.optInt("level") : -1);
+                case "screen_off": return screenOff();
+                case "do_not_disturb": return doNotDisturb(a.optBoolean("on", true));
+                case "close_app": return closeApp(a.optString("name"));
+                case "youtube": return youtube(a.optString("query"));
+                case "settings": return settings(a.optString("page"));
+                case "tv_status": return tvStatus();
+                case "remember": return remember(a.optString("fact"));
+                case "find_setting": return setting("tv_find_setting", a);
+                case "change_setting": return setting("tv_set_setting", a);
+                case "show_setting": return setting("tv_show_setting", a);
+                default: return error("no tool called " + name);
+            }
+        } catch (Exception e) {
+            AppLog.w("Welly tool " + name + ": " + e.getMessage());
+            return error(e.getMessage() == null ? "failed" : e.getMessage());
+        }
+    }
+
+    private static Result error(String why) {
+        Result r = new Result("{\"error\":" + JSONObject.quote(why) + "}");
+        r.failed = true;
+        return r;
+    }
+
+    // MARK: - Titles (TMDB)
+
+    private static final String[][] GENRES = {   // name, movie id, tv id
+        {"action", "28", "10759"}, {"adventure", "12", "10759"}, {"animation", "16", "16"}, {"comedy", "35", "35"},
+        {"crime", "80", "80"}, {"documentary", "99", "99"}, {"drama", "18", "18"}, {"family", "10751", "10751"},
+        {"fantasy", "14", "10765"}, {"horror", "27", "9648"}, {"mystery", "9648", "9648"}, {"romance", "10749", "10749"},
+        {"sci", "878", "10765"}, {"thriller", "53", "80"}, {"war", "10752", "10768"}, {"western", "37", "37"},
+    };
+    // TMDB provider names (lowercase, contains) → app key and packages, in the order they're tried.
+    private static final String[][] SERVICES = {
+        {"netflix", "netflix", "com.netflix.ninja"},
+        {"prime video", "prime", "com.amazon.amazonvideo.livingroom", "com.amazon.firebat", "com.amazon.avod"},
+        {"disney", "disney", "com.disney.disneyplus"},
+        {"hulu", "hulu", "com.hulu.livingroomplus", "com.hulu.plus"},
+        {"paramount", "paramount", "com.cbs.ott", "com.cbs.ca"},
+        {"peacock", "peacock", "com.peacocktv.peacockandroid", "com.peacock.peacockfiretv"},
+        {"max", "max", "com.wbd.stream", "com.hbo.hbonow"},
+        {"apple tv", "appletv", "com.apple.atve.androidtv.appletv", "com.apple.atve.sony.appletv", "com.apple.atve.amazon.appletv"},
+        {"crunchyroll", "crunchyroll", "com.crunchyroll.crunchyroid"},
+        {"globoplay", "globoplay", "com.globo.globotv"},
+    };
+
+    /** `cards`: how many become cards (Welly shows 3; Search, the whole row). */
+    private Result searchTitles(String query, String kind, int maxRuntime, String genre, int cards) throws Exception {
+        if (Recs.key().isEmpty()) return error("no TMDB key on this TV, so no title search");
+        String lang = "&language=" + tmdbLanguage() + "&include_adult=false";
+        JSONArray found;
+        if (!query.trim().isEmpty()) {
+            String path = "/search/" + ("movie".equals(kind) || "tv".equals(kind) ? kind : "multi") + "?query=" + enc(query) + lang;
+            found = tmdb(path).optJSONArray("results");
+        } else {
+            String k = "tv".equals(kind) ? "tv" : "movie";
+            StringBuilder path = new StringBuilder("/discover/" + k + "?sort_by=popularity.desc&watch_region=" + Recs.REGION
+                    + "&with_watch_monetization_types=flatrate&vote_count.gte=200" + lang);
+            if (maxRuntime > 0) path.append("&with_runtime.lte=").append(maxRuntime);
+            String g = genre.toLowerCase(Locale.ROOT);
+            for (String[] row : GENRES) if (!g.isEmpty() && g.contains(row[0])) path.append("&with_genres=").append(k.equals("tv") ? row[2] : row[1]);
+            found = tmdb(path.toString()).optJSONArray("results");
+            if (found != null) for (int i = 0; i < found.length(); i++) found.getJSONObject(i).put("media_type", k);
+        }
+        List<Recs.Pick> withApp = new ArrayList<>(), without = new ArrayList<>();
+        for (int i = 0; found != null && i < found.length() && withApp.size() + without.size() < 6; i++) {
+            JSONObject o = found.getJSONObject(i);
+            String type = o.optString("media_type", kind);
+            if (!"movie".equals(type) && !"tv".equals(type)) continue;
+            Recs.Pick p = pick(o, type);
+            findApp(p);
+            (p.pkg != null ? withApp : without).add(p);
+        }
+        withApp.addAll(without);
+        JSONArray out = new JSONArray();
+        Result r = new Result("");
+        for (Recs.Pick p : withApp) {
+            seen.put(p.id, p);
+            out.put(new JSONObject().put("title_id", p.id).put("kind", p.kind).put("title", p.title).put("year", p.year)
+                    .put("rating", Math.round(p.rating * 10) / 10.0).put("app", p.pkg == null ? JSONObject.NULL : Recs.serviceName(p))
+                    .put("overview", cut(p.overview, 160)));
+            if (r.cards.size() < cards && (p.pkg != null || withApp.indexOf(p) < cards)) r.cards.add(mediaCard(p, true));
+        }
+        r.json = new JSONObject().put("results", out).put("note", out.length() == 0 ? "nothing found" : "cards show the first three").toString();
+        return r;
+    }
+
+    private Recs.Pick pick(JSONObject o, String kind) {
+        Recs.Pick p = new Recs.Pick();
+        p.id = o.optInt("id");
+        p.kind = kind;
+        p.title = o.optString("movie".equals(kind) ? "title" : "name", o.optString("title", o.optString("name")));
+        String date = o.optString("movie".equals(kind) ? "release_date" : "first_air_date", "");
+        p.year = date.length() >= 4 ? date.substring(0, 4) : "";
+        p.backdrop = o.optString("backdrop_path", "");
+        if ("null".equals(p.backdrop)) p.backdrop = "";
+        p.overview = o.optString("overview", "");
+        p.rating = o.optDouble("vote_average", 0);
+        return p;
+    }
+
+    /** The first app on this TV that streams the pick in the region (TMDB's watch providers). */
+    private void findApp(Recs.Pick p) {
+        try {
+            JSONObject region = tmdb("/" + p.kind + "/" + p.id + "/watch/providers").optJSONObject("results");
+            JSONObject here = region == null ? null : region.optJSONObject(Recs.REGION);
+            JSONArray flat = here == null ? null : here.optJSONArray("flatrate");
+            for (int i = 0; flat != null && i < flat.length(); i++) {
+                String name = flat.getJSONObject(i).optString("provider_name").toLowerCase(Locale.ROOT);
+                if (name.contains(" channel")) continue;   // sold inside another app
+                for (String[] s : SERVICES) {
+                    if (!(s[0].equals("max") ? name.matches(".*\\bmax\\b.*") : name.contains(s[0]))) continue;
+                    for (int j = 2; j < s.length; j++) {
+                        if (HomeApps.launchIntent(context.getPackageManager(), s[j]) != null) {
+                            p.app = s[1];
+                            p.pkg = s[j];
+                            return;
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            AppLog.w("Welly providers: " + e.getMessage());
+        }
+    }
+
+    private WellyCards.Card mediaCard(Recs.Pick p, boolean download) {
+        WellyCards.Card c = new WellyCards.Card();
+        c.type = WellyCards.MEDIA;
+        c.pick = p;
+        c.title = p.title;
+        String service = Recs.serviceName(p);
+        c.meta = p.meta != null && !p.meta.isEmpty() ? p.meta
+                : TextUtils.join(" · ", nonEmpty(p.year, service == null ? "" : service));
+        if (download && p.backdrop != null && !p.backdrop.isEmpty()) c.image = image(BACKDROPS + p.backdrop);
+        return c;
+    }
+
+    private Result openTitle(int id, String kind) throws Exception {
+        Recs.Pick p = seen.get(id);
+        if (p == null) {
+            if (Recs.key().isEmpty()) return error("no TMDB key on this TV");
+            p = pick(tmdb("/" + kind + "/" + id + "?language=" + tmdbLanguage()), kind);
+            findApp(p);
+            seen.put(id, p);
+        }
+        if (p.pkg == null) return error(p.title + " isn't on any streaming app on this TV");
+        if (!open(titled(HomeApps.app(p.pkg, Recs.serviceName(p)), p))) return error("the app didn't open");
+        WellyMemory m = memory;
+        if (m != null) m.addFact("Opened " + p.title + " (" + p.kind + ") on " + new SimpleDateFormat("d MMM yyyy", Locale.US).format(new Date()));
+        Result r = new Result(new JSONObject().put("opened", p.title).put("app", Recs.serviceName(p)).toString());
+        r.cards.add(mediaCard(p, true));
+        r.acted = true;
+        return r;
+    }
+
+    private Result myList(String action, int id, String kind) throws Exception {
+        if (ProfileManager.current(context).guest()) return error("Guest has no My List");
+        if ("add".equals(action)) {
+            Recs.Pick p = seen.get(id);
+            if (p == null) {
+                if (Recs.key().isEmpty()) return error("no TMDB key on this TV");
+                p = pick(tmdb("/" + kind + "/" + id + "?language=" + tmdbLanguage()), kind);
+                findApp(p);
+                seen.put(id, p);
+            }
+            MyList.add(context, p);
+            Result r = new Result(new JSONObject().put("added", p.title).put("on_tv", p.pkg != null).toString());
+            r.cards.add(mediaCard(p, true));
+            r.acted = true;
+            return r;
+        }
+        if ("remove".equals(action)) {
+            Recs.Pick gone = MyList.remove(context, id);
+            if (gone == null) return error("that title isn't on My List");
+            Result r = new Result(new JSONObject().put("removed", gone.title).toString());
+            r.acted = true;
+            return r;
+        }
+        JSONArray out = new JSONArray();
+        Result r = new Result("");
+        for (Recs.Pick p : MyList.list(context)) {
+            seen.put(p.id, p);
+            out.put(new JSONObject().put("title_id", p.id).put("kind", p.kind).put("title", p.title).put("year", p.year)
+                    .put("app", p.pkg == null ? JSONObject.NULL : Recs.serviceName(p)));
+            if (r.cards.size() < 3) r.cards.add(mediaCard(p, true));
+        }
+        r.json = new JSONObject().put("my_list", out).put("note", out.length() == 0 ? "My List is empty" : "cards show the first three").toString();
+        return r;
+    }
+
+    /** This hour's picks (the Top Shelf's), those on this TV's apps, as media cards: For You in All Apps (audit 9.14). */
+    private Result forYou() throws JSONException {
+        Result r = new Result("");
+        for (Recs.Pick p : Recs.get(context).now()) {
+            if (p.photo != null || p.pkg == null || r.cards.size() >= WellyView.MAX_CARDS) continue;
+            seen.put(p.id, p);
+            r.cards.add(mediaCard(p, true));
+        }
+        r.json = new JSONObject().put("count", r.cards.size()).toString();
+        return r;
+    }
+
+    /** Opens a title's app (the media card's OK). Main thread. */
+    boolean openPick(Recs.Pick p) {
+        if (p == null || p.pkg == null) return false;
+        try {
+            return HomeApps.open(activity, titled(HomeApps.app(p.pkg, Recs.serviceName(p), p.link), p), null);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** The pick goes into this profile's Continue Watching as the title it is, not just its app. */
+    private static HomeApps.Item titled(HomeApps.Item it, Recs.Pick p) {
+        it.title = p.title;
+        it.tmdbId = p.id;
+        it.mediaKind = p.kind;
+        return it;
+    }
+
+    // MARK: - Continue Watching (WatchLog: the current profile's only, nothing for Guest)
+
+    /** Up to six of this profile's latest titles and apps, newest first, as media cards. Off the UI thread. */
+    Result continueWatching() throws JSONException {
+        Result r = new Result("");
+        if (ProfileManager.current(context).guest()) {
+            r.say = Ui.tr("Guest Mode keeps no history, so there’s nothing to pick up. Watch whatever guilty pleasure you want.");
+            r.json = new JSONObject().put("entries", new JSONArray())
+                    .put("note", "Guest Mode: nothing is kept, so there's nothing to continue.").toString();
+            return r;
+        }
+        long now = System.currentTimeMillis();
+        SimpleDateFormat day = new SimpleDateFormat("EEE d MMM, h:mm a", Locale.US);
+        JSONArray out = new JSONArray();
+        WatchLog.Entry latest = null;
+        for (WatchLog.Entry e : WatchLog.list(context)) {
+            if (out.length() >= 6) break;
+            String title = e.title.isEmpty() ? e.app : e.title;
+            if (title.isEmpty()) continue;
+            if (latest == null) latest = e;
+            JSONObject o = new JSONObject().put("title", title).put("app", e.app).put("kind", e.kind)
+                    .put("opened", day.format(new Date(e.at)));
+            if (e.duration > 0) {
+                o.put("minutes_in", e.position / 60_000).put("minutes_left", minutesLeft(e))
+                        .put("percent_watched", Math.round(e.progress() * 100));
+            }
+            out.put(o);
+            r.cards.add(watchCard(e, now));
+        }
+        r.say = sayWatching(latest);
+        r.json = new JSONObject().put("entries", out).toString();
+        return r;
+    }
+
+    /** continue_watching with hide: the title leaves Continue Watching and Up Next until it's watched again. */
+    private Result hideWatching(String title) throws JSONException {
+        WatchLog.Entry e = WatchLog.hide(context, title);
+        if (e == null) return new Result(new JSONObject().put("error", "nothing called that on Continue Watching").toString());
+        WatchNext.hide(e.pkg, e.title, System.currentTimeMillis());
+        Result r = new Result(new JSONObject().put("hidden", e.title).put("note", "It comes back when they watch it again.").toString());
+        r.acted = true;
+        r.say = Ui.trf("{title} is off Continue Watching. It comes back if you watch it again.", "title", e.title);
+        return r;
+    }
+
+    private static long minutesLeft(WatchLog.Entry e) {
+        return Math.max(0, (e.duration - e.position + 59_999) / 60_000);
+    }
+
+    /** One witty line about the newest entry (Welly's answer without a brain, and in Preview). */
+    private static String sayWatching(WatchLog.Entry e) {
+        if (e == null) return Ui.tr("Nothing yet. Open something and I’ll keep your place.");
+        if (e.title.isEmpty()) return Ui.trf("Last time you opened {app}. Back for more?", "app", e.app);
+        if (e.duration > 0 && e.position >= 60_000 && minutesLeft(e) >= 1) {
+            return Ui.trf("You were {n} minutes into {title}. Bold of you to stop there.", "n", e.position / 60_000, "title", e.title);
+        }
+        return Ui.trf("Last time you opened {title} on {app}. Picking up where you left off?", "title", e.title, "app", e.app);
+    }
+
+    private WellyCards.Card watchCard(WatchLog.Entry e, long now) {
+        WellyCards.Card c = new WellyCards.Card();
+        c.type = WellyCards.MEDIA;
+        c.entry = e;
+        c.title = e.title.isEmpty() ? e.app : e.title;
+        long left = minutesLeft(e);
+        String when;
+        if (e.duration > 0 && left >= 1) when = Ui.trf("{n} min left", "n", left);
+        else if (e.duration > 0) when = Ui.trf("{p}% watched", "p", Math.round(e.progress() * 100));
+        else when = Ui.trf("Opened {when}", "when", DateUtils.getRelativeTimeSpanString(e.at, now, DateUtils.MINUTE_IN_MILLIS).toString());
+        c.meta = TextUtils.join(" · ", nonEmpty(e.title.isEmpty() ? "" : e.app, when));
+        c.image = watchImage(e);
+        return c;
+    }
+
+    /** The title's backdrop: the sample photo in Preview, else TMDB's (with a key), else none. */
+    private Bitmap watchImage(WatchLog.Entry e) {
+        if (e.tmdbId <= 0) return null;
+        if (Config.PREVIEW) {
+            List<Recs.Pick> all = new ArrayList<>(Preview.picks("movie"));
+            all.addAll(Preview.picks("tv"));
+            for (Recs.Pick p : all) {
+                if (p.id != e.tmdbId) continue;
+                Bitmap b = Preview.image(context, p);
+                return b == null ? null : Ui.downscale(b, 640, Math.round(640f * b.getHeight() / b.getWidth()));
+            }
+            return null;
+        }
+        if (Recs.key().isEmpty() || !("movie".equals(e.kind) || "tv".equals(e.kind))) return null;
+        try {
+            Recs.Pick seenPick = seen.get((int) e.tmdbId);
+            String path = seenPick != null ? seenPick.backdrop : tmdb("/" + e.kind + "/" + e.tmdbId).optString("backdrop_path");
+            return path == null || path.isEmpty() || "null".equals(path) ? null : image(BACKDROPS + path);
+        } catch (Exception x) {
+            AppLog.w("Welly continue watching: " + x.getMessage());
+            return null;
+        }
+    }
+
+    /** A Continue Watching card's OK: the title's page when the app gave one, else the app. Main thread. */
+    boolean openWatched(WatchLog.Entry e) {
+        if (e == null || e.pkg == null || e.pkg.isEmpty()) return false;
+        try {
+            HomeApps.Item it = e.uri == null || e.uri.isEmpty() ? HomeApps.app(e.pkg, e.app) : HomeApps.app(e.pkg, e.app, e.uri);
+            if (!e.title.isEmpty()) {
+                it.title = e.title;
+                it.tmdbId = e.tmdbId;
+                it.mediaKind = e.kind;
+            }
+            return HomeApps.open(activity, it, null);
+        } catch (Exception x) {
+            return false;
+        }
+    }
+
+    private Result castCrossref(int id, String kind) throws Exception {
+        if (Recs.key().isEmpty()) return error("no TMDB key on this TV");
+        JSONArray cast = tmdb("/" + kind + "/" + id + ("tv".equals(kind) ? "/aggregate_credits" : "/credits")).optJSONArray("cast");
+        String history = history().toLowerCase(Locale.ROOT);
+        JSONArray out = new JSONArray();
+        for (int i = 0; cast != null && i < cast.length() && i < 5; i++) {
+            JSONObject person = cast.getJSONObject(i);
+            String character = person.optString("character");
+            JSONArray roles = person.optJSONArray("roles");
+            if (character.isEmpty() && roles != null && roles.length() > 0) character = roles.getJSONObject(0).optString("character");
+            JSONArray credits = tmdb("/person/" + person.optInt("id") + "/combined_credits?language=" + tmdbLanguage()).optJSONArray("cast");
+            List<JSONObject> list = new ArrayList<>();
+            for (int j = 0; credits != null && j < credits.length(); j++) list.add(credits.getJSONObject(j));
+            Collections.sort(list, (x, y) -> Double.compare(y.optDouble("popularity"), x.optDouble("popularity")));
+            JSONArray known = new JSONArray(), watched = new JSONArray();
+            for (JSONObject credit : list) {
+                String t = credit.optString("title", credit.optString("name"));
+                if (t.isEmpty() || credit.optInt("id") == id) continue;
+                if (known.length() < 4) known.put(t);
+                if (t.length() > 2 && history.contains(t.toLowerCase(Locale.ROOT)) && watched.length() < 3) watched.put(t);
+            }
+            out.put(new JSONObject().put("name", person.optString("name")).put("character", character)
+                    .put("known_for", known).put("in_their_history", watched));
+        }
+        return new Result(new JSONObject().put("cast", out).toString());
+    }
+
+    /** InSight (TODO.md Phase 4): the cast and music credits of what's on now, the last thing watched, or a named title. */
+    private Result insight(String asked) throws Exception {
+        if (Recs.key().isEmpty()) return error("no TMDB key on this TV");
+        String title = asked.trim(), from = "named", kind = null;
+        long id = 0;
+        if (title.isEmpty()) {
+            try {
+                MediaController mc = session();
+                if (mc != null && mc.getMetadata() != null) {
+                    CharSequence t = mc.getMetadata().getText(MediaMetadata.METADATA_KEY_TITLE);
+                    if (!TextUtils.isEmpty(t)) {
+                        title = t.toString();
+                        from = "playing now";
+                    }
+                }
+            } catch (SecurityException e) {
+                // Now Playing is off: the watch log still says what was on last.
+            }
+        }
+        if (title.isEmpty()) {
+            for (WatchLog.Entry e : WatchLog.list(context)) {
+                if (e.hidden) continue;
+                title = e.title;
+                id = e.tmdbId;
+                kind = e.kind;
+                from = "watched last";
+                break;
+            }
+        }
+        if (title.isEmpty()) return error("nothing is playing and nothing was watched lately; ask which title");
+        if (id <= 0 || !("movie".equals(kind) || "tv".equals(kind))) {
+            JSONArray found = tmdb("/search/multi?query=" + enc(title) + "&include_adult=false&language=" + tmdbLanguage()).optJSONArray("results");
+            id = 0;
+            for (int i = 0; found != null && i < found.length() && id == 0; i++) {
+                JSONObject o = found.getJSONObject(i);
+                kind = o.optString("media_type");
+                if ("movie".equals(kind) || "tv".equals(kind)) id = o.optInt("id");
+            }
+            if (id == 0) return error("TMDB doesn't know \"" + title + "\"");
+        }
+        boolean tv = "tv".equals(kind);
+        JSONObject t = tmdb("/" + kind + "/" + id + "?append_to_response=" + (tv ? "aggregate_credits" : "credits") + "&language=" + tmdbLanguage());
+        JSONObject credits = t.optJSONObject(tv ? "aggregate_credits" : "credits");
+        JSONArray cast = credits == null ? null : credits.optJSONArray("cast"), people = new JSONArray();
+        for (int i = 0; cast != null && i < cast.length() && people.length() < 8; i++) {
+            JSONObject p = cast.getJSONObject(i);
+            String character = p.optString("character");
+            JSONArray roles = p.optJSONArray("roles");
+            if (character.isEmpty() && roles != null && roles.length() > 0) character = roles.getJSONObject(0).optString("character");
+            people.put(new JSONObject().put("name", p.optString("name")).put("character", character));
+        }
+        JSONArray music = musicCredits(credits == null ? null : credits.optJSONArray("crew"));
+        Recs.Pick pick = pick(t, kind);
+        findApp(pick);
+        seen.put(pick.id, pick);
+        Result r = new Result(new JSONObject().put("title", pick.title).put("year", pick.year).put("kind", kind).put("title_id", pick.id)
+                .put("found_from", from).put("cast", people).put("music", music)
+                .put("songs", "TMDB has no song list: name songs only if you're sure of them, and say so").toString());
+        r.cards.add(mediaCard(pick, true));
+        return r;
+    }
+
+    /** Who made the music, from TMDB's crew (a film's has `job`, a show's aggregate one `jobs`). Pure, for tests. */
+    static JSONArray musicCredits(JSONArray crew) throws JSONException {
+        JSONArray out = new JSONArray();
+        java.util.Set<String> named = new java.util.HashSet<>();
+        for (int i = 0; crew != null && i < crew.length() && out.length() < 4; i++) {
+            JSONObject p = crew.getJSONObject(i);
+            List<String> jobs = new ArrayList<>();
+            if (p.has("job")) jobs.add(p.optString("job"));
+            JSONArray js = p.optJSONArray("jobs");
+            for (int j = 0; js != null && j < js.length(); j++) jobs.add(js.getJSONObject(j).optString("job"));
+            for (String job : jobs) {
+                if (!MUSIC_JOBS.contains(job) || !named.add(p.optString("name") + "|" + job)) continue;
+                out.put(new JSONObject().put("name", p.optString("name")).put("job", job));
+            }
+        }
+        return out;
+    }
+
+    private static final List<String> MUSIC_JOBS = java.util.Arrays.asList("Original Music Composer", "Music", "Composer",
+            "Music Supervisor", "Songs", "Theme Song Performance");
+
+    /** Catch Me Up (TODO.md Phase 4): the episodes before the one they're on, never it or anything after. */
+    private Result catchUp(String asked, int season, int episode) throws Exception {
+        if (Recs.key().isEmpty()) return error("no TMDB key on this TV");
+        String want = asked.trim().toLowerCase(Locale.ROOT);
+        // Where they are: Watch Next's newest show with a season (apps write the episode they're on or up to next).
+        WatchNext.Item at = null;
+        if (WatchNext.allowed(context)) {
+            for (WatchNext.Item w : WatchNext.load(context)) {
+                String t = w.title.toLowerCase(Locale.ROOT);
+                if (w.seasonNo > 0 && (want.isEmpty() || t.contains(want) || want.contains(t))) {
+                    at = w;
+                    break;
+                }
+            }
+        }
+        String show = at != null ? at.title : asked.trim();
+        WatchLog.Entry logged = null;
+        for (WatchLog.Entry e : WatchLog.list(context)) {
+            if (e.hidden || !"tv".equals(e.kind)) continue;
+            if (show.isEmpty() ? logged == null : e.title.equalsIgnoreCase(show)) logged = e;
+            if (!show.isEmpty() && logged != null) break;
+        }
+        if (show.isEmpty() && logged != null) show = logged.title;
+        if (show.isEmpty()) return error("there's no show in Continue Watching; ask which show");
+        if (season <= 0 && at != null) {
+            season = at.seasonNo;
+            episode = at.episodeNo;
+        }
+        long id = logged != null && logged.title.equalsIgnoreCase(show) ? logged.tmdbId : 0;
+        if (id <= 0) {
+            JSONArray found = tmdb("/search/tv?query=" + enc(show) + "&language=" + tmdbLanguage()).optJSONArray("results");
+            if (found == null || found.length() == 0) return error("TMDB doesn't know the show \"" + show + "\"");
+            id = found.getJSONObject(0).optInt("id");
+        }
+        Recs.Pick pick = pick(tmdb("/tv/" + id + "?language=" + tmdbLanguage()), "tv");
+        findApp(pick);
+        seen.put(pick.id, pick);
+        Result r = new Result("");
+        r.cards.add(logged != null ? watchCard(logged, System.currentTimeMillis()) : mediaCard(pick, true));
+        JSONObject out = new JSONObject().put("show", pick.title).put("title_id", pick.id);
+        int[] range = catchUpRange(season, episode);
+        if (season <= 0) {
+            r.json = out.put("note", "I don't know which season they're on: ask, then call catch_up again with season and episode").toString();
+            return r;
+        }
+        out.put("on", "S" + season + (episode > 0 ? " E" + episode : ""));
+        if (range[0] == 0) {
+            r.json = out.put("note", "they're at the very start: nothing to recap").toString();
+            return r;
+        }
+        JSONObject s = tmdb("/tv/" + id + "/season/" + range[0] + "?language=" + tmdbLanguage());
+        JSONArray eps = s.optJSONArray("episodes"), list = new JSONArray();
+        int last = 0;
+        for (int i = 0; eps != null && i < eps.length(); i++) {
+            int n = eps.getJSONObject(i).optInt("episode_number");
+            if (n <= range[1]) last = Math.max(last, n);
+        }
+        for (int i = 0; eps != null && i < eps.length(); i++) {
+            JSONObject e = eps.getJSONObject(i);
+            int n = e.optInt("episode_number");
+            if (n > range[1] || n <= last - 8) continue;   // the last 8 at most
+            list.put(new JSONObject().put("episode", n).put("name", e.optString("name"))
+                    .put("summary", cut(e.optString("overview"), n == last ? 420 : 180)));
+        }
+        out.put("recap_season", range[0]).put("episodes", list);
+        if (range[1] == Integer.MAX_VALUE) out.put("season_overview", cut(s.optString("overview"), 300));
+        r.json = out.put("rule", "Spoiler-free: tell only what these episodes say, most about the last one, in a few sentences; nothing from "
+                + out.optString("on") + " on, nor later seasons. Then offer to resume (the card opens it).").toString();
+        return r;
+    }
+
+    /**
+     * What to recap for someone about to watch season S, episode E: {season, last episode to include}, the whole season
+     * as Integer.MAX_VALUE; {0, 0} when there's nothing before (S1 E1) or the season isn't known. Pure, for tests.
+     */
+    static int[] catchUpRange(int season, int episode) {
+        if (season <= 0) return new int[] {0, 0};
+        if (episode > 1) return new int[] {season, episode - 1};
+        return season > 1 ? new int[] {season - 1, Integer.MAX_VALUE} : new int[] {0, 0};
+    }
+
+    /** Family Pick (TODO.md Phase 4): films for several profiles at once, from the genres their own logs share. */
+    private Result familyPick(String names) throws Exception {
+        if (Recs.key().isEmpty()) return error("no TMDB key on this TV");
+        List<ProfileManager.Profile> all = new ArrayList<>(), chosen = new ArrayList<>();
+        for (ProfileManager.Profile p : ProfileManager.all(context)) if (!p.guest()) all.add(p);
+        String want = names.trim().toLowerCase(Locale.ROOT);
+        boolean everyone = want.isEmpty() || want.matches(".*\\b(everyone|everybody|all|family|whole family)\\b.*");
+        for (ProfileManager.Profile p : all) {
+            if (everyone) { chosen.add(p); continue; }
+            for (String n : want.split("[,&+]|\\band\\b")) {
+                String one = n.trim();
+                if (!one.isEmpty() && p.name.toLowerCase(Locale.ROOT).contains(one)) { chosen.add(p); break; }
+            }
+        }
+        List<String> profileNames = new ArrayList<>();
+        for (ProfileManager.Profile p : all) profileNames.add(p.name);
+        if (chosen.size() < 2) return error("Family Pick needs two or more profiles; this TV has: " + TextUtils.join(", ", profileNames));
+        // Each profile's genres from its own log (the newest 10 titles with a TMDB id), and everything any of them watched.
+        List<Map<Integer, Integer>> tastes = new ArrayList<>();
+        Map<Integer, String> genreNames = new java.util.HashMap<>();
+        java.util.Set<String> watched = new java.util.HashSet<>();
+        boolean kids = false;
+        List<String> used = new ArrayList<>();
+        for (ProfileManager.Profile p : chosen) {
+            kids |= p.kids();
+            used.add(p.name);
+            watched.addAll(History.watched(History.load(context, p.id)));
+            Map<Integer, Integer> taste = new java.util.HashMap<>();
+            int looked = 0;
+            for (WatchLog.Entry e : WatchLog.list(context, p)) {
+                watched.add(e.title.toLowerCase(Locale.ROOT));
+                boolean tv = "tv".equals(e.kind);
+                if (e.tmdbId <= 0 || !(tv || "movie".equals(e.kind)) || looked >= 10) continue;
+                looked++;
+                JSONArray gs;
+                try {
+                    gs = tmdb("/" + e.kind + "/" + e.tmdbId + "?language=" + tmdbLanguage()).optJSONArray("genres");
+                } catch (IOException x) {
+                    continue;
+                }
+                for (int i = 0; gs != null && i < gs.length(); i++) {
+                    int g = movieGenre(gs.getJSONObject(i).optInt("id"), tv);
+                    if (g <= 0) continue;
+                    taste.put(g, (taste.containsKey(g) ? taste.get(g) : 0) + 1);
+                    if (!genreNames.containsKey(g)) genreNames.put(g, gs.getJSONObject(i).optString("name"));
+                }
+            }
+            tastes.add(taste);
+        }
+        List<Integer> shared = sharedGenres(tastes);
+        if (kids) {   // a kids profile watching: family films, G and PG only
+            shared.remove(Integer.valueOf(10751));
+            shared.add(0, 10751);
+            genreNames.put(10751, "Family");
+        }
+        String base = "/discover/movie?sort_by=popularity.desc&watch_region=" + Recs.REGION + "&with_watch_monetization_types=flatrate"
+                + "&vote_average.gte=6.5&vote_count.gte=300&include_adult=false&language=" + tmdbLanguage()
+                + (kids ? "&certification_country=US&certification.lte=PG" : "");
+        List<Recs.Pick> picks = new ArrayList<>();
+        java.util.Set<Integer> ids = new java.util.HashSet<>();
+        // Their two most shared genres together, then the first alone, then anything well liked.
+        List<String> tries = new ArrayList<>();
+        if (shared.size() >= 2) tries.add("&with_genres=" + shared.get(0) + "," + shared.get(1));
+        if (!shared.isEmpty()) tries.add("&with_genres=" + shared.get(0));
+        tries.add("");
+        for (String t : tries) {
+            JSONArray found = tmdb(base + t).optJSONArray("results");
+            for (int i = 0; found != null && i < found.length() && picks.size() < 3; i++) {
+                JSONObject o = found.getJSONObject(i);
+                String title = o.optString("title").toLowerCase(Locale.ROOT);
+                if (!ids.add(o.optInt("id")) || seenBy(watched, title)) continue;
+                Recs.Pick p = pick(o, "movie");
+                findApp(p);
+                if (p.pkg != null) picks.add(p);   // only what this TV can play
+            }
+            if (picks.size() >= 3) break;
+        }
+        JSONArray genres = new JSONArray(), out = new JSONArray();
+        for (int i = 0; i < shared.size() && i < 3; i++) genres.put(genreNames.containsKey(shared.get(i)) ? genreNames.get(shared.get(i)) : "");
+        Result r = new Result("");
+        for (Recs.Pick p : picks) {
+            seen.put(p.id, p);
+            out.put(new JSONObject().put("title_id", p.id).put("title", p.title).put("year", p.year)
+                    .put("rating", Math.round(p.rating * 10) / 10.0).put("app", Recs.serviceName(p)).put("overview", cut(p.overview, 160)));
+            r.cards.add(mediaCard(p, true));
+        }
+        r.json = new JSONObject().put("profiles", new JSONArray(used)).put("shared_genres", genres).put("picks", out)
+                .put("rule", "Say whose taste these suit and the shared genres; never what any profile watched. Nobody here has watched these.")
+                .toString();
+        return r;
+    }
+
+    /** A film's title or its franchise among the titles watched ("Dune: Part Two" counts "dune"). */
+    private static boolean seenBy(java.util.Set<String> watched, String title) {
+        if (watched.contains(title)) return true;
+        int cut = title.indexOf(':');
+        return cut > 2 && watched.contains(title.substring(0, cut).trim());
+    }
+
+    /** A TMDB genre as a film genre: a show's (Action & Adventure, Sci-Fi & Fantasy…) turned into the nearest film one. */
+    static int movieGenre(int id, boolean tv) {
+        if (!tv) return id;
+        for (String[] row : GENRES) if (row[2].equals(String.valueOf(id)) && row[1].equals(row[2])) return id;
+        for (String[] row : GENRES) if (row[2].equals(String.valueOf(id))) return Integer.parseInt(row[1]);
+        return 0;   // Kids, News, Reality, Soap, Talk: no film genre
+    }
+
+    /** Genres by how many profiles have them, then by how often in all; only those at least two share, when two do. Pure. */
+    static List<Integer> sharedGenres(List<Map<Integer, Integer>> tastes) {
+        final Map<Integer, Integer> people = new java.util.HashMap<>(), times = new java.util.HashMap<>();
+        for (Map<Integer, Integer> t : tastes) {
+            for (Map.Entry<Integer, Integer> e : t.entrySet()) {
+                people.put(e.getKey(), (people.containsKey(e.getKey()) ? people.get(e.getKey()) : 0) + 1);
+                times.put(e.getKey(), (times.containsKey(e.getKey()) ? times.get(e.getKey()) : 0) + e.getValue());
+            }
+        }
+        List<Integer> out = new ArrayList<>(people.keySet());
+        Collections.sort(out, (a, b) -> !people.get(a).equals(people.get(b)) ? people.get(b) - people.get(a)
+                : !times.get(a).equals(times.get(b)) ? times.get(b) - times.get(a) : a - b);
+        if (!out.isEmpty() && people.get(out.get(0)) >= 2) {
+            for (java.util.Iterator<Integer> i = out.iterator(); i.hasNext(); ) if (people.get(i.next()) < 2) i.remove();
+        }
+        return out;
+    }
+
+    private Result recap(int id, int season) throws Exception {
+        if (Recs.key().isEmpty()) return error("no TMDB key on this TV");
+        JSONObject s = tmdb("/tv/" + id + "/season/" + season + "?language=" + tmdbLanguage());
+        JSONArray eps = s.optJSONArray("episodes"), out = new JSONArray();
+        for (int i = 0; eps != null && i < eps.length() && i < 14; i++) {
+            JSONObject e = eps.getJSONObject(i);
+            out.put(new JSONObject().put("episode", e.optInt("episode_number")).put("name", e.optString("name"))
+                    .put("summary", cut(e.optString("overview"), 220)));
+        }
+        return new Result(new JSONObject().put("season", season).put("overview", cut(s.optString("overview"), 400))
+                .put("episodes", out).put("rule", "summarise only this season; nothing from later seasons").toString());
+    }
+
+    private JSONObject tmdb(String path) throws IOException, JSONException {
+        String key = Recs.key();
+        boolean bearer = key.startsWith("eyJ");   // read access token (v4) or API key (v3)
+        String url = TMDB + path + (bearer ? "" : (path.contains("?") ? "&" : "?") + "api_key=" + enc(key));
+        return new JSONObject(get(url, bearer ? "Bearer " + key : null));
+    }
+
+    private static String tmdbLanguage() {
+        String lang = Ui.language;
+        if (lang.equals("en")) return "en-US";
+        if (lang.equals("pt")) return "pt-BR";
+        return lang.indexOf('-') > 0 ? lang : lang + "-" + Ui.locale().getCountry();
+    }
+
+    // MARK: - Listings (TVmaze), scores (ESPN), weather (Open-Meteo)
+
+    private Result whatsOn(String date, boolean streaming) throws Exception {
+        String day = date.matches("\\d{4}-\\d{2}-\\d{2}") ? date : new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        JSONArray all = new JSONArray(get("https://api.tvmaze.com/schedule" + (streaming ? "/web" : "") + "?country=US&date=" + day, null));
+        SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US);
+        long now = System.currentTimeMillis();
+        List<Object[]> items = new ArrayList<>();   // {at, show, network}
+        java.util.Set<String> shows = new java.util.HashSet<>();
+        for (int i = 0; i < all.length(); i++) {
+            JSONObject e = all.getJSONObject(i);
+            JSONObject show = e.optJSONObject("show");
+            if (show == null && e.optJSONObject("_embedded") != null) show = e.getJSONObject("_embedded").optJSONObject("show");
+            if (show == null) continue;
+            long at;
+            try {
+                at = iso.parse(e.optString("airstamp")).getTime();
+            } catch (Exception ex) {
+                continue;
+            }
+            if (!streaming && at < now - 30 * 60_000L) continue;
+            String name = show.optString("name");
+            if (!shows.add(name)) continue;
+            JSONObject net = show.optJSONObject("network");
+            if (net == null) net = show.optJSONObject("webChannel");
+            items.add(new Object[] {at, name, net == null ? "" : net.optString("name")});
+        }
+        Collections.sort(items, (x, y) -> Long.compare((Long) x[0], (Long) y[0]));
+        JSONArray out = new JSONArray();
+        WellyCards.Card card = new WellyCards.Card();
+        card.type = WellyCards.SCHEDULE;
+        List<String[]> rows = new ArrayList<>();
+        for (Object[] it : items) {
+            if (out.length() >= 20) break;
+            String time = Ui.time((Long) it[0]);
+            out.put(new JSONObject().put("time", time).put("show", it[1]).put("network", it[2]));
+            if (rows.size() < 5) rows.add(new String[] {time, (String) it[1], (String) it[2]});
+        }
+        card.rows = rows.toArray(new String[0][]);
+        Result r = new Result(new JSONObject().put("date", day).put("listings", out).toString());
+        if (!rows.isEmpty()) r.cards.add(card);
+        return r;
+    }
+
+    private static final String[][] LEAGUES = {
+        {"nfl", "football/nfl", "NFL"}, {"ncaaf", "football/college-football", "NCAAF"}, {"nba", "basketball/nba", "NBA"},
+        {"wnba", "basketball/wnba", "WNBA"}, {"ncaab", "basketball/mens-college-basketball", "NCAAB"},
+        {"mlb", "baseball/mlb", "MLB"}, {"nhl", "hockey/nhl", "NHL"}, {"mls", "soccer/usa.1", "MLS"},
+        {"epl", "soccer/eng.1", "Premier League"},
+    };
+
+    private Result scores(String league) throws Exception {
+        String[] l = null;
+        for (String[] row : LEAGUES) if (row[0].equalsIgnoreCase(league.trim())) l = row;
+        if (l == null) return error("unknown league " + league + "; try nfl, nba, mlb, nhl, mls, wnba, ncaaf, ncaab or epl");
+        JSONObject board = new JSONObject(get("https://site.api.espn.com/apis/site/v2/sports/" + l[1] + "/scoreboard", null));
+        JSONArray events = board.optJSONArray("events"), out = new JSONArray();
+        List<WellyCards.Card> live = new ArrayList<>(), rest = new ArrayList<>();
+        for (int i = 0; events != null && i < events.length(); i++) {
+            JSONObject e = events.getJSONObject(i);
+            JSONObject comp = e.optJSONArray("competitions") == null ? null : e.getJSONArray("competitions").optJSONObject(0);
+            if (comp == null) continue;
+            JSONObject status = e.optJSONObject("status");
+            JSONObject type = status == null ? null : status.optJSONObject("type");
+            String state = type == null ? "" : type.optString("state");
+            WellyCards.Card c = new WellyCards.Card();
+            c.type = WellyCards.SCORE;
+            c.league = l[2];
+            c.status = type == null ? "" : type.optString("shortDetail");
+            c.live = "in".equals(state);
+            JSONArray teams = comp.optJSONArray("competitors");
+            for (int j = 0; teams != null && j < teams.length(); j++) {
+                JSONObject t = teams.getJSONObject(j);
+                JSONObject team = t.optJSONObject("team");
+                String abbr = team == null ? "?" : team.optString("abbreviation", "?");
+                String pts = "pre".equals(state) ? "" : t.optString("score", "");
+                if ("home".equals(t.optString("homeAway"))) {
+                    c.home = abbr;
+                    c.homeScore = pts;
+                } else {
+                    c.away = abbr;
+                    c.awayScore = pts;
+                }
+            }
+            if (out.length() < 12) {
+                out.put(new JSONObject().put("away", c.away).put("home", c.home).put("away_score", c.awayScore)
+                        .put("home_score", c.homeScore).put("status", c.status).put("name", e.optString("name")));
+            }
+            (c.live ? live : rest).add(c);
+        }
+        Result r = new Result(new JSONObject().put("league", l[2]).put("games", out).toString());
+        live.addAll(rest);
+        for (WellyCards.Card c : live) if (r.cards.size() < 4) r.cards.add(c);
+        return r;
+    }
+
+    private Result weather(String place) throws Exception {
+        String city = Prefs.city(), lat = Prefs.latitude(), lon = Prefs.longitude();
+        if (!place.trim().isEmpty() && !place.trim().equalsIgnoreCase(city)) {
+            JSONObject geo = new JSONObject(get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=" + Ui.language
+                    + "&name=" + enc(place.trim()), null));
+            JSONArray hits = geo.optJSONArray("results");
+            if (hits == null || hits.length() == 0) return error("no place called " + place);
+            JSONObject hit = hits.getJSONObject(0);
+            city = hit.optString("name", place);
+            lat = String.valueOf(hit.optDouble("latitude"));
+            lon = String.valueOf(hit.optDouble("longitude"));
+        }
+        if (lat.isEmpty() || lon.isEmpty()) return error("the TV has no city set");
+        JSONObject f = new JSONObject(get("https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon
+                + "&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,weather_code,is_day"
+                + "&daily=temperature_2m_max,temperature_2m_min&forecast_days=2&timezone=auto&timeformat=unixtime", null));
+        JSONObject now = f.getJSONObject("current");
+        JSONObject daily = f.getJSONObject("daily");
+        double temp = now.optDouble("temperature_2m"), high = daily.getJSONArray("temperature_2m_max").optDouble(0),
+                low = daily.getJSONArray("temperature_2m_min").optDouble(0);
+        int code = now.optInt("weather_code", -1);
+        boolean day = now.optInt("is_day", 1) == 1;
+        WellyCards.Card c = new WellyCards.Card();
+        c.type = WellyCards.WEATHER;
+        c.place = city;
+        c.temp = HomeData.degrees(temp);
+        c.code = code;
+        c.day = day;
+        c.condition = HomeData.condition(code, day);
+        c.highLow = Ui.trf("H:{max}", "max", HomeData.degrees(high)) + "  " + Ui.trf("L:{min}", "min", HomeData.degrees(low));
+        JSONObject hourly = f.getJSONObject("hourly");
+        JSONArray times = hourly.getJSONArray("time"), temps = hourly.getJSONArray("temperature_2m"), codes = hourly.getJSONArray("weather_code");
+        List<Integer> next = new ArrayList<>();
+        long nowS = System.currentTimeMillis() / 1000;
+        for (int i = 0; i < times.length() && next.size() < 4; i++) if (times.getLong(i) > nowS) next.add(i);
+        c.hourLabel = new String[next.size()];
+        c.hourTemp = new String[next.size()];
+        c.hourCode = new int[next.size()];
+        JSONArray hours = new JSONArray();
+        for (int n = 0; n < next.size(); n++) {
+            int i = next.get(n);
+            c.hourLabel[n] = HomeData.hour(times.getLong(i) * 1000);
+            c.hourTemp[n] = HomeData.degrees(temps.optDouble(i));
+            c.hourCode[n] = codes.optInt(i, -1);
+            hours.put(new JSONObject().put("time", c.hourLabel[n]).put("temp", c.hourTemp[n]).put("sky", HomeData.condition(c.hourCode[n], true)));
+        }
+        Result r = new Result(new JSONObject().put("place", city).put("now", c.temp).put("sky", c.condition)
+                .put("high", HomeData.degrees(high)).put("low", HomeData.degrees(low)).put("next_hours", hours).toString());
+        r.cards.add(c);
+        return r;
+    }
+
+    // MARK: - Lights (SmartHome)
+
+    private Result lights(String room, String fixture, boolean on) throws Exception {
+        SmartHome.Bridge bridge = SmartHome.get(context);
+        List<SmartHome.Device> pick = new ArrayList<>();
+        for (SmartHome.Device d : bridge.devices()) {
+            String[] id = d.fixture.split("\\.", 2);
+            boolean inRoom = room.isEmpty() || "all".equals(room) || id[0].equals(room);
+            boolean kind = fixture.isEmpty() || id.length > 1 && id[1].startsWith(fixture);
+            if (inRoom && kind) pick.add(d);
+        }
+        if (bridge.devices().isEmpty()) return error("no lights are set up on this TV (kasa= in config.properties)");
+        if (pick.isEmpty()) return error("no light matches " + room + (fixture.isEmpty() ? "" : " " + fixture));
+        boolean[] want = new boolean[pick.size()];
+        java.util.Arrays.fill(want, on);
+        return switchLights(pick, want);
+    }
+
+    /** Every light with its state, read fresh (2 s at most), named as the house names it: Phone Remote's Lights card. */
+    private Result lightsState() throws Exception {
+        SmartHome.Bridge bridge = SmartHome.get(context);
+        List<SmartHome.Device> all = bridge.devices();
+        java.util.concurrent.CountDownLatch read = new java.util.concurrent.CountDownLatch(all.size());
+        if (!all.isEmpty()) bridge.refresh((d, ok) -> read.countDown());
+        read.await(2, java.util.concurrent.TimeUnit.SECONDS);
+        Map<String, String> names = lightNames();
+        JSONArray out = new JSONArray();
+        for (SmartHome.Device d : all) {
+            String[] id = d.fixture.split("\\.", 2);
+            out.put(new JSONObject().put("fixture", d.fixture).put("room", id[0]).put("kind", id.length > 1 ? id[1] : "")
+                    .put("name", names.containsKey(d.fixture) ? names.get(d.fixture) : d.fixture)
+                    .put("on", d.on).put("known", d.known).put("reachable", d.reachable));
+        }
+        return new Result(new JSONObject().put("lights", out).toString());
+    }
+
+    /** "Room · Fixture" for each fixture in house.json, translated (HouseView.name). */
+    private Map<String, String> lightNames() {
+        Map<String, String> out = new java.util.HashMap<>();
+        try (java.io.InputStream in = context.getAssets().open("house.json")) {
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            byte[] buffer = new byte[16384];
+            for (int n; (n = in.read(buffer)) > 0; ) b.write(buffer, 0, n);
+            JSONObject house = new JSONObject(b.toString("UTF-8"));
+            Map<String, String> rooms = new java.util.HashMap<>();
+            JSONArray rs = house.optJSONArray("rooms"), fs = house.optJSONArray("fixtures");
+            for (int i = 0; rs != null && i < rs.length(); i++) rooms.put(rs.getJSONObject(i).optString("id"), rs.getJSONObject(i).optString("name"));
+            for (int i = 0; fs != null && i < fs.length(); i++) {
+                JSONObject f = fs.getJSONObject(i);
+                String room = rooms.get(f.optString("room"));
+                out.put(f.optString("id"), (room == null ? "" : HouseView.name(room) + " · ") + HouseView.name(f.optString("name", "Lightbulb")));
+            }
+        } catch (Exception e) {
+            AppLog.w("light names: " + e.getMessage());
+        }
+        return out;
+    }
+
+    private Result scene(String name) throws Exception {
+        SmartHome.Bridge bridge = SmartHome.get(context);
+        List<SmartHome.Device> all = bridge.devices();
+        boolean[] want = new boolean[all.size()];
+        for (int i = 0; i < all.size(); i++) {
+            boolean bulb = "bulb".equals(all.get(i).kind) || all.get(i).fixture.endsWith(".bulb");
+            want[i] = "bright".equals(name) || "movie".equals(name) && !bulb;
+        }
+        Result r = all.isEmpty() ? new Result("{\"lights\":\"none set up\"}") : switchLights(all, want);
+        if ("sleep".equals(name)) {
+            onMain(() -> {
+                SleepTimer.set(context, 30);
+                return true;
+            });
+            r.json = new JSONObject(r.json).put("sleep_timer_minutes", 30).toString();
+            r.acted = true;
+        }
+        return r;
+    }
+
+    private Result switchLights(List<SmartHome.Device> devices, boolean[] want) throws Exception {
+        SmartHome.Bridge bridge = SmartHome.get(context);
+        CountDownLatch done = new CountDownLatch(devices.size());
+        boolean[] ok = new boolean[devices.size()];
+        for (int i = 0; i < devices.size(); i++) {
+            final int n = i;
+            bridge.set(devices.get(i), want[i], (d, answered) -> {
+                ok[n] = answered;
+                done.countDown();
+            });
+        }
+        done.await(TIMEOUT, TimeUnit.MILLISECONDS);
+        JSONArray out = new JSONArray();
+        Result r = new Result("");
+        for (int i = 0; i < devices.size(); i++) {
+            SmartHome.Device d = devices.get(i);
+            out.put(new JSONObject().put("light", d.fixture).put("on", want[i]).put("ok", ok[i]).put("problem", d.problem));
+            WellyCards.Card c = homeCard(context, d.fixture, want[i]);
+            c.ok = ok[i];
+            c.problem = ok[i] ? "" : KasaClient.says(d.problem.isEmpty() ? KasaClient.NO_ANSWER : d.problem);
+            r.cards.add(c);
+        }
+        r.json = new JSONObject().put("lights", out).toString();
+        r.acted = true;
+        return r;
+    }
+
+    /** OK on a home card: the light goes back the other way. Main thread; `then` runs when the device answered. */
+    void toggle(WellyCards.Card card, Runnable then) {
+        SmartHome.Bridge bridge = SmartHome.get(context);
+        SmartHome.Device d = bridge.device(card.fixture);
+        if (d == null) {   // Preview, or a light that isn't set up: the card shows the wish
+            card.on = !card.on;
+            then.run();
+            return;
+        }
+        boolean want = !card.on;
+        bridge.set(d, want, (dev, answered) -> {
+            card.ok = answered;
+            card.on = answered ? want : card.on;
+            card.problem = answered ? "" : dev.problem.isEmpty() ? Ui.tr("No answer") : dev.problem;
+            then.run();
+        });
+    }
+
+    private static Map<String, String[]> fixtures;   // "mine.lamp" → {room name, fixture name} from house.json
+
+    static synchronized String[] fixtureName(Context c, String id) {
+        if (fixtures == null) {
+            fixtures = new HashMap<>();
+            try (InputStream in = c.getAssets().open("house.json")) {
+                JSONObject house = new JSONObject(new String(readAll(in), StandardCharsets.UTF_8));
+                Map<String, String> rooms = new HashMap<>();
+                JSONArray r = house.optJSONArray("rooms");
+                for (int i = 0; r != null && i < r.length(); i++) rooms.put(r.getJSONObject(i).optString("id"), r.getJSONObject(i).optString("name"));
+                JSONArray f = house.optJSONArray("fixtures");
+                for (int i = 0; f != null && i < f.length(); i++) {
+                    JSONObject o = f.getJSONObject(i);
+                    fixtures.put(o.optString("id"), new String[] {rooms.get(o.optString("room")), o.optString("name")});
+                }
+            } catch (Exception e) {
+                AppLog.w("Welly house: " + e.getMessage());
+            }
+        }
+        String[] n = fixtures.get(id);
+        return n != null ? n : new String[] {id.split("\\.")[0], id};
+    }
+
+    static WellyCards.Card homeCard(Context c, String fixture, boolean on) {
+        WellyCards.Card card = new WellyCards.Card();
+        card.type = WellyCards.HOME;
+        card.fixture = fixture;
+        String[] name = fixtureName(c, fixture);
+        card.room = name[0] == null ? "" : Ui.tr(name[0]);
+        card.title = Ui.tr(name[1]);
+        card.on = on;
+        return card;
+    }
+
+    // MARK: - The TV (apps, inputs, sleep, settings, media sessions)
+
+    private Result launchApp(String name) throws Exception {
+        String want = name.trim().toLowerCase(Locale.ROOT);
+        String[] best = null;
+        int bestScore = 0;
+        for (String[] app : HomeApps.launchable(context)) {
+            String label = app[1].toLowerCase(Locale.ROOT);
+            int score = label.equals(want) ? 3 : label.startsWith(want) ? 2 : label.contains(want) || want.contains(label) ? 1 : 0;
+            if (score > bestScore) {
+                best = app;
+                bestScore = score;
+            }
+        }
+        if (best == null) return error("no app called " + name + " on this TV");
+        if (!open(HomeApps.app(best[0], best[1]))) return error(best[1] + " didn't open");
+        Result r = new Result(new JSONObject().put("opened", best[1]).toString());
+        r.acted = true;
+        return r;
+    }
+
+    // MARK: - Move to another TV (MoveTv)
+
+    private Result moveToTv(String tv) throws Exception {
+        List<MoveTv.Target> all = MoveTv.targets(Secrets.get(context, MoveTv.SECRET));
+        if (all.isEmpty()) return error("no other TV is set up: send its Phone Remote address with tools/send_key.py <IP> move_to");
+        MoveTv.Target t = MoveTv.pick(all, tv);
+        if (t == null) {
+            List<String> names = new ArrayList<>();
+            for (MoveTv.Target x : all) names.add(x.name);
+            return error("which TV? " + TextUtils.join(", ", names));
+        }
+        MediaController mc;
+        try {
+            mc = session();
+        } catch (SecurityException e) {
+            return error("Now Playing is off in Settings, so I can't see what's playing");
+        }
+        if (mc == null) return error("nothing is playing");
+        String pkg = mc.getPackageName(), title = "";
+        MediaMetadata md = mc.getMetadata();
+        if (md != null) {
+            CharSequence ti = md.getText(MediaMetadata.METADATA_KEY_TITLE);
+            if (TextUtils.isEmpty(ti)) ti = md.getText(MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
+            title = ti == null ? "" : ti.toString().trim();
+        }
+        long at = position(mc.getPlaybackState(), android.os.SystemClock.elapsedRealtime());
+        String link = "";
+        if (WatchNext.allowed(context)) {   // the app's own "resume this episode" link, when it keeps one
+            WatchNext.Item best = null;
+            for (WatchNext.Item w : WatchNext.load(context)) {
+                if (!pkg.equals(w.pkg)) continue;
+                if (best == null || w.title != null && w.title.equalsIgnoreCase(title)) best = w;
+            }
+            if (best != null && best.intent != null) {
+                link = best.intent;
+                if (at <= 0) at = best.position;
+            }
+        }
+        MediaController.TransportControls controls = mc.getTransportControls();
+        controls.pause();
+        JSONObject there;
+        try {
+            there = new JSONObject(MoveTv.call(t, "play_here", new JSONObject().put("app", pkg).put("title", title)
+                    .put("link", link).put("position_ms", Math.max(0, at)).toString()));
+        } catch (IOException | JSONException e) {
+            controls.play();   // nothing moved: carry on here
+            return error(t.name + ": " + e.getMessage());
+        }
+        if (there.optBoolean("failed")) {
+            controls.play();
+            JSONObject why = there.optJSONObject("result");
+            return error(t.name + ": " + (why == null ? "it couldn't" : why.optString("error", "it couldn't")));
+        }
+        Result r = new Result(new JSONObject().put("moved_to", t.name).put("title", title).put("there", there.opt("result")).toString());
+        r.acted = true;
+        return r;
+    }
+
+    /**
+     * DuoRemote's Watch tab in one call: Keep Watching (each with what play_here needs to resume it), the Dock's apps in
+     * order (only the ones this profile may open), and the other TVs Move can go to.
+     */
+    private Result watchTab() throws JSONException {
+        JSONArray keep = new JSONArray();
+        if (!ProfileManager.current(context).guest()) {
+            for (WatchLog.Entry e : WatchLog.list(context)) {
+                if (keep.length() >= 8) break;
+                if (e.title.isEmpty() || e.pkg == null || !AppLock.shown(context, e.pkg)) continue;
+                JSONObject o = new JSONObject().put("title", e.title).put("app", e.app).put("pkg", e.pkg)
+                        .put("link", e.uri == null ? "" : e.uri).put("position_ms", e.position);
+                if (e.duration > 0) o.put("percent", Math.round(e.progress() * 100));
+                keep.put(o);
+            }
+        }
+        Map<String, String> labels = new HashMap<>();
+        for (String[] app : HomeApps.launchable(context)) labels.put(app[0], app[1]);
+        JSONArray apps = new JSONArray();
+        for (String pkg : HomeApps.shelfPackages(context)) {
+            String label = labels.get(pkg);
+            if (label != null && AppLock.shown(context, pkg)) apps.put(new JSONObject().put("name", label).put("pkg", pkg));
+        }
+        JSONArray tvs = new JSONArray();
+        for (MoveTv.Target t : MoveTv.targets(Secrets.get(context, MoveTv.SECRET))) tvs.put(t.name);
+        return new Result(new JSONObject().put("keep_watching", keep).put("apps", apps).put("tvs", tvs).toString());
+    }
+
+    /** Where a session is now: its last position plus the time since, at its speed, while it plays; -1 without one. */
+    static long position(PlaybackState s, long nowElapsed) {
+        if (s == null || s.getPosition() < 0) return -1;
+        long p = s.getPosition();
+        if (s.getState() == PlaybackState.STATE_PLAYING && s.getLastPositionUpdateTime() > 0) {
+            p += (long) ((nowElapsed - s.getLastPositionUpdateTime()) * s.getPlaybackSpeed());
+        }
+        return Math.max(0, p);
+    }
+
+    /** Another TV's move_to_tv: open the app (at its resume link where it gave one), then seek to the point once it plays. */
+    private Result playHere(String pkg, String title, String link, long at) throws Exception {
+        if (!pkg.matches("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+") || HomeApps.launchIntent(context.getPackageManager(), pkg) == null) {
+            return error("that app isn't on this TV");
+        }
+        HomeApps.Item item = HomeApps.app(pkg, title.isEmpty() ? pkg : title);
+        if (AppLock.needs(context, item)) return error("that app is locked on this TV");
+        android.content.Intent resume = MoveTv.resume(link, pkg);
+        boolean opened = resume != null && resume.resolveActivity(context.getPackageManager()) != null && onMain(() -> {
+            activity.startActivity(resume);
+            return true;
+        });
+        if (!opened && !open(item)) return error("the app didn't open");
+        if (at > 5000) {
+            Thread seek = new Thread(() -> seekWhenPlaying(pkg, at), "move-seek");
+            seek.setDaemon(true);
+            seek.start();
+        }
+        Result r = new Result(new JSONObject().put("opened", pkg).put("resume_link", opened).put("seeking_to_ms", at > 5000 ? at : 0).toString());
+        r.acted = true;
+        return r;
+    }
+
+    /** Up to 30 s for the app's session to play, then a jump to `at` (Now Playing must be on here; else it starts where the app does). */
+    private void seekWhenPlaying(String pkg, long at) {
+        try {
+            MediaSessionManager m = context.getSystemService(MediaSessionManager.class);
+            for (int i = 0; i < 30; i++) {
+                Thread.sleep(1000);
+                for (MediaController mc : m.getActiveSessions(NowPlaying.component(context))) {
+                    PlaybackState s = mc.getPlaybackState();
+                    if (!pkg.equals(mc.getPackageName()) || s == null || s.getState() != PlaybackState.STATE_PLAYING) continue;
+                    long here = position(s, android.os.SystemClock.elapsedRealtime());
+                    if (Math.abs(here - at) > 10_000) mc.getTransportControls().seekTo(at);   // a resume link may already be there
+                    return;
+                }
+            }
+        } catch (SecurityException | InterruptedException e) {
+            AppLog.w("move: no seek (" + e.getClass().getSimpleName() + ")");
+        }
+    }
+
+    private Result input(String name) throws Exception {
+        String want = name.trim().toLowerCase(Locale.ROOT).replace(" ", "");
+        List<HomeApps.Item> inputs = onMainList(() -> HomeApps.allInputs(context));
+        for (HomeApps.Item it : inputs) {
+            if (it.label == null || !it.label.toLowerCase(Locale.ROOT).replace(" ", "").contains(want)) continue;
+            if (!open(it)) return error(it.label + " didn't open");
+            Result r = new Result(new JSONObject().put("switched_to", it.label).toString());
+            r.acted = true;
+            return r;
+        }
+        JSONArray names = new JSONArray();
+        for (HomeApps.Item it : inputs) names.put(it.label);
+        return error("no input called " + name + "; this TV has " + names);
+    }
+
+    private Result sleepTimer(int minutes) throws Exception {
+        int m = Math.max(0, Math.min(minutes, 240));
+        onMain(() -> {
+            SleepTimer.set(context, m);
+            return true;
+        });
+        Result r = new Result(new JSONObject().put("sleep_timer_minutes", m).toString());
+        r.acted = true;
+        return r;
+    }
+
+    /** Reminders (Reminders): set from what they said, list, or cancel by a word from them. */
+    private Result reminder(String action, String when, String text) throws Exception {
+        List<Reminders.Item> items = Reminders.read(context);
+        long now = System.currentTimeMillis();
+        SimpleDateFormat at = new SimpleDateFormat("EEEE h:mm a", Locale.US);
+        String act = action == null ? "" : action.trim().toLowerCase(Locale.ROOT);
+        if (act.equals("list")) {
+            Collections.sort(items, (x, y) -> Long.compare(x.due, y.due));
+            JSONArray list = new JSONArray();
+            for (Reminders.Item i : items) {
+                list.put(new JSONObject().put("text", i.text).put("at", at.format(new Date(i.due)))
+                        .put("in_minutes", Math.max(0, (i.due - now + 59_999) / 60_000)));
+            }
+            return new Result(new JSONObject().put("reminders", list).toString());
+        }
+        if (act.equals("cancel")) {
+            int[] gone = {0}, left = {0};
+            Reminders.update(context, list -> {
+                gone[0] = Reminders.Plan.cancel(list, text);
+                left[0] = list.size();
+            });
+            if (gone[0] == 0) return error("no reminder matches \"" + text + "\"");
+            Result r = new Result(new JSONObject().put("cancelled", gone[0]).put("left", left[0]).toString());
+            r.acted = true;
+            return r;
+        }
+        String what = Reminders.Plan.clean(text);
+        if (what.isEmpty()) return error("what should the reminder say?");
+        long due = Reminders.Plan.when(when, now, java.util.TimeZone.getDefault());
+        if (due < 0) return error("couldn't tell when \"" + when + "\" is: a time like in 20 minutes or at 8 pm, within a week");
+        boolean[] full = {false};
+        Reminders.update(context, list -> {
+            full[0] = list.size() >= Reminders.MOST;
+            if (!full[0]) list.add(new Reminders.Item(due, what));
+        });
+        if (full[0]) return error("there are already " + Reminders.MOST + " reminders: cancel one first");
+        Result r = new Result(new JSONObject().put("set", what).put("at", at.format(new Date(due)))
+                .put("in_minutes", (due - now + 59_999) / 60_000).toString());
+        r.acted = true;
+        return r;
+    }
+
+    /** The TV's settings, at the page named (Android's own settings screens), else the main page. */
+    private Result settings(String page) throws Exception {
+        String p = page == null ? "" : page.trim().toLowerCase(Locale.ROOT), action = null;
+        if (p.contains("wi")) action = android.provider.Settings.ACTION_WIFI_SETTINGS;
+        else if (p.contains("network") || p.contains("internet")) action = android.provider.Settings.ACTION_WIRELESS_SETTINGS;
+        else if (p.contains("blue")) action = android.provider.Settings.ACTION_BLUETOOTH_SETTINGS;
+        else if (p.contains("pic") || p.contains("display") || p.contains("screen")) action = android.provider.Settings.ACTION_DISPLAY_SETTINGS;
+        else if (p.contains("sound") || p.contains("audio")) action = android.provider.Settings.ACTION_SOUND_SETTINGS;
+        else if (p.contains("app")) action = android.provider.Settings.ACTION_APPLICATION_SETTINGS;
+        else if (p.contains("date") || p.contains("time")) action = android.provider.Settings.ACTION_DATE_SETTINGS;
+        else if (p.contains("access")) action = android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS;
+        else if (p.contains("about") || p.contains("info")) action = android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS;
+        if (action != null) {
+            final android.content.Intent i = new android.content.Intent(action).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (i.resolveActivity(context.getPackageManager()) != null && onMain(() -> {
+                activity.startActivity(i);
+                return true;
+            })) {
+                Result r = new Result(new JSONObject().put("opened", p + " settings").toString());
+                r.acted = true;
+                return r;
+            }
+        }
+        if (!open(HomeApps.tvSettings())) return error("the TV's settings didn't open");
+        Result r = new Result(new JSONObject().put("opened", "TV Settings").put("page_not_found", action == null && !p.isEmpty()).toString());
+        r.acted = true;
+        return r;
+    }
+
+    /** The volume: set (0–100), up or down by `level` (default 10), or mute. The TV's own bar shows the change. */
+    private Result volume(String action, int level) throws Exception {
+        android.media.AudioManager am = context.getSystemService(android.media.AudioManager.class);
+        int s = android.media.AudioManager.STREAM_MUSIC, max = Math.max(1, am.getStreamMaxVolume(s));
+        int flags = android.media.AudioManager.FLAG_SHOW_UI;
+        if (am.isVolumeFixed()) return error("this TV's volume is fixed (a soundbar or receiver controls it)");
+        switch (action) {
+            case "mute": am.adjustStreamVolume(s, android.media.AudioManager.ADJUST_MUTE, flags); break;
+            case "unmute": am.adjustStreamVolume(s, android.media.AudioManager.ADJUST_UNMUTE, flags); break;
+            default: {
+                int now = Math.round(100f * am.getStreamVolume(s) / max), by = level < 0 ? 10 : level;
+                int to = "set".equals(action) ? level : "down".equals(action) ? now - by : now + by;
+                to = Math.max(0, Math.min(100, to));
+                if (am.isStreamMute(s) && to > 0) am.adjustStreamVolume(s, android.media.AudioManager.ADJUST_UNMUTE, 0);
+                am.setStreamVolume(s, Math.round(to * max / 100f), flags);
+            }
+        }
+        Result r = new Result(new JSONObject().put("volume", Math.round(100f * am.getStreamVolume(s) / max))
+                .put("muted", am.isStreamMute(s)).toString());
+        r.acted = true;
+        return r;
+    }
+
+    /** The brightness: set (0–100) or up and down by `level` (default 20), through the home screen (its HUD shows it). */
+    private Result brightness(String action, int level) throws Exception {
+        int now = Prefs.brightness(), by = level < 0 ? 20 : level;
+        int to = Math.max(0, Math.min(100, "set".equals(action) ? level : "down".equals(action) ? now - by : now + by));
+        context.sendBroadcast(new android.content.Intent(RemoteKeys.ACTION_BRIGHTNESS).setPackage(HomeMode.PKG).putExtra("delta", to - now));
+        Result r = new Result(new JSONObject().put("brightness", to).toString());
+        r.acted = true;
+        return r;
+    }
+
+    /** DuoRemote's Turn On button: the hardware address of the network the TV is on now, for Wake-on-LAN. */
+    private Result wakeInfo() throws Exception {
+        android.net.ConnectivityManager cm = context.getSystemService(android.net.ConnectivityManager.class);
+        android.net.LinkProperties lp = cm == null ? null : cm.getLinkProperties(cm.getActiveNetwork());
+        String iface = lp == null ? null : lp.getInterfaceName();
+        if (iface == null || !iface.matches("[a-z0-9_.-]{1,15}")) return error("the TV isn't on a network");
+        String mac;
+        try (Adb adb = Adb.connect(context, 5_000, null)) {   // apps can't read it since Android 11; ADB's shell can
+            mac = adb.shell("cat /sys/class/net/" + iface + "/address").trim().toLowerCase(Locale.ROOT);
+        }
+        if (!mac.matches("([0-9a-f]{2}:){5}[0-9a-f]{2}") || mac.equals("00:00:00:00:00:00")) return error("couldn't read the TV's network address");
+        return new Result(new JSONObject().put("mac", mac).put("wired", !iface.startsWith("wlan")).toString());
+    }
+
+    private Result screenOff() throws Exception {
+        if (!HomeMode.screenOff(context)) return error("turning the TV off needs Welly mode");
+        Result r = new Result("{\"done\":\"the TV is going to standby\"}");
+        r.acted = true;
+        return r;
+    }
+
+    /** Do Not Disturb on (priority only) or off; its access is allowed once through Welly's ADB. */
+    private Result doNotDisturb(boolean on) throws Exception {
+        android.app.NotificationManager nm = context.getSystemService(android.app.NotificationManager.class);
+        if (nm == null || !(nm.isNotificationPolicyAccessGranted() || HomeMode.allowDnd(context))) {
+            return error("Do Not Disturb needs Welly mode");
+        }
+        nm.setInterruptionFilter(on ? android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY
+                : android.app.NotificationManager.INTERRUPTION_FILTER_ALL);
+        Result r = new Result(new JSONObject().put("do_not_disturb", on).toString());
+        r.acted = true;
+        return r;
+    }
+
+    /** Stops an app (Recent Apps' close), never one the TV needs (HomeMode.mayForceStop). */
+    private Result closeApp(String name) throws Exception {
+        String want = name.trim().toLowerCase(Locale.ROOT);
+        String[] best = null;
+        int bestScore = 0;
+        for (String[] app : HomeApps.launchable(context)) {
+            String label = app[1].toLowerCase(Locale.ROOT);
+            int score = label.equals(want) ? 3 : label.startsWith(want) ? 2 : label.contains(want) || want.contains(label) ? 1 : 0;
+            if (score > bestScore) {
+                best = app;
+                bestScore = score;
+            }
+        }
+        if (best == null) return error("no app called " + name + " on this TV");
+        if (!HomeMode.mayForceStop(context, best[0])) return error(best[1] + " is part of the TV and can't be closed");
+        if (!HomeMode.forceStop(context, best[0])) return error("couldn't close " + best[1] + " (it needs Welly mode)");
+        Result r = new Result(new JSONObject().put("closed", best[1]).toString());
+        r.acted = true;
+        return r;
+    }
+
+    /** YouTube's search for `query`: in SmartTube where it's installed, else the YouTube app (its search, else its results page). */
+    private Result youtube(String query) throws Exception {
+        String q = query == null ? "" : query.trim();
+        if (q.isEmpty()) return error("nothing to search for");
+        android.content.pm.PackageManager pm = context.getPackageManager();
+        android.content.Intent search = new android.content.Intent(android.content.Intent.ACTION_SEARCH)
+                .putExtra(android.app.SearchManager.QUERY, q).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        android.content.Intent results = new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse("https://www.youtube.com/results?search_query=" + URLEncoder.encode(q, "UTF-8")))
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        android.content.Intent i = null;
+        java.util.List<String> apps = new java.util.ArrayList<>(java.util.Arrays.asList(HomeApps.SMART_TUBE));
+        apps.add("com.google.android.youtube.tv");
+        for (String pkg : apps) {
+            if (new android.content.Intent(search).setPackage(pkg).resolveActivity(pm) != null) i = new android.content.Intent(search).setPackage(pkg);
+            else if (new android.content.Intent(results).setPackage(pkg).resolveActivity(pm) != null) i = new android.content.Intent(results).setPackage(pkg);
+            if (i != null) break;
+        }
+        if (i == null) return error("YouTube isn't on this TV");
+        final android.content.Intent go = i;
+        if (!onMain(() -> {
+            activity.startActivity(go);
+            return true;
+        })) return error("YouTube didn't open");
+        Result r = new Result(new JSONObject().put("searched_youtube_for", q).toString());
+        r.acted = true;
+        return r;
+    }
+
+    /** The TV's state now, for "what's my volume", "is the sleep timer on", "am I online". */
+    private Result tvStatus() throws Exception {
+        JSONObject o = new JSONObject();
+        android.media.AudioManager am = context.getSystemService(android.media.AudioManager.class);
+        int s = android.media.AudioManager.STREAM_MUSIC, max = Math.max(1, am.getStreamMaxVolume(s));
+        o.put("volume", Math.round(100f * am.getStreamVolume(s) / max)).put("muted", am.isStreamMute(s));
+        o.put("brightness", Prefs.brightness());
+        int left = SleepTimer.minutesLeft(context);
+        o.put("sleep_timer_minutes_left", left);
+        android.app.NotificationManager nm = context.getSystemService(android.app.NotificationManager.class);
+        o.put("do_not_disturb", nm != null && nm.getCurrentInterruptionFilter() > android.app.NotificationManager.INTERRUPTION_FILTER_ALL);
+        android.net.ConnectivityManager cm = context.getSystemService(android.net.ConnectivityManager.class);
+        android.net.NetworkCapabilities nc = cm == null ? null : cm.getNetworkCapabilities(cm.getActiveNetwork());
+        o.put("network", nc == null ? "offline" : nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) ? "Ethernet"
+                : nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) ? "Wi-Fi" : "online");
+        try {
+            MediaController mc = session();
+            if (mc != null) o.put("playing_app", mc.getPackageName());
+        } catch (SecurityException ignored) {
+        }
+        // The TV itself (Glassio's "TV info"): what it is, where it is on the home network, and room left.
+        o.put("model", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL).put("android", android.os.Build.VERSION.RELEASE);
+        if (!Prefs.tvName().isEmpty()) o.put("name", Prefs.tvName());   // About This TV's Name (DuoRemote shows it)
+        android.net.LinkProperties lp = cm == null ? null : cm.getLinkProperties(cm.getActiveNetwork());
+        if (lp != null) {
+            for (android.net.LinkAddress la : lp.getLinkAddresses()) {
+                if (la.getAddress() instanceof java.net.Inet4Address) {
+                    o.put("ip_address", la.getAddress().getHostAddress());
+                    break;
+                }
+            }
+        }
+        android.os.StatFs fs = new android.os.StatFs(android.os.Environment.getDataDirectory().getPath());
+        o.put("storage_free_gb", Math.round(fs.getAvailableBytes() / 1e8) / 10.0).put("storage_total_gb", Math.round(fs.getTotalBytes() / 1e8) / 10.0);
+        android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+        android.app.ActivityManager am2 = context.getSystemService(android.app.ActivityManager.class);
+        if (am2 != null) {
+            am2.getMemoryInfo(mi);
+            o.put("memory_free_gb", Math.round(mi.availMem / 1e8) / 10.0).put("memory_total_gb", Math.round(mi.totalMem / 1e8) / 10.0);
+        }
+        return new Result(o.toString());
+    }
+
+    private McpTools settings;
+    private final Mcp.Caller welly = new Mcp.Caller();
+
+    /** Settings by key: the same code as Claude's (McpTools, SettingsView.Catalog), with what the TV refuses refused here too. */
+    private Result setting(String tool, JSONObject a) throws Exception {
+        if (settings == null) settings = new McpTools(context, this);
+        welly.computer = "Welly";
+        for (Mcp.Tool t : settings.tools()) {
+            if (!t.name.equals(tool)) continue;
+            JSONObject out = settings.call(welly, t, a);
+            JSONArray content = out.optJSONArray("content");
+            String text = content != null && content.length() > 0 ? content.getJSONObject(0).optString("text") : "";
+            if (out.optBoolean("isError")) return error(text);
+            Result r = new Result(new JSONObject().put("result", text).toString());
+            r.acted = !tool.equals("tv_find_setting");
+            return r;
+        }
+        return error("no such tool");
+    }
+
+    private Result remember(String fact) throws Exception {
+        WellyMemory m = memory;
+        if (m == null || fact.trim().isEmpty()) return error("nothing to remember");
+        m.addFact(fact);
+        return new Result(new JSONObject().put("remembered", fact).toString());
+    }
+
+    private MediaController session() {
+        MediaSessionManager m = context.getSystemService(MediaSessionManager.class);
+        List<MediaController> all = m.getActiveSessions(NowPlaying.component(context));   // SecurityException: not allowed
+        for (MediaController mc : all) {
+            PlaybackState s = mc.getPlaybackState();
+            if (s != null && s.getState() == PlaybackState.STATE_PLAYING) return mc;
+        }
+        return all.isEmpty() ? null : all.get(0);
+    }
+
+    private Result whatsPlaying() throws Exception {
+        MediaController mc;
+        try {
+            mc = session();
+        } catch (SecurityException e) {
+            return error("Now Playing is off in Settings, so I can't see what's playing");
+        }
+        if (mc == null) return new Result("{\"playing\":null,\"note\":\"nothing is playing\"}");
+        WellyCards.Card c = musicCard(mc);
+        Result r = new Result(new JSONObject().put("title", c.title).put("artist", c.status).put("app", c.meta)
+                .put("playing", c.playing).toString());
+        r.cards.add(c);
+        return r;
+    }
+
+    private Result music(String action, int seconds) throws Exception {
+        MediaController mc;
+        try {
+            mc = session();
+        } catch (SecurityException e) {
+            return error("Now Playing is off in Settings, so I can't control the player");
+        }
+        if (mc == null) return error("nothing is playing");
+        MediaController.TransportControls t = mc.getTransportControls();
+        switch (action) {
+            case "play": t.play(); break;
+            case "next": t.skipToNext(); break;
+            case "previous": t.skipToPrevious(); break;
+            case "stop": t.stop(); break;
+            case "forward":
+            case "back": {
+                // From where it is now (the last position moved on by the time since, at its speed).
+                PlaybackState st = mc.getPlaybackState();
+                if (st == null || st.getPosition() < 0) return error("this player doesn't say where it is, so I can't skip");
+                long at = st.getPosition();
+                if (st.getState() == PlaybackState.STATE_PLAYING && st.getLastPositionUpdateTime() > 0) {
+                    at += (long) ((android.os.SystemClock.elapsedRealtime() - st.getLastPositionUpdateTime()) * st.getPlaybackSpeed());
+                }
+                long by = Math.max(1, seconds) * 1000L;
+                t.seekTo(Math.max(0, "back".equals(action) ? at - by : at + by));
+                break;
+            }
+            default: t.pause(); break;
+        }
+        WellyCards.Card c = musicCard(mc);
+        if ("play".equals(action) || "pause".equals(action)) c.playing = "play".equals(action);
+        Result r = new Result(new JSONObject().put("done", action).put("title", c.title).toString());
+        r.cards.add(c);
+        r.acted = true;
+        return r;
+    }
+
+    private WellyCards.Card musicCard(MediaController mc) {
+        WellyCards.Card c = new WellyCards.Card();
+        c.type = WellyCards.MUSIC;
+        MediaMetadata m = mc.getMetadata();
+        MediaDescription d = m == null ? null : m.getDescription();
+        c.title = d != null && d.getTitle() != null ? d.getTitle().toString() : "";
+        c.status = d != null && d.getSubtitle() != null ? d.getSubtitle().toString() : "";
+        try {
+            android.content.pm.PackageManager pm = context.getPackageManager();
+            c.meta = pm.getApplicationLabel(pm.getApplicationInfo(mc.getPackageName(), 0)).toString();
+        } catch (Exception e) {
+            c.meta = "";
+        }
+        PlaybackState s = mc.getPlaybackState();
+        c.playing = s != null && s.getState() == PlaybackState.STATE_PLAYING;
+        c.pick = null;
+        musicPackage = mc.getPackageName();
+        return c;
+    }
+
+    private volatile String musicPackage;
+
+    /** OK on a music card: play/pause. Main thread. */
+    void playPause(WellyCards.Card card) {
+        try {
+            MediaController mc = session();
+            if (mc == null) return;
+            if (card.playing) mc.getTransportControls().pause(); else mc.getTransportControls().play();
+            card.playing = !card.playing;
+        } catch (Exception e) {
+            AppLog.w("Welly music: " + e.getMessage());
+        }
+    }
+
+    // MARK: - Helpers
+
+    interface MainCall<T> { T call(); }
+
+    /** Runs `call` on the main thread and waits for it (at most 6 s). */
+    private <T> T onMainResult(MainCall<T> call, T otherwise) {
+        if (Looper.myLooper() == Looper.getMainLooper()) return call.call();
+        Object[] out = {otherwise};
+        CountDownLatch done = new CountDownLatch(1);
+        main.post(() -> {
+            try {
+                out[0] = call.call();
+            } catch (Exception e) {
+                AppLog.w("Welly: " + e.getMessage());
+            } finally {
+                done.countDown();
+            }
+        });
+        try {
+            done.await(TIMEOUT, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException ignored) {
+        }
+        @SuppressWarnings("unchecked") T t = (T) out[0];
+        return t;
+    }
+
+    private boolean onMain(MainCall<Boolean> call) {
+        Boolean b = onMainResult(call, false);
+        return b != null && b;
+    }
+
+    private List<HomeApps.Item> onMainList(MainCall<List<HomeApps.Item>> call) {
+        List<HomeApps.Item> l = onMainResult(call, new ArrayList<>());
+        return l == null ? new ArrayList<>() : l;
+    }
+
+    private boolean open(HomeApps.Item it) {
+        AtomicBoolean ok = new AtomicBoolean();
+        onMain(() -> {
+            try {
+                ok.set(HomeApps.open(activity, it, null));
+            } catch (Exception e) {
+                AppLog.w("Welly open: " + e.getMessage());
+            }
+            return ok.get();
+        });
+        return ok.get();
+    }
+
+    private String history() {
+        WellyMemory m = memory;
+        if (m == null) return "";
+        StringBuilder b = new StringBuilder();
+        for (String f : m.facts()) b.append(f).append('\n');
+        for (String[] t : m.turns()) b.append(t[1]).append('\n');
+        for (WatchLog.Entry e : WatchLog.list(context)) b.append(e.title).append('\n');
+        return b.toString();
+    }
+
+    private static List<String> nonEmpty(String... parts) {
+        List<String> out = new ArrayList<>();
+        for (String p : parts) if (p != null && !p.isEmpty()) out.add(p);
+        return out;
+    }
+
+    static String cut(String s, int max) {
+        if (s == null) return "";
+        return s.length() <= max ? s : s.substring(0, max - 1).trim() + "…";
+    }
+
+    static String enc(String s) {
+        try {
+            return URLEncoder.encode(s, "UTF-8");
+        } catch (Exception e) {
+            return s;
+        }
+    }
+
+    /** GETs `url` (6 s timeouts) and returns the body; `auth` is an Authorization header or null. */
+    static String get(String url, String auth) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(TIMEOUT);
+        c.setReadTimeout(TIMEOUT);
+        c.setRequestProperty("Accept", "application/json");
+        c.setRequestProperty("User-Agent", "Welly");
+        if (auth != null) c.setRequestProperty("Authorization", auth);
+        try {
+            int code = c.getResponseCode();
+            if (code != 200) throw new IOException(new URL(url).getHost() + " answered HTTP " + code);
+            try (InputStream in = c.getInputStream()) {
+                return new String(readAll(in), StandardCharsets.UTF_8);
+            }
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    static byte[] readAll(InputStream in) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[16384];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        return out.toByteArray();
+    }
+
+    /** A backdrop for a card (w780 is plenty for a 400 px card), or null. */
+    private static Bitmap image(String url) {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(TIMEOUT);
+            c.setReadTimeout(TIMEOUT);
+            try (InputStream in = c.getInputStream()) {
+                byte[] b = readAll(in);
+                return BitmapFactory.decodeByteArray(b, 0, b.length);
+            } finally {
+                c.disconnect();
+            }
+        } catch (Exception e) {
+            AppLog.w("Welly image: " + e.getMessage());
+            return null;
+        }
+    }
+
+    // MARK: - Preview (assets/welly-preview.json)
+
+    /** One card of the sample conversation; media cards take Preview's sample picks. */
+    static WellyCards.Card fromPreview(Context c, JSONObject o) throws JSONException {
+        String type = o.optString("type");
+        WellyCards.Card card;
+        switch (type) {
+            case "media": {
+                Recs.Pick p = null;
+                List<Recs.Pick> all = new ArrayList<>(Preview.picks("movie"));
+                all.addAll(Preview.picks("tv"));
+                for (Recs.Pick s : all) if (s.backdrop.equals("preview/" + o.optString("pick") + ".jpg")) p = s;
+                if (p == null) return null;
+                card = new WellyCards.Card();
+                card.type = WellyCards.MEDIA;
+                card.pick = p;
+                card.title = p.title;
+                card.meta = p.meta;
+                Bitmap b = Preview.image(c, p);
+                card.image = b == null ? null : Ui.downscale(b, 640, Math.round(640f * b.getHeight() / b.getWidth()));
+                return card;
+            }
+            case "home":
+                return homeCard(c, o.optString("fixture"), o.optBoolean("on"));
+            case "score":
+                card = new WellyCards.Card();
+                card.type = WellyCards.SCORE;
+                card.league = o.optString("league");
+                card.home = o.optString("home");
+                card.away = o.optString("away");
+                card.homeScore = String.valueOf(o.opt("homeScore"));
+                card.awayScore = String.valueOf(o.opt("awayScore"));
+                card.status = o.optString("status");
+                card.live = !card.status.toLowerCase(Locale.ROOT).startsWith("final");
+                return card;
+            case "weather": {
+                card = new WellyCards.Card();
+                card.type = WellyCards.WEATHER;
+                card.place = o.optString("place");
+                card.temp = o.optInt("temp") + "°";
+                card.code = o.optInt("code", -1);
+                card.condition = HomeData.condition(card.code, true);
+                card.highLow = Ui.trf("H:{max}", "max", o.optInt("high") + "°") + "  " + Ui.trf("L:{min}", "min", o.optInt("low") + "°");
+                JSONArray h = o.optJSONArray("hours");
+                int n = h == null ? 0 : Math.min(4, h.length());
+                card.hourLabel = new String[n];
+                card.hourTemp = new String[n];
+                card.hourCode = new int[n];
+                for (int i = 0; i < n; i++) {
+                    JSONArray e = h.getJSONArray(i);
+                    card.hourLabel[i] = e.optString(0);
+                    card.hourCode[i] = e.optInt(1, -1);
+                    card.hourTemp[i] = e.optInt(2) + "°";
+                }
+                return card;
+            }
+            case "schedule": {
+                card = new WellyCards.Card();
+                card.type = WellyCards.SCHEDULE;
+                JSONArray items = o.optJSONArray("items");
+                int n = items == null ? 0 : Math.min(5, items.length());
+                card.rows = new String[n][];
+                for (int i = 0; i < n; i++) {
+                    JSONArray e = items.getJSONArray(i);
+                    card.rows[i] = new String[] {e.optString(0), e.optString(1), e.optString(2)};
+                }
+                return card;
+            }
+            default:
+                return null;
+        }
+    }
+}

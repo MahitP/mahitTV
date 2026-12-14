@@ -1,4 +1,4 @@
-package io.freemytv;
+package dev.mahit.tv;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -27,7 +27,7 @@ public final class DockRecessTest {
     }
 
     public static void main(String[] args) throws Exception {
-        String src = new String(Files.readAllBytes(Paths.get("app/src/io/freemytv/HomeView.java")), StandardCharsets.UTF_8);
+        String src = new String(Files.readAllBytes(Paths.get("app/src/dev/mahit/tv/HomeView.java")), StandardCharsets.UTF_8);
 
         ok(Pattern.compile("\\bTV_FULL_DROP = 36\\b").matcher(src).find(), "the Dock recesses 36 px (TV_FULL_DROP = 36)");
         ok(Pattern.compile("\\bTV_RECESS = 0\\.75f\\b").matcher(src).find(), "the Dock recesses to 0.75 (TV_RECESS = 0.75f)");

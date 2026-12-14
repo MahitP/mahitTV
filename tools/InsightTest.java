@@ -1,4 +1,4 @@
-package io.freemytv;
+package dev.mahit.tv;
 
 import org.json.JSONArray;
 import org.json.JSONObject;

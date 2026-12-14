@@ -8,7 +8,7 @@ every installed app carried over, and one complete on-TV Settings with two prote
 except what only a Google TV can do (Kasa, Original mode).
 
 Decisions (2026-10-27): names, roles and starting PINs live in `config.properties` (git-ignored); the source ships
-generic defaults; PINs are stored hashed. Welly is the name everywhere on the TV, but the package (`io.freemytv`) and
+generic defaults; PINs are stored hashed. Welly is the name everywhere on the TV, but the package (`dev.mahit.tv`) and
 file names stay, so updates install over the current app and the Original/watchdog safety net keeps working. Intro +
 lock on every power-on (the screen off and on, or a restart); Home and coming back from an app always go straight back
 to whoever is signed in, however long they were away (even when Android restarted the home screen in between). The lock

@@ -11,7 +11,7 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..')
-REPO_FILES = ['app/src/io/freemytv/HomeMode.java', 'app/assets/fonts/Antonio-Light.ttf', 'app/assets/fonts/Antonio-OFL.txt']
+REPO_FILES = ['app/src/dev/mahit/tv/HomeMode.java', 'app/assets/fonts/Antonio-Light.ttf', 'app/assets/fonts/Antonio-OFL.txt']
 SCRIPTS = ['tv_mcp.py', 'photos.py', 'scene.py', 'card.py', 'import_history.py', 'check_tv.py']
 
 

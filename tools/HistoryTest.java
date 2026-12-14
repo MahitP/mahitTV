@@ -1,4 +1,4 @@
-package io.freemytv;
+package dev.mahit.tv;
 
 /** Imported watch history: what's kept, what Welly is told, what leaves the picks. */
 public final class HistoryTest {

@@ -140,13 +140,13 @@ The TV was asleep (`mWakefulness=Asleep`) for most of the audit, so nothing here
 
 | Action | Effect on Welly |
 |---|---|
-| `android.settings.BLUETOOTH_SETTINGS` | **Welly's Bluetooth shortcut and Settings' Remotes & Accessories land on general Settings** ([HomeApps.java:1020](app/src/io/freemytv/HomeApps.java:1020), [SettingsActivity.java:1921](app/src/io/freemytv/SettingsActivity.java:1921)). They have safe fallbacks but miss the right page |
+| `android.settings.BLUETOOTH_SETTINGS` | **Welly's Bluetooth shortcut and Settings' Remotes & Accessories land on general Settings** ([HomeApps.java:1020](app/src/dev/mahit/tv/HomeApps.java:1020), [SettingsActivity.java:1921](app/src/dev/mahit/tv/SettingsActivity.java:1921)). They have safe fallbacks but miss the right page |
 | `android.settings.WIRELESS_SETTINGS`, `ADD_ACCOUNT` | Safe: later entries in `tries` take over |
 | `android.settings.ZEN_MODE_SETTINGS` | No Do Not Disturb page from this action |
 | `android.settings.DREAM_SETTINGS` | No screensaver page from this action |
 | `android.settings.NIGHT_DISPLAY_SETTINGS`, `android.media.action.DISPLAY_AUDIO_EFFECT_CONTROL_PANEL`, `android.media.tv.action.WATCH_NEXT` | Not available |
-| `com.android.systemui/.Somnambulator` | The Screensaver shortcut falls back to Welly's preview ([HomeApps.java:1030](app/src/io/freemytv/HomeApps.java:1030)) |
-| `android.settings.APPLICATION_SETTINGS`, `SYNC_SETTINGS` | Resolve to Android's chooser, not a direct page, so **the Apps row may show a chooser** ([SettingsActivity.java:1918](app/src/io/freemytv/SettingsActivity.java:1918)). `MANAGE_APPLICATIONS_SETTINGS` goes straight there |
+| `com.android.systemui/.Somnambulator` | The Screensaver shortcut falls back to Welly's preview ([HomeApps.java:1030](app/src/dev/mahit/tv/HomeApps.java:1030)) |
+| `android.settings.APPLICATION_SETTINGS`, `SYNC_SETTINGS` | Resolve to Android's chooser, not a direct page, so **the Apps row may show a chooser** ([SettingsActivity.java:1918](app/src/dev/mahit/tv/SettingsActivity.java:1918)). `MANAGE_APPLICATIONS_SETTINGS` goes straight there |
 
 ## 4. Remote and key maps
 
@@ -159,7 +159,7 @@ The TV was asleep (`mWakefulness=Asleep`) for most of the audit, so nothing here
 | `virtual-remote`, `virtual-search` | `/product/usr/keylayout/virtual-remote.kl`, `Generic.kl` | Google TV remote app and voice |
 | `gIrTouch_Mouse` | None | A touch and mouse device |
 
-**Not verified:** Welly's TCL YouTube key, `KEY_YOUTUBE_TCL = 4065` ([RemoteKeys.java:50](app/src/io/freemytv/RemoteKeys.java:50)). Neither readable layout confirms that code, or which codes the Netflix, Prime and other app buttons send. A layout file can't settle this, because TCL also has its own key handling. It can be settled while staying read-only, by logging key events with `getevent -lt` while you press each button.
+**Not verified:** Welly's TCL YouTube key, `KEY_YOUTUBE_TCL = 4065` ([RemoteKeys.java:50](app/src/dev/mahit/tv/RemoteKeys.java:50)). Neither readable layout confirms that code, or which codes the Netflix, Prime and other app buttons send. A layout file can't settle this, because TCL also has its own key handling. It can be settled while staying read-only, by logging key events with `getevent -lt` while you press each button.
 
 `sys.tcl.volume_key_repeat_delay=150` also sets TCL's volume repeat, which is useful when checking "one step per press".
 
@@ -168,7 +168,7 @@ The TV was asleep (`mWakefulness=Asleep`) for most of the audit, so nothing here
 | Capability | State on this TV | Available to Welly? |
 |---|---|---|
 | Notification listener | Only Google's launcher is enabled | Yes, once you allow it in Notification Access |
-| Media sessions | Netflix, Spotify and Bluetooth have registered sessions; none was playing | Yes, needs notification access. **Welly can already control playback; Control Center can't** ([WellyTools.java:828](app/src/io/freemytv/WellyTools.java:828)) |
+| Media sessions | Netflix, Spotify and Bluetooth have registered sessions; none was playing | Yes, needs notification access. **Welly can already control playback; Control Center can't** ([WellyTools.java:828](app/src/dev/mahit/tv/WellyTools.java:828)) |
 | Accessibility service | None enabled, screen reader off | Yes, once you enable it. Welly's key service depends on this |
 | Do Not Disturb | Off | Reading works. Changing it needs policy access, and this audit found no settings page for it |
 | Audio routing | Speaker active, system-controlled | Read and link only. Apps can't move system media output between devices |
@@ -266,8 +266,8 @@ These groups cover the 32 launchable apps, the third-party apps and the main TCL
 |---|---|---|
 | P0-1 | **The TV's time zone is GMT** (`persist.sys.timezone=GMT`, automatic time zone on). Welly uses the system time zone for its clock and sunset theme, so **it would run about 5 hours ahead of New Jersey** | Check the TV's clock. If it's wrong, set the zone in Settings > System > Date & time. Consider a one-line warning in Welly when the zone is GMT but the city isn't |
 | P0-2 | **Wi-Fi was saved by the setup app:** `dumpsys wifi` lists 4 `cname=com.google.android.tungsten.setupwraith` entries. Welly's mode switch stops when it sees this, because turning that app off would delete the networks | Before switching to Welly mode, forget and re-add your Wi-Fi in Settings. This isn't a bug: `HomeMode` is protecting your connection |
-| P0-3 | **TCL's TGuard blocks background starts.** `AUTO_START` is a real app-op here, and 10 apps are already set to `ignore`. `APP_AUTO_START` doesn't exist on this firmware | After installing, run `adb shell appops set io.freemytv AUTO_START allow`, as the README's fallback command already covers |
-| P0-4 | **Fresh install.** No older Welly is on the TV, so there's nothing to upgrade or roll back | Use the real `freemytv.keystore` from the start. Skip the PR's "survives the upgrade" checks for now |
+| P0-3 | **TCL's TGuard blocks background starts.** `AUTO_START` is a real app-op here, and 10 apps are already set to `ignore`. `APP_AUTO_START` doesn't exist on this firmware | After installing, run `adb shell appops set dev.mahit.tv AUTO_START allow`, as the README's fallback command already covers |
+| P0-4 | **Fresh install.** No older Welly is on the TV, so there's nothing to upgrade or roll back | Use the real `welly.keystore` from the start. Skip the PR's "survives the upgrade" checks for now |
 | P0-5 | **A second Android user exists.** Installing and home settings may behave differently for it | Confirm which user is active and what `adb install` does for user 10 before the mode switch |
 
 ### P1: small changes, high value

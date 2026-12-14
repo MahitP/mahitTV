@@ -1,4 +1,4 @@
-package io.freemytv;
+package dev.mahit.tv;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -15,18 +15,18 @@ public final class KidsTest {
 
     public static void main(String[] args) {
         String[] plain = {"com.netflix.ninja"}, kids = {"!kids", "com.google.android.youtube.tvkids"};
-        check(AppLock.lockedIn(plain, "com.netflix.ninja", "io.freemytv"), "App Lock: a listed app is locked");
-        check(!AppLock.lockedIn(plain, "com.disney", "io.freemytv"), "App Lock: others open");
-        check(!AppLock.lockedIn(kids, "com.google.android.youtube.tvkids", "io.freemytv"), "Kids: an allowed app opens");
-        check(AppLock.lockedIn(kids, "com.netflix.ninja", "io.freemytv"), "Kids: any other app is locked");
-        check(!AppLock.lockedIn(kids, "io.freemytv", "io.freemytv"), "Kids: Welly itself never is");
+        check(AppLock.lockedIn(plain, "com.netflix.ninja", "dev.mahit.tv"), "App Lock: a listed app is locked");
+        check(!AppLock.lockedIn(plain, "com.disney", "dev.mahit.tv"), "App Lock: others open");
+        check(!AppLock.lockedIn(kids, "com.google.android.youtube.tvkids", "dev.mahit.tv"), "Kids: an allowed app opens");
+        check(AppLock.lockedIn(kids, "com.netflix.ninja", "dev.mahit.tv"), "Kids: any other app is locked");
+        check(!AppLock.lockedIn(kids, "dev.mahit.tv", "dev.mahit.tv"), "Kids: Welly itself never is");
         String[] limited = {"!kids 90", "com.google.android.youtube.tvkids"};
         check(AppLock.limitIn(limited) == 90, "Daily Limit: read from the first line");
         check(AppLock.limitIn(kids) == 0 && AppLock.limitIn(plain) == 0, "Daily Limit: none without a number");
         check(AppLock.limitIn(new String[]{"!kids x"}) == 0, "Daily Limit: a bad number is none");
-        check(!AppLock.lockedIn(limited, "com.google.android.youtube.tvkids", "io.freemytv")
-                && AppLock.lockedIn(limited, "com.netflix.ninja", "io.freemytv"), "Daily Limit: still Kids mode");
-        check(AppLock.lockedIn(new String[] {"!kids"}, "com.android.tv.settings", "io.freemytv"), "Kids: nothing allowed, all locked");
+        check(!AppLock.lockedIn(limited, "com.google.android.youtube.tvkids", "dev.mahit.tv")
+                && AppLock.lockedIn(limited, "com.netflix.ninja", "dev.mahit.tv"), "Daily Limit: still Kids mode");
+        check(AppLock.lockedIn(new String[] {"!kids"}, "com.android.tv.settings", "dev.mahit.tv"), "Kids: nothing allowed, all locked");
 
         Set<String> allowed = new HashSet<>(Arrays.asList("com.disney.disneyplus"));
         WatchLog.Entry e = new WatchLog.Entry();

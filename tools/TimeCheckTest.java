@@ -1,4 +1,4 @@
-package io.freemytv;
+package dev.mahit.tv;
 
 /** A TV can sit in the wrong time zone (a TCL Google TV came up in GMT, in New Jersey): the check, and a sky that ignores it. */
 public final class TimeCheckTest {

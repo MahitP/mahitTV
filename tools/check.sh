@@ -36,47 +36,47 @@ trap cleanup EXIT
 
 if [ "$what" = all ] || [ "$what" = android ]; then
   # Welly's Home hold and volume run on the key service, so it can't go off with the buttons, as upstream's does.
-  if sed -n '/static boolean serviceWanted/,/^    }/p' app/src/io/freemytv/RemoteKeys.java | grep -q 'keyApp'; then
+  if sed -n '/static boolean serviceWanted/,/^    }/p' app/src/dev/mahit/tv/RemoteKeys.java | grep -q 'keyApp'; then
     echo "RemoteKeys.serviceWanted turns the key service off with the buttons: Home hold and volume need it." >&2
     exit 1
   fi
   # Upstream's "all buttons off" state would leave TCL's Settings button dead: its default opens TV Settings.
-  if grep -n 'keysAllOff' app/src/io/freemytv/Prefs.java; then
+  if grep -n 'keysAllOff' app/src/dev/mahit/tv/Prefs.java; then
     echo "Prefs: keysAllOff drops a key's default, and the Settings button stops working." >&2
     exit 1
   fi
   # SoundPool's calls can wait on the audio server: 5 to 16 ms per key on a MediaTek TV, so never in the key handler.
-  if grep -nE 'pool\.(play|stop|setVolume)\(' app/src/io/freemytv/Click.java; then
+  if grep -nE 'pool\.(play|stop|setVolume)\(' app/src/dev/mahit/tv/Click.java; then
     echo "Click: sounds play on the UI thread (above)." >&2
     exit 1
   fi
   # A renewal has to name the address the person's app registered, or Trakt refuses it and the TV signs out; a
   # Development app can only register localhost. Trakt also wants sign-in requests on its auth host.
-  if grep -nE 'urn:ietf|api\.trakt\.tv' app/src/io/freemytv/Trakt.java; then
+  if grep -nE 'urn:ietf|api\.trakt\.tv' app/src/dev/mahit/tv/Trakt.java; then
     echo "Trakt: addresses belong in TraktOauth (above)." >&2
     exit 1
   fi
   # Left leaves the key screen as Back does: its page on the network and the kept-on screen must stop too.
-  if ! sed -n '/private void toSidebar/,/^        }/p' app/src/io/freemytv/SettingsActivity.java | grep -q 'stopKeyPage'; then
+  if ! sed -n '/private void toSidebar/,/^        }/p' app/src/dev/mahit/tv/SettingsActivity.java | grep -q 'stopKeyPage'; then
     echo "SettingsActivity.toSidebar leaves the key page running." >&2
     exit 1
   fi
   wallpaper_classes="$(mktemp -d)"
-  javac -d "$wallpaper_classes" app/src/io/freemytv/Wallpaper.java app/src/io/freemytv/WallpaperPicker.java app/src/io/freemytv/AerialCache.java app/src/io/freemytv/AerialRequest.java tools/WallpaperTest.java tools/WallpaperPickerTest.java tools/AerialCacheTest.java tools/AerialRequestTest.java tools/DockRecessTest.java app/src/io/freemytv/RowAccess.java tools/RowAccessTest.java app/src/io/freemytv/TraktOauth.java tools/TraktOauthTest.java app/src/io/freemytv/TimeCheck.java tools/TimeCheckTest.java app/src/io/freemytv/Transport.java tools/TransportTest.java app/src/io/freemytv/TclAppBoot.java tools/TclAppBootTest.java app/src/io/freemytv/AppGrid.java app/src/io/freemytv/YouTubeFeed.java tools/FolderSortTest.java tools/YouTubeFeedTest.java app/src/io/freemytv/AppLayout.java app/src/io/freemytv/FolderNames.java tools/AppLayoutTest.java tools/FolderNamesTest.java
-  java -cp "$wallpaper_classes" io.freemytv.WallpaperTest
-  java -cp "$wallpaper_classes" io.freemytv.WallpaperPickerTest
-  java -cp "$wallpaper_classes" io.freemytv.AerialCacheTest
-  java -cp "$wallpaper_classes" io.freemytv.AerialRequestTest
-  java -cp "$wallpaper_classes" io.freemytv.DockRecessTest   # the Top Shelf never hides the Dock
-  java -cp "$wallpaper_classes" io.freemytv.RowAccessTest   # only the manager changes keys and sign-ins
-  java -cp "$wallpaper_classes" io.freemytv.TraktOauthTest   # sign-in on the auth host, renewals with the registered address
-  java -cp "$wallpaper_classes" io.freemytv.TimeCheckTest   # a wrong time zone is noticed, and the sky ignores it
-  java -cp "$wallpaper_classes" io.freemytv.TransportTest   # the session Control Center's playback card follows
-  java -cp "$wallpaper_classes" io.freemytv.TclAppBootTest   # TCL's background permission, and nothing else
-  java -cp "$wallpaper_classes" io.freemytv.FolderSortTest   # which folder each of this TV's apps goes in
-  java -cp "$wallpaper_classes" io.freemytv.AppLayoutTest   # moving apps: the cursor, OK, and the saved layout
-  java -cp "$wallpaper_classes" io.freemytv.FolderNamesTest   # a new folder's suggested names
-  java -cp "$wallpaper_classes" io.freemytv.YouTubeFeedTest   # the YouTube tile's videos
+  javac -d "$wallpaper_classes" app/src/dev/mahit/tv/Wallpaper.java app/src/dev/mahit/tv/WallpaperPicker.java app/src/dev/mahit/tv/AerialCache.java app/src/dev/mahit/tv/AerialRequest.java tools/WallpaperTest.java tools/WallpaperPickerTest.java tools/AerialCacheTest.java tools/AerialRequestTest.java tools/DockRecessTest.java app/src/dev/mahit/tv/RowAccess.java tools/RowAccessTest.java app/src/dev/mahit/tv/TraktOauth.java tools/TraktOauthTest.java app/src/dev/mahit/tv/TimeCheck.java tools/TimeCheckTest.java app/src/dev/mahit/tv/Transport.java tools/TransportTest.java app/src/dev/mahit/tv/TclAppBoot.java tools/TclAppBootTest.java app/src/dev/mahit/tv/AppGrid.java app/src/dev/mahit/tv/YouTubeFeed.java tools/FolderSortTest.java tools/YouTubeFeedTest.java app/src/dev/mahit/tv/AppLayout.java app/src/dev/mahit/tv/FolderNames.java tools/AppLayoutTest.java tools/FolderNamesTest.java
+  java -cp "$wallpaper_classes" dev.mahit.tv.WallpaperTest
+  java -cp "$wallpaper_classes" dev.mahit.tv.WallpaperPickerTest
+  java -cp "$wallpaper_classes" dev.mahit.tv.AerialCacheTest
+  java -cp "$wallpaper_classes" dev.mahit.tv.AerialRequestTest
+  java -cp "$wallpaper_classes" dev.mahit.tv.DockRecessTest   # the Top Shelf never hides the Dock
+  java -cp "$wallpaper_classes" dev.mahit.tv.RowAccessTest   # only the manager changes keys and sign-ins
+  java -cp "$wallpaper_classes" dev.mahit.tv.TraktOauthTest   # sign-in on the auth host, renewals with the registered address
+  java -cp "$wallpaper_classes" dev.mahit.tv.TimeCheckTest   # a wrong time zone is noticed, and the sky ignores it
+  java -cp "$wallpaper_classes" dev.mahit.tv.TransportTest   # the session Control Center's playback card follows
+  java -cp "$wallpaper_classes" dev.mahit.tv.TclAppBootTest   # TCL's background permission, and nothing else
+  java -cp "$wallpaper_classes" dev.mahit.tv.FolderSortTest   # which folder each of this TV's apps goes in
+  java -cp "$wallpaper_classes" dev.mahit.tv.AppLayoutTest   # moving apps: the cursor, OK, and the saved layout
+  java -cp "$wallpaper_classes" dev.mahit.tv.FolderNamesTest   # a new folder's suggested names
+  java -cp "$wallpaper_classes" dev.mahit.tv.YouTubeFeedTest   # the YouTube tile's videos
   ./build.sh
   watch_classes="$(mktemp -d)"
   sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
@@ -88,33 +88,33 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   fi
   android_jar="$(ls -d "$sdk"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -1)"
   javac -cp "out/classes:$android_jar" -d "$watch_classes" tools/RecsWatchTest.java tools/DebloatTest.java tools/WellyBotTest.java tools/KeepDebuggingTest.java tools/PhoneRemoteTest.java tools/SoundscapeTest.java tools/HolidayTest.java tools/ScreenTimeTest.java tools/AmbientTest.java tools/GlanceTest.java tools/RemindersTest.java tools/SceneSpecTest.java tools/ClockInkTest.java tools/KidsTest.java tools/HomeAssistantTest.java tools/MoveTvTest.java tools/PerformanceTest.java tools/HistoryTest.java tools/KasaTest.java tools/WallpaperVeilTest.java tools/InsightTest.java
-  java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.RecsWatchTest
-  java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.ClockInkTest   # the clock reads over its photo
-  java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.WallpaperVeilTest   # Settings' text over the blurred wallpaper
-  java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.SceneSpecTest   # a sent scene needs all three files
-  java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.DebloatTest
-  java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.WellyBotTest
-  java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.KeepDebuggingTest   # debugging back on, with a back-off
-  java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.KasaTest   # Kasa: an address from an older Wi-Fi
-  java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.PhoneRemoteTest   # the phone remote: paths, typed text, addresses
-  java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.SoundscapeTest   # Control Center's Sounds: levels, fades
-  java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.HolidayTest   # Holiday Look: when, and which line
-  java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.ScreenTimeTest   # Screen Time: time per app from events
-  java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.AmbientTest   # ambience: effect per weather, sun tint phase
-  java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.RemindersTest   # Welly's reminders: when a phrase means, the list
-  java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.KidsTest   # Kids mode: the lock file, which shows are posters
-  java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.MoveTvTest   # Move to another TV: the move_to setting, which TV
-  java -cp "$watch_classes:out/classes:$android_jar" io.freemytv.PerformanceTest   # the self-check: lite, the weekly measurement, the setting
+  java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.RecsWatchTest
+  java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.ClockInkTest   # the clock reads over its photo
+  java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.WallpaperVeilTest   # Settings' text over the blurred wallpaper
+  java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.SceneSpecTest   # a sent scene needs all three files
+  java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.DebloatTest
+  java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.WellyBotTest
+  java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.KeepDebuggingTest   # debugging back on, with a back-off
+  java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.KasaTest   # Kasa: an address from an older Wi-Fi
+  java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.PhoneRemoteTest   # the phone remote: paths, typed text, addresses
+  java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.SoundscapeTest   # Control Center's Sounds: levels, fades
+  java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.HolidayTest   # Holiday Look: when, and which line
+  java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.ScreenTimeTest   # Screen Time: time per app from events
+  java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.AmbientTest   # ambience: effect per weather, sun tint phase
+  java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.RemindersTest   # Welly's reminders: when a phrase means, the list
+  java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.KidsTest   # Kids mode: the lock file, which shows are posters
+  java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.MoveTvTest   # Move to another TV: the move_to setting, which TV
+  java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.PerformanceTest   # the self-check: lite, the weekly measurement, the setting
   # The weather parser: android.jar's org.json is only stubs on a plain JVM, so tools/testjson's stands in, ahead of it.
   javac -d "$watch_classes/json" tools/testjson/org/json/*.java
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/WeatherParseTest.java
-  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" io.freemytv.WeatherParseTest
-  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" io.freemytv.GlanceTest   # Glance cards: dates, bins, moon, commute, your cards
-  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" io.freemytv.HomeAssistantTest   # Home Assistant: what's offered, names, the AC, the doorbell
-  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" io.freemytv.HistoryTest   # imported watch history
-  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" io.freemytv.InsightTest   # InSight: the music credits
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.WeatherParseTest
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.GlanceTest   # Glance cards: dates, bins, moon, commute, your cards
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.HomeAssistantTest   # Home Assistant: what's offered, names, the AC, the doorbell
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.HistoryTest   # imported watch history
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.InsightTest   # InSight: the music credits
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/McpTest.java
-  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" io.freemytv.McpTest   # Claude's MCP: eras, tiers, pairing, finding settings
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.McpTest   # Claude's MCP: eras, tiers, pairing, finding settings
   python3 tools/test_settings_catalog.py   # every Settings row has a key Claude can use
   python3 tools/test_mcp_coverage.py   # every part of the app has an MCP tool, every tool is mapped
   python3 tools/mcp_evals/run.py --check   # the 60 eval tasks name tools and keys that exist
@@ -165,7 +165,7 @@ if [ "$what" = all ] || [ "$what" = web ]; then
     exit 1
   fi
   # On screen it's Welly: code and catalogues merged from upstream bring the old names back.
-  if grep -nE 'trf?\("[^"]*(Free My TV|mahitTV)|setContentDescription\("(Free My TV|mahitTV)|(Free My TV|mahitTV)</' app/src/io/freemytv/*.java; then
+  if grep -nE 'trf?\("[^"]*(Free My TV|mahitTV)|setContentDescription\("(Free My TV|mahitTV)|(Free My TV|mahitTV)</' app/src/dev/mahit/tv/*.java; then
     echo "On-screen text says an old name (above): it's Welly here." >&2
     exit 1
   fi

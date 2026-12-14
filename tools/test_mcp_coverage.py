@@ -9,7 +9,7 @@ SETTINGS = {'tv_find_setting', 'tv_get_setting', 'tv_set_setting', 'tv_show_sett
 
 
 def main():
-    java = open(os.path.join(HERE, '..', 'app', 'src', 'io', 'freemytv', 'McpTools.java'), encoding='utf-8').read()
+    java = open(os.path.join(HERE, '..', 'app', 'src', 'dev', 'mahit', 'tv', 'McpTools.java'), encoding='utf-8').read()
     tv = set(re.findall(r'add\("(tv_\w+)"', java))
     sys.path.insert(0, HERE)
     import tv_mcp

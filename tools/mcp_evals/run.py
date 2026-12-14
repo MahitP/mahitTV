@@ -23,7 +23,7 @@ def tasks():
 
 
 def check():
-    java = open(os.path.join(TOOLS, '..', 'app', 'src', 'io', 'freemytv', 'McpTools.java'), encoding='utf-8').read()
+    java = open(os.path.join(TOOLS, '..', 'app', 'src', 'dev', 'mahit', 'tv', 'McpTools.java'), encoding='utf-8').read()
     sys.path.insert(0, TOOLS)
     import tv_mcp
     names = set(re.findall(r'add\("(tv_\w+)"', java)) | {m[0] for m in tv_mcp.MAC_TOOLS}

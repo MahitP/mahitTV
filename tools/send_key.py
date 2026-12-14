@@ -37,7 +37,7 @@ import time
 import urllib.error
 import urllib.request
 
-URI = 'content://io.freemytv.secrets/'
+URI = 'content://dev.mahit.tv.secrets/'
 NAMES = ('immich_api_key', 'home_assistant_token', 'ical_url', 'tomtom_key', 'commute_from', 'commute_to', 'move_to')
 SERIAL = []   # -s <ip>:5555 once connected, so a phone or another TV on adb doesn't get in the way
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -281,11 +281,11 @@ def main():
         print('Which key? One of: ' + ', '.join(NAMES))
         return 2
     name = args[0]
-    listed = adb('shell', 'pm', 'list', 'packages', 'io.freemytv', text=True)
+    listed = adb('shell', 'pm', 'list', 'packages', 'dev.mahit.tv', text=True)
     if listed.returncode != 0:
         print('No TV connected: give its IP address first (adb devices lists the connected ones).')
         return 1
-    if 'package:io.freemytv' not in listed.stdout.split():
+    if 'package:dev.mahit.tv' not in listed.stdout.split():
         print('Welly is not installed on this TV.')
         return 1
     sdk = adb('shell', 'getprop', 'ro.build.version.sdk', text=True).stdout.strip()

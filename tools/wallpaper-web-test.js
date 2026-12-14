@@ -6,7 +6,7 @@ var vm = require('vm');
 var source = fs.readFileSync('web/wallpaper.js', 'utf8');
 var css = fs.readFileSync('web/home.css', 'utf8');
 var html = fs.readFileSync('web/index.html', 'utf8');
-var shaders = fs.readFileSync('app/src/io/freemytv/Shaders.java', 'utf8');
+var shaders = fs.readFileSync('app/src/dev/mahit/tv/Shaders.java', 'utf8');
 var context = {};
 vm.runInNewContext(source, context, {filename: 'web/wallpaper.js'});
 var Wallpaper = context.Wallpaper;
@@ -313,7 +313,7 @@ parityMustReject('rejects the night mid-sky going back to c2', css,
 // Android's Horizon bitmap (Horizon.java: the lock, the intro, the crash notice) is the third renderer: the same
 // mid-sky stop by day and at night, and its three glows painted back to front as the CSS lists them and the shader
 // mixes them (coastal blue, then the mist, then the cream glow on top).
-var horizonJava = fs.readFileSync('app/src/io/freemytv/Horizon.java', 'utf8');
+var horizonJava = fs.readFileSync('app/src/dev/mahit/tv/Horizon.java', 'utf8');
 assert.ok(horizonJava.indexOf('new int[] {p[0], dark ? p[1] : p[2], p[3]}') >= 0,
   'Horizon bitmap uses the CSS and shader mid-sky stop (p2 by day, p1 at night)');
 assert.ok(/for \(int i = geometry\.length - 1; i >= 0; i--\)/.test(horizonJava),

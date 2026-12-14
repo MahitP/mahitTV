@@ -1,4 +1,4 @@
-package io.freemytv;
+package dev.mahit.tv;
 
 import java.util.Arrays;
 
@@ -128,7 +128,7 @@ public final class WallpaperTest {
         no(Wallpaper.youTubeApp(null), "no package");
         no(Wallpaper.videoApp("com.apple.android.music"), "Apple Music is not TMDB video");
         no(Wallpaper.videoApp("com.spotify.tv.android"), "Spotify is not TMDB video");
-        no(Wallpaper.videoApp("io.freemytv"), "Settings is not video");
+        no(Wallpaper.videoApp("dev.mahit.tv"), "Settings is not video");
         no(Wallpaper.videoApp(null), "null package is not video");
         yes(Wallpaper.musicApp("com.apple.android.music"), "Apple Music is music");
         yes(Wallpaper.musicApp("com.spotify.tv.android"), "Spotify is music");
@@ -136,7 +136,7 @@ public final class WallpaperTest {
         yes(Wallpaper.media("shelf", Wallpaper.videoApp("com.netflix.ninja")), "video shelf gets media");
         yes(Wallpaper.media("hero", Wallpaper.videoApp("com.netflix.ninja")), "video hero gets media");
         no(Wallpaper.media("grid", Wallpaper.videoApp("com.netflix.ninja")), "grid never gets media");
-        no(Wallpaper.media("shelf", Wallpaper.videoApp("io.freemytv")), "Settings shelf never gets media");
+        no(Wallpaper.media("shelf", Wallpaper.videoApp("dev.mahit.tv")), "Settings shelf never gets media");
         yes(Wallpaper.current(7, 7), "matching generation is current");
         no(Wallpaper.current(6, 7), "stale generation is rejected");
     }

@@ -1,4 +1,4 @@
-package io.freemytv;
+package dev.mahit.tv;
 
 /** The TV tab's ambience: which effect a setting and a weather code give, and the sun tint's phase. */
 public final class AmbientTest {

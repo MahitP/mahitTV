@@ -1,4 +1,4 @@
-package io.freemytv;
+package dev.mahit.tv;
 
 /** Host-side contract for the SettingsActivity wallpaper picker state and its draw cache. */
 public final class WallpaperPickerTest {

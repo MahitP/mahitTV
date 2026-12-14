@@ -15,8 +15,8 @@ set_prop() { if grep -q "^$1=" config.properties; then sed -i '' "s/^$1=.*/$1=$2
 shot() { "$ADB" shell 'sleep 1.4'; "$ADB" exec-out screencap -p > "previews/apk-${PREFIX:-}$1.png"; echo "wrote previews/apk-${PREFIX:-}$1.png"; }
 key() { "$ADB" shell input keyevent "$1"; }
 open_home() {
-  "$ADB" shell am force-stop io.freemytv
-  "$ADB" shell am start -n io.freemytv/.HomeActivity >/dev/null
+  "$ADB" shell am force-stop dev.mahit.tv
+  "$ADB" shell am start -n dev.mahit.tv/.HomeActivity >/dev/null
   "$ADB" shell 'sleep 6'
 }
 
@@ -25,7 +25,7 @@ for theme in dark light; do
   set_prop preview true
   ./build.sh >/dev/null 2>&1
   "$ADB" install -r Welly.apk >/dev/null
-  "$ADB" shell pm clear io.freemytv >/dev/null   # no settings left from the other theme
+  "$ADB" shell pm clear dev.mahit.tv >/dev/null   # no settings left from the other theme
   open_home
   shot "$theme-dock"
   key DPAD_UP; shot "$theme-hero"

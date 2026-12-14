@@ -1,4 +1,4 @@
-package io.freemytv;
+package dev.mahit.tv;
 
 /** Kasa lights: telling an address from an older Wi-Fi apart from one that just didn't answer. */
 public final class KasaTest {

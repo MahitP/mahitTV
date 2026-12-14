@@ -1,4 +1,4 @@
-package io.freemytv;
+package dev.mahit.tv;
 
 /** Upstream's rows have no profiles: only the manager changes a key, a sign-in or a choice for the whole TV. */
 public final class RowAccessTest {
