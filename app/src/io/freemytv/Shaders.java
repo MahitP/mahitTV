@@ -383,7 +383,7 @@ final class Shaders {
         "  if (band > 0.003) {\n" +
         "    float2 across = sweepDir * prismPx;\n" +
         "    half3 prism = prismA * half(rimAt(local - across)) + prismB * half(rim) + prismC * half(rimAt(local + across));\n" +
-        "    col += half3(0.42 * band) + prism * half(0.95 * band);\n" +
+        "    col += half3(0.60 * band) + prism * half(0.95 * band);   // Intro.INTRO_SWEEP_LIGHT\n" +
         "  }\n" +
         "  return half4(clamp(col, half3(0.0), half3(1.0)) * a, a);\n" +
         "}\n" +

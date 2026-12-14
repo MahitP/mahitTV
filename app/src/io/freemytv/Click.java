@@ -256,36 +256,36 @@ final class Click {
     private static final int CHIME_RATE = 32_000;
 
     /**
-     * The startup's sound ("Liquid Light"), 5.8 s of 16-bit 32 kHz stereo, scored to Intro's acts from its first frame:
+     * The startup's sound ("Liquid Light"), 4.45 s of 16-bit 32 kHz stereo, scored to Intro's acts from its first frame:
      * <ol>
-     * <li>The spark's two heartbeats (0.38 s, 0.80 s): a sub thump each, 58 → 41 Hz in 220 ms, the second a little
+     * <li>The spark's two heartbeats (0.25 s, 0.52 s): a sub thump each, 58 → 41 Hz in 220 ms, the second a little
      * stronger.</li>
-     * <li>An airy riser into the ignition (0.55–1.05 s): noise through a lowpass opening 300 → 5000 Hz, swelling, then
+     * <li>An airy riser into the ignition (0.35–0.68 s): noise through a lowpass opening 300 → 5000 Hz, swelling, then
      * cut at the ignition, which lands on the sub-bass horizon swell, C2 + G2 (sines with a touch of their third
-     * harmonic), from 1.05 s to 4.9 s.</li>
-     * <li>A glass note per glyph as it lands (C5 D5 E5 G5 A5 C6 D6, from 1.62 s, 75 ms apart), into the room.</li>
+     * harmonic), from 0.68 s to 3.55 s.</li>
+     * <li>A glass note per glyph as it lands (C5 D5 E5 G5 A5 C6 D6, from 1.17 s, 75 ms apart), into the room.</li>
      * <li>The crystalline Cmaj9(#11) bloom (C4 E4 G4 B4 D5, then a quiet F♯5) as the word completes: rolled 45 ms apart
-     * from 2.15 s, each a chorus of two voices detuned ∓1.8 cents into the channels, 88% sine and 12% a 2:1 FM bell.</li>
-     * <li>The prismatic shimmer (E5 G5 B5 D6) as the beam crosses the word left to right, 2.6–3.25 s; then two high
-     * glints (B6, E7) right to left with the second glint, 3.9 and 4.05 s.</li>
+     * from 1.70 s, each a chorus of two voices detuned ∓1.8 cents into the channels, 88% sine and 12% a 2:1 FM bell.</li>
+     * <li>The prismatic shimmer (E5 G5 B5 D6) as the beam crosses the word left to right, 2.1–2.7 s; then two high
+     * glints (B6, E7) right to left with the second glint, 2.9 and 3.05 s.</li>
      * </ol>
      * All of it into a small Schroeder room (four damped combs per channel, offset for width, then two all-passes) that
-     * rings down 60 dB in 2.4 s; it fades out from 5.0 s. Peak-normalised to −3 dBFS. Cached once in the cache folder.
+     * rings down 60 dB in 2.4 s; it fades out from 3.65 s. Peak-normalised to −3 dBFS. Cached once in the cache folder.
      */
     private static String chord(Context c) throws IOException {
         for (String old : new String[] {"chime-mahittv.wav", "chime-mahittv-glass.wav", "chime-mahittv-horizon.wav",
-                "chime-mahittv-lydian.wav"}) {
+                "chime-mahittv-lydian.wav", "chime-mahittv-liquid-light-32k.wav"}) {
             new File(c.getCacheDir(), old).delete();   // the earlier startups' sounds
         }
-        File f = new File(c.getCacheDir(), "chime-mahittv-liquid-light-32k.wav");
+        File f = new File(c.getCacheDir(), "chime-mahittv-liquid-light-4s-32k.wav");
         if (f.exists() && f.length() > 44) return f.getPath();
         final int rate = CHIME_RATE;
-        final double seconds = 5.8;
+        final double seconds = 4.45;
         int n = (int) Math.round(rate * seconds);
         float[] dryL = new float[n], dryR = new float[n], sendL = new float[n], sendR = new float[n];
 
         // Layer 1: the heartbeats, a falling sub thump each (dry: a reverb would muddy them).
-        double[][] beats = {{0.38, 0.42}, {0.80, 0.50}};
+        double[][] beats = {{0.25, 0.42}, {0.52, 0.50}};
         for (double[] b : beats) {
             int from = (int) Math.round(b[0] * rate);
             double ph = 0;
@@ -298,12 +298,12 @@ final class Click {
             }
         }
 
-        // Layer 2: the riser into the ignition: noise through a one-pole lowpass opening as it swells, cut at 1.05 s.
+        // Layer 2: the riser into the ignition: noise through a one-pole lowpass opening as it swells, cut at 0.68 s.
         java.util.Random noise = new java.util.Random(11);
         double lowL = 0, lowR = 0;
-        for (int i = (int) (0.55 * rate); i < (int) (1.06 * rate); i++) {
-            double t = (double) i / rate, x = (t - 0.55) / 0.50, cut = 300 * Math.pow(5000 / 300.0, x);
-            double g = 1 - Math.exp(-2 * Math.PI * cut / rate), env = 0.10 * x * x * (1 - raised((t - 1.03) / 0.03));
+        for (int i = (int) (0.35 * rate); i < (int) (0.69 * rate); i++) {
+            double t = (double) i / rate, x = (t - 0.35) / 0.33, cut = 300 * Math.pow(5000 / 300.0, x);
+            double g = 1 - Math.exp(-2 * Math.PI * cut / rate), env = 0.10 * x * x * (1 - raised((t - 0.66) / 0.03));
             lowL += g * (noise.nextGaussian() - lowL);
             lowR += g * (noise.nextGaussian() - lowR);
             dryL[i] += (float) (env * lowL);
@@ -316,9 +316,9 @@ final class Click {
         double[][] sub = {{65.41, 0.30}, {98.00, 0.22}};
         for (double[] v : sub) {
             double step = 2 * Math.PI * v[0] / rate;
-            int from = (int) (1.05 * rate), to = (int) (4.90 * rate);
+            int from = (int) (0.68 * rate), to = (int) (3.55 * rate);
             for (int i = from; i < to; i++) {
-                double t = (double) (i - from) / rate, env = raised(t / 0.22) * (1 - raised(((double) i / rate - 4.05) / 0.85));
+                double t = (double) (i - from) / rate, env = raised(t / 0.22) * (1 - raised(((double) i / rate - 2.70) / 0.85));
                 double ph = step * (i - from), s = Math.sin(ph) + 0.08 * Math.sin(3 * ph);
                 float y = (float) (v[1] * env * s);
                 dryL[i] += y;
@@ -330,7 +330,7 @@ final class Click {
         double[] steps = {523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66};
         for (int j = 0; j < steps.length; j++) {
             double pan = -0.6 + 1.2 * j / (steps.length - 1), angle = (pan + 1) * Math.PI / 4;
-            ping(dryL, dryR, sendL, sendR, rate, steps[j], 1.62 + 0.075 * j, 0.07, Math.cos(angle), Math.sin(angle));
+            ping(dryL, dryR, sendL, sendR, rate, steps[j], 1.17 + 0.075 * j, 0.07, Math.cos(angle), Math.sin(angle));
         }
 
         // Layer 5: the Cmaj9(#11) glass bloom as the word completes, chorused across the channels. The #11 is last and
@@ -338,19 +338,19 @@ final class Click {
         double[] notes = {261.63, 329.63, 392.00, 493.88, 587.33, 739.99}, levels = {0.11, 0.10, 0.10, 0.085, 0.075, 0.05};
         double down = Math.pow(2, -1.8 / 1200), up = Math.pow(2, 1.8 / 1200);
         for (int j = 0; j < notes.length; j++) {
-            double start = 2.15 + 0.045 * j;
+            double start = 1.70 + 0.045 * j;
             bell(dryL, sendL, rate, notes[j] * down, start, levels[j]);
             bell(dryR, sendR, rate, notes[j] * up, start, levels[j]);
         }
 
         // Layer 6: the shimmer, left to right with the beam, then the two glints right to left with the second.
-        double[] pings = {659.25, 783.99, 987.77, 1174.66}, at = {2.62, 2.82, 3.02, 3.22};
+        double[] pings = {659.25, 783.99, 987.77, 1174.66}, at = {2.12, 2.30, 2.48, 2.66};
         for (int j = 0; j < pings.length; j++) {
             double pan = -0.8 + 1.6 * j / (pings.length - 1), angle = (pan + 1) * Math.PI / 4;
             ping(dryL, dryR, sendL, sendR, rate, pings[j], at[j], 0.055, Math.cos(angle), Math.sin(angle));
         }
-        ping(dryL, dryR, sendL, sendR, rate, 1975.53, 3.90, 0.04, Math.sin(Math.PI * 0.4), Math.cos(Math.PI * 0.4));
-        ping(dryL, dryR, sendL, sendR, rate, 2637.02, 4.05, 0.035, Math.sin(Math.PI * 0.15), Math.cos(Math.PI * 0.15));
+        ping(dryL, dryR, sendL, sendR, rate, 1975.53, 2.90, 0.04, Math.sin(Math.PI * 0.4), Math.cos(Math.PI * 0.4));
+        ping(dryL, dryR, sendL, sendR, rate, 2637.02, 3.05, 0.035, Math.sin(Math.PI * 0.15), Math.cos(Math.PI * 0.15));
 
         // The room: a 2.4 s tail on the glass, wider than the dry sound.
         float[] wetL = room(sendL, rate, new int[] {1557, 1617, 1491, 1422}, 2.4);
@@ -363,7 +363,7 @@ final class Click {
         float wet = 0.55f * dryPeak / wetPeak;   // the tail sits a little over half the bloom's peak
         float peak = 1e-6f;
         for (int i = 0; i < n; i++) {
-            double fade = 1 - raised(((double) i / rate - 5.0) / (seconds - 5.0));
+            double fade = 1 - raised(((double) i / rate - 3.65) / (seconds - 3.65));
             dryL[i] = (float) ((dryL[i] + wet * wetL[i]) * fade);
             dryR[i] = (float) ((dryR[i] + wet * wetR[i]) * fade);
             peak = Math.max(peak, Math.max(Math.abs(dryL[i]), Math.abs(dryR[i])));
