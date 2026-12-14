@@ -24,6 +24,51 @@ public class JSONObject {
     }
 
     public JSONObject put(String name, Object value) { values.put(name, value); return this; }
+    public JSONObject put(String name, boolean value) { return put(name, (Object) value); }
+    public JSONObject put(String name, int value) { return put(name, (Object) value); }
+    public JSONObject put(String name, long value) { return put(name, (Object) value); }
+    public JSONObject put(String name, double value) { return put(name, (Object) value); }
+
+    public java.util.Iterator<String> keys() { return new java.util.ArrayList<>(values.keySet()).iterator(); }
+
+    public int length() { return values.size(); }
+
+    public Object remove(String name) { return values.remove(name); }
+
+    @Override public String toString() {
+        StringBuilder b = new StringBuilder("{");
+        for (Map.Entry<String, Object> e : values.entrySet()) {
+            if (b.length() > 1) b.append(',');
+            quote(b, e.getKey());
+            b.append(':');
+            write(b, e.getValue());
+        }
+        return b.append('}').toString();
+    }
+
+    static void write(StringBuilder b, Object v) {
+        if (v == null || v == NULL) b.append("null");
+        else if (v instanceof String) quote(b, (String) v);
+        else if (v instanceof Double && ((Double) v) == Math.rint((Double) v) && !((Double) v).isInfinite()) b.append(((Double) v).longValue());
+        else b.append(v);
+    }
+
+    static void quote(StringBuilder b, String s) {
+        b.append('"');
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            switch (c) {
+                case '"': b.append("\\\""); break;
+                case '\\': b.append("\\\\"); break;
+                case '\n': b.append("\\n"); break;
+                case '\r': b.append("\\r"); break;
+                case '\t': b.append("\\t"); break;
+                default:
+                    if (c < 0x20) b.append(String.format("\\u%04x", (int) c)); else b.append(c);
+            }
+        }
+        b.append('"');
+    }
 
     public boolean has(String name) { return values.containsKey(name); }
 
@@ -107,7 +152,7 @@ public class JSONObject {
     }
 
     /** Objects, arrays, strings (with the common escapes), numbers, true, false and null. */
-    private static final class Parser {
+    static final class Parser {
         private final String s;
         private int at;
 
