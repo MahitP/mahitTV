@@ -17,18 +17,18 @@
       "fullDescriptionUrl": "full_description.html",
       "manifest": {
         "id": "dev.mahit.welly",
-        "version": "2.0.0",
+        "version": "2.0.1",
         "type": "web",
         "title": "Welly",
         "appDescription": "A calm, ad-free home screen for your TV: your apps on a glass Dock, Clock Scenes, the weather, day and night.",
         "iconUri": "https://tv.mahit.dev/assets/icon-512.png",
         "sourceUrl": "https://github.com/MahitP/wellyTV",
         "rootRequired": false,
-        "ipkUrl": "https://tv.mahit.dev/webos/Welly-webos-2.0.0.ipk",
+        "ipkUrl": "https://tv.mahit.dev/webos/Welly-webos-2.0.1.ipk",
         "ipkHash": {
-          "sha256": "ab79f0de08ca03ae8711eedec3c44be95fc0c06f31b30325b0c458011e48daa8"
+          "sha256": "2d7b21610162fa2a8e38076547a865c25c95488de8056d9706b0959312f9564b"
         },
-        "ipkSize": 5399978
+        "ipkSize": 5399976
       }
     }
   ]
