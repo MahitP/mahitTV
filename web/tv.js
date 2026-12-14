@@ -211,22 +211,18 @@ var TV = (function () {
   // Samsung's live TV viewer: it shows whichever source the TV is on (the antenna, or the HDMI picked here).
   var SAMSUNG_VIEWER = 'org.tizen.tv-viewer';
 
-  // The browser preview's apps: the ones on the owner's TCL Google TV (its "Your apps" row), so the Dock and All Apps
-  // show in their real order; Settings and Google Play fill the utilities folder.
+  // The browser preview's apps (the public demo too): the big streaming and music apps a TV usually has, no brand's
+  // utilities; Settings and Google Play fill the utilities folder.
   var SAMPLE = [
     ['netflix', 'Netflix', '#E50914'], ['amazon', 'Prime Video', '#00A8E1'], ['youtube.leanback.v4', 'YouTube', '#FF0033'],
-    ['com.apple.appletv', 'Apple TV', '#1C1C1E'], ['com.crunchyroll.webapp', 'Crunchyroll', '#F47521'],
-    ['com.mvas.stb.emu.free', 'StbEmu', '#65A30D'],
+    ['com.apple.appletv', 'Apple TV', '#1C1C1E'], ['com.disney.disneyplus-prod', 'Disney+', '#0A1D56'],
+    ['com.crunchyroll.webapp', 'Crunchyroll', '#F47521'],
     ['com.apple.music', 'Apple Music', '#1C1C1E'], ['com.google.android.youtube.tvmusic', 'YouTube Music', '#212121'],
-    ['spotify-beehive', 'Spotify', '#1DB954'], ['com.disney.disneyplus-prod', 'Disney+', '#0A1D56'], ['com.tubitv', 'Tubi', '#4500B5'],
+    ['spotify-beehive', 'Spotify', '#1DB954'], ['com.tubitv', 'Tubi', '#4500B5'],
     ['com.google.android.youtube.tvunplugged', 'YouTube TV', '#2A2A2A'], ['tv.twitch.android.app', 'Twitch', '#9146FF'],
     ['com.hulu.livingroomplus', 'Hulu', '#0B0C0F'], ['com.wbd.stream', 'HBO Max', '#1B2A8F'], ['com.peacocktv.peacockandroid', 'Peacock TV', '#000000'],
     ['com.cbs.ott', 'Paramount+', '#0064FF'], ['com.instagram.airwave', 'Instagram', '#C13584'], ['com.roblox.client', 'Roblox', '#2563EB'],
-    ['com.tcl.smartalexa', 'Works with Alexa', '#0091D5'], ['com.tcl.tv', 'Live TV', '#DC2626'], ['com.tcl.tv.plus', 'TCL TV+', '#D7263D'],
-    ['com.google.android.tv.freeplay', 'Google TV Freeplay', '#4285F4'], ['com.tcl.ui_mediaCenter', 'Media Player', '#6D28D9'],
-    ['com.tcl.ocean.instructions', 'User Guide', '#64748B'], ['com.tcl.suspension', 'Quick Panel', '#475569'],
-    ['com.tcl.t_solo', 'T-Solo', '#4F46E5'], ['com.tcl.dashboard', 'TCL Home', '#EF4444'], ['com.tcl.exhibit', 'T-Exhibition', '#FB923C'],
-    ['com.tcl.browser', 'BrowseHere', '#1D4ED8'],
+    ['com.tcl.tv', 'Live TV', '#DC2626'], ['com.google.android.tv.freeplay', 'Google TV Freeplay', '#4285F4'],
     ['com.palm.app.settings', 'Settings', '#8E8E93'], ['google.play', 'Google Play', '#01875F']
   ];
 
@@ -572,7 +568,11 @@ var TV = (function () {
         var logos = {netflix: 'netflix.svg', 'youtube.leanback.v4': 'youtube.png', amazon: 'prime.png', 'com.hbo.hbomax': 'max.svg',
           'spotify-beehive': 'spotify.svg', 'com.apple.music': 'applemusic.svg', 'com.wbd.stream': 'max.svg', 'youtube.kids': 'youtubekids.svg', jellyfin: 'jellyfin.svg', 'steam-link': 'steam.svg',
           ted: 'ted.svg', 'redbull.tv': 'redbull.svg', deezer: 'deezer.svg', 'fox.sports': 'fox.svg', 'google.play': 'googleplay.svg'};
-        done(SAMPLE.map(function (s) { return {id: s[0], title: s[1], icon: logos[s[0]] ? 'icons/' + logos[s[0]] : '', color: s[2]}; }));
+        done(SAMPLE.map(function (s) {
+          // a bundled logo by id, else by name (Apple TV, Crunchyroll, Twitch, Paramount+), else the name on its colour
+          var key = s[1].toLowerCase().replace(/[^a-z0-9]/g, ''), byName = Object.prototype.hasOwnProperty.call(SAMSUNG_ICON_NAMES, key) ? SAMSUNG_ICON_NAMES[key] : '';
+          return {id: s[0], title: s[1], icon: logos[s[0]] ? 'icons/' + logos[s[0]] : byName, color: s[2]};
+        }));
         return;
       }
       function list(res) {

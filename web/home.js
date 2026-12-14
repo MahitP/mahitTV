@@ -80,7 +80,7 @@
   // MARK: - Apps on the shelf
 
   /** Shelf apps in this order when installed, like the Android app: key, LG app id, name on the TV, brand gradient. */
-  // The first DOCK_DEFAULT found make the built-in Dock: Netflix, Prime Video, YouTube, Apple TV, Crunchyroll, StbEmu.
+  // The first DOCK_DEFAULT found make the built-in Dock: Netflix, Prime Video, YouTube, Apple TV, Crunchyroll, then StbEmu or Disney+.
   var SHELF = [
     ['netflix', /^netflix$/, /netflix/i, ['#141414', '#000000']],
     ['prime', /^amazon$/, /prime video|amazon/i, ['#1FA2FF', '#0A62C9']],
@@ -741,6 +741,7 @@
     this.glare = null;
     this.gl = spring(GLARE, 1.3);
     this.label = o.label || null;
+    this.keepLabel = !!o.keepLabel;   // a folder's name stays under it, as tvOS shows it (apps' only when focused)
     this.avatar = o.avatar || null;
     this.lab = spring(P.SNAPPY_FOCUS);
     this.launch = spring(P.SHEET_OPEN);
@@ -830,8 +831,9 @@
       T(this.sheen, 'translateX(' + r2(4 * ry) + 'px)');
     }
     if (this.label) {
-      A(this.label, this.lab.x * (1 - scrub.x));
-      T(this.label, 'translateY(' + r2(6 * (1 - this.lab.x)) + 'px)');
+      var lx = this.keepLabel ? 1 : this.lab.x;
+      A(this.label, lx * (1 - scrub.x));
+      T(this.label, 'translateY(' + r2(6 * (1 - lx)) + 'px)');
     }
     if (this.avatar) T(this.avatar, 'scale(' + r4(1 + 0.12 * f) + ')');
   };
@@ -3050,7 +3052,7 @@
       else face(others[i], f, wordFit(others[i].title, TILE_W, 34));
       var sheen = el('span', 'sheen', f), label = el('div', 'label', cell, others[i].title);
       hover(cell, Z.APPS, i);
-      fxCells.push(new Fx(f, {grow: 0.23, squish: 0.08, tilt: true, shadow: sh, img: f.querySelector('img'), sheen: sheen, label: label}));
+      fxCells.push(new Fx(f, {grow: 0.23, squish: 0.08, tilt: true, shadow: sh, img: f.querySelector('img'), sheen: sheen, label: label, keepLabel: !!others[i].folder}));
       (gridRows[r] || (gridRows[r] = [])).push(cell);
     }
     // Each row follows the page 18 ms after the one above.
@@ -3927,12 +3929,14 @@
   function status(on) { return on ? tr('status|Set') : tr('status|Not set'); }
 
   function profileRows() {
-    var me = person(), groups = [{rows: [
-      {label: tr('Profile'), value: me.name, opens: true, step: function () { showLock({from: 'switch', cancel: true}); }},
-      {label: tr('Lock'), step: function () { lockNow(); }},
-      {label: tr('Change Passcode'), opens: true, dim: me.role === 'guest', step: function () { changeOwnPin(); }}
-    ]}];
-    if (me.role !== 'guest') {   // a profile character or the photo (Guest keeps nothing)
+    var me = person(), guest = me.role === 'guest', groups = [{rows: [
+      {label: me.name, value: me.role === 'manager' ? tr('Manager') : guest ? tr('Guest') : tr('Family'), fixed: true},
+      {label: tr('Switch Profile'), opens: true, step: function () { showLock({from: 'switch', cancel: true}); }},
+      {label: tr('Dock'), opens: true, shelf: true, step: function () { openShelfEdit(); }}
+    ], footer: guest ? tr('Guest’s Dock, theme and Welly chats are forgotten when the TV locks.') : tr('App Lock is on Google TV and Android TV.')}];
+    if (guest) groups[0].rows.splice(1, 0, {label: tr('Guest Mode: nothing is saved'), fixed: true});
+    else groups[0].rows.splice(2, 0, {label: tr('Change Passcode'), opens: true, step: function () { changeOwnPin(); }});
+    if (!guest) {   // a profile character or the photo (Guest keeps nothing)
       groups[0].rows.splice(1, 0, {label: tr('Picture'), choice: {title: tr('Picture'), current: Profiles.character(me),
         options: Profiles.pictures(me), set: function (v) { Profiles.setCharacter(v); renderPill(); }}});
     }
@@ -3952,22 +3956,13 @@
         return [{rows: pins, footer: tr("Changing someone else’s passcode asks for the manager’s passcode.")}];
       }));
     }
-    // Screen Time reads Android's usage records (ScreenTime.java); a web app has none.
-    more.unshift(pageRow(tr('Screen Time'), 'bedtime', function () {
-      return [{rows: [{label: tr('Today'), value: tr('Only on Google TV'), dim: true, step: googleOnly}],
-        footer: tr("Today’s time in each app, from the TV’s own records. Nothing leaves the TV.")}];
-    }));
+    // No Screen Time row: it reads Android's usage records (ScreenTime.java), which a web app doesn't have.
     groups.push({rows: more});
     return groups;
   }
 
   function lookRows() {
     var theme = Prefs.theme(), auto = tr('Automatic'), wall = Prefs.wallpaper(), style = Prefs.saverStyle();
-    var names = {
-      'horizon:auto': auto, 'horizon:light': tr('Light'), 'horizon:dark': tr('Dark'),
-      'aerial:yosemite': tr('Valley'), 'aerial:iceland': tr('Coast'),
-      'aerial:north-america-aurora': tr('Aurora'), 'aerial:new-york': tr('Earth')
-    };
     var size = Prefs.textSize();
     var sizes = [['small', tr('size|Small')], ['default', tr('size|Default')], ['large', tr('size|Large')]];
     var saver = [
@@ -3977,7 +3972,7 @@
     ];
     if (style === 'nature') {
       saver.push({label: tr('Scene'), choice: {title: tr('Scene'), current: Prefs.saverScene(), set: function (v) { Prefs.set('saverScene', v); },
-        options: [['shuffle', tr('Change every minute')], ['night', tr('saver|Night')], ['golden', tr('Golden Hour')], ['water', tr('Waterline')],
+        options: [['rotate', tr('Change every minute')], ['night', tr('saver|Night')], ['golden', tr('Golden Hour')], ['water', tr('Waterline')],
           ['fog', tr('Fog')], ['dawn', tr('Rainforest Dawn')], ['mountains', tr('Mountain Night')], ['dusk', tr('Prairie Dusk')],
           ['glen', tr('Green Valley')], ['mist', tr('Misty Lake')]]}});
       saver.push({label: tr('Clock Style'), choice: {title: tr('Clock Style'), current: Prefs.saverClock(), set: function (v) { Prefs.set('saverClock', v); },
@@ -3995,10 +3990,6 @@
       }
       inks.push({label: tr('Clock Colour'), choice: {title: tr('Clock Colour'), current: Prefs.clockColor(), set: function (v) { Prefs.set('clockColor', v); }, options: opts}});
     }
-    if (style === 'photos') {
-      saver.push({label: tr('Watch from the Screensaver'), toggle: Prefs.saverWatch(),
-        step: function () { Prefs.set('saverWatch', !Prefs.saverWatch()); }});
-    }
     saver.push({label: tr('Preview'), opens: true, step: function () { showSaver(); }});
     return [
       {rows: [
@@ -4006,7 +3997,7 @@
           set: function (v) { Prefs.set('theme', v); checkNight(); }}},
         {label: tr('Text Size'), choice: {title: tr('Text Size'), current: size, options: sizes,
           set: function (v) { Prefs.set('textSize', v); checkNight(); }}},
-        {label: tr('Wallpaper'), value: names[wall] || wallpaperName(wall), valueId: 'wallpaper', opens: true,
+        {label: tr('Wallpaper'), value: wallpaperName(wall), valueId: 'wallpaper', opens: true,
           step: function () { openWallpaperPicker(); }}
       ].concat(inks)},
       {rows: [
@@ -4210,11 +4201,6 @@
   function placeRows() {
     var unit = Prefs.temperature();
     var widgets = [
-      {label: tr('Top Shelf'), choice: {title: tr('Top Shelf'), current: Prefs.topShelf(), options: topShelfOptions(),
-        set: function (v) { Prefs.set('topShelf', v); follow(); }}},
-      {label: tr('Weather Widget'), toggle: Prefs.weather(), step: function () { Prefs.set('weather', !Prefs.weather()); renderPanels(); }},
-      {label: tr('Forecast'), choice: {title: tr('Forecast'), current: Prefs.forecast(), options: [['hours', tr('Next hours')], ['days', tr('Next days')]],
-        set: function (v) { Prefs.set('forecast', v); renderPanels(); }}},
       {label: tr('Quotes Widget'), toggle: Prefs.quotes(), step: function () { Prefs.set('quotes', !Prefs.quotes()); Data.settingsChanged(); }}
     ];
     var names = ['Bitcoin', 'Ethereum', 'Solana', tr('Dollar')];
@@ -4230,9 +4216,12 @@
         person().role === 'guest' ? {label: tr('City'), value: Prefs.city() || tr('Unavailable'), fixed: true}
           : {label: tr('City'), value: Prefs.city() || tr('Unavailable'), opens: true, city: true,
             step: function () { openCities(); }},
-        dateTimeRow(),
         {label: tr('Temperature'), choice: {title: tr('Temperature'), current: unit, options: [['auto', tr('unit|Automatic')], ['C', '°C'], ['F', '°F']],
-          set: function (v) { Prefs.set('temperature', v); renderPanels(); }}}
+          set: function (v) { Prefs.set('temperature', v); renderPanels(); }}},
+        dateTimeRow(),
+        {label: tr('Weather Widget'), toggle: Prefs.weather(), step: function () { Prefs.set('weather', !Prefs.weather()); renderPanels(); }},
+        {label: tr('Forecast'), choice: {title: tr('Forecast'), current: Prefs.forecast(), options: [['hours', tr('Next hours')], ['days', tr('Next days')]],
+          set: function (v) { Prefs.set('forecast', v); renderPanels(); }}}
       ], footer: tr('Weather data by Open-Meteo.com. Location data based on GeoNames.')},
       {rows: [
         pageRow(tr('Top Shelf'), 'live_tv', function () { return [{rows: pickRows()}]; }),
@@ -4243,9 +4232,16 @@
 
   /** The picks' key and sources: only the manager changes them (upstream's rows come without profiles). */
   function pickRows() {
-    if (person().role !== 'manager') return [{label: tr('TMDB Key'), value: status(!!Prefs.tmdbKey()), fixed: true}];
-    var rows = [{label: tr('TMDB Key'), value: Prefs.tmdbKey().length >= 4 ? '•••• ' + Prefs.tmdbKey().slice(-4) : status(false),
-      opens: true, tmdb: true, step: function () { openKey(); }}];
+    // Android's Top Shelf page: the mode, Watch from the Screensaver, the keys, how often it moves on (8 s, read only).
+    var top = [
+      {label: tr('Top Shelf'), choice: {title: tr('Top Shelf'), current: Prefs.topShelf(), options: topShelfOptions(),
+        set: function (v) { Prefs.set('topShelf', v); follow(); }}},
+      {label: tr('Watch from the Screensaver'), toggle: Prefs.saverWatch(),
+        step: function () { Prefs.set('saverWatch', !Prefs.saverWatch()); }}
+    ], advance = {label: tr('Top Shelf Auto-Advance'), value: trf('Every {n} s', {n: 8}), fixed: true};
+    if (person().role !== 'manager') return top.concat([{label: tr('TMDB Key'), value: status(!!Prefs.tmdbKey()), fixed: true}, advance]);
+    var rows = top.concat([{label: tr('TMDB Key'), value: Prefs.tmdbKey().length >= 4 ? '•••• ' + Prefs.tmdbKey().slice(-4) : status(false),
+      opens: true, tmdb: true, step: function () { openKey(); }}, advance]);
     var sv = Data.services();
     for (var j = 0; j < sv.length; j++) {
       (function (key, name) {
@@ -4332,9 +4328,8 @@
   function resetRows() {
     return [
       {rows: [{label: tr('Reset mahitTV Data'), step: function () { resetData(); }}],
-        footer: tr("Clears every profile’s Dock, theme, passcode changes, Welly memory and history. Language, city and remote buttons stay. Asks for the manager’s passcode.")},
-      {rows: [{label: tr('Restore Original TV'), value: tr('Only on Google TV'), fixed: true, dim: true}]}
-    ];
+        footer: tr("Clears every profile’s Dock, theme, passcode changes, Welly memory and history. Language and city stay. Asks for the manager’s passcode.")}
+    ];   // no Restore Original TV: LG's and Samsung's home screens are never replaced
   }
 
   // MARK: - PINs from Settings (the PIN pad of lock.js over the sheet)
@@ -4349,8 +4344,8 @@
 
   /** A new PIN for p, twice; then `done`. */
   function askNewPin(p, done) {
-    Lock.ask({title: trf('Enter a New Passcode for {name}', {name: p.name}), profile: p, done: function (first) {
-      Lock.ask({title: tr('Enter the New Passcode Again'), profile: p,
+    Lock.ask({title: trf('Enter a New Passcode for {name}', {name: p.name}), profile: p, fresh: true, done: function (first) {
+      Lock.ask({title: tr('Enter the New Passcode Again'), profile: p, fresh: true,
         verify: function (again) { return again === first; },
         done: function () { Profiles.setPin(p, first); Lock.close(); done(); }});
     }});
@@ -4381,7 +4376,7 @@
   /** Reset mahitTV Data (the manager's PIN): every profile's settings, Dock, PIN, watch log and Welly memory, then the lock. */
   function resetData() {
     confirmChoice(tr('Reset mahitTV Data'), tr('Reset mahitTV Data'), function () { withManager(eraseAll); },
-      tr("Clears every profile’s Dock, theme, passcode changes, Welly memory and history. Language, city and remote buttons stay. Asks for the manager’s passcode."));
+      tr("Clears every profile’s Dock, theme, passcode changes, Welly memory and history. Language and city stay. Asks for the manager’s passcode."));
   }
 
   function eraseAll() {
@@ -5924,7 +5919,8 @@
     hint.id = 'webhint';
     hint.innerHTML = trf('{arrows} and {enter} to move, or just click · {esc} goes back · apps open their real websites',
       {arrows: '<b>← ↑ → ↓</b>', enter: '<b>Enter</b>', esc: '<b>Esc</b>'});
-    setTimeout(function () { if (!Intro.showing()) setClass(hint, 'on', true); }, 6500);
+    // Only within the first minute, and never over the lock screen or a sheet (it's for the home screen's keys).
+    setTimeout(function () { if (!Intro.showing() && !Lock.showing() && !sheetOpen()) setClass(hint, 'on', true); }, 6500);
     setTimeout(function () { setClass(hint, 'on', false); }, 15500);
   }
   document.addEventListener('webOSRelaunch', reopened);   // LG: opened again while running
@@ -5942,7 +5938,7 @@
   window.addEventListener('pagehide', function () { aerialVideo.hide(); });
   window.addEventListener('unload', function () { aerialVideo.hide(); });
 
-  Profiles.seedPreview();   // preview builds: Mahit's and Dhruvin's sample Docks and watch logs, before anything draws
+  Profiles.seedPreview();   // preview builds: the default profile's sample Dock and watch log, before anything draws
   I18N.set(Prefs.language());
   checkNight();   // now, from the last forecast: not after the TV lists its apps, with the day look until then
   // LG's screensaver waits only when ours will show: not under a sheet (ours waits there), and not without photos.
@@ -5984,7 +5980,7 @@
   updateAmbient();
   Glance.init($('glance'), function () { return st.tab === TAB.TV && !saverOn && !document.hidden; });
   setInterval(function () {
-    if (!saverOn && st.zone === Z.SHELF && st.tab === TAB.TV) page(1);   // the focused app's picks, when it has several
+    if (!saverOn && !sheetOpen() && !Lock.showing() && st.zone === Z.SHELF && st.tab === TAB.TV) page(1);   // the focused app's picks, when it has several (Android's ROTATE_MS)
   }, 8000);
   setInterval(function () {
     checkNight();

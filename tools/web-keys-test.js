@@ -27,15 +27,15 @@ var site = process.env.SITE ? path.resolve(process.env.SITE) : path.join(root, '
 var types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.ttf': 'font/ttf'};
 
 // The example settings, as CI has: with a TMDB key of your own, the preview has no sample picks and no test seam.
-// The preview's seeded Docks name apps its sample list has, or a slot quietly goes empty. Mahit's is the TV's: six, StbEmu last.
+// The preview's seeded Dock names apps its sample list has, or a slot quietly goes empty; the demo shows no IPTV emulator.
 (function () {
   var tv = fs.readFileSync(path.join(root, 'web', 'tv.js'), 'utf8'), profiles = fs.readFileSync(path.join(root, 'web', 'profiles.js'), 'utf8');
   var sample = tv.slice(tv.indexOf('var SAMPLE = ['), tv.indexOf('];', tv.indexOf('var SAMPLE = ['))), seeds = profiles.match(/\[('[^']+'(?:, )?){6}\]\)/g) || [];
-  assert.strictEqual(seeds.length, 2, 'two seeded Docks');
+  assert.strictEqual(seeds.length, 1, 'one seeded Dock (the default profile; no real names in shipped code)');
   seeds.forEach(function (dock) {
     dock.match(/'[^']+'/g).forEach(function (id) { assert.ok(sample.indexOf('[' + id + ',') >= 0, 'seeded Dock names an app the sample has: ' + id); });
   });
-  assert.ok(/'com\.mvas\.stb\.emu\.[a-z]+'\]\)$/.test(seeds[0]), 'StbEmu is in slot 6 of Mahit\'s Dock: ' + seeds[0]);
+  assert.ok(sample.indexOf('stb.emu') < 0 && !/'com\.tcl\.(smartalexa|t_solo|exhibit|browser)'/.test(sample), 'no StbEmu or TCL utilities in the demo');
 })();
 if (!process.env.SITE) child.execFileSync('python3', ['webos/build.py', '--preview', '--config', 'config.example.properties'], {cwd: root, stdio: 'inherit'});
 var server = http.createServer(function (req, res) {
@@ -308,15 +308,14 @@ var browser = null;
   bright = await page.evaluate(function () { return {level: FreeMyTV.brightness(), dim: parseFloat(getComputedStyle(document.querySelector('#bright')).opacity)}; });
   assert.ok(bright.level === 100 && bright.dim < 0.001, 'held channel up brings it back and stops at 100: ' + JSON.stringify(bright));
 
-  // The owner's TV: its Dock (Netflix, Prime Video, YouTube, Apple TV, Disney+, StbEmu) and All Apps in their order.
+  // The demo's apps: the built-in Dock (the first six of SHELF found) and All Apps in the sample's order.
   var lists = await page.evaluate(function () { localStorage.removeItem('mahittv.profile.' + Profiles.current().id); return FreeMyTV.apps(); });
-  var wantGrid = ['Apple', 'YouTube Music', 'Spotify', 'Disney+', 'Tubi', 'YouTube TV', 'Twitch', 'Hulu', 'HBO Max',
-    'Peacock TV', 'Paramount+', 'Instagram', 'Roblox', 'TCL', 'TV & Utilities'];
+  var wantGrid = ['Apple', 'YouTube Music', 'Spotify', 'Tubi', 'YouTube TV', 'Twitch', 'Hulu', 'HBO Max',
+    'Peacock TV', 'Paramount+', 'Instagram', 'Roblox', 'TV & Utilities'];
   assert.deepStrictEqual(lists.grid, wantGrid, 'All Apps follows the TV\'s order, the folders at its end: ' + JSON.stringify(lists.grid));
   assert.ok(lists.grid.length <= 18, 'All Apps fits one screen (3 rows of 6 under the Dock): ' + lists.grid.length);
-  assert.deepStrictEqual(lists.tcl, ['Works with Alexa', 'Media Player', 'User Guide', 'Quick Panel', 'T-Solo', 'TCL Home', 'T-Exhibition'],
-    'the TCL folder holds TCL\'s 7 utilities in order: ' + JSON.stringify(lists.tcl));
-  assert.deepStrictEqual(lists.utilities.slice(0, 4), ['Live TV', 'TCL TV+', 'Google TV Freeplay', 'BrowseHere'],
+  assert.ok(!lists.tcl || !lists.tcl.length, 'no TCL folder in the demo: ' + JSON.stringify(lists.tcl));
+  assert.deepStrictEqual(lists.utilities.slice(0, 2), ['Live TV', 'Google TV Freeplay'],
     'TV & Utilities starts with what\'s for watching: ' + JSON.stringify(lists.utilities));
 
   // Arrow keys: ↓ onto All Apps' shorter last row lands on its last app; ↑ from the tabs reaches Control Center's
@@ -344,8 +343,8 @@ var browser = null;
     '↑ from the TV tab: the bubble, tab kept; ← the dynamic dot, ← Welly beside it: ' + JSON.stringify(nav));
   assert.deepStrictEqual(lists.apple, ['Apple Music', 'FaceTime (guide)', 'Fitness+ (guide)', 'Podcasts (guide)'],
     'the Apple folder, where Apple Music was: Apple Music, then the FaceTime, Fitness+ and Podcasts guides: ' + JSON.stringify(lists.apple));
-  assert.deepStrictEqual(lists.dock, ['Netflix', 'Prime Video', 'YouTube', 'Apple TV', 'Crunchyroll', 'StbEmu'],
-    'the Dock: Netflix, Prime Video, YouTube, Apple TV, Crunchyroll, StbEmu: ' + JSON.stringify(lists.dock));
+  assert.deepStrictEqual(lists.dock, ['Netflix', 'Prime Video', 'YouTube', 'Apple TV', 'Disney+', 'Crunchyroll'],
+    'the Dock, in the TV\'s order: Netflix, Prime Video, YouTube, Apple TV, Disney+, Crunchyroll: ' + JSON.stringify(lists.dock));
   // The top right: the dynamic dot (the sample song plays), Control Center's bubble, then the pill. The bubble opens
   // Control Center (its pills in a fixed order, the volume under them); the pill opens the profile panel.
   await page.evaluate(function () { FreeMyTV.home(); FreeMyTV.tab(2); });

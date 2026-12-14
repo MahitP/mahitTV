@@ -99,9 +99,9 @@
 
 #welly .pills { position: absolute; left: 352px; top: 832px; width: 1216px; height: 84px; overflow: hidden; }
 /* A fade at an edge with more pills past it. */
-#welly .pills.more-r { -webkit-mask-image: -webkit-linear-gradient(left, #000 92%, rgba(0, 0, 0, 0)); }
+#welly .pills.more-r { -webkit-mask-image: -webkit-linear-gradient(left, #000 90%, rgba(0, 0, 0, 0)); }
 #welly .pills.more-l { -webkit-mask-image: -webkit-linear-gradient(left, rgba(0, 0, 0, 0), #000 8%); }
-#welly .pills.more-l.more-r { -webkit-mask-image: -webkit-linear-gradient(left, rgba(0, 0, 0, 0), #000 8%, #000 92%, rgba(0, 0, 0, 0)); }
+#welly .pills.more-l.more-r { -webkit-mask-image: -webkit-linear-gradient(left, rgba(0, 0, 0, 0), #000 8%, #000 90%, rgba(0, 0, 0, 0)); }
 #welly .strip { position: absolute; left: 18px; top: 13px; white-space: nowrap; }
 #welly .pill {
   display: inline-block;

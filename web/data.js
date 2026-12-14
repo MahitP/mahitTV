@@ -70,7 +70,7 @@ var Prefs = (function () {
     return v[name] === undefined ? fallback : v[name];
   }
   // Kept per profile (MAHITTV-PROFILES-SPEC.md §1.3); the rest is for the whole TV.
-  var OWN = ['theme', 'shelf', 'shelfConfig', 'wallpaper', 'clockScenes', 'sounds', 'layout'];
+  var OWN = ['theme', 'shelf', 'shelfConfig', 'wallpaper', 'clockScenes', 'clockColor', 'sounds', 'layout'];   // clockColor per profile, as Android's
   return {
     version: 0,
     language: function () { return pick('language', CONFIG.language || 'auto'); },
@@ -94,8 +94,8 @@ var Prefs = (function () {
     /** Weather Effects: 'off', 'live' (follows the forecast), 'rain' or 'snow'. */
     weatherFx: function () { var s = pick('weatherFx', 'off'); return /^(live|rain|snow)$/.test(s) ? s : 'off'; },
     saverStyle: function () { var s = pick('saverStyle', 'photos'); return /^(shuffle|nature|aurora|aerials|black|welly)$/.test(s) ? s : 'photos'; },
-    /** Nature Clock's scene: 'shuffle' (a new one every minute) or one of saver.js's SCENES ids. */
-    saverScene: function () { var s = pick('saverScene', 'shuffle'); return /^(night|golden|water|fog|dawn|mountains|dusk|glen|mist)$/.test(s) ? s : 'shuffle'; },
+    /** Nature Clock's scene: 'rotate' (a new one every minute; Android's id, and the web's old 'shuffle') or one of saver.js's SCENES ids. */
+    saverScene: function () { var s = pick('saverScene', 'rotate'); return /^(night|golden|water|fog|dawn|mountains|dusk|glen|mist)$/.test(s) ? s : 'rotate'; },
     /** The scenes' clock colour (saver.js INKS): 'auto' (from the photo), a fixed colour or 'glass'. */
     clockColor: function () { var s = pick('clockColor', 'auto'); return /^(white|cream|sky|mint|lilac|rose|amber|ink|glass)$/.test(s) ? s : 'auto'; },
     /** Nature Clock's digits: 'tall' (Antonio, Tall Glass) or 'rounded' (Varela Round). */

@@ -199,7 +199,7 @@ var Profiles = (function () {
 
   function saveLog(l) { if (current().role !== 'guest') store().set('watchLog', l.slice(0, LOG_MAX)); }
 
-  /** Preview builds: Mahit and Dhruvin get different histories and Docks, once (the sample picks' titles). */
+  /** Preview builds (the public demo): the default profile gets a history and a Dock, once (the sample picks' titles). */
   function seedPreview() {
     if (!window.PREVIEW_PICKS) return;
     var now = Date.now(), h = 3600000;
@@ -217,11 +217,9 @@ var Profiles = (function () {
       s.set('shelf', dock);
       s.set('previewSeeded', true);
     }
-    seed('mahit', [['Orbital', 9003, 'tv', 'Disney+', 'disney', 41, 52], ['Neon Meridian', 9000, 'movie', 'Apple TV', 'appletv', 63, 124],
+    seed('me', [['Orbital', 9003, 'tv', 'Disney+', 'disney', 41, 52], ['Neon Meridian', 9000, 'movie', 'Apple TV', 'appletv', 63, 124],
       ['The Long Dunes', 9001, 'tv', 'Netflix', 'netflix', 12, 48]],
-      ['netflix', 'amazon', 'youtube.leanback.v4', 'com.apple.appletv', 'com.crunchyroll.webapp', 'com.mvas.stb.emu.free']);
-    seed('dhruvin', [['Quiet Peak', 9002, 'movie', 'Prime Video', 'prime', 28, 112], ['Tidebreak', 9004, 'movie', 'Max', 'max', 95, 107]],
-      ['youtube.leanback.v4', 'amazon', 'com.wbd.stream', 'netflix', 'com.crunchyroll.webapp', 'spotify-beehive']);
+      ['netflix', 'amazon', 'youtube.leanback.v4', 'com.apple.appletv', 'com.disney.disneyplus-prod', 'com.crunchyroll.webapp']);
   }
 
   var api = {
@@ -311,7 +309,7 @@ var Profiles = (function () {
     unlocked: function () { return unlocked; },
     needsPin: function (p) { return p.role !== 'guest' && !!pinHashOf(p); },
     waitLeft: function (p) { return Math.max(0, (waitUntil[p.id] || 0) - Date.now()); },
-    /** Checks four digits; five wrong in a row and the profile waits 30 s. */
+    /** Checks a passcode; five wrong in a row and the profile waits 30 s. */
     checkPin: function (p, digits) {
       if (!api.needsPin(p)) return true;
       if (api.waitLeft(p) > 0) return false;
@@ -321,13 +319,19 @@ var Profiles = (function () {
       if (wrong[p.id] >= TRIES) { wrong[p.id] = 0; waitUntil[p.id] = Date.now() + WAIT_MS; }
       return false;
     },
+    /** A remote passcode (six presses of the arrows, UDLR, as Android's PasscodePad) or, from before them, four digits. */
     setPin: function (p, digits) {
       if (p.role === 'guest') return;
       var s = store(p), sl = digits ? salt() : '';
       s.set('pinSalt', sl);
       s.set('pinHash', digits ? sha256(sl + digits) : '');
+      s.set('pinKind', !digits ? '' : /^[UDLR]+$/.test(digits) ? 'remote' : 'digits');
+      s.set('pinLength', digits ? digits.length : 0);
       s.set('pinSet', true);
     },
+    /** Whether p's passcode is typed with the arrows; older PINs (and config.properties') keep the 0–9 row. */
+    remotePin: function (p) { return p.role !== 'guest' && store(p).get('pinSet', false) && store(p).get('pinKind', '') === 'remote'; },
+    pinLength: function (p) { return store(p).get('pinLength', 0) || (api.remotePin(p) ? 6 : 4); },
     /** Back to the default profiles: every profile's store, the watch logs and the picks cache (Settings, manager PIN). */
     resetAll: function () {
       var l = all();
