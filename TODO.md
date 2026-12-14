@@ -83,7 +83,7 @@
 - [ ] **Live TV guide grid** (audit 9.13): only if the TCL's tuner fills `TvContract.Programs`. Check first, read-only, with the TV on: `adb shell content query --uri content://android.media.tv/program --projection title:start_time_utc_millis` (empty or refused: keep the link to TCL's guide and close this item).
 
 ### 9. Phase 8 — Claude on the TV (CLAUDE-MCP-PLAN.md, planned 2026-12-14)
-- [ ] **Phase 0: check and fix what's there** — today's bridge with Claude Code 2.1.29x (dual-era `server/discover` if it shows zero tools), Origin check and header auth on ToolServer, TCL measurements (does `:home` answer with Netflix in front, screencap time), SettingsRows extraction spike.
+- [x] **Phase 0: check and fix what's there** (PR mcp-phase0: dual-era bridge, Bearer header, Origin 403; the TCL measurements wait for the TV, see Phase 7) — today's bridge with Claude Code 2.1.29x (dual-era `server/discover` if it shows zero tools), Origin check and header auth on ToolServer, TCL measurements (does `:home` answer with Netflix in front, screencap time), SettingsRows extraction spike.
 - [ ] **Phase 1: MCP on the TV** — `Mcp.java` at `POST /mcp` (2026-07-28 + legacy), `tv_` tools with titles, annotations, structured output and icons; `tv_mcp.py` becomes a pipe.
 - [ ] **Phase 2: Connect Claude** — pairing code, per-computer tokens in the Keychain, read-only/full, activity log, the Claude dynamic-dot activity with Pause.
 - [ ] **Phase 3a: Settings catalog** — `SettingsRows` out of `SettingsView`, stable keys, `apply`, tiers, `SettingsCatalogTest`.

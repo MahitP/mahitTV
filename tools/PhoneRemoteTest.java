@@ -40,6 +40,13 @@ public final class PhoneRemoteTest {
         check(ToolServer.route("/" + s + "/tool/Launch", s) == null, "only lower-case names");
         check(ToolServer.route("/" + s + "/tool/a/b", s) == null, "deeper");
         check("ask".equals(ToolServer.route("/" + s + "/ask", s)) && ToolServer.route("/" + s + "/ask/x", s) == null, "Ask Welly");
+        check("tools".equals(ToolServer.route("/tools", "")) && "tool/volume".equals(ToolServer.route("/tool/volume", "")), "Bearer paths");
+        check(ToolServer.route("/" + s + "/tools", "") == null, "Bearer paths have no secret in them");
+        check(ToolServer.bearer("GET /tools HTTP/1.1\r\nAuthorization: Bearer " + s, s), "the Bearer header");
+        check(ToolServer.bearer("GET /tools HTTP/1.1\r\nauthorization: bearer " + s, s), "any case");
+        check(!ToolServer.bearer("GET /tools HTTP/1.1\r\nAuthorization: Bearer " + s.substring(1), s), "a wrong secret");
+        check(!ToolServer.bearer("GET /tools HTTP/1.1\r\nAuthorization: Basic " + s, s), "only Bearer");
+        check(!ToolServer.bearer("GET /tools HTTP/1.1", s) && !ToolServer.bearer("GET /tools HTTP/1.1\r\nAuthorization: Bearer ", ""), "none");
         // CORS only for a page on this same address (Phone Remote's own port), never another host.
         check("http://192.168.1.160:7070".equals(ToolServer.sameTv("POST /x HTTP/1.1\r\nHost: 192.168.1.160:7080\r\nOrigin: http://192.168.1.160:7070")),
                 "the TV's own page");
