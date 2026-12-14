@@ -800,7 +800,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         data = HomeData.get(a);
         recs = Recs.get(a);
         playing = new NowPlaying.Watch(a, this::onPlaying);
-        click = new Click(a);
+        click = Click.acquire(a);
         shelfVisible = Math.min((int) TV_DOCK_SHOWN, HomeApps.shelfVisible(a));
         ui = a.getSharedPreferences("home-ui", Context.MODE_PRIVATE);
         tvInputs = (TvInputManager) a.getSystemService(Context.TV_INPUT_SERVICE);

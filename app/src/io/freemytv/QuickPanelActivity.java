@@ -63,7 +63,7 @@ public class QuickPanelActivity extends Activity {
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Ui.init(this);
-        click = new Click(this);
+        click = Click.acquire(this);
         DisplayMetrics dm = getResources().getDisplayMetrics();
         float k = dm.widthPixels / 1920f;
         WindowManager.LayoutParams lp = getWindow().getAttributes();

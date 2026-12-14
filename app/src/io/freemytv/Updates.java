@@ -148,7 +148,7 @@ final class Updates {
         return READY.equals(o.optString("state")) && compare(o.optString("version"), installed) > 0;
     }
 
-    /** Home Settings' Updates row: what the last check found, or what to press. */
+    /** Settings › System › Updates: what the last check found, or what to press. */
     static String summary(JSONObject o, String installed) {
         String v = o.optString("version");
         if (READY.equals(o.optString("state")) && !ready(o, installed)) return Ui.tr("Up to date");
@@ -179,7 +179,7 @@ final class Updates {
             out.write(v.getBytes(StandardCharsets.UTF_8));
         } catch (IOException ignored) {
         }
-        Toast.makeText(a, Ui.trf("mahitTV {version} is ready: Home Settings > Updates.", "version", v), Toast.LENGTH_LONG).show();
+        Toast.makeText(a, Ui.trf("mahitTV {version} is ready: Settings › System › Updates.", "version", v), Toast.LENGTH_LONG).show();
     }
 
     // MARK: - Check and download

@@ -56,7 +56,7 @@ var Setup = (function () {
         ]},
       {title: tr("You're All Set"), line: tr('Your profiles and your weather are ready.'), people: true,
         rows: [
-          {head: tr('Temperature'), value: Prefs.temperature() === 'C' ? 'C' : 'F', set: opts.temperature, options: [['F', '°F'], ['C', '°C']]},
+          {head: tr('Temperature'), value: Prefs.temperature() === 'F' || (Prefs.temperature() === 'auto' && Place.fahrenheit) ? 'F' : 'C', set: opts.temperature, options: [['F', '°F'], ['C', '°C']]},
           {button: tr('Go to Home Screen')}
         ]}
     ];

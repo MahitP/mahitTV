@@ -142,6 +142,7 @@ public class HomeActivity extends Activity {
             return;
         }
         if (home != null) home.resume();
+        Updates.tellOnce(this);   // an update the week's check got ready: said once
     }
 
     /** The home already redrew itself for a new profile (HomeView.applyProfile): no recreate for that change. */

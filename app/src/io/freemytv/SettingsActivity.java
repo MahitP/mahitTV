@@ -1963,7 +1963,7 @@ public class SettingsActivity extends Activity {
                 R_GLANCE_FORECAST = 57, R_GLANCE_RAIN = 58, R_GLANCE_UV = 59, R_GLANCE_AIR = 99,
                 // Rows from R_MORE on are plain rows again (the ranges below it are profiles, coins and lights).
                 R_WRAP = 400, R_GLANCE_MONTH = 401, R_BEDTIME = 402, R_GLANCE_SUN = 403, R_GLANCE_SHABBAT = 404, R_HIDE_IDLE = 405, R_GLANCE_BATTERY = 406, R_UP_NEXT = 407, R_GLANCE_NEWS = 408, R_GLANCE_SCORES = 409, R_GLANCE_CALENDAR = 410,
-                R_GLANCE_HOURLY = 411, R_GLANCE_WEEK = 412, R_GLANCE_DATE = 413, R_GLANCE_ANALOG = 414, R_GLANCE_REMINDERS = 415, R_GLANCE_PHOTO = 416, R_GLANCE_UPNEXT = 417, R_WIDGETS = 418, R_CLOCK_COLOR = 419, R_GLANCE_COMMUTE = 420, R_GLANCE_CUSTOM = 421, R_PERFORMANCE = 422, R_CHARACTER = 423,
+                R_GLANCE_HOURLY = 411, R_GLANCE_WEEK = 412, R_GLANCE_DATE = 413, R_GLANCE_ANALOG = 414, R_GLANCE_REMINDERS = 415, R_GLANCE_PHOTO = 416, R_GLANCE_UPNEXT = 417, R_WIDGETS = 418, R_CLOCK_COLOR = 419, R_GLANCE_COMMUTE = 420, R_GLANCE_CUSTOM = 421, R_PERFORMANCE = 422, R_CHARACTER = 423, R_UPDATES = 424,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300, R_MORE = 400, R_PAGE = 500;
         /** The four Kasa lights (house.json fixtures). */
         private static final String[] LIGHTS = {"parents.bulb", "mine.lamp", "mine.bulb", "living.bulb"};
@@ -1981,6 +1981,8 @@ public class SettingsActivity extends Activity {
         // headphones playing (else Bluetooth's state).
         private String tvNetwork = "", tvRemotes = "";
         private int checking;                    // lights that haven't answered "Check again" yet
+        private String updatesText = "";         // the Updates row, from update.json at most every 2 s
+        private long updatesReadAt;
         private boolean reduceMotion, highContrast;   // the TV's own accessibility settings, read with the state
         private Bitmap avatar;                   // the current profile's, for its row
 
@@ -2187,6 +2189,7 @@ public class SettingsActivity extends Activity {
                     group(G_TV);
                     add(R_LANGUAGE, R_SYSTEM_APPS, R_APP_COUNT, R_TV_SETTINGS);
                     if (android.os.Build.VERSION.SDK_INT >= 31) add(R_PERFORMANCE);   // Android 8 to 11 always draw the light way
+                    add(R_UPDATES);
                     if (KeepDebugging.granted(c)) {   // only where mahitTV mode could grant what it needs
                         group(G_DEBUG);
                         add(R_KEEP_DEBUG);
@@ -2450,6 +2453,29 @@ public class SettingsActivity extends Activity {
         }
 
         /** Reads every light's state again; Settings never switches one. */
+        /** The Updates row's value: what the last check found (update.json, which the main process writes). */
+        private String updatesText() {
+            long now = SystemClock.uptimeMillis();
+            if (updatesText.isEmpty() || now - updatesReadAt > 2000) {
+                updatesReadAt = now;
+                Context c = getContext();
+                updatesText = Updates.summary(Updates.state(c), Updates.installedVersion(c));
+            }
+            return updatesText;
+        }
+
+        /** OK on Updates: installs one that's ready (Android's installer asks), else checks now, in the main process. */
+        private void updateNow() {
+            Context c = getContext();
+            JSONObject o = Updates.state(c);
+            if (Updates.busy(o)) return;
+            boolean install = Updates.ready(o, Updates.installedVersion(c));
+            ModeJob.schedule(c, install ? ModeJob.INSTALL : ModeJob.UPDATE, null, 0);
+            updatesText = install ? updatesText : Ui.tr("Checking…");
+            updatesReadAt = SystemClock.uptimeMillis();
+            invalidate();
+        }
+
         private void checkLights() {
             SmartHome.Bridge bridge = SmartHome.get(getContext());
             checking = bridge.devices().size();
@@ -2609,6 +2635,7 @@ public class SettingsActivity extends Activity {
                 case R_SAVER_CLOCK: return Ui.tr("Clock Style");
                 case R_CLOCK_COLOR: return Ui.tr("Clock Colour");
                 case R_PERFORMANCE: return Ui.tr("Performance");
+                case R_UPDATES: return Ui.tr("Updates");
                 case R_PHOTOS_REMOVE: return Ui.tr("Remove My Photos");
                 case R_CLEAN: return Ui.tr("Clean Up This TV");
                 case R_RESET: return Ui.tr("Reset mahitTV Data");
@@ -2712,6 +2739,7 @@ public class SettingsActivity extends Activity {
                 }
                 case R_TOP_SHELF: return Ui.trf("Every {n} s", "n", TOP_SHELF_SECONDS);
                 case R_CHECK: return checking > 0 ? Ui.tr("Checking…") : "";
+                case R_UPDATES: return updatesText();
                 case R_GEMINI: return Config.GEMINI_KEY.trim().isEmpty() ? Ui.tr("Key not set")
                         : Ui.trf("Key set  ·  {model}", "model", Config.WELLY_MODEL);
                 case R_OLLAMA: {
@@ -3357,6 +3385,9 @@ public class SettingsActivity extends Activity {
                     return false;
                 case R_CHECK:
                     checkLights();
+                    return false;
+                case R_UPDATES:
+                    updateNow();
                     return false;
                 case R_FORGET:
                     if (armed != R_FORGET) {

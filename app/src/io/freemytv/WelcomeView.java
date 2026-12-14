@@ -291,7 +291,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
                     names.add(p.name);
                 }
                 city = Prefs.city().isEmpty() ? Ui.tr("Weather") : Prefs.city();
-                Row unit = options(Ui.tr("Temperature"), "C".equals(Prefs.temperature()) ? "C" : "F", v -> {
+                Row unit = options(Ui.tr("Temperature"), HomeData.fahrenheit() ? "F" : "C", v -> {
                     Prefs.setTemperature(v);
                     HomeData.get(getContext()).settingsChanged();
                 }, new String[] {"F", "C"}, new String[] {"°F", "°C"}, null);

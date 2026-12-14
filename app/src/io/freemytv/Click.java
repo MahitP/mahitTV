@@ -54,6 +54,8 @@ final class Click {
     private static final long MIN_GAP_MS = 35, FAST_MS = 90;
 
     private static Click current;
+    /** How many owners share `current` (HomeView, the Quick Panel): it's released when the last one lets go. */
+    private static int users;
     private volatile SoundPool pool;
     private int tick, select, bump, toggleOn, toggleOff, tension, commit, sheetIn, sheetOut, chime, error, controller;
     /** SoundPool's own thread (see the class comment), and the UI thread for what waits for the end of a key event. */
@@ -62,9 +64,20 @@ final class Click {
     private float pan = 0.5f, pitch = 1f, fade;
     private boolean tickPending;
     private long lastTickAt;
-    private int variation, tensionStream;
+    private int variation, tensionStream, chimeStream;
+    private float chimeFade;
 
-    Click(Context c) {
+    /** The process's one Click (the home screen and the Quick Panel share it); each acquire needs one release(). */
+    static synchronized Click acquire(Context c) {
+        if (current == null || current.pool == null) {
+            users = 0;
+            current = new Click(c.getApplicationContext());
+        }
+        users++;
+        return current;
+    }
+
+    private Click(Context c) {
         thread.start();
         audio = new Handler(thread.getLooper());
         try {
@@ -86,7 +99,6 @@ final class Click {
             chime = pool.load(chord(c), 1);
             error = pool.load(cue(c, "ui-error.wav", 0.18f, Click::error), 1);
             controller = pool.load(cue(c, "ui-controller.wav", 0.42f, Click::arpeggio), 1);
-            current = this;
         } catch (IOException | RuntimeException e) {
             AppLog.w("click sound unavailable: " + e.getMessage());
             release();
@@ -201,7 +213,36 @@ final class Click {
 
     /** mahitTV's startup sound (Intro, from its first frame: it carries its own timing, stereo). */
     void chime() {
-        send(chime, CHIME, CHIME, 2, 1f);
+        if (pool == null || chime == 0 || !Prefs.sounds()) return;
+        audio.post(() -> {
+            SoundPool p = pool;
+            if (p != null) chimeStream = p.play(chime, CHIME, CHIME, 2, 0, 1f);
+        });
+    }
+
+    /** The Intro was skipped or cut short: its sound fades out over 0.3 s instead of playing on over the lock. */
+    void chimeFadeOut() {
+        if (pool == null) return;
+        audio.post(() -> {
+            audio.removeCallbacks(chimeStep);
+            chimeFade = 1;
+            audio.post(chimeStep);
+        });
+    }
+
+    private final Runnable chimeStep = this::fadeChime;
+
+    private void fadeChime() {
+        SoundPool p = pool;
+        if (p == null || chimeStream == 0) return;
+        chimeFade -= 0.1f;
+        if (chimeFade <= 0) {
+            p.stop(chimeStream);
+            chimeStream = 0;
+            return;
+        }
+        p.setVolume(chimeStream, CHIME * chimeFade, CHIME * chimeFade);
+        audio.postDelayed(chimeStep, 30);
     }
 
     /** A game controller connected (the home screen's toast). */
@@ -225,6 +266,18 @@ final class Click {
         return current;
     }
 
+    /** The focus tick, from any view of the home screen (no-op without sounds). */
+    static void tick() {
+        Click c = current;
+        if (c != null) c.move();
+    }
+
+    /** Select, from any view of the home screen. */
+    static void select() {
+        Click c = current;
+        if (c != null) c.open();
+    }
+
     /** The knock, from any view of the home screen. */
     static void boundary() {
         Click c = current;
@@ -240,13 +293,17 @@ final class Click {
     }
 
     void release() {
+        synchronized (Click.class) {
+            if (this == current && --users > 0) return;   // another owner still plays it
+            if (this == current) current = null;
+        }
         main.removeCallbacks(flushTick);
         audio.removeCallbacks(fadeStep);
+        audio.removeCallbacks(chimeStep);
         SoundPool p = pool;
         pool = null;
         if (p != null) audio.post(p::release);   // after the plays already queued, never during one
         thread.quitSafely();
-        if (current == this) current = null;
     }
 
     /**
