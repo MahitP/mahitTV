@@ -304,10 +304,6 @@ final class Prefs {
         return v.equals("small") ? 0.9f : v.equals("large") ? 1.15f : v.equals("xlarge") ? 1.3f : 1f;
     }
 
-    /** Wi-Fi/Ethernet, Bluetooth and USB icons at the top-left of the home screen. */
-    static boolean statusIcons() { return sp().getBoolean("statusicons", false); }
-    static void setStatusIcons(boolean on) { put("statusicons", on); }
-
     // MARK: - City
 
     static String city() { return sp().getString("city", Place.city()).trim(); }
@@ -499,33 +495,9 @@ final class Prefs {
 
     // MARK: - Top of the home screen
 
-    static final String TOP_PICKS = "picks", TOP_CONTINUE = "continue", TOP_NONE = "none";
-    static final String[] TOP_CONTENT = {TOP_PICKS, TOP_CONTINUE, TOP_NONE};
-
-    /** What the cards under the title show: the recommendations (TMDB), what you were watching in your apps, or nothing. */
-    static String topContent() {
-        String v = sp().getString("topContent", TOP_PICKS);
-        return v.equals(TOP_CONTINUE) || v.equals(TOP_NONE) ? v : TOP_PICKS;
-    }
-
-    static void setTopContent(String v) { put("topContent", v); }
-
-    /** Apps left out of Continue Watching (Settings), by package. */
-    static Set<String> watchOff() { return new HashSet<>(sp().getStringSet("watchOff", new HashSet<>())); }
-    static void setWatchOff(Set<String> packages) { putQuietly("watchOff", packages); }
-
     /** Items hidden from Up Next ("pkg|title|when", WatchNext.hidden), with the app menu's Hide from Continue Watching. */
     static Set<String> watchHidden() { return new HashSet<>(sp().getStringSet("watchHidden", new HashSet<>())); }
     static void setWatchHidden(Set<String> keys) { putQuietly("watchHidden", keys); }
-
-    /** Recent Apps: "off" (the default: Android manages memory on its own), "drawer" (a shortcut in the bottom drawer and the
-     *  remote's app-switch key) or "home" (those, and pressing Home twice). The top button is its own choice (Top Buttons). */
-    static String recents() {
-        String v = sp().getString("recents", "off");
-        return v.equals("drawer") || v.equals("home") ? v : "off";
-    }
-
-    static void setRecents(String v) { put("recents", v); }
 
     /**
      * After the TV starts from off, never from standby (Home Settings > At power-on, #396 and #346): "tv" (the TV's
@@ -544,7 +516,6 @@ final class Prefs {
 
     static boolean weather() { return sp().getBoolean("weather", true); }
     static void setWeather(boolean on) { put("weather", on); }
-    /** The weather card's forecast: "hours" (the next 6 hours) or "days" (the next 5 days). */
     /** Holiday Look (Holiday): "off" (the default), "auto" (1 December to 6 January) or "on". */
     static String holiday() { return sp().getString("holiday", Holiday.OFF); }
     static void setHoliday(String mode) { put("holiday", mode); }
@@ -563,10 +534,10 @@ final class Prefs {
 
     // The widgets on the TV tab (GlanceView): Weather, Date, Analog Clock, Hourly and the month are on by default.
     static boolean glanceGreeting() { return sp().getBoolean("glanceGreeting", false); }
-    /** Show Widgets: the widgets as a whole, off by default; each widget's own switch is kept for when they're back. */
     /** Reduce Motion in mahitTV's own Settings (audit 5.10): springs jump, drifts stop, as with the TV's animations off. */
     static boolean reduceMotion() { return sp().getBoolean("reduceMotion", false); }
     static void setReduceMotion(boolean on) { put("reduceMotion", on); }
+    /** Show Widgets: the widgets as a whole, off by default; each widget's own switch is kept for when they're back. */
     static boolean widgets() { return sp().getBoolean("widgets", false); }
     static void setWidgets(boolean on) { put("widgets", on); }
     static boolean glanceHourly() { return sp().getBoolean("glanceHourly", true); }
@@ -577,13 +548,13 @@ final class Prefs {
     static void setGlanceDate(boolean on) { put("glanceDate", on); }
     static boolean glanceAnalog() { return sp().getBoolean("glanceAnalog", true); }
     static void setGlanceAnalog(boolean on) { put("glanceAnalog", on); }
-    /** Reminders (Google TV only): the next three Welly was asked for. */
     /** Photo Frame: one of My Photos, a new one every 10 minutes. */
     static boolean glancePhoto() { return sp().getBoolean("glancePhoto", true); }
     static void setGlancePhoto(boolean on) { put("glancePhoto", on); }
     /** Up Next: the first of Android TV's Watch Next list (needs READ_TV_LISTINGS, granted through the TV's ADB). */
     static boolean glanceUpNext() { return sp().getBoolean("glanceUpNext", true); }
     static void setGlanceUpNext(boolean on) { put("glanceUpNext", on); }
+    /** Reminders (Google TV only): the next three Welly was asked for. */
     static boolean glanceReminders() { return sp().getBoolean("glanceReminders", false); }
     static void setGlanceReminders(boolean on) { put("glanceReminders", on); }
     static void setGlanceGreeting(boolean on) { put("glanceGreeting", on); }

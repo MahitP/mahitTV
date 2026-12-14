@@ -29,13 +29,13 @@ public final class WallpaperPickerTest {
         picker.open("aerial:yosemite");
         picker.ok();
         equal(WallpaperPicker.Preview.LOADING, picker.draw().preview, "aerial begins loading");
-        equal("Downloading…", picker.draw().status, "aerial loading status");
+        equal("downloading", picker.draw().status, "aerial loading status");
         loader.ready("preview");
         equal(WallpaperPicker.Preview.READY, picker.draw().preview, "aerial ready state");
-        equal("Aerial preview ready", picker.draw().status, "aerial ready status");
+        equal("ready", picker.draw().status, "aerial ready status");
         loader.error();
         equal(WallpaperPicker.Preview.ERROR, picker.draw().preview, "aerial error state");
-        equal("Unavailable — showing Frosted Horizon", picker.draw().status, "aerial error states its fallback");
+        equal("unavailable", picker.draw().status, "aerial error states its fallback");
 
         // Clock Scenes and Bing show their own picture; the line under it stays theirs.
         final WallpaperPicker.Callback[] still = {null};
@@ -46,11 +46,11 @@ public final class WallpaperPickerTest {
         }, id -> {}, image -> stillReleased[0]++);
         stills.open("live:clock");
         WallpaperPicker.Callback clock = still[0];
-        equal("A clock over a scene that follows the time of day", stills.draw().status, "Clock Scenes keeps its line");
+        equal("clock", stills.draw().status, "Clock Scenes keeps its line");
         clock.ready("scene");
         equal(WallpaperPicker.Preview.READY, stills.draw().preview, "Clock Scenes shows its scene");
         same("scene", stills.draw().image, "the scene is the preview's picture");
-        equal("A clock over a scene that follows the time of day", stills.draw().status, "the line stays with the picture");
+        equal("clock", stills.draw().status, "the line stays with the picture");
         stills.open("live:bing");
         equal(1, stillReleased[0], "the scene goes when another wallpaper is chosen");
         clock.ready("late");
@@ -61,13 +61,13 @@ public final class WallpaperPickerTest {
         picker.open("live:aerial");
         picker.ok();
         equal(WallpaperPicker.Preview.LIVE_LOADING, picker.draw().preview, "live begins loading");
-        equal("Downloading…", picker.draw().status, "live loading status");
+        equal("downloading", picker.draw().status, "live loading status");
         loader.ready("live preview");
         equal(WallpaperPicker.Preview.LIVE_READY, picker.draw().preview, "live ready state");
-        equal("Live Aerial preview ready", picker.draw().status, "live ready status");
+        equal("live-ready", picker.draw().status, "live ready status");
         loader.error();
         equal(WallpaperPicker.Preview.LIVE_FALLBACK, picker.draw().preview, "live error uses distinct Horizon fallback");
-        equal("Unavailable — showing Frosted Horizon", picker.draw().status, "live error states its fallback");
+        equal("unavailable", picker.draw().status, "live error states its fallback");
         equal(0xffb8c7d6, picker.draw().color, "live fallback retains Horizon palette");
 
         picker.open("aerial:yosemite");

@@ -2060,8 +2060,8 @@ public class SettingsActivity extends Activity {
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300, R_MORE = 400, R_PAGE = 500;
         /** The four Kasa lights (house.json fixtures). */
         private static final String[] LIGHTS = {"parents.bulb", "mine.lamp", "mine.bulb", "living.bulb"};
-        /** How often the Top Shelf moves on (HomeView.ROTATE_MS): there's no setting for it yet, so the row only reads. */
-        private static final int TOP_SHELF_SECONDS = 8;
+        /** How often the Top Shelf moves on: there's no setting for it yet, so the row only reads. */
+        private static final int TOP_SHELF_SECONDS = (int) (HomeView.ROTATE_MS / 1000);
         /** Remote Buttons' and Clean Up's rows on screen at once (with their footers, at 1080p); a longer list scrolls. */
         private static final int SETTINGS_VISIBLE = 9;
 
@@ -5303,14 +5303,17 @@ public class SettingsActivity extends Activity {
             return id.substring("studio:".length()).replace('-', ' ');
         }
 
-        private static String wallpaperStatus(String status) {
-            if ("Downloading…".equals(status)) return Ui.tr("Downloading…");
-            if ("Aerial preview ready".equals(status)) return Ui.tr("Aerial preview ready");
-            if ("Live Aerial preview ready".equals(status)) return Ui.tr("Live Aerial preview ready");
-            if ("Unavailable — showing Frosted Horizon".equals(status)) return Ui.tr("Unavailable — showing Frosted Horizon");
-            if ("A new photo from Bing every day".equals(status)) return Ui.tr("A new photo from Bing every day");
-            if ("A clock over a scene that follows the time of day".equals(status)) return Ui.tr("A clock over a scene that follows the time of day");
-            return status;
+        /** WallpaperPicker's status key, in the TV's language. */
+        private static String wallpaperStatus(String key) {
+            switch (key) {
+                case "downloading": return Ui.tr("Downloading…");
+                case "ready": return Ui.tr("Aerial preview ready");
+                case "live-ready": return Ui.tr("Live Aerial preview ready");
+                case "unavailable": return Ui.tr("Unavailable — showing Frosted Horizon");
+                case "bing": return Ui.tr("A new photo from Bing every day");
+                case "clock": return Ui.tr("A clock over a scene that follows the time of day");
+                default: return "";
+            }
         }
 
         private static final float PREVIEW_W = 568, PREVIEW_H = 320;

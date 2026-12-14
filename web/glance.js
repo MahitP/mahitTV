@@ -486,7 +486,11 @@ var Glance = (function () {
       el.appendChild(node);
       cols.push({node: node, cards: [], start: 0, shown: 0});
     }
-    setInterval(function () { el.style.visibility = isVisible() ? 'visible' : 'hidden'; }, 500);
+    var shown = null;
+    setInterval(function () {   // written only when it changes: a style write every 500 ms costs old TVs a frame
+      var now = isVisible();
+      if (now !== shown) el.style.visibility = (shown = now) ? 'visible' : 'hidden';
+    }, 500);
     setInterval(function () {
       var col = cols[turn++ % 2], c = col === cols[0] ? 0 : 1;
       if (col.shown >= col.cards.length || !isVisible()) return;

@@ -133,7 +133,7 @@ the band, too small to see; 1100 px/s gives the 6–10 px tug the brief asks for
 - **Profile switch:** the avatar in the status pill cross-dissolves.
 
 ### 2.5 Screensaver
-- Enter: 1.2 s dissolve with a slow zoom 1.06 → 1.0. Wake on any key: 320 ms dissolve, the home 0.98 → 1.0.
+- Enter: 1.2 s dissolve with a slow zoom 1.06 → 1.0. Wake on any key: the home fades in and settles from 1.04 → 1.0 (`SPATIAL_SCROLL`), as it does coming back from an app (the unlock is the one that grows from 0.98).
 
 ---
 

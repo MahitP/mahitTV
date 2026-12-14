@@ -57,7 +57,10 @@ final class Click {
     /** How many owners share `current` (HomeView, the Quick Panel): it's released when the last one lets go. */
     private static int users;
     private volatile SoundPool pool;
-    private int tick, select, bump, toggleOn, toggleOff, tension, commit, sheetIn, sheetOut, chime, error, controller;
+    // Written on the click thread as the sounds are built (0 until then: nothing plays), read on the UI thread.
+    private volatile int tick, select, bump, toggleOn, toggleOff, tension, commit, sheetIn, sheetOut, chime, error, controller;
+    /** The startup's sound has loaded; asked for before that, it plays once it has (audit 5.7). */
+    private volatile boolean chimeReady, chimeWanted;
     /** SoundPool's own thread (see the class comment), and the UI thread for what waits for the end of a key event. */
     private final HandlerThread thread = new HandlerThread("click", Process.THREAD_PRIORITY_BACKGROUND);
     private final Handler audio, main = new Handler(Looper.getMainLooper());
@@ -84,6 +87,25 @@ final class Click {
             pool = new SoundPool.Builder().setMaxStreams(6).setAudioAttributes(new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
+            pool.setOnLoadCompleteListener((p, id, status) -> {
+                if (id != chime || status != 0) return;
+                chimeReady = true;
+                if (chimeWanted) chime();
+            });
+        } catch (RuntimeException e) {
+            AppLog.w("click sound unavailable: " + e.getMessage());
+            release();
+            return;
+        }
+        // The sounds are written to the cache (the first start, or after it was cleared) and loaded on the click thread,
+        // never in the home screen's constructor (audit 5.7).
+        audio.post(() -> build(c));
+    }
+
+    private void build(Context c) {
+        SoundPool pool = this.pool;
+        if (pool == null) return;   // released before the click thread got to it
+        try {
             for (String old : new String[] {"click-move.wav", "click-open.wav", "click-bump.wav", "click-error.wav"}) {
                 new File(c.getCacheDir(), old).delete();   // the first single-sine clicks
             }
@@ -101,7 +123,8 @@ final class Click {
             controller = pool.load(cue(c, "ui-controller.wav", 0.42f, Click::arpeggio), 1);
         } catch (IOException | RuntimeException e) {
             AppLog.w("click sound unavailable: " + e.getMessage());
-            release();
+            this.pool = null;   // silent; the owners keep their Click, and the next acquire makes a new one
+            pool.release();
         }
     }
 
@@ -213,7 +236,9 @@ final class Click {
 
     /** mahitTV's startup sound (Intro, from its first frame: it carries its own timing, stereo). */
     void chime() {
-        if (pool == null || chime == 0 || !Prefs.sounds()) return;
+        if (pool == null || !Prefs.sounds()) return;
+        chimeWanted = !chimeReady;
+        if (chimeWanted) return;   // played by the load listener
         audio.post(() -> {
             SoundPool p = pool;
             if (p != null) chimeStream = p.play(chime, CHIME, CHIME, 2, 0, 1f);
@@ -222,6 +247,7 @@ final class Click {
 
     /** The Intro was skipped or cut short: its sound fades out over 0.3 s instead of playing on over the lock. */
     void chimeFadeOut() {
+        chimeWanted = false;   // skipped before it had loaded: it doesn't start late
         if (pool == null) return;
         audio.post(() -> {
             audio.removeCallbacks(chimeStep);

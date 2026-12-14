@@ -164,7 +164,7 @@
     var canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
-    var g = canvas.getContext('2d');
+    var g = readable(canvas);
     var data;
     try {
       g.drawImage(img, 0, 0, w, h);
@@ -288,7 +288,7 @@
   /** The icon's most vivid colour, weighted by saturation (the hue an app's icon is "about"), or null. */
   function dominant(img) {
     try {
-      var c = document.createElement('canvas'), g = c.getContext('2d');
+      var c = document.createElement('canvas'), g = readable(c);
       c.width = c.height = 24;
       g.drawImage(img, 0, 0, 24, 24);
       var px = g.getImageData(0, 0, 24, 24).data, bins = {}, best = null, bestW = 0;
@@ -1231,6 +1231,11 @@
     return null;
   }
 
+  /** A 2D context for a canvas whose pixels are read back (getImageData): the browser keeps it in memory (audit 5.9). */
+  function readable(canvas) {
+    return canvas.getContext('2d', {willReadFrequently: true}) || canvas.getContext('2d');
+  }
+
   /** Where the focus is across the screen (0 left … 1 right): the tick is panned there. */
   function focusPan() {
     var fx = focusedFx(), r = fx && fx.node && fx.node.getBoundingClientRect && fx.node.getBoundingClientRect();
@@ -1270,12 +1275,52 @@
     placeLens(true);
   }
 
+  /** The Welly tab's label: a small Welly (WellyBot's galet outline, two eyes cut out) with a blue notification dot. */
   function drawWellyMini(tab) {
-    tab.textContent='';var canvas=el('canvas','welly-mini',tab),c=canvas.getContext&&canvas.getContext('2d'),p=WellyBot.profiles.galet,i,a,r;el('span','welly-label',tab,'Welly');
-    canvas.width=40;canvas.height=40;if(!c)return;c.translate(20,20);c.scale(16,16);c.beginPath();
-    for(i=0;i<64;i++){a=i*Math.PI*2/64;r=p[i];if(i)c.lineTo(Math.cos(a)*r,Math.sin(a)*r);else c.moveTo(Math.cos(a)*r,Math.sin(a)*r);}c.closePath();c.fillStyle=WellyBot.COLOR;c.fill();
-    c.save();c.globalCompositeOperation='destination-out';c.save();c.translate(-.18,-.05);c.rotate(-.25);c.scale(.09,.22);c.beginPath();c.arc(0,0,1,0,Math.PI*2);c.fill();c.restore();c.save();c.translate(.18,-.08);c.rotate(-.25);c.scale(.09,.22);c.beginPath();c.arc(0,0,1,0,Math.PI*2);c.fill();c.restore();c.restore();
-    c.fillStyle=WellyBot.NOTIF_BLUE;c.beginPath();c.arc(.76,-.68,.16,0,Math.PI*2);c.fill();c.save();c.globalCompositeOperation='destination-out';c.beginPath();c.arc(.65,-.56,.09,0,Math.PI*2);c.fill();c.restore();
+    tab.textContent = '';
+    var canvas = el('canvas', 'welly-mini', tab), c = canvas.getContext && canvas.getContext('2d'), p = WellyBot.profiles.galet;
+    el('span', 'welly-label', tab, 'Welly');
+    canvas.width = 40;
+    canvas.height = 40;
+    if (!c) return;
+    c.translate(20, 20);
+    c.scale(16, 16);
+    c.beginPath();
+    for (var i = 0; i < 64; i++) {
+      var a = i * Math.PI * 2 / 64, x = Math.cos(a) * p[i], y = Math.sin(a) * p[i];
+      if (i) c.lineTo(x, y);
+      else c.moveTo(x, y);
+    }
+    c.closePath();
+    c.fillStyle = WellyBot.COLOR;
+    c.fill();
+    c.save();
+    c.globalCompositeOperation = 'destination-out';
+    cutEye(c, -0.18, -0.05);
+    cutEye(c, 0.18, -0.08);
+    c.restore();
+    c.fillStyle = WellyBot.NOTIF_BLUE;
+    c.beginPath();
+    c.arc(0.76, -0.68, 0.16, 0, Math.PI * 2);
+    c.fill();
+    c.save();
+    c.globalCompositeOperation = 'destination-out';
+    c.beginPath();
+    c.arc(0.65, -0.56, 0.09, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+
+  /** One of the mini Welly's eyes: a tilted oval cut out at (x, y). */
+  function cutEye(c, x, y) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(-0.25);
+    c.scale(0.09, 0.22);
+    c.beginPath();
+    c.arc(0, 0, 1, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
   }
 
   /** The lens's target: under the selected tab. */
@@ -1994,7 +2039,7 @@
         var c = document.createElement('canvas');
         c.width = 32;
         c.height = 18;
-        var g = c.getContext('2d'), w = probe.naturalWidth, h = probe.naturalHeight;
+        var g = readable(c), w = probe.naturalWidth, h = probe.naturalHeight;
         g.drawImage(probe, 0, h * 0.62, w, h * 0.38, 0, 0, 32, 18);
         var px = g.getImageData(0, 0, 32, 18).data, sum = 0;
         for (var i = 0; i < px.length; i += 4) sum += luminance(px[i], px[i + 1], px[i + 2]);
@@ -2092,7 +2137,7 @@
     var img = new Image();
     img.onload = function () {
       if (generation !== bgGeneration || bgUrl !== url) return;
-      var canvas = $(next), ctx = canvas.getContext('2d');
+      var canvas = $(next), ctx = readable(canvas);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       soften(ctx, canvas.width, canvas.height);
       setClass(canvas, 'on', true);
@@ -5425,7 +5470,11 @@
     // Nothing that way: the focused thing tugs toward the press and comes back (the house and Welly do their own),
     // with the knock; otherwise the tick, where the focus landed, as its spring starts.
     var changesValue = (zone === Z.SETTINGS && dx) || (zone === Z.EDIT && dx);
-    if (snapshot() !== before || changesValue) Sound.tick(focusPan(), st.zone === Z.SHELF && st.tab === TAB.TV ? st.shelf : -1);
+    if (snapshot() !== before || changesValue) {
+      // Where it landed is read on the next frame, after the motion loop's writes: one layout, not one more per key (audit 5.9).
+      var column = st.zone === Z.SHELF && st.tab === TAB.TV ? st.shelf : -1;
+      requestAnimationFrame(function () { Sound.tick(focusPan(), column); });
+    }
     else if (zone !== Z.HOUSE && zone !== Z.WELLY) { Sound.bump(0.5 + 0.2 * dx); bump(dx, dy); }
   }
 

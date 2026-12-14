@@ -1373,10 +1373,13 @@ final class WellyTools {
             return new Result(new JSONObject().put("reminders", list).toString());
         }
         if (act.equals("cancel")) {
-            int gone = Reminders.Plan.cancel(items, text);
-            if (gone == 0) return error("no reminder matches \"" + text + "\"");
-            Reminders.write(context, items);
-            Result r = new Result(new JSONObject().put("cancelled", gone).put("left", items.size()).toString());
+            int[] gone = {0}, left = {0};
+            Reminders.update(context, list -> {
+                gone[0] = Reminders.Plan.cancel(list, text);
+                left[0] = list.size();
+            });
+            if (gone[0] == 0) return error("no reminder matches \"" + text + "\"");
+            Result r = new Result(new JSONObject().put("cancelled", gone[0]).put("left", left[0]).toString());
             r.acted = true;
             return r;
         }
@@ -1384,9 +1387,12 @@ final class WellyTools {
         if (what.isEmpty()) return error("what should the reminder say?");
         long due = Reminders.Plan.when(when, now, java.util.TimeZone.getDefault());
         if (due < 0) return error("couldn't tell when \"" + when + "\" is: a time like in 20 minutes or at 8 pm, within a week");
-        if (items.size() >= Reminders.MOST) return error("there are already " + Reminders.MOST + " reminders: cancel one first");
-        items.add(new Reminders.Item(due, what));
-        Reminders.write(context, items);
+        boolean[] full = {false};
+        Reminders.update(context, list -> {
+            full[0] = list.size() >= Reminders.MOST;
+            if (!full[0]) list.add(new Reminders.Item(due, what));
+        });
+        if (full[0]) return error("there are already " + Reminders.MOST + " reminders: cancel one first");
         Result r = new Result(new JSONObject().put("set", what).put("at", at.format(new Date(due)))
                 .put("in_minutes", (due - now + 59_999) / 60_000).toString());
         r.acted = true;

@@ -650,18 +650,13 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   passcode. `locked-apps.txt` starts with `!kids` and lists the allowed ones. The Dock is `Kids.DOCK_SCALE` bigger and
   starts with the shows watched in allowed apps (`Kids.shows`, from the profile's `WatchLog`; TMDB backdrops in
   cache/kids), which open straight into the title; holding OK on one offers only Hide (other apps have no menu there). Google TV only.
-- Recent Apps (`RecentApps`, over a 96×54 `ScreenBlur` copy of the window) is off by default: *Settings* →
-  *Recent Apps* (`Prefs.recents()`: `off`, `drawer`, `home`) adds the drawer shortcut and the app-switch key, and `home`
-  also two Home presses within 700 ms (`HomeActivity.onNewIntent`; not offered on Xiaomi TVs, whose remote sends one
-  press as a burst); Top Buttons can add it on its own. Only while it's open, it reads the list through the TV's ADB
-  (`dumpsys activity recents`, `ps -A -o NAME`), and ▲ runs `am force-stop`.
-  A card may be closed only where `HomeMode.mayForceStop` allows it (`mayTurnOff`, plus TV Settings, the Play Store and Amazon's streaming apps, which only stop: `STOPPABLE`) and the app holds neither an enabled accessibility
-  service (Android turns a force-stopped app's service off for good) nor the current keyboard, and only if
-  `HomeMode.neededByTv` doesn't keep it (the TV's inputs and the remote's Input key, as before a switch). Its loads carry a
-  generation (only the newest answers) and catch every exception: `:home`'s watchdog counts a crash there. It draws
-  only while something moves, hides the layers under it once it covers the screen, and TalkBack reads its cards
-  (`RECENT_CARDS`) instead of the home screen. Once closed (`isOpen()`), while it fades out, the keys and TalkBack are
-  the home screen's again.
+- Recent Apps (`RecentsOverlay`, tvOS's app switcher): the profile's last apps from mahitTV's own launch history
+  (`WatchLog`, nothing for Guest), a deck of cards over the home screen. It opens with Home held (`RemoteKeys`,
+  `HomeActivity.EXTRA_RECENTS`) or two Home presses within `DOUBLE_HOME_MS`; ← → move, OK opens, ↑ then ↑ or OK closes
+  the app (`HomeMode.forceStop`, mahitTV mode only). A card may be closed only where `HomeMode.mayForceStop` allows it
+  (`mayTurnOff`, plus TV Settings, the Play Store and Amazon's streaming apps, which only stop: `STOPPABLE`) and the app
+  holds neither an enabled accessibility service (Android turns a force-stopped app's service off for good) nor the
+  current keyboard, and only if `HomeMode.neededByTv` doesn't keep it. Its cards are made off the UI thread when it opens.
 - Home Assistant (`HomeAssistant`; upstream's drawer buttons, dropped in the 1.3 merge and back as Control Center cards,
   couch-tv #6, #7, #13, owner's wish 2026-12-10): `home_assistant_url` and `_entities` in `config.properties` go into the
   build (`Config.HOME_ASSISTANT`). The token never does (any app can read an installed APK, and a token reaches every
@@ -704,9 +699,6 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   Android 14) is still older than that uptime (a key moves it; a Changhong on
   MediaTek stamped it once at 23 s, Home came up at 26 s and its TV center took the screen at 27 s). An unreadable
   stamp counts as a key: nothing moves.
-- *Status icons* (Settings, off by default): Wi-Fi or Ethernet, Bluetooth audio (A2DP and headset only: a
-  Bluetooth remote is always connected) and a mounted removable drive. Nothing listens while the row is off; Android
-  12+ asks for `BLUETOOTH_CONNECT` (*Nearby devices*) when it's turned on, and without it only that icon is missing.
 - A mouse or an air mouse works on the home screen and in Settings (`onTouchEvent`, `onHoverEvent`,
   `onGenericMotionEvent`; the remote's keys never go through them): a click acts on what's drawn under the pointer, the
   wheel moves like the arrows, and hover moves the focus only when the pointer comes onto another item (a hand's nudge

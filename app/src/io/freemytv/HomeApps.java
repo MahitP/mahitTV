@@ -1214,11 +1214,13 @@ final class HomeApps {
     }
 
     /**
-     * An app opened with no card to grow out of (a pick from Welly, the screensaver, Recent Apps): its window comes in
-     * from 0.97 and 65% and the home recedes to 1.025 and 25% (200 ms). Adapted from tvOS-Launcher (Apache-2.0).
+     * An app opened with no card to grow out of (a pick from Welly, the screensaver, Recent Apps), and mahitTV's own
+     * screens (Settings, Lyrics, the Apple guide): its window comes in from 0.97 and 65% and the home recedes to 1.025 and
+     * 25% (200 ms, as a tile's launch fades in: one timing for every launch, audit 5.8). Adapted from tvOS-Launcher (Apache-2.0).
      */
     private static void softEnter(Context c, Item it, android.os.Bundle options) {
-        if (options != null || (it.kind != APP && it.kind != SETTINGS) || !(c instanceof Activity)) return;
+        boolean ours = it.kind == SETTINGS || it.kind == LYRICS || it.kind == APPLE_GUIDE || it.kind == SLEEP;
+        if (options != null || (it.kind != APP && !ours) || !(c instanceof Activity)) return;
         if (it.kind == SETTINGS && "sidebar".equals(Prefs.settingsStyle())) {
             ((Activity) c).overridePendingTransition(0, 0);   // the Floating Sidebar slides in by itself (audit 5.2)
             return;
