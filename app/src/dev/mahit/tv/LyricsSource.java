@@ -24,7 +24,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Lyrics timed to the word (DESIGN-LYRICS.md), as Verci gets them: NetEase Cloud Music's word-timed lyrics ("yrc": each
+ * Lyrics timed to the word (docs/notes/DESIGN-LYRICS.md), as Verci gets them: NetEase Cloud Music's word-timed lyrics ("yrc": each
  * line `[start,length]`, each word `(start,length,0)word`, in ms) for the song whose title, artist and length match, or
  * else its line-timed LRC, else LRCLIB's (lrclib.net) line-timed lyrics; line-timed ones get word timings shared out by
  * each word's length, as Verci's "interpolated from line-level". Only the title, artist and length leave the TV (never

@@ -1,5 +1,5 @@
 /*
- * The people who use the TV (MAHITTV-PROFILES-SPEC.md §1), the same as the Android app's ProfileManager and WatchLog:
+ * The people who use the TV (docs/notes/MAHITTV-PROFILES-SPEC.md §1), the same as the Android app's ProfileManager and WatchLog:
  * accounts from profiles= in config.properties (the build only ever puts sha256(salt + PIN) in CONFIG), who is in, the
  * 10-minute grace period, each profile's own settings in localStorage['mahittv.profile.<id>'] (Guest's in memory
  * only), and each one's private watch log for Welly's "Continue watching".

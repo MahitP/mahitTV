@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The MCP evals (CLAUDE-MCP-PLAN.md Phase 7): 60 things people ask, and the tools Claude should reach for.
+"""The MCP evals (docs/notes/CLAUDE-MCP-PLAN.md Phase 7): 60 things people ask, and the tools Claude should reach for.
 
     python3 tools/mcp_evals/run.py --check            # every task names tools that exist and keys the catalog has
     python3 tools/mcp_evals/run.py                     # runs each ask through Claude Code against the paired TV

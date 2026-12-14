@@ -31,7 +31,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * site open in a browser at home can't reach the TV (DNS rebinding). Plain HTTP, like Phone Remote: only private
  * addresses are answered.
  *
- * Claude's MCP (CLAUDE-MCP-PLAN.md): while Settings › System › Connect Claude › Allow Claude is on, also
+ * Claude's MCP (docs/notes/CLAUDE-MCP-PLAN.md): while Settings › System › Connect Claude › Allow Claude is on, also
  *   POST /pair    {"code","name"}: the 6-digit code the TV shows → {"token","tv"} once (ClaudeLink)
  *   POST /mcp     MCP over Streamable HTTP, "Authorization: Bearer <token>" of a paired computer (Mcp, McpTools)
  * The shared secret never opens /mcp: each computer has its own token, its own access and its own Forget.

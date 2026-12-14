@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes the MCP tool icons once (CLAUDE-MCP-PLAN.md §6.5): 64 px PNGs, a white symbol from app/assets/symbols on the
+"""Makes the MCP tool icons once (docs/notes/CLAUDE-MCP-PLAN.md §6.5): 64 px PNGs, a white symbol from app/assets/symbols on the
 TV's ink, rounded, into app/assets/mcp/icons. Claude takes PNG data: URIs under 10 KB (it refuses SVG)."""
 import os
 from PIL import Image, ImageDraw

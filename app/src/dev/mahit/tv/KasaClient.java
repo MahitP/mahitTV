@@ -31,7 +31,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Kasa plugs and bulbs on the LAN (WELLY-HOME-REMOTE-SPEC.md §1.3): the legacy protocol on TCP 9999, JSON behind a
+ * Kasa plugs and bulbs on the LAN (docs/notes/WELLY-HOME-REMOTE-SPEC.md §1.3): the legacy protocol on TCP 9999, JSON behind a
  * 4-byte length and an XOR autokey that starts at 171. Newer firmware (KLAP, port 80) refuses 9999: the device then
  * says so instead of failing quietly. One background thread; callbacks on the main thread. Each device's MAC is kept
  * once it has answered, so when the router gives it another address (or the house moves to another Wi-Fi) a broadcast

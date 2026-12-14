@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * "Who's Watching?" (MAHITTV-PROFILES-SPEC.md §3): the gate over the home screen. The Frosted Horizon, a card per
+ * "Who's Watching?" (docs/notes/MAHITTV-PROFILES-SPEC.md §3): the gate over the home screen. The Frosted Horizon, a card per
  * profile (a squircle with the avatar), the focused one grown 1.18× with a white specular rim (tvOS's focus) and its
  * name and lock glyph lit. Guest goes straight in; a profile with a PIN glides to the centre over a Liquid Glass PIN
  * pad (PasscodePad: six presses of the arrows, or an older PIN's 0–9 row). Wrong: the pad shakes and clears; right: it pulses gold and the
@@ -45,7 +45,7 @@ final class LockView extends View implements Choreographer.FrameCallback {
     private static final int CARDS = 0, PIN = 1, LEAVING = 2;
     private static final float CARD = 240, CARD_GAP = 96, CARD_Y = 560, FOCUS_GROW = 0.18f;
     /**
-     * The entrance (TVOS-LAUNCHER-MERGE-SPEC.md §1.5): the header rises 24 px (TITLE_SETTLE); card i starts 30 ms after
+     * The entrance (docs/notes/TVOS-LAUNCHER-MERGE-SPEC.md §1.5): the header rises 24 px (TITLE_SETTLE); card i starts 30 ms after
      * card i − 1, rising 48 px from 0.92× and fading in (CARD_ENTER); the focused card grows (SNAPPY_FOCUS) 0.20 s in.
      */
     private static final float HEADER_RISE = 24, CARD_RISE = 48, CARD_FROM = 0.92f, CARD_STAGGER = 0.032f, FOCUS_AT = 0.20f;

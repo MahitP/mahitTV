@@ -12,7 +12,7 @@ import android.webkit.WebView;
 import android.widget.FrameLayout;
 
 /**
- * The Top Shelf's muted trailer (TODO.md Phase 6): YouTube's embedded player in a WebView under the home screen, which
+ * The Top Shelf's muted trailer (docs/notes/TODO.md Phase 6): YouTube's embedded player in a WebView under the home screen, which
  * fades its still photo out once the trailer really plays. Never focusable: the remote's keys stay with the home screen.
  * The WebView is made on the first trailer and destroyed when the home screen leaves (it holds tens of MB).
  */

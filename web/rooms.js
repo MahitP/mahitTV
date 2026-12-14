@@ -4,7 +4,7 @@
  * The arrows move between the four lights (the TVs are scenery), OK switches the focused one. The camera swings to
  * the focused light's room on a spring; outside walls lower themselves when they'd stand between the camera and the
  * room. Each light has a dot above it; the focused one carries a pill with its name and state.
- * Motion follows ANIMATIONS-SPEC.md §3 on motion.js's springs: the camera orbit, the walls, the rooms fading back, the
+ * Motion follows docs/notes/ANIMATIONS-SPEC.md §3 on motion.js's springs: the camera orbit, the walls, the rooms fading back, the
  * warmth spreading from a light at 8.5 m/s, the filament's flash, dead-end bumps, the fans, the screens' standby glint,
  * the idle drift and a lit dot's breath (the last five off with reduce motion).
  * The web app can't reach Kasa plugs (TVs block raw sockets), so here the switches only show.

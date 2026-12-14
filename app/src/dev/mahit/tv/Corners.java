@@ -6,7 +6,7 @@ import android.graphics.Path;
  * Apple's continuous ("squircle") rounded rectangle: each corner three cubic Béziers whose curvature runs on into the
  * straight edges (the UIBezierPath continuous-corner constants, in units of the corner radius r). A circular corner
  * kinks where the arc meets the edge; this one doesn't. The shaders use its closest superellipse (exponent 2.62 over
- * 1.245 r; DESIGN-TVOS.md §0b #1).
+ * 1.245 r; docs/notes/DESIGN-TVOS.md §0b #1).
  */
 final class Corners {
     private Corners() {}

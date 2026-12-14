@@ -23,11 +23,11 @@ import java.nio.ByteOrder;
  * transient), panned to where the focus landed on screen (`focusAt`), its pitch and level varied a little from one tick
  * to the next so a run of them never sounds mechanical, lighter when the focus is moving fast (a held arrow) and never
  * more than ~28 a second.</li>
- * On the Dock (TODO.md Phase 6) the tick is pitched by the app's column, rising along a just major pentatonic
+ * On the Dock (docs/notes/TODO.md Phase 6) the tick is pitched by the app's column, rising along a just major pentatonic
  * (`DOCK`, C D E G A C at 4/5 of the tick's pitch), so moving right climbs and moving left falls.</li>
  * <li>`controller()`: a game controller connected: a quick rising arpeggio on the 3rd to 6th harmonics of C4.</li>
  * <li>`open()`, select: a soft 196 Hz press under a G6 glass ping, 150 ms.</li>
- * <li>`bump()`: a muted knock at a dead end, on the same frame as the views' bump (ANIMATIONS-SPEC.md §5.4).</li>
+ * <li>`bump()`: a muted knock at a dead end, on the same frame as the views' bump (docs/notes/ANIMATIONS-SPEC.md §5.4).</li>
  * <li>`toggle(on)`: two blips, C6 → G6 rising for on, falling for off.</li>
  * <li>`holdStart()`, `holdCancel()`, `holdCommit()`: a low mechanical tension (110 Hz and a ratcheting grain, rising
  * in pitch and level to the hold's threshold), faded out if OK is let go first, and a snap when the hold commits.</li>

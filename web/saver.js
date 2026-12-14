@@ -647,7 +647,7 @@ var Saver = (function () {
   // Shuffle's rotation, as tvOS 27.2's: Aerials, Portraits (our Nature Clock), Memories (the photos) and the Aurora.
   var SHUFFLE = ['aerials', 'nature', 'photos', 'aurora'], SHUFFLE_MS = 20 * 60000;
 
-  // ↑ (TODO.md Phase 3, as DreamView.nextLook): the looks in Settings' order; the one ↑ chose for this run, if any.
+  // ↑ (docs/notes/TODO.md Phase 3, as DreamView.nextLook): the looks in Settings' order; the one ↑ chose for this run, if any.
   var LOOKS = ['photos', 'nature', 'aurora', 'aerials', 'black', 'welly'];
   var chosen = null, shownNode = null, shownOptions = null, shownStyle = null;
 

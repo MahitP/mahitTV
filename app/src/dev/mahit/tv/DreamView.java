@@ -58,7 +58,7 @@ import java.util.concurrent.Executors;
  *  - "welly": Sleepy Welly (WellyNap), our take on tvOS's Snoopy: Welly napping on a hill under the night or day sky.
  */
 final class DreamView extends View implements Choreographer.FrameCallback, HomeData.Listener, Recs.Listener {
-    // The first photo dissolves in over 1.2 s while the whole screen settles from 1.06× (ANIMATIONS-SPEC.md §2.5).
+    // The first photo dissolves in over 1.2 s while the whole screen settles from 1.06× (docs/notes/ANIMATIONS-SPEC.md §2.5).
     private static final long SHOW_MS = 30_000, FADE_MS = 3_000, FIRST_MS = 1_200;
     private static final float ENTRY_ZOOM = 0.06f;
     /** Animations off (Settings: animator duration scale 0): the first photo is there at once, without the zoom. */
@@ -179,7 +179,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
     private final RectF screen = new RectF();
     private final Paint horizonPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private int mode = PHOTOS;
-    // ↑ over the screensaver (TODO.md Phase 3): the next look in Settings' order, for the rest of this run, or -1.
+    // ↑ over the screensaver (docs/notes/TODO.md Phase 3): the next look in Settings' order, for the rest of this run, or -1.
     private static final int[] LOOKS = {PHOTOS, NATURE, AURORA, AERIALS, LANDSCAPES, BLACK, WELLY};
     private int chosen = -1;
     // Aurora: the sky, and its frosted copy that the glass digits bend (made once a second, off the frame).

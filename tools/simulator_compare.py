@@ -1,4 +1,4 @@
-"""Side by side: a tvOS Simulator frame and the same Welly screen (TVOS-EVOLUTION-AUDIT.md, last section).
+"""Side by side: a tvOS Simulator frame and the same Welly screen (docs/notes/TVOS-EVOLUTION-AUDIT.md, last section).
 
 Both are brought to 1920 x 1080 (the Apple TV 4K Simulator saves 3840 x 2160), then written as one image: the
 Simulator on the left, Welly on the right, and under them a heat map of where they differ, with the mean difference.

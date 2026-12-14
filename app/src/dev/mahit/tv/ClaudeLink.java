@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Settings › System › Connect Claude (CLAUDE-MCP-PLAN.md §5): which computers may run this TV through MCP, and what
+ * Settings › System › Connect Claude (docs/notes/CLAUDE-MCP-PLAN.md §5): which computers may run this TV through MCP, and what
  * they did. Off until someone turns Allow Claude on. A computer pairs with the 6-digit code the page shows (2 minutes,
  * 3 tries) and gets its own 256-bit token, which only the computer keeps (its Keychain): the TV keeps the token's
  * SHA-256, never the token. Each computer is Full Access or Read Only, with the Smart Home and Developer tool sets on

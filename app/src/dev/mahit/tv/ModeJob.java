@@ -52,7 +52,7 @@ public class ModeJob extends JobService {
                 AppLog.w("job " + action + " failed: " + t);
             }
             jobFinished(params, again);
-        }, "free-my-tv-" + action).start();
+        }, "welly-" + action).start();
         return true;
     }
 

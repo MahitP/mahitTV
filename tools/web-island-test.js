@@ -1,6 +1,6 @@
 'use strict';
 
-/* The dynamic dot in the web preview (DESIGN-DYNAMIC-DOT.md): one Liquid Glass dot beside the tab bar for every live
+/* The dynamic dot in the web preview (docs/notes/DESIGN-DYNAMIC-DOT.md): one Liquid Glass dot beside the tab bar for every live
  * activity, showing the most important one's white symbol (what plays, then Focus, then AirPods, then the sleep timer);
  * → from Welly opens it on that one, ↓ ↑ step through the rest and knock past either end; AirPods joining opens it by
  * itself; nothing open overlaps; the last activity stopping takes the dot away and the bar centres again.

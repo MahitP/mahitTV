@@ -13,7 +13,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * App Lock (DESIGN-PASSCODE.md): apps of a profile that ask for a passcode before they open from Welly (the Dock, All
+ * App Lock (docs/notes/DESIGN-PASSCODE.md): apps of a profile that ask for a passcode before they open from Welly (the Dock, All
  * Apps, Control Center, Welly, Recent Apps, the screensaver, the remote's app buttons). Each profile keeps its own
  * list and how they unlock: with the profile's passcode, or with one App Passcode for all of them, which the profile's
  * passcode resets when it's forgotten. AppLockView asks; HomeApps.open checks (needs) and lets one opening through after

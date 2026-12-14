@@ -25,7 +25,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
- * What Claude can do on this TV through MCP (CLAUDE-MCP-PLAN.md §4): Settings by name (the catalog that the Settings
+ * What Claude can do on this TV through MCP (docs/notes/CLAUDE-MCP-PLAN.md §4): Settings by name (the catalog that the Settings
  * screen itself uses, so a change from here runs the same code as OK on the remote), apps and inputs, playback, the
  * picks, the home's own screens, and, for a computer that turned them on, the smart home and developer tools. Welly's
  * tools do most of the work; this adds names, tiers and answers a model can act on. Runs in :home (ToolServer).

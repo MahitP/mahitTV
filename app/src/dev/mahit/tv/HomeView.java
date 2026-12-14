@@ -48,7 +48,7 @@ import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
 /**
- * The home screen, matched to Apple's own tvOS 26 photo (DESIGN-TVOS.md v3):
+ * The home screen, matched to Apple's own tvOS 26 photo (docs/notes/DESIGN-TVOS.md v3):
  *  - the background: the focused Dock app's Top Shelf (its pick from Recs, edge to edge, its title logo at the top
  *    left), or, when that app has none, a wallpaper (your photo, else a bundled aerial); ↑ on a pick goes full screen
  *    (the Dock slides away; details, synopsis and ▶ Play at the bottom left);
@@ -77,7 +77,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     // (HomeApps.shelfVisible; past that the shelf scrolls).
     private static final float SHELF_PAD = 40, TILE_GAP = 48;
     private static final float TILE_RADIUS = Ui.TILE_R;
-    // Tile focus (Apple TV style): it grows from the centre, as measured on Apple's photo (×1.23, DESIGN-TVOS.md §0),
+    // Tile focus (Apple TV style): it grows from the centre, as measured on Apple's photo (×1.23, docs/notes/DESIGN-TVOS.md §0),
     // with no lift.
     private static final float FOCUS_GROW = 0.23f, TV_FOCUS_HALF = FOCUS_GROW / 2, TV_FOCUS_LIFT = 0;
     // The Dock: 6 tiles of 244 × 146 (5:3; TV_TILE_H sets the shape), 57.4 apart, the same 1751 px span as Apple's
@@ -89,7 +89,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private static final float TV_CHEVRON_Y = 718;
     // The Top Shelf: the title's logo fitted in 380 × 200 at the top left; full screen (↑): the details at the bottom
     // left, their bottom 40 above the Dock, which only recesses (36 down, to 0.75: it never leaves, nor do the tab bar
-    // and the status pill; TVOS-LAUNCHER-MERGE-SPEC.md V1).
+    // and the status pill; docs/notes/TVOS-LAUNCHER-MERGE-SPEC.md V1).
     private static final float TV_LOGO_X = 64, TV_LOGO_Y = 44, TV_LOGO_W = 380, TV_LOGO_H = 200, TV_FULL_BOTTOM = 742;
     private static final float TV_TITLE_W = 640, TV_TEXT_W = 860, TV_BUTTON_H = 60, TV_FULL_DROP = 36, TV_RECESS = 0.75f;
     // The status pill (§1): x up to 1875, y 48–105, the time 24 from its left, the avatar 49 round inset 4 at its right;
@@ -141,7 +141,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private static int tabsGeneration = -1;
     private static final String[] TAB_KIND = {null, "movie", "tv"};
     private static final int Z_TOP = 4, Z_CARDS = 5;
-    // The tab bar (WELLY-HOME-REMOTE-SPEC.md §2): TV · Home · Welly, a glass capsule at the top centre, on the pill's
+    // The tab bar (docs/notes/WELLY-HOME-REMOTE-SPEC.md §2): TV · Home · Welly, a glass capsule at the top centre, on the pill's
     // line. The focus row is the three tabs (topIndex 0 to 2), the round buttons (3…) and the pill (Z_STATUS).
     private static final int TAB_TV = 0, TAB_HOME = 1, TAB_WELLY = 2;
     private static final float TAB_TOP = 48, TAB_H = 57, TAB_PAD = 30, TAB_INSET = 4, TAB_MIN = 112;
@@ -176,9 +176,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private final HouseView house;
     private final WellyPeek peek;
     private final WellyView welly;
-    /** "Who's Watching?" over everything, and the golden intro over that (MAHITTV-PROFILES-SPEC.md §2–3). */
+    /** "Who's Watching?" over everything, and the golden intro over that (docs/notes/MAHITTV-PROFILES-SPEC.md §2–3). */
     private final LockView lock;
-    /** App Lock's passcode sheet over the home screen (AppLock, DESIGN-PASSCODE.md). */
+    /** App Lock's passcode sheet over the home screen (AppLock, docs/notes/DESIGN-PASSCODE.md). */
     private final AppLockView appLock;
     private final AppMenuView appMenu;
     private final Intro intro;
@@ -247,7 +247,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private final Map<String, LinearGradient> brandShaders = new HashMap<>();   // the backdrops, for TILE_STYLE's brands
     // The tile's light layers in its own coordinates (centred), made once per tile size: the radial lift, the bottom
     // vignette, the gloss band, the rim's gradient.
-    /** The focused tile's one specular highlight (DESIGN-TVOS.md §0b #3). */
+    /** The focused tile's one specular highlight (docs/notes/DESIGN-TVOS.md §0b #3). */
     private Shader tileSheen;
     /**
      * The glare (tvOS's hardware glint): a narrow band of light, its edge bright along the bevel, that sweeps across the
@@ -274,7 +274,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** Each app's tile like its Apple TV icon: brand colors (top, bottom) and logo (0 = as is, 1 = white, 2 = dark). */
     private static final Map<String, int[]> TILE_STYLE = new HashMap<>();
     static {
-        // DESIGN-TVOS.md §3: each brand's backdrop, top to bottom, and how its logo sits on it.
+        // docs/notes/DESIGN-TVOS.md §3: each brand's backdrop, top to bottom, and how its logo sits on it.
         TILE_STYLE.put("netflix", new int[] {0xFF141414, 0xFF000000, 0});
         TILE_STYLE.put("youtube", new int[] {0xFF202020, 0xFF0B0B0B, 0});
         TILE_STYLE.put("globoplay", new int[] {0xFFFF8A1F, 0xFFFF2D5A, 1});
@@ -415,7 +415,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     // The volume as last read on LOADER (volumeAvailable: the output isn't fixed), and the step the slider shows.
     private int volumeMax = 1, volumeIndex;
     private boolean volumeAvailable;
-    /** The forecast and Recent Apps (TVOS-LAUNCHER-MERGE-SPEC.md S3, S4), over the home and under the lock. */
+    /** The forecast and Recent Apps (docs/notes/TVOS-LAUNCHER-MERGE-SPEC.md S3, S4), over the home and under the lock. */
     private WeatherOverlay weatherOverlay;
     /** The TV tab's ambience (AmbientView): weather effects, holiday snow and lights, the sun tint. Gone while all off. */
     private AmbientView ambient;
@@ -478,7 +478,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private static final long AIR_MS = 3500;
     private String airName;
     private boolean airSpatial;
-    /** A game controller connected (TODO.md Phase 6): a toast with its name and the controller's arpeggio, once a minute at most. */
+    /** A game controller connected (docs/notes/TODO.md Phase 6): a toast with its name and the controller's arpeggio, once a minute at most. */
     private final android.hardware.input.InputManager.InputDeviceListener padWatch = new android.hardware.input.InputManager.InputDeviceListener() {
         private String last = "";
         private long lastAt;
@@ -510,7 +510,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
     };
 
-    // Motion (ANIMATIONS-SPEC.md): dead ends, the OK press, an app opening, coming back, fast scrubbing.
+    // Motion (docs/notes/ANIMATIONS-SPEC.md): dead ends, the OK press, an app opening, coming back, fast scrubbing.
     /** A press toward nothing: the focused thing's nudge (1920-px units; drawn through the rubber band, bumpX/Y). */
     private final Spring nudgeX = new Spring(Spring.BOUNDARY_BUMP, 0).px(), nudgeY = new Spring(Spring.BOUNDARY_BUMP, 0).px();
     private float bumpX, bumpY;
@@ -562,7 +562,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private float chevronAlpha, chevronY;
     /** The status pill's avatar, cross-dissolving on a profile switch. The pill keeps its size while something plays. */
     private final Spring avatarFade = new Spring(Spring.ROOM_FADE, 1);
-    // MARK: The dynamic dot: live activities (DESIGN-DYNAMIC-DOT.md)
+    // MARK: The dynamic dot: live activities (docs/notes/DESIGN-DYNAMIC-DOT.md)
     /**
      * One Liquid Glass dot beside the tab bar, as tall as the bar, while any live activity runs: what plays, Focus (Do
      * Not Disturb), AirPods connected, the sleep timer, in that order of importance. It shows the first one's white
@@ -1799,7 +1799,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
      *  scene shows the rest of the time). */
     private static final long DWELL_MS = 5000;
 
-    // The Top Shelf's muted trailer (TODO.md Phase 6): once a title has shown TRAILER_MS with no key pressed, its TMDB
+    // The Top Shelf's muted trailer (docs/notes/TODO.md Phase 6): once a title has shown TRAILER_MS with no key pressed, its TMDB
     // trailer plays in HomeActivity's TrailerView under this View, and the photo fades out over it; any key, another
     // title or another tab fades the photo back and stops it. A title whose trailer ended (or has none) doesn't play again
     // until another one has shown.
@@ -2164,7 +2164,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     }
 
     /**
-     * The background (DESIGN-TVOS.md §5): the shown pick's photo; without one, your photo (Photos), else this hour's
+     * The background (docs/notes/DESIGN-TVOS.md §5): the shown pick's photo; without one, your photo (Photos), else this hour's
      * aerial. One still loading keeps the current background until it's ready (Recs and the loader call back).
      */
     private void updateBackground() {
@@ -2845,7 +2845,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         tmp.offset(0, 16 * k);
         shadow.setColor(tone(0x33000000, 0x66000000));
         shadows.draw(c, tmp, radius, SHADOW_BLUR * k, shadow);
-        // Liquid Glass (DESIGN-TVOS.md §2): thin, so the photo's colors bleed through; white by day, smoked at night.
+        // Liquid Glass (docs/notes/DESIGN-TVOS.md §2): thin, so the photo's colors bleed through; white by day, smoked at night.
         scene.liquid(c, platterRect, radius, tone(0xFFFFFFFF, SMOKE), tone(0.17f, 0.13f), tone(0.02f, 0.035f),
                 44 * k, 34 * k, tone(0.85f, 0.95f), 1);
     }
@@ -3406,7 +3406,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     }
 
     /**
-     * An app tile as tvOS shows one (DESIGN-TVOS.md §0b #2–#4), in Apple's continuous-corner shape and in the tile's
+     * An app tile as tvOS shows one (docs/notes/DESIGN-TVOS.md §0b #2–#4), in Apple's continuous-corner shape and in the tile's
      * own coordinates: at rest only the back layer (the brand's backdrop, or the app's TV banner) and its emblem, flat;
      * the system adds the light. Focused (`f`): 1.23×, one soft lift shadow, a 3° sway toward where the focus came
      * from with the emblem leaning 4 px (parallax), and one specular highlight that moves with the sway. `l`: lifted
@@ -4255,7 +4255,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /**
      * A tile inside the panels: a flat, quiet fill (white 42 % by day, white 9 % at night) in Apple's continuous shape.
-     * Not glass, and no rim or highlight: the panel under it already is the glass (no glass on glass, DESIGN-TVOS.md
+     * Not glass, and no rim or highlight: the panel under it already is the glass (no glass on glass, docs/notes/DESIGN-TVOS.md
      * §0b #5).
      */
     private void drawerCard(Canvas c, RectF r, Shape shape, float alpha) {
@@ -8792,7 +8792,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private void voice() {
         wake();
-        // Peek-A-Boo Welly (TODO.md Phase 4): on the TV or Home tab with nothing open, Welly peeks up from the bottom
+        // Peek-A-Boo Welly (docs/notes/TODO.md Phase 4): on the TV or Home tab with nothing open, Welly peeks up from the bottom
         // edge, listens and answers there, and the tab stays. Where the peek can't listen, the Welly tab does.
         if ((tab == TAB_TV || tab == TAB_HOME) && board == null && !sheetOpen && !drawerOpen && peek.listen()) return;
         peek.dismiss();
@@ -8957,7 +8957,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     }
 
     /**
-     * The Top Shelf (DESIGN-TVOS.md §1): the shown pick's title logo at the top left, nothing else over the art; in
+     * The Top Shelf (docs/notes/DESIGN-TVOS.md §1): the shown pick's title logo at the top left, nothing else over the art; in
      * full screen (↑), the details, synopsis and ▶ Play at the bottom left over a soft gradient, and the page dots. A
      * wallpaper (no pick) has no text at all.
      */

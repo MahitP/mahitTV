@@ -6,7 +6,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Control Center (TVOS-LAUNCHER-MERGE-SPEC.md S2): Wi-Fi's and Bluetooth's state, read only, and Close
+    <!-- Control Center (docs/notes/TVOS-LAUNCHER-MERGE-SPEC.md S2): Wi-Fi's and Bluetooth's state, read only, and Close
          Background Apps (Android's killBackgroundProcesses). All normal permissions, granted at install. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />

@@ -5,7 +5,7 @@ import android.content.Context;
 import java.util.List;
 
 /**
- * The Home tab's lights (WELLY-HOME-REMOTE-SPEC.md §4.2): fixtures in house.json bound to devices by `kasa=` in
+ * The Home tab's lights (docs/notes/WELLY-HOME-REMOTE-SPEC.md §4.2): fixtures in house.json bound to devices by `kasa=` in
  * config.properties. A Bridge talks to one ecosystem: Kasa on the LAN now, Google Home / Matter later. Network work is
  * off the UI thread; callbacks arrive on the main thread.
  */

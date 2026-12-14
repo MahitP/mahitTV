@@ -177,7 +177,7 @@ final class Shaders {
     /**
      * Liquid Glass (macOS 27 style) for the shelf and the cards: the background shows through the glass, lightly
      * blurred (`imageA`: the photo at 480×270, or the frosted aurora), with a slight color boost; near the edge the
-     * glass is "thick" and bends the image outward (a lens), with slight color dispersion (DESIGN-TVOS.md §2); the rim has a thin
+     * glass is "thick" and bends the image outward (a lens), with slight color dispersion (docs/notes/DESIGN-TVOS.md §2); the rim has a thin
      * highlight, strong where it faces the light (top left), and an echo on the opposite side, plus a soft inner halo.
      * `imageB`/`mixB`: the next photo during a transition, blended here (no texture rebuild every frame). band = width
      * of the thick rim (px), refraction = how much it bends (px), specular = highlight strength. Premultiplied color.

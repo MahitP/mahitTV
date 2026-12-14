@@ -39,7 +39,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * What Welly can do (WELLY-HOME-REMOTE-SPEC.md §3.3): each tool returns JSON for the model and cards for the screen.
+ * What Welly can do (docs/notes/WELLY-HOME-REMOTE-SPEC.md §3.3): each tool returns JSON for the model and cards for the screen.
  * Runs on WellyBrain's thread; anything that opens an activity or touches the screen goes to the main thread.
  */
 final class WellyTools {
@@ -573,7 +573,7 @@ final class WellyTools {
         return new Result(new JSONObject().put("cast", out).toString());
     }
 
-    /** InSight (TODO.md Phase 4): the cast and music credits of what's on now, the last thing watched, or a named title. */
+    /** InSight (docs/notes/TODO.md Phase 4): the cast and music credits of what's on now, the last thing watched, or a named title. */
     private Result insight(String asked) throws Exception {
         if (Recs.key().isEmpty()) return error("no TMDB key on this TV");
         String title = asked.trim(), from = "named", kind = null;
@@ -656,7 +656,7 @@ final class WellyTools {
     private static final List<String> MUSIC_JOBS = java.util.Arrays.asList("Original Music Composer", "Music", "Composer",
             "Music Supervisor", "Songs", "Theme Song Performance");
 
-    /** Catch Me Up (TODO.md Phase 4): the episodes before the one they're on, never it or anything after. */
+    /** Catch Me Up (docs/notes/TODO.md Phase 4): the episodes before the one they're on, never it or anything after. */
     private Result catchUp(String asked, int season, int episode) throws Exception {
         if (Recs.key().isEmpty()) return error("no TMDB key on this TV");
         String want = asked.trim().toLowerCase(Locale.ROOT);
@@ -737,7 +737,7 @@ final class WellyTools {
         return season > 1 ? new int[] {season - 1, Integer.MAX_VALUE} : new int[] {0, 0};
     }
 
-    /** Family Pick (TODO.md Phase 4): films for several profiles at once, from the genres their own logs share. */
+    /** Family Pick (docs/notes/TODO.md Phase 4): films for several profiles at once, from the genres their own logs share. */
     private Result familyPick(String names) throws Exception {
         if (Recs.key().isEmpty()) return error("no TMDB key on this TV");
         List<ProfileManager.Profile> all = new ArrayList<>(), chosen = new ArrayList<>();

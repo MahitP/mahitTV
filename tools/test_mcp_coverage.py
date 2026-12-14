@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Every MCP tool is in tools/mcp-coverage.txt, and every tool that file names exists (CLAUDE-MCP-PLAN.md §4.3e)."""
+"""Every MCP tool is in tools/mcp-coverage.txt, and every tool that file names exists (docs/notes/CLAUDE-MCP-PLAN.md §4.3e)."""
 import os
 import re
 import sys

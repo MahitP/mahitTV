@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Recent apps (TVOS-LAUNCHER-MERGE-SPEC.md S3), as tvOS's app switcher: the current profile's last apps, from Welly's
+ * Recent apps (docs/notes/TVOS-LAUNCHER-MERGE-SPEC.md S3), as tvOS's app switcher: the current profile's last apps, from Welly's
  * own launch history (WatchLog), over the Frosted Horizon. The focused card is 845×475 in front, its neighbours stacked
  * behind it, smaller and dimmed (the deck formula, deck()); each card has its app's icon and name above it. ← → move
  * the stack (SPATIAL_SCROLL, a bump at the ends); OK opens it; Back closes. ↑ lifts the card 40 px with "Close"; a second ↑ or OK within

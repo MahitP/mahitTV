@@ -7,7 +7,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The Top Shelf never hides the Dock on Android (TVOS-LAUNCHER-MERGE-SPEC.md V1, as tools/home-background-test.js
+ * The Top Shelf never hides the Dock on Android (docs/notes/TVOS-LAUNCHER-MERGE-SPEC.md V1, as tools/home-background-test.js
  * checks on the web): ↑ into it recesses the Dock 36 px down to 0.75, and the status pill and the tab bar stay.
  * Read from HomeView's source: loading HomeView needs Android, which a plain JVM doesn't have.
  */

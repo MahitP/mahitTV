@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What Welly remembers (WELLY-HOME-REMOTE-SPEC.md §3.2): the last 20 turns and a short list of facts, per profile, in
+ * What Welly remembers (docs/notes/WELLY-HOME-REMOTE-SPEC.md §3.2): the last 20 turns and a short list of facts, per profile, in
  * the app's private files. It never leaves the TV except inside the prompt sent to the brain in use.
  */
 final class WellyMemory {
@@ -25,7 +25,7 @@ final class WellyMemory {
     private final List<String[]> turns = new ArrayList<>();   // {role, text}: "user" or "assistant"
     private final List<String> facts = new ArrayList<>();
 
-    /** The profile's memory, in files/welly/<id>.json (MAHITTV-PROFILES-SPEC.md §4); Guest's lives only in memory. */
+    /** The profile's memory, in files/welly/<id>.json (docs/notes/MAHITTV-PROFILES-SPEC.md §4); Guest's lives only in memory. */
     WellyMemory(Context c, ProfileManager.Profile p) {
         if (p.guest()) {
             file = null;
@@ -48,7 +48,7 @@ final class WellyMemory {
         return n.isEmpty() ? "me" : n;
     }
 
-    /** Forgets everything Welly remembers about `p` (Settings → Welly; MAHITTV-PROFILES-SPEC.md §6). */
+    /** Forgets everything Welly remembers about `p` (Settings → Welly; docs/notes/MAHITTV-PROFILES-SPEC.md §6). */
     static void clear(Context c, ProfileManager.Profile p) {
         File dir = new File(c.getFilesDir(), "welly");
         for (String name : new String[] {p.id, p.name}) {

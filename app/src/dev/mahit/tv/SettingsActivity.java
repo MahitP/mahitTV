@@ -48,7 +48,7 @@ import java.io.InputStream;
 /**
  * Welly Settings (the app's icon, "All Apps", or the gear on the home screen), as tvOS draws its Settings: two panes
  * over the Frosted Horizon. On the left the section's emblem (a glass squircle with its symbol), its title and one line
- * on what it holds, then the seven sections of MAHITTV-PROFILES-SPEC.md §6 as capsules; on the right the section's
+ * on what it holds, then the seven sections of docs/notes/MAHITTV-PROFILES-SPEC.md §6 as capsules; on the right the section's
  * rows in grouped inset containers, with switches for what turns on and off and a list with a check for what picks one
  * of a few. ← → move between the panes, Back goes back a level. "Home Screen" (System & Original TV) opens the
  * Welly / Original choice (with a check on the current one); the switch runs in the main process (HomeMode) and this
@@ -2049,7 +2049,7 @@ public class SettingsActivity extends Activity {
             for (Spring s : pop) s.snap(0);
         }
 
-        // MARK: - Sections (MAHITTV-PROFILES-SPEC.md §6)
+        // MARK: - Sections (docs/notes/MAHITTV-PROFILES-SPEC.md §6)
 
         /** The main list, in this order. */
         private static final int S_PROFILES = 0, S_APPEARANCE = 1, S_LOCATION = 2, S_SMART_HOME = 3, S_WELLY = 4,
@@ -3375,7 +3375,7 @@ public class SettingsActivity extends Activity {
             openSection(S_SYSTEM, R_HOME);
         }
 
-        // MARK: - Clean Up This TV (TVOS-LAUNCHER-MERGE-SPEC.md S1)
+        // MARK: - Clean Up This TV (docs/notes/TVOS-LAUNCHER-MERGE-SPEC.md S1)
 
         /** Clean Up's rows: these two, then the plan's packages by index. */
         private static final int CLEAN_APPLY = -1, CLEAN_UNDO = -2;
@@ -3547,7 +3547,7 @@ public class SettingsActivity extends Activity {
             }
         }
 
-        // MARK: - PIN pad (MAHITTV-PROFILES-SPEC.md §1.4, §3)
+        // MARK: - PIN pad (docs/notes/MAHITTV-PROFILES-SPEC.md §1.4, §3)
 
         private static final int PIN_OLD = 0, PIN_NEW = 1, PIN_CONFIRM = 2, PIN_MANAGER = 3,
                 PIN_LOCK = 4, PIN_APP_NEW = 5, PIN_APP_CONFIRM = 6;   // App Lock's code, and a new App Passcode
@@ -4564,7 +4564,7 @@ public class SettingsActivity extends Activity {
             return lockList ? AppLock.locked(getContext(), key) : !Prefs.serviceOff(key);
         }
 
-        // MARK: - App Lock (AppLock, DESIGN-PASSCODE.md)
+        // MARK: - App Lock (AppLock, docs/notes/DESIGN-PASSCODE.md)
 
         /** PICK_FROM shows App Lock's apps (else the picks' services). */
         private boolean lockList;
@@ -5096,7 +5096,7 @@ public class SettingsActivity extends Activity {
         // MARK: - The catalog: Settings without the screen
 
         /**
-         * Settings without the screen (CLAUDE-MCP-PLAN.md Phase 3): each row's name, value and choices, and the same
+         * Settings without the screen (docs/notes/CLAUDE-MCP-PLAN.md Phase 3): each row's name, value and choices, and the same
          * changes OK makes, for this screen and for Claude (McpTools) alike, so the two can't drift apart. Every row
          * Claude can find has a stable key here (appearance.clock_colour); tools/SettingsCatalogTest checks that every
          * row the screen shows has one and that none is renamed by accident. Rows behind a passcode, keys and the

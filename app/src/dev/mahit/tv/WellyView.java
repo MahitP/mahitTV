@@ -49,7 +49,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * The Welly tab (WELLY-HOME-REMOTE-SPEC.md §3.5, ANIMATIONS-SPEC.md §4): a 1180-wide centre column. Welly's orb sits
+ * The Welly tab (docs/notes/WELLY-HOME-REMOTE-SPEC.md §3.5, docs/notes/ANIMATIONS-SPEC.md §4): a 1180-wide centre column. Welly's orb sits
  * centre stage over the greeting while idle, listening and thinking; when an answer arrives it shrinks beside
  * "Welly · mood", the reply is revealed word by word and its cards rise out of the orb. Below: the prompt pills (the
  * one glass layer here) and the "Ask Welly…" capsule with the mic. Drawn by hand over the frosted wallpaper HomeView
@@ -85,7 +85,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
     private final boolean preview = Config.PREVIEW;
     private JSONObject previewData;
     private WellyMemory memory;
-    private ProfileManager.Profile profile;   // who Welly talks to (MAHITTV-PROFILES-SPEC.md §4)
+    private ProfileManager.Profile profile;   // who Welly talks to (docs/notes/MAHITTV-PROFILES-SPEC.md §4)
     private String person = "";
     private int generation = -1, textsPrefs = -1;   // texts() again on a new language or a new City
 

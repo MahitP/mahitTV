@@ -3,7 +3,7 @@ package dev.mahit.tv;
 import java.util.Calendar;
 
 /**
- * Settings › Appearance › Holiday Look (after couch-tv's Christmas look, kept within TODO.md §0): a warm glow over the TV
+ * Settings › Appearance › Holiday Look (after couch-tv's Christmas look, kept within docs/notes/TODO.md §0): a warm glow over the TV
  * tab's art, the screensaver's date with a holiday line ("18 days until Christmas"), and gentle snow on the screensaver
  * only. Nothing on the Home tab's house, no garland, no extra buttons. Off by default; Auto is 1 December to 6 January.
  */
