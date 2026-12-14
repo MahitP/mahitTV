@@ -189,6 +189,11 @@
   }
 
   // ---- The features: a sideways reel on wide screens, a stack that rises in on narrow ones ------------------------
+  // On the compositor, with no layout: the light is the shot's ::after, moved by the Web Animations API.
+  function glint(el) {
+    if (!el || !el.animate) return;
+    try { el.animate({ transform: ['translateX(-130%)', 'translateX(130%)'] }, { duration: 1150, easing: 'cubic-bezier(.2, .7, .2, 1)', pseudoElement: '::after' }); } catch (e) {}
+  }
   var mm = gsap.matchMedia();
   mm.add('(min-width: 861px)', function () {
     var track = $('.reel-track'), panels = $$('.panel'), bar = $('.reel-bar i'), count = $('.reel-count b');
@@ -210,10 +215,12 @@
         var first = { trigger: '.reel', start: 'top 70%' };
         riseLines($('h2', p), function () { return first; });
         rise([$('.num', p), $('p', p)], first);
-        gsap.from(shot, { scale: 0.8, rotateY: -16, transformPerspective: 1400, opacity: 0, duration: 1.6, ease: 'expo.out', scrollTrigger: first });
+        gsap.from(shot, { scale: 0.8, rotateY: -16, transformPerspective: 1400, opacity: 0, duration: 1.6, ease: 'expo.out', scrollTrigger: first,
+          onComplete: function () { glint(shot); } });
         return;
       }
       var side = { trigger: p, containerAnimation: run, start: 'left 65%', toggleActions: 'play none none reverse' };
+      ScrollTrigger.create({ trigger: p, containerAnimation: run, start: 'left 25%', onEnter: function () { glint(shot); } });
       riseLines($('h2', p), function () { return side; });
       rise($('p', p), side, { delay: 0.15 });
       gsap.from($('.num', p), { xPercent: 80, opacity: 0, ease: 'none',
@@ -228,7 +235,9 @@
       var at = { trigger: p, start: 'top 78%' };
       riseLines($('h2', p), function () { return at; });
       rise([$('.num', p), $('p', p)], at);
-      gsap.from($('.shot', p), { y: 80, scale: 0.9, opacity: 0, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: $('.shot', p), start: 'top 90%' } });
+      var s = $('.shot', p);
+      gsap.from(s, { y: 80, scale: 0.9, opacity: 0, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: s, start: 'top 90%' },
+        onComplete: function () { glint(s); } });
     });
   });
 
@@ -264,6 +273,49 @@
     .to('.dive', { backgroundColor: pageBg, duration: 0.3, ease: 'none' }, 1.0)
     .to(diveText, { color: pageBg, duration: 0.15, ease: 'none' }, 1.15)
     .set(diveText, { autoAlpha: 0 }, 1.32);
+
+  // ---- Inside the TV: a flight through every screen, each one out of the distance and past the camera ---------------
+  var flies = $$('.fly'), tunnelTitle = $('.tunnel-title'), GAP = 1150, flight = { p: 0 }, passed = [];
+  // The pictures load only as the dive comes near, so the first visit doesn't pay for them.
+  ScrollTrigger.create({ trigger: '.tunnel', start: 'top bottom+=150%', once: true, onEnter: function () {
+    flies.forEach(function (f) { var img = $('img', f); img.decoding = 'async'; img.src = img.getAttribute('data-src'); });
+  } });
+  var lanes = flies.map(function (f, i) {
+    return { side: i % 2 ? 1 : -1, spread: gsap.utils.random(0.3, 0.42), lift: (i % 3 - 1) * 0.26 + gsap.utils.random(-0.05, 0.05), tilt: gsap.utils.random(-6, 6) };
+  });
+  var travel = function () { return (flies.length - 1) * GAP + 2600; };
+  function fly() {
+    var narrow = innerWidth < 861, w = innerWidth, h = innerHeight, d = flight.p * travel();
+    flies.forEach(function (f, i) {
+      var l = lanes[i], z = -i * GAP - 1400 + d;
+      if (z > 950 || z < -7000) { if (f.style.visibility !== 'hidden') f.style.visibility = 'hidden'; return; }
+      f.style.visibility = 'visible';
+      var x = l.side * l.spread * w * (narrow ? 0.6 : 1), y = l.lift * h * (narrow ? 1.3 : 1);
+      // Out of the fog far away, gone just before it would fill the screen.
+      var o = Math.min(1, Math.max(0, (z + 5200) / 2000)) * Math.min(1, Math.max(0, (950 - z) / 450));
+      f.style.opacity = o.toFixed(3);
+      f.style.transform = 'translate(-50%, -50%) translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,' + z.toFixed(1) + 'px) rotateY(' +
+        (-l.side * 18).toFixed(1) + 'deg) rotateZ(' + l.tilt + 'deg)';
+      var past = z > 600;
+      if (past && !passed[i]) tone(NOTES[(i * 2) % NOTES.length] / 2, 0.35, 0.025, 'sine');
+      passed[i] = past;
+    });
+    // The words hold in the middle while the screens rush by, then the camera goes through them too.
+    var p = flight.p, k = p < 0.15 ? p / 0.15 : 1, out = p > 0.82 ? (p - 0.82) / 0.18 : 0;
+    tunnelTitle.style.opacity = (k * (1 - out)).toFixed(3);
+    tunnelTitle.style.transform = 'scale(' + (0.75 + 0.25 * k + out * out * 5).toFixed(3) + ')';
+  }
+  gsap.to(flight, { p: 1, ease: 'none', onUpdate: fly,
+    scrollTrigger: { trigger: '.tunnel', start: 'top top', end: '+=330%', pin: true, scrub: 1, invalidateOnRefresh: true, onRefresh: fly } });
+  if (fine) {   // the camera looks where the pointer goes
+    var lookX = gsap.quickTo('.tunnel-stage', 'rotateY', { duration: 1, ease: 'power3' }), lookY = gsap.quickTo('.tunnel-stage', 'rotateX', { duration: 1, ease: 'power3' });
+    var tunnelOn = false;
+    ScrollTrigger.create({ trigger: '.tunnel', start: 'top bottom', end: 'bottom top', onToggle: function (s) { tunnelOn = s.isActive; } });
+    addEventListener('pointermove', function (e) {
+      if (!tunnelOn) return;
+      lookX((e.clientX / innerWidth - 0.5) * 14); lookY((0.5 - e.clientY / innerHeight) * 10);
+    }, { passive: true });
+  }
 
   // ---- Hello: two belts that run forever, faster and leaning while you scroll ------------------------------------
   var belts = $$('.hello .row').map(function (row, i) {
@@ -307,11 +359,30 @@
       onEnter: function (els) { gsap.to(els, { opacity: 1, y: 0, rotateX: 0, duration: 1.4, ease: 'expo.out', stagger: 0.1 }); }
     });
   }
-  flipIn('.tile');
+  // The bento flies together out of a scatter, as you scroll.
+  gsap.fromTo('.tile', {
+    x: function () { return gsap.utils.random(-0.45, 0.45) * innerWidth; }, y: function () { return gsap.utils.random(160, 520); },
+    z: function () { return gsap.utils.random(-900, 250); }, rotationX: function () { return gsap.utils.random(-75, 75); },
+    rotationY: function () { return gsap.utils.random(-80, 80); }, rotationZ: function () { return gsap.utils.random(-28, 28); },
+    opacity: 0, transformPerspective: 1000
+  }, { x: 0, y: 0, z: 0, rotationX: 0, rotationY: 0, rotationZ: 0, opacity: 1, ease: 'power3.out', stagger: 0.07,
+    scrollTrigger: { trigger: '.grid', start: 'top bottom', end: 'top 30%', scrub: 1 } });
   flipIn('.install .card');
   $$('.reveal').forEach(function (el) {
     gsap.to(el, { opacity: 1, y: 0, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 90%' } });
   });
+
+  // ---- The promises: "Always reversible." rewinds into place, back to front; "Private by design." drops in ---------
+  var promiseH = $$('.promise h3');
+  if (promiseH.length === 2) {
+    var rewind = SplitText.create(promiseH[0], { type: 'chars', charsClass: 'ch' });
+    gsap.from(rewind.chars, { x: 70, rotationY: -120, opacity: 0, transformPerspective: 500, duration: 1, ease: 'expo.out',
+      stagger: { each: 0.04, from: 'end' }, scrollTrigger: { trigger: promiseH[0], start: 'top 88%' },
+      onStart: function () { [7, 5, 4, 2, 0].forEach(function (k, i) { setTimeout(tone, i * 55, NOTES[k], 0.2, 0.03, 'triangle'); }); } });
+    var priv = SplitText.create(promiseH[1], { type: 'chars', charsClass: 'ch', mask: 'chars' });
+    gsap.from(priv.chars, { yPercent: -115, duration: 0.9, ease: 'expo.out', stagger: { each: 0.03, from: 'random' },
+      scrollTrigger: { trigger: promiseH[1], start: 'top 88%' } });
+  }
 
   // ---- The night sky: a starfield that drifts toward you, warps when you scroll fast, and throws shooting stars ---
   var sky = $('.starfield'), sctx = sky.getContext('2d'), stars = [], meteors = [], skyOn = false, warp = 0, nextMeteor = 0, sw = 0, sh = 0, dpr = 1;

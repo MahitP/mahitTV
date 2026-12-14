@@ -221,6 +221,23 @@ p { margin: 0; }
 .dive-text { position: relative; font: 900 clamp(60px, 14vw, 230px)/.9 var(--display); letter-spacing: -0.05em; white-space: nowrap; }
 .motion .dive-text { will-change: transform; }
 
+/* The flight through every screen (motion only): the screens come out of the distance and pass the camera. */
+.tunnel { display: none; }
+.motion .tunnel { display: block; position: relative; height: 100vh; height: 100svh; overflow: hidden; background: var(--bg); }
+.tunnel-title { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; text-align: center;
+  font: 800 clamp(40px, 7.4vw, 116px)/.95 var(--display); letter-spacing: -0.045em; color: var(--ink); will-change: transform, opacity;
+  z-index: 1; pointer-events: none; text-shadow: 0 0 30px var(--bg), 0 0 60px var(--bg); }
+.tunnel-stage { position: absolute; inset: 0; perspective: 1100px; }
+.fly { position: absolute; left: 50%; top: 50%; width: min(44vw, 600px); margin: 0; opacity: 0; will-change: transform, opacity; }
+.fly img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .22), 0 0 0 1px rgba(0, 0, 0, .06); }
+@media (max-width: 860px) { .fly { width: 72vw; } }
+
+/* A glint of light across a screenshot as it lands. */
+.motion .panel .shot { position: relative; }
+.motion .panel .shot::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .5) 50%, transparent 62%); transform: translateX(-130%); }
+
 /* Hello in Welly's languages: two belts running opposite ways, faster (and leaning) while you scroll. */
 .hello { position: relative; padding: 120px 0; overflow: hidden; }
 .hello .row, .hello-line { position: relative; z-index: 2; }
@@ -302,6 +319,7 @@ p { margin: 0; }
   .aurora { opacity: .4; }
   .stand { background: linear-gradient(#3a3a3c, #2c2c2e); }
   .shot img { box-shadow: 0 30px 70px rgba(0, 0, 0, .6), 0 0 0 1px var(--line); }
+  .fly img { box-shadow: 0 30px 80px rgba(0, 0, 0, .65), 0 0 0 1px var(--line); }
   .night { background: #000; }
   .sky { background: linear-gradient(180deg, #000 0%, #2a1530 30%, #a3456a 62%, #ff8a5c 84%, #ffcf8f 100%); }
   .tile, .install .card { background: #1d1d1f; }
