@@ -15,6 +15,7 @@
   var $ = function (s, root) { return (root || document).querySelector(s); };
   var $$ = function (s, root) { return Array.prototype.slice.call((root || document).querySelectorAll(s)); };
   var fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  var NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];   // C major pentatonic and up, as Welly's Dock ticks
 
   // Smooth scrolling for wheels and trackpads (touch keeps the phone's own), driven by GSAP's clock so pins never lag.
   var lenis = window.Lenis ? new window.Lenis({ lerp: 0.085, anchors: { offset: -56 } }) : null;
@@ -56,6 +57,14 @@
     .fromTo(['.ctas', '.fine'], { y: 24 }, { y: 0, opacity: 1, duration: 1, stagger: 0.1 }, 'hero+=0.35')
     .to('.tv-stage', { y: 0, opacity: 1, duration: 1.6 }, 'hero+=0.2')
     .to('.scroll-hint', { opacity: 0.7, duration: 1 }, 'hero+=1');
+  // The TV's screen comes on like an old tube: a dot, a line, a flash, a flicker, then the picture.
+  var tube = $('.bezel img');
+  gsap.set(tube, { scaleX: 0.015, scaleY: 0.004, filter: 'brightness(6)', transformOrigin: '50% 50%' });
+  intro
+    .to(tube, { scaleX: 1, duration: 0.22, ease: 'power3.out', onStart: function () { tone(1318.5, 0.25, 0.03, 'triangle'); } }, 'hero+=1.05')
+    .to(tube, { scaleY: 1, duration: 0.45, ease: 'expo.out' }, 'hero+=1.27')
+    .fromTo(tube, { opacity: 0.35 }, { opacity: 1, duration: 0.05, repeat: 4, yoyo: true, ease: 'none' }, 'hero+=1.3')
+    .to(tube, { filter: 'brightness(1)', duration: 0.8, ease: 'power2.out', clearProps: 'filter' }, 'hero+=1.35');
   if (again) intro.timeScale(2.4);
 
   // ---- The hero: held while the TV comes upright, rises and fills the screen ------------------------------------
@@ -88,13 +97,73 @@
       opacity: 0, ease: 'power2.in', duration: 0.45, stagger: { each: 0.015, from: 'center' }
     }, 0.02)
     .fromTo('.scroll-hint', { opacity: 0.7 }, { opacity: 0, duration: 0.08, immediateRender: false }, 0)
-    .to('.aurora', { scale: 1.5, opacity: 0, ease: 'none', duration: 0.6 }, 0)
+    .to(['.aurora', '.liquid'], { scale: 1.5, opacity: 0, ease: 'none', duration: 0.6 }, 0)
     .to(tv, { rotateX: 0, ease: 'power2.out', duration: 0.55 }, 0)
     .to(tv, { y: centerY, scale: coverScale, ease: 'power2.inOut', duration: 1 }, 0)
     .to('.stand', { opacity: 0, duration: 0.25 }, 0.45)
     .to(bezel, { '--glare': 1, duration: 0.35, ease: 'none' }, 0.1)
     .to(bezel, { '--glare': 0, duration: 0.4, ease: 'none' }, 0.6)
     .to(bezel, { borderRadius: 0, duration: 0.3 }, 0.7);
+
+  // ---- The hero's liquid: domain-warped noise in WebGL, bent around the pointer -------------------------------------
+  var liquid = $('.liquid'), gl = null, glu = {}, mouse = [0.5, 0.6], aim = [0.5, 0.6], pointerSeen = false;
+  try { gl = liquid.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' }); } catch (e) {}
+  if (gl) {
+    var vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+    var fs = [
+      'precision mediump float;uniform vec2 r;uniform float t;uniform vec2 m;uniform float dark;',
+      'float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
+      'float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);',
+      ' return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}',
+      'float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}',
+      'void main(){vec2 asp=vec2(r.x/r.y,1.);vec2 p=gl_FragCoord.xy/r*asp*1.7;vec2 mm=m*asp*1.7;',
+      ' float d=length(p-mm);p+=(p-mm)*.45*exp(-d*d*2.5);',
+      ' vec2 q=vec2(fbm(p+t*.05),fbm(p+vec2(5.2,1.3)-t*.04));',
+      ' vec2 w=vec2(fbm(p+3.5*q+vec2(1.7,9.2)+t*.07),fbm(p+3.5*q+vec2(8.3,2.8)-t*.05));',
+      ' float f=fbm(p+3.5*w);',
+      ' vec3 teal=vec3(.30,.86,.73),blue=vec3(.50,.68,1.),peach=vec3(1.,.76,.58),deep=vec3(.05,.32,.30);',
+      ' vec3 c=mix(teal,blue,clamp(f*1.7-.35,0.,1.));c=mix(c,peach,clamp(length(q)*1.1-.55,0.,1.)*.85);',
+      ' c=mix(c,deep,clamp(w.y*1.4-.6,0.,1.)*dark*.6);',
+      ' float a=smoothstep(.25,.85,f)*mix(.62,.85,dark)+.12*exp(-d*d*4.);',
+      ' vec3 bg=mix(vec3(1.),vec3(0.),dark);',
+      ' gl_FragColor=vec4(mix(bg,c,a),1.);}'
+    ].join('\n');
+    var prog = gl.createProgram();
+    [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(function (src) {
+      var sh = gl.createShader(src[0]); gl.shaderSource(sh, src[1]); gl.compileShader(sh); gl.attachShader(prog, sh);
+    });
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) gl = null;
+  }
+  if (gl) {
+    html.classList.add('webgl');
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    var loc = gl.getAttribLocation(prog, 'p');
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    ['r', 't', 'm', 'dark'].forEach(function (u) { glu[u] = gl.getUniformLocation(prog, u); });
+    var darkQ = matchMedia('(prefers-color-scheme: dark)');
+    var sizeLiquid = function () {   // half resolution: the colour is soft, so nobody can tell, and it's 4x cheaper
+      liquid.width = Math.max(1, liquid.offsetWidth * 0.5); liquid.height = Math.max(1, liquid.offsetHeight * 0.5);
+      gl.viewport(0, 0, liquid.width, liquid.height);
+    };
+    sizeLiquid(); addEventListener('resize', sizeLiquid);
+    addEventListener('pointermove', function (e) {
+      if (!fine) return;
+      pointerSeen = true; aim = [e.clientX / innerWidth, 1 - e.clientY / innerHeight];
+    }, { passive: true });
+    (function flow(now) {
+      requestAnimationFrame(flow);
+      if (scrollY > innerHeight * 2.6) return;   // only while the hero can be seen
+      var t = now / 1000;
+      if (!pointerSeen) aim = [0.5 + 0.28 * Math.cos(t * 0.35), 0.55 + 0.18 * Math.sin(t * 0.5)];
+      mouse[0] += (aim[0] - mouse[0]) * 0.05; mouse[1] += (aim[1] - mouse[1]) * 0.05;
+      gl.uniform2f(glu.r, liquid.width, liquid.height); gl.uniform1f(glu.t, t);
+      gl.uniform2f(glu.m, mouse[0], mouse[1]); gl.uniform1f(glu.dark, darkQ.matches ? 1 : 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    })(0);
+  }
 
   // ---- The manifesto: held, lit one word at a time ---------------------------------------------------------------
   var manifesto = SplitText.create('.manifesto-text', { type: 'words', wordsClass: 'w' });
@@ -182,6 +251,17 @@
   gsap.fromTo(pair[1], { xPercent: 45, rotateY: -40, opacity: 0 }, { xPercent: 0, rotateY: 0, opacity: 1, ease: 'power2.out',
     scrollTrigger: { trigger: '.pair', start: 'top 95%', end: 'top 35%', scrub: 1 } });
 
+  // ---- Turn it on: the camera dives through the O ---------------------------------------------------------------
+  var diveText = $('.dive-text'), diveO = $('.dive-o');
+  var diveOrigin = function () { return (diveO.offsetLeft + diveO.offsetWidth / 2) + 'px ' + (diveO.offsetTop + diveO.offsetHeight * 0.5) + 'px'; };
+  var pageBg = getComputedStyle(html).getPropertyValue('--bg').trim() || '#fff';
+  gsap.timeline({ scrollTrigger: { trigger: '.dive', start: 'top top', end: '+=190%', pin: true, scrub: 1, invalidateOnRefresh: true } })
+    .fromTo(diveText, { scale: 0.55, opacity: 0, rotateX: 50, transformPerspective: 900, transformOrigin: diveOrigin },
+      { scale: 1, opacity: 1, rotateX: 0, duration: 0.25, ease: 'power2.out' })
+    .to(diveText, { scale: 110, duration: 1, ease: 'power4.in', transformOrigin: diveOrigin }, 0.32)
+    .to('.dive', { backgroundColor: pageBg, duration: 0.3, ease: 'none' }, 1.0)
+    .to(diveText, { color: pageBg, duration: 0.15, ease: 'none' }, 1.15);
+
   // ---- Hello: two belts that run forever, faster and leaning while you scroll ------------------------------------
   var belts = $$('.hello .row').map(function (row, i) {
     row.appendChild($('.belt', row).cloneNode(true));
@@ -200,6 +280,20 @@
     }
   });
   rise('.hello-line', { trigger: '.hello-line', start: 'top 90%' });
+
+  // ---- The wheel of what Welly does: it turns as you scroll, and clicks as each word comes to the front ------------
+  var wheelRing = $('.wheel-ring'), spokes = $$('.wheel-ring li'), step = 360 / spokes.length, lastFront = -1;
+  gsap.set(wheelRing, { rotationY: -14 });
+  gsap.fromTo(wheelRing, { rotationX: -step * 1.5 }, {
+    rotationX: step * (spokes.length - 1) + step * 0.5, ease: 'none',
+    scrollTrigger: { trigger: '.wheel', start: 'top top', end: '+=240%', pin: true, scrub: 0.8 },
+    onUpdate: function () {   // the tween's, not the trigger's: it follows the smoothed angle
+        var front = ((Math.round(gsap.getProperty(wheelRing, 'rotationX') / step) % spokes.length) + spokes.length) % spokes.length;
+        if (front === lastFront) return;
+        if (lastFront >= 0) { spokes[lastFront].classList.remove('front'); tone(NOTES[front % NOTES.length], 0.12, 0.03, 'square'); }
+        spokes[front].classList.add('front'); lastFront = front;
+    }
+  });
 
   // ---- The bento, install, promises: they rise in, flipping up from below ----------------------------------------
   $$('.grid-wrap h2.split, .install h2.split').forEach(function (h) { riseLines(h, function () { return { trigger: h, start: 'top 85%' }; }); });
@@ -275,6 +369,9 @@
     });
   });
   rise('.stat p', { trigger: '.stats', start: 'top 80%' }, { delay: 0.5 });
+  ScrollTrigger.create({ trigger: '.stats', start: 'top 80%', onEnter: function () {
+    for (var i = 0, at = 0; i < 22; i++) { at += 30 + i * i * 0.9; setTimeout(tone, at, 2093, 0.03, 0.02, 'square'); }
+  } });
 
   // ---- The footer: Welly, enormous, rising letter by letter ------------------------------------------------------
   var mega = SplitText.create('.mega', { type: 'chars', charsClass: 'ch', mask: 'chars' });
@@ -298,6 +395,50 @@
     warp = Math.abs(k);
   });
 
+  // ---- Sound: off until the visitor turns it on; every note is made here, no files ----------------------------------
+  var audio = null, soundOn = false, note = 0;
+  function tone(freq, len, vol, type) {
+    if (!soundOn || !audio) return;
+    var t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + len + 0.05);
+  }
+  var soundBtn = $('.sound');
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn;
+    soundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+    if (soundOn) {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      audio.resume();
+      [0, 2, 4, 7].forEach(function (k, i) { setTimeout(tone, i * 80, NOTES[k], 0.6, 0.05); });
+    }
+  });
+  document.addEventListener('pointerover', function (e) {
+    var hit = e.target.closest('a, button, .tilt, .panel .shot');
+    if (!hit || hit === document._lastHit) return;
+    document._lastHit = hit;
+    tone(NOTES[note++ % NOTES.length] * (hit.closest('.foot') ? 0.5 : 1), 0.18, 0.035);
+  });
+
+  // ---- Screenshots left behind the pointer over the hello belts (mouse only) -------------------------------------
+  if (fine) {
+    var helloSec = $('.hello'), trailSrcs = [], last = { x: -999, y: -999 }, ti = 0;
+    $$('.shot img, .tile img').forEach(function (i) { var src = i.getAttribute('src'); if (trailSrcs.indexOf(src) < 0) trailSrcs.push(src); });
+    helloSec.addEventListener('pointermove', function (e) {
+      var r = helloSec.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      if (Math.hypot(x - last.x, y - last.y) < 110) return;
+      last = { x: x, y: y };
+      var img = new Image(); img.src = trailSrcs[ti++ % trailSrcs.length]; img.className = 'trail'; img.alt = '';
+      helloSec.appendChild(img);
+      gsap.set(img, { x: x, y: y, xPercent: -50, yPercent: -50, rotation: gsap.utils.random(-14, 14) });
+      gsap.timeline({ onComplete: function () { img.remove(); } })
+        .from(img, { scale: 0.2, opacity: 0, duration: 0.4, ease: 'back.out(2.2)' })
+        .to(img, { scale: 0.7, opacity: 0, y: '+=70', duration: 0.7, ease: 'power2.in' }, 0.55);
+      tone(NOTES[ti % NOTES.length] * 2, 0.08, 0.02, 'triangle');
+    });
+  }
+
   // ---- Text that decodes itself, letters first scrambled ------------------------------------------------------
   var GLYPHS = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&*+=/?';
   function scramble(el, secs) {
@@ -319,6 +460,7 @@
   // Sparks fly where a button is pressed.
   document.addEventListener('pointerdown', function (e) {
     if (!e.target.closest('.button, .pill, .card, .magnetic')) return;
+    tone(1046.5, 0.3, 0.05, 'triangle'); tone(1568, 0.25, 0.03, 'triangle');
     for (var i = 0; i < 16; i++) {
       var sp = document.createElement('i'), a = (i / 16) * 6.283 + Math.random() * 0.4, d = 50 + Math.random() * 90;
       sp.className = 'spark'; sp.style.left = e.clientX + 'px'; sp.style.top = e.clientY + 'px';
@@ -337,6 +479,7 @@
       var portal = document.createElement('div');
       portal.className = 'portal'; portal.innerHTML = '<img src="assets/icon-512.png" alt="">';
       document.body.appendChild(portal);
+      [0, 2, 4, 5, 7].forEach(function (k, i) { setTimeout(tone, i * 70, NOTES[k] * (i > 3 ? 2 : 1), 0.5, 0.05); });
       gsap.timeline({ onComplete: function () { location.href = a.href; } })
         .fromTo(portal, { clipPath: 'circle(0% at ' + x + 'px ' + y + 'px)' }, { clipPath: 'circle(150% at ' + x + 'px ' + y + 'px)', duration: 0.9, ease: 'expo.inOut' })
         .fromTo($('img', portal), { scale: 0, rotate: -40 }, { scale: 1, rotate: 0, duration: 0.6, ease: 'back.out(2)' }, 0.35)
