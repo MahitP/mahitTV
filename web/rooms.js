@@ -699,9 +699,10 @@
       pillText = '';
       return;
     }
-    var nameText = roomName(f.def.room) + '  ·  ' + name(f.def.name), stateText = '  ·  ' + (f.on ? tr('On') : tr('Off'));
+    // An Apple Home accessory tile (as HouseView): the light's name, then its room and state.
+    var nameText = name(f.def.name), stateText = roomName(f.def.room) + '  ·  ' + (f.on ? tr('On') : tr('Off'));
     // The same light (its state changed): the text changes in place; another light: crossfade to the other copy.
-    var same = pillText.split('|')[0] === nameText;
+    var same = pillText.split('|')[2] === String(focus);
     if (pillText && !same) {
       pills[pillAt].className = 'pill';
       pillAt = 1 - pillAt;
@@ -710,7 +711,7 @@
     cur.querySelector('.n').textContent = nameText;
     cur.querySelector('.s').textContent = stateText;
     cur.className = 'pill on' + (f.on ? ' lit' : '');
-    pillText = nameText + '|' + stateText;
+    pillText = nameText + '|' + stateText + '|' + focus;
     if (!pillShown) placePill(true);
     pillShown = true;
     M.kick();
