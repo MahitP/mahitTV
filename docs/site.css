@@ -98,6 +98,7 @@ p { margin: 0; }
 .hero-icon { margin: 0 auto 18px; border-radius: 23%; box-shadow: 0 14px 40px rgba(20, 120, 100, .28); }
 .hero h1 { font-size: clamp(72px, 14vw, 190px); font-weight: 800; letter-spacing: -0.055em; line-height: .92; padding-bottom: .04em; color: var(--ink); }
 /* Split into letters (site.js), each letter carries the gradient itself, so a letter in flight never leaves a ghost behind. */
+.hero h1 .ch-mask, .mega .ch-mask, .hero h1 .ch, .mega .ch { padding: .02em .08em .22em; margin: -.02em -.08em -.22em; }
 .hero h1 .ch, .mega .ch { background-image: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .hero h1 { --grad: linear-gradient(180deg, var(--ink) 35%, color-mix(in srgb, var(--ink) 50%, var(--accent))); }
 .lede { margin-top: 16px; font-size: clamp(21px, 2.6vw, 28px); line-height: 1.25; color: var(--ink); font-weight: 500; letter-spacing: -0.015em; }
@@ -179,7 +180,7 @@ p { margin: 0; }
   .motion .panel { width: 100vw; max-width: none; margin: 0; padding: 0 7vw; grid-template-columns: 4fr 7fr; gap: 5vw; }
   .motion .panel:nth-child(even) .copy { order: 0; }
   .motion .panel .shot { overflow: hidden; border-radius: 18px; box-shadow: 0 40px 90px rgba(0, 0, 0, .2), 0 0 0 1px var(--line); }
-  .motion .panel .shot img { border-radius: 0; box-shadow: none; transform: scale(1.18); will-change: transform; }
+  .motion .panel .shot img { border-radius: 0; box-shadow: none; }
   .motion .panel .shot.card { border-radius: 26px; }
   .motion .panel .num { font-size: clamp(90px, 11vw, 170px); line-height: .8; letter-spacing: -0.06em; margin-bottom: 18px;
     color: transparent; -webkit-text-stroke: 1.5px color-mix(in srgb, var(--accent) 70%, transparent); }
@@ -247,7 +248,11 @@ p { margin: 0; }
   font: 700 clamp(28px, 4vw, 44px)/1.2 var(--display); letter-spacing: -0.03em; }
 .wheel-ring li:nth-child(odd) { color: var(--accent-ink); }
 .motion .wheel { height: 100vh; height: 100svh; padding: 0; display: grid; place-items: center; overflow: hidden; perspective: 1100px;
-  -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
+ position: relative; }
+/* The fade at the wheel's top and bottom: two painted gradients, not a mask (a mask over 3D text repaints every frame). */
+.motion .wheel::before, .motion .wheel::after { content: ""; position: absolute; left: 0; right: 0; height: 26%; z-index: 2; pointer-events: none; }
+.motion .wheel::before { top: 0; background: linear-gradient(var(--bg), transparent); }
+.motion .wheel::after { bottom: 0; background: linear-gradient(transparent, var(--bg)); }
 .motion .wheel-ring { display: block; position: relative; width: 100%; max-width: none; height: 1.15em; font-size: clamp(44px, 8vw, 124px);
   font-weight: 800; letter-spacing: -0.045em; transform-style: preserve-3d; }
 .motion .wheel-ring li { position: absolute; inset: 0; text-align: center; line-height: 1.15em; color: var(--ink); opacity: .3;
@@ -261,8 +266,6 @@ p { margin: 0; }
 .tile.wide { grid-column: span 2; }
 .tile figcaption, .tile.text { padding: 22px 24px 26px; font-size: 15px; color: var(--dim); }
 .tile b { display: block; color: var(--ink); font-size: 19px; font-weight: 600; margin-bottom: 6px; }
-.tile img { transition: transform .8s var(--ease); }
-.tile:hover img { transform: scale(1.04); }
 .tilt::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; opacity: 0; transition: opacity .3s;
   background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--glow) 28%, transparent), transparent 60%); }
 .tilt:hover::before { opacity: 1; }
@@ -286,11 +289,10 @@ p { margin: 0; }
 .foot-in { max-width: var(--max); margin: 0 auto; padding: 28px 22px 40px; font-size: 12px; color: var(--dim); }
 .foot-in p + p { margin-top: 10px; }
 .foot-in b { color: var(--ink); }
-.mega { font: 800 clamp(96px, 27vw, 420px)/.78 var(--display); letter-spacing: -0.07em; text-align: center; padding-top: .05em; margin-bottom: -.06em;
+.mega { font: 800 clamp(96px, 24vw, 380px)/1 var(--display); letter-spacing: -0.06em; text-align: center; padding: 0 .1em .12em; white-space: nowrap;
   color: var(--accent); user-select: none; --grad: linear-gradient(180deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 15%, var(--soft)) 100%); }
 
-/* Fast scrolling splits the pictures' edges into red and cyan, as a lens would (site.js sets --split and .fast). */
-.fast .shot img, .fast .tile img, .fast .pair img { filter: drop-shadow(calc(var(--split, 0) * 1px) 0 0 rgba(255, 40, 100, .55)) drop-shadow(calc(var(--split, 0) * -1px) 0 0 rgba(0, 210, 255, .55)); }
+
 
 /* Dark, when the visitor's system is: the same page at night. */
 @media (prefers-color-scheme: dark) {
