@@ -81,7 +81,7 @@ function mid(x) { return (x.l + x.r) / 2; }
   await tap(page, 'ArrowRight');
   await wait(page, 1300);
   var open = await look(page);
-  assert.ok(open.top === 2 && open.live === 0 && open.state.shows === 'music' && open.faces.music.title === 'Sample Song', '→ from Welly: open on the song');
+  assert.ok(open.top === 2 && open.live === 0 && open.state.shows === 'music' && open.faces.music.title === 'Golden Hour Drive', '→ from Welly: open on the song');
   assert.ok(open.shape.r - open.shape.l > 250 && open.shape.b - open.shape.t > 66, 'open: a wide, 72 px capsule');
   apart(open.shape, open.tabs, 'the open dot and the tab bar');
   assert.ok(open.bubble.l - open.shape.r >= 31, 'at least 32 px from the bubble');
@@ -159,12 +159,12 @@ function mid(x) { return (x.l + x.r) / 2; }
   assert.strictEqual((await controls()).focus, 'next', '→: ⏭');
   await tap(page, 'Enter');
   await wait(page, 400);
-  assert.strictEqual((await controls()).title, 'Second Song', 'OK on ⏭: the next song');
+  assert.strictEqual((await controls()).title, 'Slow Tide', 'OK on ⏭: the next song');
   await tap(page, 'ArrowLeft', 2);
   assert.strictEqual((await controls()).focus, 'prev', '← ←: ⏮');
   await tap(page, 'Enter');
   await wait(page, 400);
-  assert.strictEqual((await controls()).title, 'Sample Song', 'OK on ⏮: back a song');
+  assert.strictEqual((await controls()).title, 'Golden Hour Drive', 'OK on ⏮: back a song');
   await tap(page, 'ArrowLeft');
   cs = await controls();
   assert.ok(cs.zone === 'tabs' && !cs.away, '← past ⏮: out to Welly, the lens back: ' + JSON.stringify(cs));

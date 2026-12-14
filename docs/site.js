@@ -40,7 +40,7 @@
   gsap.set('.tv-stage', { y: 260, opacity: 0 });
   gsap.set('.aurora i', { opacity: 0 });
 
-  var intro = gsap.timeline({ defaults: { ease: 'expo.out' }, onComplete: function () { if (lenis) lenis.start(); } });
+  var intro = gsap.timeline({ defaults: { ease: 'expo.out' } });
   intro
     .from('.loader img', { scale: 0.3, rotate: -25, opacity: 0, duration: 1.1, ease: 'back.out(1.8)' })
     .from(loaderWord.chars, { yPercent: 120, duration: 0.9, stagger: 0.05 }, 0.15)
@@ -49,6 +49,7 @@
     .to('.loader-cols:not(.glow) i', { yPercent: -100, duration: 0.95, ease: 'expo.inOut', stagger: { each: 0.05, from: 'center' } }, 1.3)
     .to('.loader-cols.glow i', { yPercent: -100, duration: 0.95, ease: 'expo.inOut', stagger: { each: 0.05, from: 'center' } }, 1.48)
     .set('.loader', { display: 'none' })
+    .call(function () { if (lenis) lenis.start(); }, null, 1.95)   // scroll is free the moment the curtain is up
     .add('hero', 1.95)
     .to('.aurora i', { opacity: 1, duration: 2, stagger: 0.2, ease: 'power2.out' }, 'hero-=0.4')
     .fromTo('.hero-icon', { scale: 0.2, rotate: -30, opacity: 0 }, { scale: 1, rotate: 0, opacity: 1, duration: 1.2, ease: 'back.out(1.7)' }, 'hero-=0.3')
@@ -65,7 +66,7 @@
     .to(tube, { scaleY: 1, duration: 0.45, ease: 'expo.out' }, 'hero+=1.27')
     .fromTo(tube, { opacity: 0.35 }, { opacity: 1, duration: 0.05, repeat: 4, yoyo: true, ease: 'none' }, 'hero+=1.3')
     .to(tube, { filter: 'brightness(1)', duration: 0.8, ease: 'power2.out', clearProps: 'filter' }, 'hero+=1.35');
-  if (again) intro.timeScale(2.4);
+  intro.timeScale(again ? 4 : 1.8);   // first visit: the curtain is up in about a second; again: a blink
 
   // ---- The hero: held while the TV comes upright, rises and fills the screen ------------------------------------
   var stage = $('.tv-stage'), tv = $('.tv'), bezel = $('.bezel'), screen = $('.bezel img');
