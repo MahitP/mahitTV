@@ -56,6 +56,15 @@ public final class WellyWordsTest {
             {"call me max power", "remember kind=name about=Max Power"}, {"forget that", "forget"}, {"forget that I like football", "forget what=i like football"},
             {"forget everything", "show_setting key=welly.forget"}, {"stop learning", "learning action=off"}, {"don't learn tonight", "learning action=tonight"},
             {"start learning again", "learning action=on"}, {"that wasn't me", "learning action=not_me"}, {"I love you", ""}, {"I like it", ""}, {"I love it when it rains", ""}, {"I like to watch something funny tonight", ""},
+            // better picks and more knowledge
+            {"not for me", "rate like=false"}, {"That's not my thing", "rate like=false"}, {"I loved that", "rate like=true"}, {"it was amazing", "rate like=true"},
+            {"my team is the lakers", "remember kind=team about=Lakers like=true"}, {"how did my team do?", "scores mine=true"},
+            {"when does my team play next", "scores mine=true"}, {"how did the Arsenal do", "scores team=arsenal"}, {"play the trailer", "title_info what=trailer"},
+            {"show me the trailer for Dune", "title_info what=trailer title=dune"}, {"when's the next episode?", "title_info what=next_episode"},
+            {"when is the next episode of Severance out", "title_info what=next_episode title=severance"},
+            {"show me the rest of that series in order", "title_info what=series"}, {"the harry potter movies in order", "title_info what=series title=harry potter"},
+            {"what did I watch in October?", "know topic=watched"}, {"what have I been watching lately", "know topic=watched"},
+            {"have I seen Inception", "search_titles query=inception"},
             // something to watch
             {"find a funny film", "search_titles kind=movie genre=comedy"}, {"find me a comedy under two hours", "search_titles kind=movie genre=comedy max_runtime=120"},
             {"find a scary movie under 100 minutes", "search_titles kind=movie genre=horror max_runtime=100"}, {"show me a documentary", "search_titles kind=movie genre=documentary"},
@@ -87,7 +96,7 @@ public final class WellyWordsTest {
         for (String[] s : SAID) same(s[0], s[1]);
         checks++;
         if (!WellyWords.personal(WellyWords.parse("I hate horror")) || WellyWords.personal(WellyWords.parse("lights off"))
-                || WellyWords.personal(WellyWords.parse("forget my reminders"))) throw new AssertionError("personal: only what they say about themselves");
+                || WellyWords.personal(WellyWords.parse("forget my reminders")) || !WellyWords.personal(WellyWords.parse("not for me"))) throw new AssertionError("personal: only what they say about themselves");
         for (String y : new String[] {"yes", "Yes!", "yeah", "ok", "do it", "Yes, do it", "Ja"}) {
             checks++;
             if (!WellyWords.yes(y, "Ja")) throw new AssertionError("a yes: " + y);

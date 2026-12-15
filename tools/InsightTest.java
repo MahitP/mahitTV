@@ -69,6 +69,18 @@ public class InsightTest {
         ok("TV-MA".equals(WellyTools.usRating(new JSONObject("{\"results\":[{\"iso_3166_1\":\"US\",\"rating\":\"TV-MA\"}]}"))), "show rating");
         ok("".equals(WellyTools.usRating(new JSONObject("{\"results\":[{\"iso_3166_1\":\"DE\",\"rating\":\"6\"}]}")))
                 && "".equals(WellyTools.usRating(new JSONObject("{}"))), "no US rating");
+        // A team named by its city, its short name or a word of its whole name; the game from that team's side.
+        JSONArray teams = new JSONArray("[{\"team\":{\"id\":\"13\",\"displayName\":\"Los Angeles Lakers\",\"shortDisplayName\":\"Lakers\",\"abbreviation\":\"LAL\",\"location\":\"Los Angeles\"}},"
+                + "{\"team\":{\"id\":\"12\",\"displayName\":\"LA Clippers\",\"shortDisplayName\":\"Clippers\",\"abbreviation\":\"LAC\",\"location\":\"LA\"}}]");
+        ok(WellyTools.matchTeam(teams, "the Lakers").optString("id").equals("13") && WellyTools.matchTeam(teams, "lac").optString("id").equals("12"), "team by name");
+        ok(WellyTools.matchTeam(teams, "Angeles").optString("id").equals("13") && WellyTools.matchTeam(teams, "Celtics") == null, "team by a word, or none");
+        JSONObject event = new JSONObject("{\"date\":\"2026-12-15T03:00Z\",\"name\":\"New Orleans at Los Angeles\",\"competitions\":[{\"competitors\":["
+                + "{\"id\":\"13\",\"homeAway\":\"home\",\"winner\":true,\"score\":{\"displayValue\":\"111\"},\"team\":{\"displayName\":\"Los Angeles Lakers\"}},"
+                + "{\"id\":\"3\",\"homeAway\":\"away\",\"winner\":false,\"score\":{\"displayValue\":\"103\"},\"team\":{\"displayName\":\"New Orleans Pelicans\"}}]}]}");
+        JSONObject game = (JSONObject) WellyTools.game(event, "13");
+        ok(game.optBoolean("won") && game.optBoolean("home") && game.optString("their_score").equals("111") && game.optString("other_score").equals("103")
+                && game.optString("against").equals("New Orleans Pelicans"), "the game, from their side: " + game);
+        ok(WellyTools.game(null, "13") == JSONObject.NULL, "no game");
         System.out.println("InsightTest: passed");
     }
 }

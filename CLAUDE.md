@@ -527,6 +527,14 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   before any AI hears them. The prompt gets at most 40 told lines and only imported YouTube channels, never the imported
   shows and films. Settings › Welly: Learn From What I Watch, What Welly Remembers (OK on a line forgets it), How Welly
   Talks, My Room (not for a child), and Youngest Kids per kids profile (manager).
+  Step 3 (better picks and more knowledge, built 2026-12-15): suggestions are decided on the TV (`WellyPicks`, pure:
+  seen ones out, scored by what was asked, the taste, today's kind of day, the rating, TMDB's order and a surprise that
+  changes daily, mixed so no three are alike and one of three is outside their usual; each keeps its `why`); a title asked for
+  by name skips all that. `search_titles` adds `theme` (TMDB keywords), `year_from`/`year_to`, `min_rating`, `similar_to`
+  (recommendations) and `when` (soon, cinemas), and says where an off-app title rents (`rent_or_buy`). `title_info`: a film
+  series in order (collections), a show's next episode, the trailer in SmartTube or YouTube. `rate` ("not for me" swaps the
+  first card and keeps the dislike; "I loved that" is the last watched) is personal, on the TV. `scores` with `team`/`mine`:
+  ESPN's team schedule. `know` `watched`: the diary by month. Wikipedia waits for the owner's OK.
   The same tools serve Claude on a computer (`ToolServer`, owner's wish, 2026-12-10): in `:home` with `WellyView`'s own
   `WellyTools`, from port 7080, `GET /<secret>/tools` and `POST /<secret>/tool/<name>`, behind Phone Remote's secret and
   only while it's on, only private addresses; `tools/tv_mcp.py` (stdlib, `WELLY_URL` = the Phone Remote address) is the

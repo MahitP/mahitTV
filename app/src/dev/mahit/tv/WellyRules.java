@@ -37,11 +37,11 @@ final class WellyRules {
             {"search_titles", "yyyy"}, {"open_title", "yyyy"}, {"whats_playing", "yyyy"}, {"whats_on", "yyyy"}, {"scores", "yyyy"},
             {"weather", "yyyy"}, {"insight", "yyyy"}, {"recap", "yyyy"}, {"launch_app", "yyyy"}, {"input", "yyyy"},
             {"sleep_timer", "yyyy"}, {"reminder", "yyyy"}, {"music", "yyyy"}, {"volume", "yyyy"}, {"brightness", "yyyy"},
-            {"tv_status", "yyyy"}, {"know", "yyyy"}, {"youtube", "yyyy"}, {"tv_sounds", "yyyy"},
+            {"tv_status", "yyyy"}, {"know", "yyyy"}, {"youtube", "yyyy"}, {"tv_sounds", "yyyy"}, {"title_info", "yyyy"},
             {"tv_lock", "yyny"},   // a child leaves only with the manager's passcode
             {"lights", "yyyy"}, {"open_screen", "yyyy"},
             {"cast_crossref", "yyyn"}, {"catch_up", "yyyn"}, {"family_pick", "yyyn"}, {"my_list", "yyyn"}, {"continue_watching", "yyyn"},
-            {"remember", "yyyn"}, {"forget", "yyyn"}, {"learning", "yynn"}, {"do_not_disturb", "yyny"},
+            {"remember", "yyyn"}, {"forget", "yyyn"}, {"rate", "yyyn"}, {"learning", "yynn"}, {"do_not_disturb", "yyny"},
             {"scene", "yynn"}, {"home", "yynn"}, {"move_to_tv", "yynn"}, {"settings", "yynn"}, {"find_setting", "yynn"},
             {"change_setting", "yynn"}, {"show_setting", "yynn"}, {"undo", "yynn"}, {"tv_dock", "yynn"}, {"tv_recents", "yynn"},
             {"tv_say", "yynn"}, {"close_app", "aann"}, {"screen_off", "aana"},
@@ -133,7 +133,7 @@ final class WellyRules {
             String topic = get(args, "topic");
             if (MANAGERS_TOPICS.contains(topic) && !manager) return new Answer(NO, "kids".equals(role) ? KIDS : MANAGER);
             if (NOT_KIDS_TOPICS.contains(topic) && "kids".equals(role)) return new Answer(NO, KIDS);
-            if ((topic.equals("recent_apps") || topic.equals("my_shows") || topic.equals("notifications")) && "guest".equals(role)) return new Answer(NO, GUEST);
+            if ((topic.equals("recent_apps") || topic.equals("my_shows") || topic.equals("watched") || topic.equals("notifications")) && "guest".equals(role)) return new Answer(NO, GUEST);
         }
         return OK;
     }

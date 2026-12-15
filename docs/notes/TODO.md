@@ -34,7 +34,15 @@ All of these need the TV on and reachable (home Wi-Fi, or Tailscale once 10.2b i
   - As family with no room yet: "turn off my room's lights" asks "Which room?"; Settings › Welly › My Room, then it works; the manager's own room is "{name}'s Room" in that list.
   - Settings › Welly, as the manager, with a Kids profile: Youngest Kids: <name> (G only). A Kids profile has no Learn or My Room row.
   - Time a Gemini answer again: the last brain now waits 20 s.
-- [ ] **10. 10.7**: fix what was found, then the TV back to its input and asleep.
+- [ ] **10. Welly AI, step 3: better picks and more knowledge** (built 2026-12-15, never seen on the TV), on the latest build:
+  - "Find something to watch" twice on the same day gives the same order; each card's why is true ("why this one?"); no three of one genre in a row; with a taste, one of the first three a bit outside it.
+  - "A 90s film with a good score", "a heist movie", "something like the last film but shorter", "what's in cinemas?", "what's coming soon?".
+  - "Not for me" on the first card: it's gone and another takes its place; "undo that" forgets the dislike. "I loved that" after a film: What Welly Remembers lists it.
+  - "Show me the rest of that series in order" on a Harry Potter film; "when's the next episode?" after a show; "play the trailer" opens SmartTube or YouTube.
+  - "My team is the Lakers", then "how did my team do?" and "when does my team play next?"; "how did the Arsenal do?".
+  - "What did I watch in October?", "have I seen Inception?", a title only to rent ("Inception" was, in December 2026): it says where.
+  - A Kids profile: the trailer only where YouTube is allowed; no cinema picks.
+- [ ] **11. 10.7**: fix what was found, then the TV back to its input and asleep.
 
 Done without the TV on 2026-12-15, all passing: `tools/check.sh`, DuoRemote's tests, the eval list's `--check`, Samsung signing, and Search's capsule in the web preview in all 27 languages and in the lite look. Not for now: section 11's certificate and social preview, and section 12.
 
