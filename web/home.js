@@ -449,8 +449,6 @@
     });
     var rest = list.filter(function (x) { return tcl.indexOf(x) < 0 && util.indexOf(x) < 0; });
     appleFolder(rest);
-    rest.push(guideApp('search'));   // Search (Android's HomeApps.searchItem): types into Welly
-    rest.push(guideApp('foryou'));   // For You (HomeApps.forYouItem): this hour's picks on the Welly tab
     addFolder(rest, tcl, 'folder:tcl', 'TCL');   // the maker's name
     addFolder(rest, util, 'folder:utilities', tr('TV & Utilities'));
     return rest;
@@ -473,24 +471,175 @@
       return [tr('Open the Fitness app on your iPhone or iPad and choose a workout.'), tr('Tap the AirPlay button and choose this TV.'),
         tr('Your Apple Watch keeps the rings and heart rate on your wrist.')];
     }},
-    search: {title: 'Search', symbol: 'search', top: '#4C9BFF', bottom: '#1F4FC2'},
-    foryou: {title: 'For You', symbol: 'sparkles', top: '#BF5AF2', bottom: '#7D2AE8'},
     podcasts: {title: 'Podcasts', symbol: 'podcasts', top: '#D56DFB', bottom: '#8C2AE8', qr: 'podcasts', steps: function () {
       return [tr('Play an episode in Podcasts on your iPhone or iPad.'), tr('Tap the AirPlay button and choose this TV.'),
         tr('Scan the code to browse Apple Podcasts on the web.')];
     }}
   };
 
-  function guideApp(key) { return {id: 'guide:' + key, title: key === 'search' ? tr('Search') : key === 'foryou' ? tr('For You') : GUIDES[key].title, guide: key}; }
+  function guideApp(key) { return {id: 'guide:' + key, title: GUIDES[key].title, guide: key}; }
 
-  /** Search: Welly's tab with its text field focused; what's typed is asked there (titles come back as cards). */
-  /** `forYou`: the picks as Welly's cards instead of the text field. */
-  function openSearch(forYou) {
+  /*
+   * Search (Android's SearchBar, after iOS 26's Home Screen): ↓ held on All Apps' last row raises a glass capsule from
+   * the bottom edge. It finds this TV's apps and Welly's settings as you type, and always offers Ask Welly (no Movies &
+   * Shows row: the web's Welly has no TMDB search). The top hit is nearest the field; ↑ walks up the results.
+   */
+  var searchNode = null, searchField = null, searchRows = [], searchLit = -1, searchTimer = 0;
+  var QUESTION = /^(what|what's|whats|who|who's|how|when|where|why|which|is|are|can|should|turn|play|set|open|remind|pause|tell|show|put|dim) /;
+
+  /** Lower case without accents (where the browser can take them off). */
+  function fold(s) {
+    s = String(s || '').toLowerCase();
+    return s.normalize ? s.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : s;
+  }
+
+  /** 2: the name starts with q; 1: a word in it does, or (from 3 letters) it's anywhere in it; 0: no. */
+  function hit(name, q) {
+    name = fold(name);
+    return name.indexOf(q) === 0 ? 2 : name.indexOf(' ' + q) >= 0 || (q.length > 2 && name.indexOf(q) >= 0) ? 1 : 0;
+  }
+
+  /** The best `max` of `list` by hit(), in their own order. */
+  function best(list, q, max) {
+    var starts = list.filter(function (x) { return hit(x.label, q) === 2; });
+    return starts.concat(list.filter(function (x) { return hit(x.label, q) === 1; })).slice(0, max);
+  }
+
+  function searchApps() {
+    var out = [], seen = {};
+    (function add(list) {
+      for (var i = 0; i < list.length; i++) {
+        var a = list[i];
+        if (a.folder) add(a.apps);
+        else if (a.id && a.title && !seen[a.id]) { seen[a.id] = true; out.push({label: a.title, detail: tr('App'), symbol: 'apps', app: a}); }
+      }
+    })(shelf.concat(others));
+    return out;
+  }
+
+  /** Every settings row with where it is: its section, its page (a row with a chevron opens one) and its place there. */
+  function searchSettings() {
+    var out = [], list = sections();
+    function add(s, n, groups, page, from) {
+      var at = 0;
+      for (var g = 0; g < groups.length; g++) for (var r = 0; r < groups[g].rows.length; r++, at++) {
+        var row = groups[g].rows[r];
+        if (row.fixed || !row.label) continue;
+        out.push({label: row.label, detail: page ? page.label : s.label, symbol: 'settings', section: s.id, sectionAt: n, page: page, from: from, row: at});
+        if (row.page && !page) add(s, n, row.page.rows(), row.page, at);
+      }
+    }
+    for (var i = 0; i < list.length; i++) add(list[i], i, list[i].rows(), null, 0);
+    return out;
+  }
+
+  function findSearch() {
+    var words = searchField.value.trim(), q = fold(words), box = searchNode.querySelector('.results');
+    searchRows = [];
+    searchLit = -1;
+    if (q) {
+      var ask = {label: trf('Ask Welly “{words}”', {words: words}), detail: 'Welly', symbol: 'sparkles', ask: words};
+      searchRows = best(searchApps(), q, TV.name === 'browser' ? 3 : 2).concat([ask], best(searchSettings(), q, 2));
+      if (QUESTION.test(q) || /\?$/.test(q)) { searchRows.splice(searchRows.indexOf(ask), 1); searchRows.unshift(ask); }
+    }
+    box.innerHTML = '';
+    for (var i = searchRows.length - 1; i >= 0; i--) (function (i) {
+      var row = el('div', 'r', box);
+      sym(searchRows[i].symbol, row);
+      el('span', 'label', row, searchRows[i].label);
+      el('span', 'detail', row, searchRows[i].detail);
+      row.onclick = function (e) { e.stopPropagation(); openResult(i); };
+    })(i);
+    setClass(box, 'some', searchRows.length > 0);
+  }
+
+  function lightSearch(i) {
+    var list = searchNode.querySelectorAll('.r');
+    searchLit = i;
+    for (var n = 0; n < list.length; n++) setClass(list[n], 'focus', list.length - 1 - n === i);
+    setClass(searchNode.querySelector('.bar'), 'focus', i < 0);
+    if (i < 0) searchField.focus();
+    else { searchField.blur(); if (spoken) spoken.textContent = searchRows[i].label; }
+  }
+
+  function gridAtBottom() {
+    return st.zone === Z.APPS && !mm && !menuNode && !naming && !guideNode && !searchNode && others.length > 0 &&
+      Math.floor(st.grid / COLS) === Math.floor((others.length - 1) / COLS);
+  }
+
+  function holdSearch() {
+    if (!searchTimer && gridAtBottom()) searchTimer = setTimeout(function () { if (gridAtBottom()) openSearch(); }, HOLD_MS);
+  }
+
+  function dropSearchHold() { clearTimeout(searchTimer); searchTimer = 0; }
+
+  function openSearch() {
+    Sound.sheet(true, 0.5);
+    var layer = searchNode = el('div', 'layer', $('stage'));
+    layer.id = 'searchbar';
+    el('div', 'veil', layer).onclick = function () { closeSearch(); };
+    var rise = el('div', 'rise', layer);
+    el('div', 'results', rise);
+    var bar = el('div', 'bar focus', rise);
+    sym('search', bar);
+    searchField = el('input', '', bar);
+    searchField.type = 'text';
+    searchField.placeholder = tr('Search');
+    searchField.setAttribute('aria-label', tr('Search'));
+    searchField.setAttribute('autocomplete', 'off');
+    searchField.setAttribute('spellcheck', 'false');
+    searchField.oninput = findSearch;
+    // LG's and Samsung's keyboards cover the bottom of the screen: the bar stands above them while one types.
+    searchField.onfocus = function () { if (TV.name !== 'browser') setClass(layer, 'raised', true); };
+    searchField.onblur = function () { setClass(layer, 'raised', false); };
+    searchRows = [];
+    searchLit = -1;
+    searchField.focus();
+    setTimeout(function () { setClass(layer, 'open', true); }, 20);
+  }
+
+  function closeSearch() {
+    var layer = searchNode;
+    if (!layer) return;
+    searchNode = null;
+    searchField.blur();
+    Sound.sheet(false, 0.5);
+    setClass(layer, 'open', false);
+    setTimeout(function () { if (layer.parentNode) layer.parentNode.removeChild(layer); }, 300);
+  }
+
+  function openResult(i) {
+    var r = searchRows[i];
+    if (!r) return;
+    Sound.select();
+    closeSearch();
+    if (r.app) { if (r.app.guide) openGuide(r.app.guide); else launcher(r.app.id, r.app.title)(); return; }
     closeSheets();
-    st.tab = TAB.WELLY;
-    st.zone = window.Welly ? Z.WELLY : Z.TABS;
-    updateFocus();
-    if (window.Welly) { if (forYou) Welly.forYou(); else if (Welly.type) Welly.type(); }
+    if (r.ask) {
+      st.tab = TAB.WELLY;
+      st.zone = window.Welly ? Z.WELLY : Z.TABS;
+      updateFocus();
+      if (window.Welly) Welly.ask(r.ask);
+      return;
+    }
+    settingsSection = r.section;
+    sectionRow = r.sectionAt;
+    settingsPage = r.page;
+    if (r.page) r.page.from = r.from;
+    st.row = r.row;
+    openSettings(true);
+  }
+
+  /** The bar's keys: letters go to its field; ↑ ↓ walk the results, OK (or the keyboard's Done) opens, Back closes. */
+  function searchKey(e) {
+    var k = e.keyCode, typing = document.activeElement === searchField;
+    if (k === TV.keys.up) { if (searchLit + 1 < searchRows.length) { lightSearch(searchLit + 1); Sound.tick(0.5); } else Sound.bump(0.5); }
+    else if (k === TV.keys.down) { if (searchLit >= 0) { lightSearch(searchLit - 1); Sound.tick(0.5); } }
+    else if (k === TV.keys.ok || k === 65376) { if (!e.repeat) { if (searchLit < 0 && !typing) searchField.focus(); else openResult(Math.max(0, searchLit)); } }
+    else if (k === TV.keys.back || k === 27) closeSearch();
+    else if (k === 65385) searchField.blur();   // Samsung's keyboard, cancelled
+    else if (typing) return;
+    e.preventDefault();
   }
 
   /** "Apple", where Apple Music goes: Apple Music (installed, else its guide), then FaceTime, Fitness+ and Podcasts. */
@@ -534,8 +683,6 @@
 
   /** OK on a guide: its card over the home screen; OK or Back closes it. */
   function openGuide(key) {
-    if (key === 'search') { Sound.select(); openSearch(); return; }
-    if (key === 'foryou') { Sound.select(); openSearch(true); return; }
     var g = GUIDES[key];
     closeGuide(true);
     var layer = guideNode = el('div', 'layer', $('stage'));
@@ -3969,6 +4116,7 @@
 
   function closeSheets() {
     var z = st.zone;
+    closeSearch();
     if (z === Z.APPS || z === Z.SETTINGS || z === Z.RECENTS || z === Z.EDIT || z === Z.LANG || z === Z.WALLPAPER || z === Z.ABOUT) {
       Sound.sheet(false, 0.5);
     }
@@ -4428,7 +4576,7 @@
       [tr('tip|Hold OK on an App'), tr('Hold OK on any app for its menu: Edit Home Screen, Require Passcode, App Info or Remove App.')],
       [tr('tip|Make a Folder'), tr('In Edit Home Screen, rest an app on another to make a folder. Play/Pause, or holding OK, opens the move menu.')],
       [tr('tip|Undo'), tr('Moved an app or made a folder by mistake? Press OK right away to undo it.')],
-      [tr('tip|Search'), tr('Search, in All Apps, finds movies and shows on the apps this TV has.')],
+      [tr('tip|Search'), tr('At the bottom of All Apps, hold ↓ to search apps, settings, movies and shows, or to ask Welly.')],
       [tr('tip|Control Center'), tr('Go up to the round button beside your name for Wi-Fi, sound, Do Not Disturb, the sleep timer and more.')],
       [tr('tip|Switch Profiles'), tr('Select your name at the top right to switch to another profile.')],
       [tr('tip|Next Screensaver Look'), tr('While the screensaver shows, press ↑ for the next look.')],
@@ -5476,8 +5624,7 @@
     var changesValue = (zone === Z.SETTINGS && dx) || (zone === Z.EDIT && dx);
     if (snapshot() !== before || changesValue) {
       // Where it landed is read on the next frame, after the motion loop's writes: one layout, not one more per key (audit 5.9).
-      var column = st.zone === Z.SHELF && st.tab === TAB.TV ? st.shelf : -1;
-      requestAnimationFrame(function () { Sound.tick(focusPan(), column); });
+      requestAnimationFrame(function () { Sound.tick(focusPan()); });
     }
     else if (zone !== Z.HOUSE && zone !== Z.WELLY) { Sound.bump(0.5 + 0.2 * dx); bump(dx, dy); }
   }
@@ -5897,6 +6044,7 @@
     keyAt = now;
     Sound.wake();   // a browser holds audio until a key
     if (fieldKey(k)) return;
+    if (searchNode) { touch(); searchKey(e); return; }
     var typing = st.zone === Z.WELLY && window.Welly && Welly.typing();
     // The volume works over everything (the intro, the lock, the screensaver): the TV's keys, + and − on a keyboard.
     if (volumeKey(e, typing)) { e.preventDefault(); return; }
@@ -5971,7 +6119,7 @@
     if (k === TV.keys.left) move(-1, 0);
     else if (k === TV.keys.right) move(1, 0);
     else if (k === TV.keys.up) move(0, -1);
-    else if (k === TV.keys.down) move(0, 1);
+    else if (k === TV.keys.down) { move(0, 1); holdSearch(); }
     else if (k === TV.keys.ok) {
       // OK squishes what's focused on the press and acts on the release, as the Android app and tvOS do.
       e.preventDefault();
@@ -6004,7 +6152,7 @@
   document.addEventListener('keyup', function (e) {
     var k = e.keyCode;
     if (k === 72) { homeUp(); return; }
-    if (isArrow(k)) { setScrub(false); return; }
+    if (isArrow(k)) { setScrub(false); dropSearchHold(); return; }
     if (k !== TV.keys.ok || !okDown) return;
     if (okDown === 'move') {   // a press while moving: put down on release, unless the hold opened the menu
       okDown = false;

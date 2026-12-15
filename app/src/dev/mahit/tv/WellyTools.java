@@ -197,7 +197,6 @@ final class WellyTools {
                 case "watch_tab": return watchTab();   // DuoRemote's Watch tab; not in schema()
                 case "lights_state": return lightsState();   // Phone Remote's Lights card; not in schema()
                 case "wake_info": return wakeInfo();   // DuoRemote's Turn On button; not in schema()
-                case "for_you": return forYou();   // All Apps' For You tile; not in schema()
                 case "play_here": return playHere(a.optString("app"), a.optString("title"), a.optString("link"), a.optLong("position_ms"));   // another TV's move_to_tv; not in schema()
                 case "home": {
                     Result r = new Result(HomeAssistant.command(context, a.optString("action", "list"), a.optString("name"),
@@ -399,18 +398,6 @@ final class WellyTools {
             if (r.cards.size() < 3) r.cards.add(mediaCard(p, true));
         }
         r.json = new JSONObject().put("my_list", out).put("note", out.length() == 0 ? "My List is empty" : "cards show the first three").toString();
-        return r;
-    }
-
-    /** This hour's picks (the Top Shelf's), those on this TV's apps, as media cards: For You in All Apps (audit 9.14). */
-    private Result forYou() throws JSONException {
-        Result r = new Result("");
-        for (Recs.Pick p : Recs.get(context).now()) {
-            if (p.photo != null || p.pkg == null || r.cards.size() >= WellyView.MAX_CARDS) continue;
-            seen.put(p.id, p);
-            r.cards.add(mediaCard(p, true));
-        }
-        r.json = new JSONObject().put("count", r.cards.size()).toString();
         return r;
     }
 

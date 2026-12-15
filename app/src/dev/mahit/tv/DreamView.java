@@ -1522,17 +1522,17 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             Spec sp = at(index);
             Loaded ls = new Loaded(index, sp);
             if (sp.dir != null) {   // sent with tools/scene.py: the glass is baked from the photo itself
-                ls.bg = file(new File(sp.dir, "bg.jpg"), width);
-                ls.fg = file(new File(sp.dir, "fg.webp"), width);
-                Bitmap raw = file(new File(sp.dir, "bg.jpg"), 480);
+                ls.bg = zoom(file(new File(sp.dir, "bg.jpg"), width));
+                ls.fg = zoom(file(new File(sp.dir, "fg.webp"), width));
+                Bitmap raw = zoom(file(new File(sp.dir, "bg.jpg"), 480));
                 ls.glass = bake(raw, sp.darkClock, false);
                 raw.recycle();
                 ls.inks = inks(ls.bg, sp);
                 return ls;
             }
-            ls.bg = asset(c, "scenes/scene-" + sp.id + ".jpg", width);
-            if (!sp.water) ls.fg = asset(c, "scenes/scene-" + sp.id + "-fg.webp", width);
-            Bitmap raw = asset(c, "scenes/scene-" + sp.id + "-glass.jpg", 480);   // baked down to 120 px anyway
+            ls.bg = zoom(asset(c, "scenes/scene-" + sp.id + ".jpg", width));
+            if (!sp.water) ls.fg = zoom(asset(c, "scenes/scene-" + sp.id + "-fg.webp", width));
+            Bitmap raw = zoom(asset(c, "scenes/scene-" + sp.id + "-glass.jpg", 480));   // baked down to 120 px anyway
             ls.glass = bake(raw, sp.darkClock, false);
             if (sp.water) ls.wet = bake(raw, false, true);
             raw.recycle();
@@ -1540,11 +1540,27 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             return ls;
         }
 
+        /**
+         * How far the scenes are zoomed in past filling the screen (owner's wish 2026-12-14: closer, the mountains up
+         * around the clock, the water behind the Dock), about a point low in the picture. The photo, its cut-out and its
+         * glass all go through it, so they still line up; the clock and the date keep their size and place.
+         */
+        static final float ZOOM = 1.12f, ZOOM_Y = 0.6f;
+
+        static Bitmap zoom(Bitmap b) {
+            int w = b.getWidth(), h = b.getHeight(), cw = Math.round(w / ZOOM), ch = Math.round(h / ZOOM);
+            Bitmap part = Bitmap.createBitmap(b, (w - cw) / 2, Math.round((h - ch) * ZOOM_Y), cw, ch);
+            Bitmap out = Bitmap.createScaledBitmap(part, w, h, true);
+            if (part != out && part != b) part.recycle();
+            if (b != out) b.recycle();
+            return out;
+        }
+
         /** Scene `index`'s photo alone, no wider than `maxWidth` (Settings' wallpaper when Home left none). Off the UI thread. */
         static Bitmap photo(Context c, int index, int maxWidth) throws java.io.IOException {
             refresh(c);
             Spec sp = at(index);
-            return sp.dir != null ? file(new File(sp.dir, "bg.jpg"), maxWidth) : asset(c, "scenes/scene-" + sp.id + ".jpg", maxWidth);
+            return zoom(sp.dir != null ? file(new File(sp.dir, "bg.jpg"), maxWidth) : asset(c, "scenes/scene-" + sp.id + ".jpg", maxWidth));
         }
 
         /** The photo's own clock and date colours (ClockInk.auto), read from a 96 × 54 copy of it. */

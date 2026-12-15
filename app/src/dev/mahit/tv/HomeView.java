@@ -4918,8 +4918,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** Sets the springs' targets from the current focus (snap: no animation). */
     private void retarget(boolean snap) {
-        // The tick of this move plays where the focus lands, and on the Dock at its column's pitch (Click.DOCK).
-        click.focusAt(focusPan(), tab == TAB_TV && !sheetOpen && folderOpen == null && zone == Z_SHELF ? shelfIndex : -1);
+        click.focusAt(focusPan());   // the tick of this move plays where the focus lands
         revealShelf(snap);
         // Only the group whose focus changed is redrawn (moving along the shelf doesn't redraw the hero or capsule).
         // Moving: the cursor shows where things go, and the tiles' springs show what it's on (aimCursor), not the focus.
@@ -5226,10 +5225,12 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         c.restore();
     }
 
-    /** An app's card, small and flat (the folder's previews): its tile image, or its colour with its symbol. */
+    /** An app's card, small and flat (the folder's previews, Search): its colours with its logo, or its tile image. */
     private void drawMini(Canvas c, HomeApps.Item it, RectF r) {
         float rr = 10 * k;
-        if (it.tile != null && it.tileShader != null) {
+        int[] style = TILE_STYLE.get(it.key);
+        if (style == null) style = it.style;
+        if ((it.logo == null || style == null) && it.tile != null && it.tileShader != null) {
             miniMatrix.setScale(r.width() / it.tile.getWidth(), r.height() / it.tile.getHeight());
             miniMatrix.postTranslate(r.left, r.top);
             it.tileShader.setLocalMatrix(miniMatrix);
@@ -5241,12 +5242,17 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             it.tileShader.setLocalMatrix(null);
         } else {
             fill.setShader(null);
-            fill.setColor(it.style != null ? it.style[1] : 0xFF48484A);
+            fill.setColor(style != null ? style[1] : it.logo != null ? 0xFF161618 : 0xFF48484A);
             c.drawRoundRect(r, rr, rr, fill);
-            if (it.logo != null && it.style != null) {   // a composed icon (the Apple guides): its emblem at half height
-                float eh = r.height() * 0.5f, ew = eh * it.logo.getWidth() / it.logo.getHeight();
+            if (it.logo != null) {   // its emblem at half height, a wide wordmark at most 76% of the width
+                int mode = style == null ? 0 : style[2];
+                Bitmap logo = mode == 2 && it.logoDark != null ? it.logoDark : it.logo;
+                float ew = Math.min(r.height() * 0.5f * logo.getWidth() / logo.getHeight(), r.width() * 0.76f);
+                float eh = ew * logo.getHeight() / logo.getWidth();
                 miniDst.set(r.centerX() - ew / 2, r.centerY() - eh / 2, r.centerX() + ew / 2, r.centerY() + eh / 2);
-                Rtl.bitmap(c, it.logo, null, miniDst, bitmapPaint);
+                bitmapPaint.setColorFilter(mode == 1 ? whiteLogo : null);
+                Rtl.bitmap(c, logo, null, miniDst, bitmapPaint);
+                bitmapPaint.setColorFilter(null);
             }
         }
     }
@@ -5912,7 +5918,17 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 if (down) move(0, -1);
                 return true;
             case KeyEvent.KEYCODE_DPAD_DOWN:
-                if (down) move(0, 1);
+                if (down) {
+                    move(0, 1);
+                    // Held on All Apps' last row: the search bar rises from the bottom edge (SearchBar).
+                    if (!searchArmed && gridAtBottom()) {
+                        searchArmed = true;
+                        handler.postDelayed(searchHold, HOLD_MS);
+                    }
+                } else {
+                    searchArmed = false;
+                    handler.removeCallbacks(searchHold);
+                }
                 return true;
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:
@@ -6236,17 +6252,6 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             if (it.kind == HomeApps.FOLDER) {
                 click.open();
                 openFolder(it, r);
-                return;
-            }
-            if (it.kind == HomeApps.SEARCH) {
-                click.open();
-                openSearch();
-                return;
-            }
-            if (it.kind == HomeApps.FOR_YOU) {
-                click.open();
-                toWelly();
-                welly.forYou();
                 return;
             }
         } else if (zone == Z_HERO) {
@@ -8803,12 +8808,60 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         welly.listen();
     }
 
-    /** Search (All Apps): a title typed (Phone Remote's keyboard works too), then the Welly tab shows what TMDB found. */
+    private boolean searchArmed;
+    private final Runnable searchHold = () -> {
+        if (searchArmed && gridAtBottom()) openSearch();
+    };
+
+    /** All Apps open (no folder, nothing being moved) with the focus on its last row. */
+    private boolean gridAtBottom() {
+        if (!sheetOpen || folderOpen != null || board != null || others.isEmpty()) return false;
+        return gridIndex / COLUMNS == (others.size() - 1) / COLUMNS;
+    }
+
+    /**
+     * Search (iOS 26's bar, SearchBar): this TV's apps (the Dock's, All Apps' and their folders'), Welly's settings
+     * (not in Kids mode), Movies & Shows on the Welly tab and Ask Welly. Phone Remote's keyboard types in it too.
+     */
     private void openSearch() {
-        Sheet.ask(activity, dark() > 0.5f, Ui.tr("Search"), Ui.tr("Movies and shows"), Ui.tr("Search"), 0, words -> {
-            if (words.trim().isEmpty()) return;
-            toWelly();
-            welly.search(words.trim());
+        List<HomeApps.Item> apps = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        List<HomeApps.Item> all = new ArrayList<>(shelf);
+        all.addAll(others);
+        for (int i = 0; i < all.size(); i++) {
+            HomeApps.Item it = all.get(i);
+            if (it.kind == HomeApps.FOLDER) {
+                if (it.children != null) all.addAll(it.children);
+            } else if (it.label != null && it.key != null && seen.add(it.key) && it.kind != HomeApps.ALL_APPS) {
+                apps.add(it);
+            }
+        }
+        searchArmed = false;
+        click.sheet(true, 0.5f);
+        SearchBar.show(activity, dark() > 0.5f, apps, !AppLock.kids(getContext()), new SearchBar.Go() {
+            @Override public void app(HomeApps.Item it) {
+                if (!HomeApps.open(activity, it, null)) showToast(Ui.trf("Couldn’t open {app}.", "app", it.label));
+            }
+
+            @Override public void icon(Canvas c, HomeApps.Item it, RectF r) {
+                drawMini(c, it, r);
+            }
+
+            @Override public void setting(String key) {
+                getContext().startActivity(new android.content.Intent(getContext(),
+                        "sidebar".equals(Prefs.settingsStyle()) ? SettingsSidebar.class : SettingsActivity.class)
+                        .putExtra(SettingsActivity.EXTRA_SETTING, key));
+            }
+
+            @Override public void titles(String words) {
+                toWelly();
+                welly.search(words);
+            }
+
+            @Override public void ask(String words) {
+                toWelly();
+                welly.ask(words);
+            }
         });
     }
 

@@ -580,9 +580,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   SmartTube (docs/notes/TODO.md Phase 6): a YouTube video link (`TrailerView.youTubeVideo`: a YouTube-channel pick) and Welly's
   `youtube` search open in SmartTube where one of `HomeApps.SMART_TUBE` takes the intent (`smartTube`), else in
   YouTube as before. The remote's YouTube button stays YouTube unless Remote Buttons picks SmartTube.
-  Pitched Dock ticks (docs/notes/TODO.md Phase 6): on the TV tab's Dock the focus tick plays at its column's pitch (`Click.DOCK`,
-  web `DOCK` in sound.js: 4/5 × C D E G A C, just intonation, again past six), without the usual small detune; elsewhere
-  it's unchanged. A game controller connecting (an input device with gamepad buttons and sticks: TV remotes that call
+  Dock ticks are the same tick as everywhere (the pitched ones, PR 125, were undone: owner's wish 2026-12-14). A game controller connecting (an input device with gamepad buttons and sticks: TV remotes that call
   themselves gamepads have none; the web's `gamepadconnected`) shows "{name} connected" with a rising arpeggio
   (`Click.controller`), once a minute per controller, only while the home screen shows.
   Settings pages (owner's wish 2026-12-13, as iOS and tvOS Settings): long groups live on their own page, pushed from a
@@ -596,8 +594,11 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   came since it was opened and OK lists the latest. Kids Daily Limit (`AppLock.dailyLimit`, "!kids <minutes>" on the
   lock file's first line): `KeysOverlay.checkLimit` sums today's Screen Time each minute and, once past it, brings the
   home screen back with "Time’s Up" (`HomeActivity.EXTRA_TIMES_UP`). Google TV only.
-  For You (All Apps, after Search; audit 9.14): this hour's picks, the Top Shelf's, as Welly cards without asking the
-  brain (`WellyTools` `for_you`, kept out of `schema()`; web `Welly.forYou`).
+  Search (`SearchBar`, owner's wish 2026-12-14, after iOS 26's Home Screen; web `openSearch`): ↓ held on All Apps' last row
+  (`gridAtBottom`, `HOLD_MS`) raises a glass capsule from the bottom edge with the keyboard up. It finds this TV's apps
+  (folders' too) and Settings rows (`Catalog.find`, opened with `EXTRA_SETTING`; not in Kids mode) as you type, and always
+  offers Movies & Shows (`WellyView.search`, Google TV only) and Ask Welly; the top hit is nearest the field. It replaced All
+  Apps' Search and For You tiles (the owner: Welly does both). Its window's root is mirrored, its field turned back (`Rtl`).
   Reminders (`Reminders`): Welly's `reminder` tool sets, lists and cancels them from what was said ("in 20 minutes", "at 8
   pm"; `Reminders.Plan` parses it, `tools/RemindersTest.java`), kept in `reminders.txt`, which `:home` and `:keys` both
   read. One exact alarm for the earliest wakes `Reminders$Alarm` in `:keys`, whose pop-up shows over any app in the key
@@ -611,7 +612,8 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
 - Clock Scenes (`Prefs.wallpaper` `live:clock`, the default; every profile moved to it once, `clockScenes`): couch-tv's
   five scenes and BetterTab's four (Mountain Night, Prairie Dusk, Green Valley, Misty Lake; MIT) behind the TV tab, each a `Backdrop.plain` photo (no scrims, so the cut-out lines up) with its glass
   clock, cut-out and date on a strip over it (`DreamView.Nature.strip`, the Nature Clock's drawing, the date dropped
-  under the tab bar), the strip every minute, built on `LOADER`. Which scene shows comes from the clock alone
+  under the tab bar), the strip every minute, built on `LOADER`. The photo, cut-out and glass are all zoomed in 1.12×
+  (`Nature.ZOOM`, web `drawZoomed`; owner's wish 2026-12-14). Which scene shows comes from the clock alone
   (`Nature.forTime`, web `Saver.firstScene`): one that suits the part of the day, the next of them on each quarter hour,
   sent scenes in every part (owner's wish, 2026-12-10: never moved on by what you do).
   Behind Home, Welly and the app grid the scene shows without its clock, blurred as the iPhone's Home Screen blurs its
