@@ -92,6 +92,11 @@ final class WellyTools {
                     + "and last air dates), or trailer (plays its trailer on the TV). Use the title_id from a search, or a title's name.",
                     "!what:string:series, next_episode or trailer", "title_id:integer:TMDB id", "kind:string:movie or tv",
                     "title:string:The title's name, if there's no id (else what they watched last)"));
+            tools.put(tool("routine", "This person's routines: one name runs several steps (\"when I say movie night, turn the lights off, "
+                    + "turn on Do Not Disturb and open Netflix\"). Saying the name runs them; you don't run them. Each step must be a plain "
+                    + "request, as they'd say it. Up to 10 each.", "!action:string:save, list or delete",
+                    "name:string:Its name, short: movie night (save, delete)",
+                    "steps:string:For save, the steps in plain English words (whatever language they spoke), joined by and: lights off and turn on do not disturb and open netflix"));
             tools.put(tool("wikipedia", "Facts about a person, place or thing from Wikipedia: its short description and first paragraph. "
                     + "Use it for \"who is…\", \"tell me about…\", \"what is…\" when it isn't about this TV or a film's cast (insight). "
                     + "Only the search words are sent. Say it's from Wikipedia; don't add facts it doesn't have.",
@@ -219,6 +224,7 @@ final class WellyTools {
                         ? team(a.optString("team").trim(), a.optString("league").trim()) : scores(a.optString("league", "nfl"));
                 case "title_info": return titleInfo(a.optString("what"), a.optInt("title_id"), a.optString("kind"), a.optString("title"));
                 case "wikipedia": return wikipedia(a.optString("query"));
+                case "routine": return routine(a.optString("action", "list"), WellyWords.routineName(a.optString("name")), a.optString("steps").trim());
                 case "rate": return rate(a.optBoolean("like"), a.optInt("title_id"), a.optString("title"));
                 case "weather": return weather(a.optString("place"));
                 case "cast_crossref": return castCrossref(a.optInt("title_id"), a.optString("kind", "movie"));
@@ -1446,6 +1452,42 @@ final class WellyTools {
         if (e == null) return JSONObject.NULL;
         return new JSONObject().put("date", e.optString("air_date")).put("season", e.optInt("season_number"))
                 .put("episode", e.optInt("episode_number")).put("name", e.optString("name"));
+    }
+
+    /** Routines: kept per profile, only steps Welly understands on its own, so they run the same with or without an AI. */
+    private Result routine(String action, String name, String steps) throws Exception {
+        if (memory == null) return error("routines aren't kept for this profile");
+        Map<String, String> all = memory.routines();
+        if (action.equals("list")) {
+            JSONArray out = new JSONArray();
+            for (Map.Entry<String, String> e : all.entrySet()) out.put(new JSONObject().put("name", e.getKey()).put("steps", e.getValue()));
+            Result r = new Result(new JSONObject().put("routines", out).put("most", WellyMemory.ROUTINES).toString());
+            r.say = all.isEmpty() ? Ui.tr("You have no routines yet.") : TextUtils.join(", ", all.keySet());
+            return r;
+        }
+        if (name.isEmpty()) return error("which routine? say its name");
+        if (action.equals("delete")) {
+            final String was = all.get(name);
+            if (was == null || !memory.dropRoutine(name)) return error("no routine called " + name);
+            Result r = new Result(new JSONObject().put("deleted", name).toString());
+            r.say = Ui.trf("Deleted {name}.", "name", name);
+            r.acted = true;
+            r.back = () -> memory.keepRoutine(name, was);
+            return r;
+        }
+        if (!action.equals("save")) return error("action is save, list or delete");
+        if (!WellyWords.steps(steps)) return error("each step must be a plain request Welly understands on its own (lights off, open Netflix, "
+                + "volume 20, do not disturb on…); say them that way");
+        final String was = all.get(name);
+        if (!memory.keepRoutine(name, steps)) return error("they have " + WellyMemory.ROUTINES + " routines already: one must go first");
+        Result r = new Result(new JSONObject().put("saved", name).put("steps", steps).toString());
+        r.say = Ui.trf("Done. Say “{name}” and I’ll do it.", "name", name);
+        r.acted = true;
+        r.back = () -> {
+            if (was == null) memory.dropRoutine(name);
+            else memory.keepRoutine(name, was);
+        };
+        return r;
     }
 
     /** Wikipedia in the TV's language (else English): the best match's description and lead, never a disambiguation page. */

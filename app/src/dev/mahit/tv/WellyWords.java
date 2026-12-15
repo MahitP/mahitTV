@@ -111,6 +111,10 @@ final class WellyWords {
         on("what do you (?:remember|know) about me|what have you learn(?:ed|t) about me", m -> new Call("know", "topic", "about_me"));
         on("what did you (?:do|change)|what have you (?:done|changed)", m -> new Call("know", "topic", "did"));
         on("undo(?: (?:that|it))?|(?:put|change|set) (?:it|that) back", m -> new Call("undo"));
+        // Routines (design §9): kept and run on the TV
+        on("when i say (.+)", m -> routine(m.group(1)));
+        on("(?:what|which) routines (?:do i have|have i got)|(?:list |show (?:me )?)?my routines", m -> new Call("routine", "action", "list"));
+        on("(?:delete|remove|forget) (?:the |my )?(.+?) routine|(?:delete|remove) (?:the |my )?(?!(?:that|this|it|them|everything|all)$)((?:(?! from | on | in ).)+)", m -> new Call("routine", "action", "delete", "name", routineName(first(m, 1, 2))));
         // What Welly remembers (design §6): the TV's own business, answered before any AI
         on("(?:that'?s wrong,? |actually,? |no,? )?i (?:really |do |actually )?(love|like|adore|enjoy|hate|can'?t stand|don'?t like|do not like|dislike|am not into|'?m not into) "
                 + "(?!(?:it|this|that|them|you|him|her)(?: |$)|to )(.+?)(?: now| too| a lot| so much| anymore)?", m -> like(m.group(1), m.group(2)));
@@ -163,7 +167,7 @@ final class WellyWords {
     static List<Call> parse(String words) {
         String w = tidy(words);
         if (w.isEmpty() || w.length() > 200) return Collections.emptyList();
-        if (!w.startsWith("remind me")) {   // "remind me to feed the cat and the dog" is one
+        if (!w.startsWith("remind me") && !w.startsWith("when i say")) {   // "remind me to feed the cat and the dog" is one, and a routine
             String[] parts = w.split("\\s*(?:,? and then |,? then |,? and (?!a half)|, )\\s*");
             if (parts.length > 1 && parts.length <= 6) {
                 List<Call> all = new ArrayList<>();
@@ -204,13 +208,39 @@ final class WellyWords {
         return w.replaceAll("(?<!\\bnot),? (?:please|thanks|thank you|for me)$", "").trim();   // "not for me" keeps it
     }
 
-    private static final List<String> PERSONAL = java.util.Arrays.asList("remember", "forget", "learning", "rate");
+    private static final List<String> PERSONAL = java.util.Arrays.asList("remember", "forget", "learning", "rate", "routine");
 
     /** Only what they say about themselves ("I hate horror", "call me Max", "that wasn't me"): kept before any AI hears it. */
     static boolean personal(List<Call> calls) {
         if (calls.isEmpty()) return false;
         for (Call c : calls) if (!PERSONAL.contains(c.tool) && !(c.tool.equals("show_setting") && "welly.forget".equals(c.args.get("key")))) return false;
         return true;
+    }
+
+    /** "movie night, lights off and open netflix": the shortest name (4 words at most) after which every step is understood. */
+    private static Call routine(String said) {
+        String w = said.replaceAll("^[\"'“]|[\"'”]", "");
+        String[] words = w.split(" ");
+        for (int n = 1; n <= 4 && n < words.length; n++) {
+            String name = routineName(String.join(" ", java.util.Arrays.asList(words).subList(0, n)).replaceAll(",$", ""));
+            String steps = String.join(" ", java.util.Arrays.asList(words).subList(n, words.length))
+                    .replaceAll("^,?\\s*(?:then |do |you |please |welly )*", "");
+            if (!name.isEmpty() && steps(steps)) return new Call("routine", "action", "save", "name", name, "steps", steps);
+        }
+        return null;
+    }
+
+    /** Steps a routine may keep: every part understood here, none a routine itself. */
+    static boolean steps(String steps) {
+        List<Call> all = parse(steps);
+        for (Call c : all) if (c.tool.equals("routine")) return false;
+        return !all.isEmpty();
+    }
+
+    /** A routine's name as it's kept and matched: "Start the Movie Night routine" → "movie night". */
+    static String routineName(String words) {
+        return tidy(words).replaceAll("^(?:start|run|do|begin|it'?s|time for|let'?s do) ", "").replaceAll("^(?:the|my) ", "")
+                .replaceAll(" routine$", "").replaceAll("[,.;:!?\"“”]", "").trim();
     }
 
     /** "max power" → "Max Power": the words came lower-cased. */

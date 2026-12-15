@@ -110,6 +110,21 @@ public final class WellyMemoryTest {
 
         m.wipe();
         check(m.told().isEmpty() && m.diary().isEmpty() && m.talk().equals("brief"), "clear: what it learned goes, the voice stays");
+        // Routines: 10 at most, kept across a restart, replaced by name; the suggestions line on by default; none for Guest.
+        java.io.File rf = java.io.File.createTempFile("routines", ".json");
+        rf.delete();
+        WellyMemory r = new WellyMemory(rf, true);
+        check(r.suggest(), "suggestions start on");
+        for (int i = 0; i < WellyMemory.ROUTINES; i++) check(r.keepRoutine("r" + i, "lights off"), "keeps " + i);
+        check(!r.keepRoutine("one too many", "lights off") && r.keepRoutine("r0", "open netflix"), "10 at most, but one can be replaced");
+        r.setSuggest(false);
+        check(r.dropRoutine("r1") && !r.dropRoutine("r1"), "deleted once");
+        WellyMemory reread = new WellyMemory(rf, true);
+        check(reread.routines().size() == 9 && "open netflix".equals(reread.routine("r0")) && !reread.suggest(), "kept across a restart");
+        r.wipe();
+        check(r.routines().size() == 9, "clearing what it remembers keeps routines");
+        check(!new WellyMemory(null, true).keepRoutine("x", "lights off"), "Guest keeps none");
+        rf.delete();
         System.out.println("WellyMemoryTest: " + checks + " checks passed");
     }
 }

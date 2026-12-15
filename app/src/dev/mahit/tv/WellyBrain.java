@@ -244,6 +244,15 @@ final class WellyBrain {
                 return keep(m, words, r);
             }
         }
+        String routine = m == null ? null : m.routine(WellyWords.routineName(words));
+        if (routine != null) {   // "movie night": its steps, on the TV; each is checked as if said ("Are you sure?" still asks)
+            Reply r = new Reply();
+            plain(WellyWords.parse(routine), r, p, t);
+            if (!goes(t)) return new Reply();
+            r.text = said(r);
+            r.mood = mood(r);
+            return keep(m, words, r);
+        }
         List<WellyWords.Call> own = WellyWords.parse(words);
         if (WellyWords.personal(own)) {   // "I hate horror", "call me Max", "that wasn't me": the TV's own business, no AI
             Reply r = new Reply();

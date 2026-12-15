@@ -65,6 +65,13 @@ public final class WellyWordsTest {
             {"show me the rest of that series in order", "title_info what=series"}, {"the harry potter movies in order", "title_info what=series title=harry potter"},
             {"what did I watch in October?", "know topic=watched"}, {"what have I been watching lately", "know topic=watched"},
             {"have I seen Inception", "search_titles query=inception"},
+            // routines
+            {"when I say movie night turn the lights off and open Netflix", "routine action=save name=movie night steps=turn the lights off and open netflix"},
+            {"When I say \"bedtime\", lights off, then set a sleep timer for 30 minutes", "routine action=save name=bedtime steps=lights off, then set a sleep timer for 30 minutes"},
+            {"when I say good night", ""}, {"when I say movie night make me a sandwich", ""},
+            {"what routines do I have?", "routine action=list"}, {"delete movie night", "routine action=delete name=movie night"},
+            {"forget the movie night routine", "routine action=delete name=movie night"},
+            {"remove Dune from my list", ""}, {"delete that", ""},
             {"tell me about the Eiffel Tower", "wikipedia query=the eiffel tower"}, {"who is Tom Hanks", "wikipedia query=tom hanks"},
             {"what is a black hole?", "wikipedia query=black hole"}, {"who is that", "insight"}, {"what is playing", "whats_playing"},
             // something to watch
@@ -98,7 +105,8 @@ public final class WellyWordsTest {
         for (String[] s : SAID) same(s[0], s[1]);
         checks++;
         if (!WellyWords.personal(WellyWords.parse("I hate horror")) || WellyWords.personal(WellyWords.parse("lights off"))
-                || WellyWords.personal(WellyWords.parse("forget my reminders")) || !WellyWords.personal(WellyWords.parse("not for me"))) throw new AssertionError("personal: only what they say about themselves");
+                || WellyWords.personal(WellyWords.parse("forget my reminders")) || !WellyWords.personal(WellyWords.parse("not for me")) || !WellyWords.personal(WellyWords.parse("delete movie night"))
+                || !WellyWords.routineName("Start the Movie Night routine!").equals("movie night")) throw new AssertionError("personal: only what they say about themselves");
         for (String y : new String[] {"yes", "Yes!", "yeah", "ok", "do it", "Yes, do it", "Ja"}) {
             checks++;
             if (!WellyWords.yes(y, "Ja")) throw new AssertionError("a yes: " + y);

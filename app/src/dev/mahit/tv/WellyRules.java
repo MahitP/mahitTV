@@ -41,7 +41,7 @@ final class WellyRules {
             {"tv_lock", "yyny"},   // a child leaves only with the manager's passcode
             {"lights", "yyyy"}, {"open_screen", "yyyy"},
             {"cast_crossref", "yyyn"}, {"catch_up", "yyyn"}, {"family_pick", "yyyn"}, {"my_list", "yyyn"}, {"continue_watching", "yyyn"},
-            {"remember", "yyyn"}, {"forget", "yyyn"}, {"rate", "yyyn"}, {"learning", "yynn"}, {"do_not_disturb", "yyny"},
+            {"remember", "yyyn"}, {"forget", "yyyn"}, {"rate", "yyyn"}, {"routine", "yyyn"}, {"learning", "yynn"}, {"do_not_disturb", "yyny"},
             {"scene", "yynn"}, {"home", "yynn"}, {"move_to_tv", "yynn"}, {"settings", "yynn"}, {"find_setting", "yynn"},
             {"change_setting", "yynn"}, {"show_setting", "yynn"}, {"undo", "yynn"}, {"tv_dock", "yynn"}, {"tv_recents", "yynn"},
             {"tv_say", "yynn"}, {"close_app", "aann"}, {"screen_off", "aana"},
