@@ -50,9 +50,31 @@ final class WellySay {
             case "whats_playing": return o.optString("title").isEmpty() ? Ui.tr("Nothing is playing.")
                     : o.optString("title") + (o.optString("app").isEmpty() ? "" : " · " + o.optString("app"));
             case "weather": return o.optString("now") + " · " + o.optString("sky") + " · " + o.optString("high") + " / " + o.optString("low");
-            case "search_titles": return found(o.optJSONArray("results"));
+            case "search_titles": {
+                JSONArray all = o.optJSONArray("results");
+                JSONObject first = all == null ? null : all.optJSONObject(0);
+                if (first != null && !a.optString("query").isEmpty() && first.optBoolean("watched_already")) return Ui.trf("You’ve seen {title}.", "title", first.optString("title"));
+                return found(all);
+            }
+            case "title_info": {
+                if (o.has("playing_trailer_of")) return Ui.trf("Playing the trailer for {title}.", "title", o.optString("playing_trailer_of"));
+                if (!o.has("show")) return Ui.tr("Here’s what I found.");
+                JSONObject next = o.optJSONObject("next_episode");
+                return next == null || next.optString("date").isEmpty() ? Ui.tr("No next episode is announced yet.")
+                        : Ui.trf("The next episode is out {date}.", "date", day(next.optString("date")));
+            }
+            case "scores": {
+                JSONObject g = o.optJSONObject("last_game");
+                if (g != null && g.has("their_score")) {
+                    String score = g.optString("their_score") + "–" + g.optString("other_score");
+                    String team = o.optString("team");
+                    return !g.has("won") ? Ui.trf("{team} drew {score}.", "team", team, "score", score)
+                            : g.optBoolean("won") ? Ui.trf("{team} won {score}.", "team", team, "score", score)
+                            : Ui.trf("{team} lost {score}.", "team", team, "score", score);
+                }
+                return Ui.tr("Here’s what I found.");
+            }
             case "whats_on":
-            case "scores":
             case "family_pick":
             case "cast_crossref": return Ui.tr("Here’s what I found.");
             case "insight": {
@@ -70,6 +92,16 @@ final class WellySay {
                 if (o.has("removed")) return Ui.trf("Took {title} off My List.", "title", o.optString("removed"));
                 return found(o.optJSONArray("my_list"));
             default: return Ui.tr("Done.");
+        }
+    }
+
+    /** "2027-01-14" as the TV's language writes a day. */
+    private static String day(String iso) {
+        try {
+            java.util.Date d = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).parse(iso);
+            return java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG, Ui.locale()).format(d);
+        } catch (Exception e) {
+            return iso;
         }
     }
 

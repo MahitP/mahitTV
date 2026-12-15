@@ -122,6 +122,17 @@ final class WellyWords {
         on("(?:(?:start|keep) learning|(?:you can )?learn again)(?: (?:from )?(?:what i watch|me))?(?: again)?", m -> new Call("learning", "action", "on"));
         on("(?:don'?t|do not) learn (?:from )?(?:this |anything )?(?:tonight|today|now)|no learning tonight", m -> new Call("learning", "action", "tonight"));
         on("(?:that|it|this) (?:wasn'?t|was not) me|(?:that|it) was(?:n'?t| not) (?:me|mine)|not me", m -> new Call("learning", "action", "not_me"));
+        on("(?:that'?s |that is |it'?s |it is )?not (?:for me|my thing|my kind of thing)|i'?m not into (?:it|that|this)|not (?:that|this) one", m -> new Call("rate", "like", "false"));
+        on("i (?:really )?(?:loved|liked|enjoyed) (?:that|it|this)(?: one)?|loved it|(?:that|it) was (?:great|amazing|so good|awesome|brilliant)", m -> new Call("rate", "like", "true"));
+        on("my (?:favou?rite )?team is (?:the )?(.+)", m -> new Call("remember", "kind", "team", "about", capitals(m.group(1)), "like", "true"));
+        // Better picks and more knowledge (design §11, §3.6, §3.7)
+        on("how did my team do|did my team win|(?:when do(?:es)? my team play|my team'?s (?:next )?(?:game|match|score))(?: next)?", m -> new Call("scores", "mine", "true"));
+        on("how did the (.+?) do|did the (.+?) win|when do(?:es)? the (.+?) play(?: next)?", m -> new Call("scores", "team", first(m, 1, 2, 3)));
+        on("(?:play|show|watch)(?: me)? (?:the |a |its )?trailer(?: (?:for|of) (.+))?", m -> new Call("title_info", "what", "trailer", "title", m.group(1)));
+        on("when(?:'?s| is| does) the next episode(?: of (.+?))?(?: (?:come out|out|on|air))?|when does (?:it|this show|the show) come back", m -> new Call("title_info", "what", "next_episode", "title", m.group(1)));
+        on("(?:show me )?the rest of (?:that|the|this) (?:film |movie )?series(?: in order)?|(?:what order (?:do i|should i) watch )?(?:the )?(.+?) (?:movies|films) in order", m -> new Call("title_info", "what", "series", "title", m.group(1)));
+        on("what (?:did|have) i (?:watch|watched|been watching)(?: (?:in \\w+|last month|this month|lately|recently|this year))?", m -> new Call("know", "topic", "watched"));
+        on("have i (?:seen|watched) (.+?)(?: before)?", m -> new Call("search_titles", "query", m.group(1)));
         // Something to watch
         on("(?:what(?:'?s| is) on |show(?: me)? |open )?my list", m -> new Call("my_list", "action", "list"));
         on("(?:a |something |a film |a movie |pick (?:something|a film|a movie) )?for (?:everyone|everybody|the family|all of us|us all)|family (?:pick|film|movie)(?: night)?", m -> new Call("family_pick", "profiles", "everyone"));
@@ -189,10 +200,10 @@ final class WellyWords {
         w = w.replaceAll("[.!?…]+$", "").trim();
         w = w.replaceAll("^(?:(?:hey|hi|ok|okay) )?welly[,!.]? ?", "");
         w = w.replaceAll("^(?:please |can you |could you |would you |will you |i'd like you to )+(?:please )?", "");
-        return w.replaceAll(",? (?:please|thanks|thank you|for me)$", "").trim();
+        return w.replaceAll("(?<!\\bnot),? (?:please|thanks|thank you|for me)$", "").trim();   // "not for me" keeps it
     }
 
-    private static final List<String> PERSONAL = java.util.Arrays.asList("remember", "forget", "learning");
+    private static final List<String> PERSONAL = java.util.Arrays.asList("remember", "forget", "learning", "rate");
 
     /** Only what they say about themselves ("I hate horror", "call me Max", "that wasn't me"): kept before any AI hears it. */
     static boolean personal(List<Call> calls) {

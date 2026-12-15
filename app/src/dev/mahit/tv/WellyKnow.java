@@ -47,6 +47,7 @@ final class WellyKnow {
             {"prices", "Bitcoin and other coins"},
             {"my_shows", "the shows and films this person is in the middle of"},
             {"about_me", "what they told you"},
+            {"watched", "what this person watched, by month, the last year (\"what did I watch in October?\")"},
             {"did", "what you did for them in the last hour"},
             {"help", "what you can and can't do for this person, and where your brain runs"},
     };
@@ -94,6 +95,7 @@ final class WellyKnow {
             case "prices": return prices();
             case "my_shows": return myShows();
             case "about_me": return aboutMe();
+            case "watched": return watched();
             case "did": return did();
             case "help": return help();
             default: return WellyTools.error("topics: " + topics(who.role));
@@ -313,6 +315,32 @@ final class WellyKnow {
         StringBuilder list = new StringBuilder();
         for (int i = Math.max(0, facts.size() - 5); i < facts.size(); i++) list.append(list.length() == 0 ? "" : "; ").append(facts.get(i));
         r.say = facts.isEmpty() ? Ui.tr("You haven’t told me anything yet.") : Ui.trf("You told me: {list}", "list", list);
+        return r;
+    }
+
+    /** Their diary by month, newest first: titles only, at most 150. Imported history has no dates, so it's only counted. */
+    private WellyTools.Result watched() throws JSONException {
+        WellyMemory m = tools.memory;
+        List<WellyMemory.Seen> diary = m == null ? new ArrayList<WellyMemory.Seen>() : m.diary();
+        java.text.SimpleDateFormat month = new java.text.SimpleDateFormat("yyyy-MM", Locale.ROOT);
+        Map<String, JSONArray> by = new java.util.TreeMap<>(java.util.Collections.reverseOrder());
+        int listed = 0, imported = 0;
+        for (WellyMemory.Seen s : diary) {
+            if (s.imported) {
+                imported++;
+                continue;
+            }
+            if (s.at <= 0 || listed >= 150) continue;
+            String k = month.format(s.at);
+            if (!by.containsKey(k)) by.put(k, new JSONArray());
+            by.get(k).put(s.title + (s.part >= Taste.FINISHED ? "" : s.part >= 0 ? " (part of it)" : ""));
+            listed++;
+        }
+        JSONObject months = new JSONObject();
+        for (Map.Entry<String, JSONArray> e : by.entrySet()) months.put(e.getKey(), e.getValue());
+        WellyTools.Result r = new WellyTools.Result(new JSONObject().put("by_month", months).put("imported_without_dates", imported)
+                .put("note", "only what was watched on this TV or opened from Welly; apps that don't report aren't in it").toString());
+        r.say = listed == 0 ? Ui.tr("Nothing yet.") : Ui.tr("Here’s what I found.");
         return r;
     }
 
