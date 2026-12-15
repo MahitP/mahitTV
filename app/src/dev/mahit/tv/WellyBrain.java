@@ -91,8 +91,6 @@ final class WellyBrain {
     private static final Pattern WATCHING = Pattern.compile("^\\s*(hey\\s+)?(welly[,!.\\s]*)?(what\\s+(am|was)\\s+i\\s+watching|"
             + "continue\\s+watching|pick\\s+up\\s+where\\s+i\\s+left\\s+off|where\\s+(did\\s+)?i\\s+(leave|left)\\s+off)\\b.*",
             Pattern.CASE_INSENSITIVE);
-    private static final Pattern FORGET = Pattern.compile("^\\s*(hey\\s+)?(welly[,!.\\s]*)?forget\\s+(that|it|this)\\b.*",
-            Pattern.CASE_INSENSITIVE);
 
     private final WellyTools tools;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -112,6 +110,24 @@ final class WellyBrain {
         this.memory = memory;
         this.profile = p;
         tools.memory = memory;
+    }
+
+    private volatile long learnedAt;
+
+    /** The Welly tab shows: the diary catches up with what they watched, on its own thread, at most once a minute. */
+    void learn() {
+        WellyMemory m = memory;
+        ProfileManager.Profile p = profile;
+        long now = System.currentTimeMillis();
+        if (m == null || p == null || p.guest() || now - learnedAt < 60_000) return;
+        learnedAt = now;
+        new Thread(() -> {
+            try {
+                tools.learn.learn(m, p);
+            } catch (RuntimeException e) {
+                AppLog.w("Welly learn: " + e.getClass().getSimpleName());
+            }
+        }, "welly-learn").start();
     }
 
     /** "What am I watching?", "Continue watching", "Pick up where I left off": straight to the profile's WatchLog. */
@@ -228,16 +244,21 @@ final class WellyBrain {
                 return keep(m, words, r);
             }
         }
-        if (FORGET.matcher(words).matches()) {
+        List<WellyWords.Call> own = WellyWords.parse(words);
+        if (WellyWords.personal(own)) {   // "I hate horror", "call me Max", "that wasn't me": the TV's own business, no AI
             Reply r = new Reply();
-            r.text = m != null && m.forgetLast() != null ? Ui.tr("Forgotten. It never happened.") : Ui.tr("There’s nothing to forget yet.");
-            return r;
+            plain(own, r, p, t);
+            if (!goes(t)) return new Reply();
+            r.text = said(r);
+            r.mood = mood(r);
+            return keep(m, words, r);
         }
         String where = where(tools.context, p);
         List<Brain> chain = chain(where);
         List<String> others = new ArrayList<>();
         for (ProfileManager.Profile o : ProfileManager.all(tools.context)) if (!o.guest()) others.add(o.name);
-        WellyVeil veil = new WellyVeil(p.name, others);
+        String call = m == null ? "" : m.name();
+        WellyVeil veil = new WellyVeil(call.isEmpty() ? p.name : call, others).also(p.name);
         boolean quota = false;
         Reply r = new Reply();   // one for all the brains: a step done by the first keeps its card
         for (Brain b : chain) {
@@ -312,7 +333,7 @@ final class WellyBrain {
     }
 
     /** One tool call for this person: checked, run at most once when it changes something, its cards and words kept in `r`. */
-    private WellyTools.Result step(String tool, JSONObject args, Reply r, ProfileManager.Profile p, WellyTurn t, boolean sure) {
+    private WellyTools.Result step(String tool, JSONObject args, Reply r, ProfileManager.Profile p, WellyTurn t, boolean sure) throws JSONException {
         String step = WellyTurn.step(tool, WellyTools.flat(args)), before = t.before(step);
         if (before != null) return new WellyTools.Result(before);
         running = tool;
@@ -336,13 +357,7 @@ final class WellyBrain {
             for (Map.Entry<String, String> e : c.args.entrySet()) args.put(e.getKey(), e.getValue());
             String tool = c.tool;
             if (tool.equals("lights") && !args.has("room")) {
-                // "mine" is the manager's room in the house; the others' aren't known yet.
-                String room = p.manager() ? "mine" : p.guest() ? "living" : "";
-                if (room.isEmpty() && !p.kids()) {
-                    r.said.add(Ui.tr("Which room?"));
-                    continue;
-                }
-                args.put("room", room);
+                args.put("room", p.guest() ? "living" : "mine");   // runFor asks "Which room?" when theirs isn't known
             }
             if (tool.equals("play")) {
                 if (args.has("query")) found = results(tools.runFor(p, "search_titles", args, false));
@@ -406,8 +421,12 @@ final class WellyBrain {
         }
         String ollama = Config.OLLAMA_URL.trim().replaceAll("/+$", "");
         if (!ollama.isEmpty()) {
-            // The last brain: a local 8B model needs longer than 6 s for a tool round, and there's nothing after it.
+            // A local 8B model needs longer than 6 s for a tool round.
             out.add(new Brain("ollama:" + Config.OLLAMA_MODEL, ollama + "/v1/chat/completions", "", Config.OLLAMA_MODEL, 20000));
+        }
+        if (!out.isEmpty()) {   // the last brain has nothing after it: it gets the time a slow answer needs
+            Brain last = out.remove(out.size() - 1);
+            out.add(new Brain(last.name, last.url, last.key, last.model, Math.max(last.readTimeout, 20000)));
         }
         return out;
     }
@@ -456,16 +475,32 @@ final class WellyBrain {
         s.append("Answer in ").append(lang.isEmpty() ? "English" : lang).append(".\n");
         profile(s, p);
         s.append("Now: ").append(new SimpleDateFormat("EEEE d MMMM yyyy, h:mm a", Locale.US).format(new Date())).append(".\n");
-        List<String> facts = m == null ? new ArrayList<>() : m.facts();
-        boolean any = false;
-        for (String f : facts) {
-            if (f.startsWith("Opened ")) continue;   // an older version noted every title opened: the history has them
-            if (!any) s.append("What they told you about themselves:\n");
-            any = true;
-            s.append("- ").append(f).append('\n');
+        List<String> facts = m == null ? new ArrayList<>() : m.facts(40);
+        if (!facts.isEmpty()) s.append("What they told you about themselves (always wins over a guess):\n");
+        for (String f : facts) s.append("- ").append(f).append('\n');
+        if (m != null && !p.guest()) {
+            String voice = voice(m.talk());
+            if (!voice.isEmpty()) s.append("They asked you to ").append(voice).append(": that comes before the tone above.\n");
+            long now = System.currentTimeMillis();
+            String taste = Taste.of(m.diary(), m.told(), now).line();
+            if (!taste.isEmpty()) {
+                s.append("A guess from what they watch, never stronger than what they said: ").append(taste).append(".\n");
+                if (m.mayGuess(now)) s.append("If it fits the moment, you may check one part of that guess lightly, once (\"You seem to like heist films. Right?\"), and remember their answer.\n");
+            }
         }
         if (b.name.startsWith("ollama:qwen3")) s.append("/no_think\n");   // Qwen3: skip the long reasoning, answer fast
         return s.toString();
+    }
+
+    /** Their Welly's voice (Settings › Welly › How Welly Talks), as the model is told it; "" for the usual. */
+    static String voice(String talk) {
+        switch (talk) {
+            case "warm": return "be warm and kind";
+            case "witty": return "be witty and playful";
+            case "brief": return "be as brief as you can: a few words";
+            case "calm": return "be calm and gentle, no jokes";
+            default: return "";
+        }
     }
 
     /** Who's watching: how to talk to them and a short idea of their taste. No id, and the name goes out veiled. */
@@ -488,8 +523,8 @@ final class WellyBrain {
                     .append("instead of it, and not when something failed or they're frustrated. In lights, the room \"mine\" is theirs.\n");
         } else {
             s.append("You're talking to ").append(p.name).append(", family on this TV. Be warm, call them by name now and then, ")
-                    .append("and fit your picks and tone to their own taste and history below. In lights, the room \"mine\" is the manager's, not ")
-                    .append("theirs: if they say \"my room\" and haven't told you which it is, ask.\n");
+                    .append("and fit your picks and tone to their own taste and history below. In lights, the room \"mine\" is their own (the TV asks ")
+                    .append("which it is if it doesn't know yet) and \"manager\" is the manager's room.\n");
         }
         if (!p.kids()) s.append("When they share a lasting taste or fact about themselves, call remember.\n");
         Context c = tools.context;

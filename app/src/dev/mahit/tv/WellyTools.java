@@ -109,7 +109,7 @@ final class WellyTools {
                     "profiles:string:Profile names, comma-separated, or everyone (the default)"));
             tools.put(tool("recap", "Spoiler-free material for one season of a show (episode summaries of that season only).",
                     "!title_id:integer:TMDB id of the show", "!season:integer:Season number"));
-            tools.put(tool("lights", "Turn lights on or off.", "!room:string:parents, mine, living or all",
+            tools.put(tool("lights", "Turn lights on or off.", "!room:string:mine (their own room), manager (the manager's), parents, living or all",
                     "fixture:string:lamp or bulb (leave out for every light in the room)", "!on:boolean:true to turn on"));
             tools.put(tool("scene", "Set a lighting scene: movie (lamps on, ceiling bulbs off), bright (all on), off (all off), sleep (all off and a 30 minute sleep timer).",
                     "!name:string:movie, bright, off or sleep"));
@@ -150,8 +150,17 @@ final class WellyTools {
                     "!key:string:The key, such as appearance.clock_colour", "!value:string:on, off, or one of its choices"));
             tools.put(tool("show_setting", "Open Welly's Settings at one setting, for one that takes a passcode or is only changed at the TV.",
                     "!key:string:The key from find_setting"));
-            tools.put(tool("remember", "Remember a lasting fact about this person (a taste, a show they're on). Only when they tell you something worth keeping.",
-                    "!fact:string:One short sentence"));
+            tools.put(tool("remember", "Remember something lasting this person told you about themselves: what they like or don't, what to call them, "
+                    + "how to talk to them, their room. It replaces what they said about the same thing before (\"that's wrong, I like musicals now\"). "
+                    + "Not for tonight's mood. Never their health, money, religion, politics or relationships, never other people, never a password, code, number or address.",
+                    "!about:string:Only the thing itself, short: horror, Tom Hanks, the Lakers. For room, the room's name. For talk: auto, warm, witty, brief or calm, or their own words",
+                    "kind:string:genre, title, franchise, person, team, app, name (what to call them), talk, room, birthday, bedtime, length (of films), never (don't show: spiders) or other (a short sentence)",
+                    "like:boolean:true if they like it, false if they don't; leave out for a plain fact"));
+            tools.put(tool("forget", "Forget what they told you: the newest thing, or everything with these words (\"forget that I like football\"). "
+                    + "To forget everything, use show_setting with welly.forget: only they can, on the TV.",
+                    "what:string:The words to look for (football); leave out for the newest"));
+            tools.put(tool("learning", "Learning their taste from what they watch: turn it on or off, pause it until the morning (\"don't learn tonight\"), "
+                    + "or take back the last title (\"that wasn't me\").", "!action:string:on, off, tonight or not_me"));
         } catch (JSONException ignored) {
         }
         return tools;
@@ -219,7 +228,10 @@ final class WellyTools {
                 case "youtube": return youtube(a.optString("query"));
                 case "settings": return settings(a.optString("page"));
                 case "tv_status": return tvStatus();
-                case "remember": return remember(a.optString("fact"));
+                case "remember": return learn.remember(memory, a.optString("kind", "other"), a.optString("about", a.optString("fact")),
+                        !a.has("like") ? 0 : a.optBoolean("like") ? 1 : -1);
+                case "forget": return learn.forget(memory, a.optString("what"));
+                case "learning": return learn.learning(memory, a.optString("action"));
                 case "find_setting": return setting("tv_find_setting", a);
                 case "change_setting": return setting("tv_set_setting", a);
                 case "show_setting": return setting("tv_show_setting", a);
@@ -232,6 +244,7 @@ final class WellyTools {
     }
 
     private final WellyUndo undo = new WellyUndo();
+    final WellyLearn learn = new WellyLearn(this);
 
     /** A new request to Welly: what it changes is undone together. */
     void begin() {
@@ -242,9 +255,24 @@ final class WellyTools {
      * One tool for Welly itself: what this profile may do (WellyRules) is checked here, so no brain gets past it. ToolServer
      * and Claude, with access levels of their own, use run. `sure`: the person has said yes to "Are you sure?".
      */
-    Result runFor(ProfileManager.Profile who, String name, JSONObject a, boolean sure) {
+    Result runFor(ProfileManager.Profile who, String name, JSONObject a, boolean sure) throws JSONException {
         if (!ProfileManager.current(context).id.equals(who.id)) return error("another profile is in use now: stop");
-        WellyRules.Answer may = WellyRules.allow(who.role, name, flat(a));
+        Map<String, String> asked = flat(a);
+        asked.remove("own_room");   // only this code says which room is theirs
+        if (name.equals("lights")) {
+            String room = a.optString("room").trim().toLowerCase(Locale.ROOT), own = WellyLearn.room(memory, who);
+            if (room.equals("mine") && own.isEmpty() && !who.kids() && !who.guest()) {
+                Result r = error("which room is theirs isn't known: ask, then remember it (kind room)");
+                r.say = Ui.tr("Which room?");
+                return r;
+            }
+            if (room.equals("mine") && !own.isEmpty()) room = own;
+            else if (room.equals("manager")) room = "mine";   // house.json's name for it
+            a = new JSONObject(a.toString()).put("room", room);
+            asked.put("room", room);
+            asked.put("own_room", own);
+        }
+        WellyRules.Answer may = WellyRules.allow(who.role, name, asked);
         if (may.allow == WellyRules.NO || may.allow == WellyRules.ASK && !sure) {
             Result r = new Result("{\"not_done\":" + JSONObject.quote(may.allow == WellyRules.ASK ? "they're being asked whether they're sure" : WellySay.why(may.why)) + "}");
             r.allow = may.allow;
@@ -320,7 +348,8 @@ final class WellyTools {
 
     /** What a brain is offered for this profile: the tools it may use (WellyRules), with Claude's the two share. */
     JSONArray schema(String role) {
-        List<String> may = WellyRules.tools(role);
+        WellyMemory m = memory;
+        List<String> may = WellyRules.tools(role, m == null ? "" : m.room());
         JSONArray out = new JSONArray();
         try {
             JSONArray own = schema();
@@ -384,6 +413,9 @@ final class WellyTools {
         if (Recs.key().isEmpty()) return error("no TMDB key on this TV, so no title search");
         String lang = "&language=" + tmdbLanguage() + "&include_adult=false";
         JSONArray found;
+        // What they don't like stays out of suggestions, but a title they name is theirs to find.
+        WellyLearn.Never never = query.trim().isEmpty() ? learn.never(memory) : new WellyLearn.Never();
+        int asked = Taste.genre(genre);
         if (!query.trim().isEmpty()) {
             String path = "/search/" + ("movie".equals(kind) || "tv".equals(kind) ? kind : "multi") + "?query=" + enc(query) + lang;
             found = tmdb(path).optJSONArray("results");
@@ -394,7 +426,12 @@ final class WellyTools {
             if (maxRuntime > 0) path.append("&with_runtime.lte=").append(maxRuntime);
             String g = genre.toLowerCase(Locale.ROOT);
             for (String[] row : GENRES) if (!g.isEmpty() && g.contains(row[0])) path.append("&with_genres=").append(k.equals("tv") ? row[2] : row[1]);
-            if (k.equals("movie") && AppLock.kids(context)) path.append("&certification_country=US&certification.lte=PG");
+            if (k.equals("movie")) {   // the page comes full; shows have other genre numbers, so they're only left out below
+                StringBuilder not = new StringBuilder();
+                for (int n : never.genres) if (n != asked) not.append(not.length() == 0 ? "&without_genres=" : ",").append(n);
+                path.append(not);
+                if (AppLock.kids(context)) path.append("&certification_country=US&certification.lte=").append(Kids.little(context) ? "G" : "PG");
+            }
             found = tmdb(path.toString()).optJSONArray("results");
             if (found != null) for (int i = 0; i < found.length(); i++) found.getJSONObject(i).put("media_type", k);
         }
@@ -403,6 +440,7 @@ final class WellyTools {
             JSONObject o = found.getJSONObject(i);
             String type = o.optString("media_type", kind);
             if (!"movie".equals(type) && !"tv".equals(type)) continue;
+            if (never.has(o.optLong("id"), o.optString("movie".equals(type) ? "title" : "name"), genres(o, "tv".equals(type)), asked)) continue;
             Recs.Pick p = pick(o, type);
             findApp(p);
             if (!allowed(p)) continue;
@@ -415,11 +453,26 @@ final class WellyTools {
             seen.put(p.id, p);
             out.put(new JSONObject().put("title_id", p.id).put("kind", p.kind).put("title", p.title).put("year", p.year)
                     .put("rating", Math.round(p.rating * 10) / 10.0).put("app", p.pkg == null ? JSONObject.NULL : Recs.serviceName(p))
-                    .put("overview", cut(p.overview, 160)));
+                    .put("watched_already", memory != null && memory.watched(p.id, p.title)).put("overview", cut(p.overview, 160)));
             if (r.cards.size() < cards && (p.pkg != null || withApp.indexOf(p) < cards)) r.cards.add(mediaCard(p, true));
         }
         r.json = new JSONObject().put("results", out).put("note", out.length() == 0 ? "nothing found" : "cards show the first three").toString();
         return r;
+    }
+
+    /** A search result's genres, as TMDB's film ones. */
+    private static List<Integer> genres(JSONObject o, boolean tv) {
+        List<Integer> out = new ArrayList<>();
+        JSONArray ids = o.optJSONArray("genre_ids");
+        for (int i = 0; ids != null && i < ids.length(); i++) out.add(movieGenre(ids.optInt(i), tv));
+        return out;
+    }
+
+    /** The streaming apps Welly knows: what plays there is a film or a show, not music or a live channel. */
+    static java.util.Set<String> streaming() {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (String[] s : SERVICES) out.addAll(java.util.Arrays.asList(s).subList(2, s.length));
+        return out;
     }
 
     private Recs.Pick pick(JSONObject o, String kind) {
@@ -466,7 +519,7 @@ final class WellyTools {
         if (!AppLock.kids(context)) return true;
         if (p.pkg == null || !AppLock.shown(context, p.pkg)) return false;
         try {
-            return Kids.fits(p.kind, usRating(tmdb("/" + p.kind + "/" + p.id + ("movie".equals(p.kind) ? "/release_dates" : "/content_ratings"))), false);
+            return Kids.fits(p.kind, usRating(tmdb("/" + p.kind + "/" + p.id + ("movie".equals(p.kind) ? "/release_dates" : "/content_ratings"))), Kids.little(context));
         } catch (Exception e) {
             return false;   // its rating isn't known, so it stays out
         }
@@ -907,8 +960,12 @@ final class WellyTools {
         java.util.Set<String> watched = new java.util.HashSet<>();
         boolean kids = AppLock.kids(context);   // it's their screen, whoever is named
         List<String> used = new ArrayList<>();
+        boolean little = kids && Kids.little(context);
+        List<WellyMemory> said = new ArrayList<>();
         for (ProfileManager.Profile p : chosen) {
             kids |= p.kids();
+            little |= p.kids() && Kids.little(context, p);
+            said.add(WellyMemory.of(context, p));
             used.add(p.name);
             watched.addAll(History.watched(History.load(context, p.id)));
             Map<Integer, Integer> taste = new java.util.HashMap<>();
@@ -934,6 +991,8 @@ final class WellyTools {
             tastes.add(taste);
         }
         List<Integer> shared = sharedGenres(tastes);
+        WellyLearn.Never never = learn.never(said.toArray(new WellyMemory[0]));   // left out without a word about whose it is
+        shared.removeAll(never.genres);
         if (kids) {   // a kids profile watching: family films, G and PG only
             shared.remove(Integer.valueOf(10751));
             shared.add(0, 10751);
@@ -941,7 +1000,7 @@ final class WellyTools {
         }
         String base = "/discover/movie?sort_by=popularity.desc&watch_region=" + Recs.REGION + "&with_watch_monetization_types=flatrate"
                 + "&vote_average.gte=6.5&vote_count.gte=300&include_adult=false&language=" + tmdbLanguage()
-                + (kids ? "&certification_country=US&certification.lte=PG" : "");
+                + (kids ? "&certification_country=US&certification.lte=" + (little ? "G" : "PG") : "");
         List<Recs.Pick> picks = new ArrayList<>();
         java.util.Set<Integer> ids = new java.util.HashSet<>();
         // Their two most shared genres together, then the first alone, then anything well liked.
@@ -954,7 +1013,7 @@ final class WellyTools {
             for (int i = 0; found != null && i < found.length() && picks.size() < 3; i++) {
                 JSONObject o = found.getJSONObject(i);
                 String title = o.optString("title").toLowerCase(Locale.ROOT);
-                if (!ids.add(o.optInt("id")) || seenBy(watched, title)) continue;
+                if (!ids.add(o.optInt("id")) || seenBy(watched, title) || never.has(o.optLong("id"), title, genres(o, false), 0)) continue;
                 Recs.Pick p = pick(o, "movie");
                 findApp(p);
                 if (p.pkg != null && allowed(p)) picks.add(p);   // only what this TV can play
@@ -1034,7 +1093,7 @@ final class WellyTools {
         return new JSONObject(get(url, bearer ? "Bearer " + key : null));
     }
 
-    private static String tmdbLanguage() {
+    static String tmdbLanguage() {
         String lang = Ui.language;
         if (lang.equals("en")) return "en-US";
         if (lang.equals("pt")) return "pt-BR";
@@ -1840,13 +1899,6 @@ final class WellyTools {
             return r;
         }
         return error("no such tool");
-    }
-
-    private Result remember(String fact) throws Exception {
-        WellyMemory m = memory;
-        if (m == null || fact.trim().isEmpty()) return error("nothing to remember");
-        m.addFact(fact);
-        return new Result(new JSONObject().put("remembered", fact).toString());
     }
 
     MediaController session() {

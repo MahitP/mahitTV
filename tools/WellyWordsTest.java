@@ -50,6 +50,12 @@ public final class WellyWordsTest {
             {"what are the football scores", "scores league=nfl"}, {"who is that?", "insight"}, {"who's in Dune", "insight title=dune"},
             {"catch me up", "catch_up"}, {"catch me up on Severance", "catch_up title=severance"}, {"what can you do?", "know topic=help"},
             {"what do you remember about me?", "know topic=about_me"}, {"what did you change?", "know topic=did"}, {"undo that", "undo"}, {"put it back", "undo"},
+            // what Welly remembers, before any AI
+            {"I hate horror", "remember kind=taste about=horror like=false"}, {"I really love Tom Hanks", "remember kind=taste about=tom hanks like=true"},
+            {"That's wrong, I like musicals now", "remember kind=taste about=musicals like=true"}, {"I don't like spiders", "remember kind=taste about=spiders like=false"},
+            {"call me max power", "remember kind=name about=Max Power"}, {"forget that", "forget"}, {"forget that I like football", "forget what=i like football"},
+            {"forget everything", "show_setting key=welly.forget"}, {"stop learning", "learning action=off"}, {"don't learn tonight", "learning action=tonight"},
+            {"start learning again", "learning action=on"}, {"that wasn't me", "learning action=not_me"}, {"I love you", ""}, {"I like it", ""}, {"I love it when it rains", ""}, {"I like to watch something funny tonight", ""},
             // something to watch
             {"find a funny film", "search_titles kind=movie genre=comedy"}, {"find me a comedy under two hours", "search_titles kind=movie genre=comedy max_runtime=120"},
             {"find a scary movie under 100 minutes", "search_titles kind=movie genre=horror max_runtime=100"}, {"show me a documentary", "search_titles kind=movie genre=documentary"},
@@ -73,12 +79,15 @@ public final class WellyWordsTest {
             {"dim my room, find a comedy under two hours and play it", "scene name=movie | search_titles kind=movie genre=comedy max_runtime=120 | play"},
             {"mute, then turn off in an hour and a half", "volume action=mute | sleep_timer minutes=90"},
             // not for here
-            {"why is the sky blue?", ""}, {"tell me a joke", ""}, {"", ""}, {"   ", ""}, {"welly", ""}, {"I like horror", ""},
+            {"why is the sky blue?", ""}, {"tell me a joke", ""}, {"", ""}, {"   ", ""}, {"welly", ""},
             {"turn the lights off and tell me a joke", ""}, {"set the volume to loud", ""}, {"set a timer for 500 hours", ""},
     };
 
     public static void main(String[] a) {
         for (String[] s : SAID) same(s[0], s[1]);
+        checks++;
+        if (!WellyWords.personal(WellyWords.parse("I hate horror")) || WellyWords.personal(WellyWords.parse("lights off"))
+                || WellyWords.personal(WellyWords.parse("forget my reminders"))) throw new AssertionError("personal: only what they say about themselves");
         for (String y : new String[] {"yes", "Yes!", "yeah", "ok", "do it", "Yes, do it", "Ja"}) {
             checks++;
             if (!WellyWords.yes(y, "Ja")) throw new AssertionError("a yes: " + y);

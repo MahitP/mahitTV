@@ -111,6 +111,17 @@ final class WellyWords {
         on("what do you (?:remember|know) about me|what have you learn(?:ed|t) about me", m -> new Call("know", "topic", "about_me"));
         on("what did you (?:do|change)|what have you (?:done|changed)", m -> new Call("know", "topic", "did"));
         on("undo(?: (?:that|it))?|(?:put|change|set) (?:it|that) back", m -> new Call("undo"));
+        // What Welly remembers (design §6): the TV's own business, answered before any AI
+        on("(?:that'?s wrong,? |actually,? |no,? )?i (?:really |do |actually )?(love|like|adore|enjoy|hate|can'?t stand|don'?t like|do not like|dislike|am not into|'?m not into) "
+                + "(?!(?:it|this|that|them|you|him|her)(?: |$)|to )(.+?)(?: now| too| a lot| so much| anymore)?", m -> like(m.group(1), m.group(2)));
+        on("(?:please )?call me (.+)|my name is (.+)", m -> new Call("remember", "kind", "name", "about", capitals(first(m, 1, 2))));
+        on("forget (?:everything|all of it|all about me|what you know about me)|(?:wipe|clear|erase) (?:your|my) memory", m -> new Call("show_setting", "key", "welly.forget"));
+        on("forget (?:that|it|this)", m -> new Call("forget"));
+        on("forget (?:that )?(.+)", m -> new Call("forget", "what", m.group(1)));
+        on("(?:stop|don'?t|do not) learn(?:ing)?(?: (?:from )?(?:what i watch|me|anything))?", m -> new Call("learning", "action", "off"));
+        on("(?:(?:start|keep) learning|(?:you can )?learn again)(?: (?:from )?(?:what i watch|me))?(?: again)?", m -> new Call("learning", "action", "on"));
+        on("(?:don'?t|do not) learn (?:from )?(?:this |anything )?(?:tonight|today|now)|no learning tonight", m -> new Call("learning", "action", "tonight"));
+        on("(?:that|it|this) (?:wasn'?t|was not) me|(?:that|it) was(?:n'?t| not) (?:me|mine)|not me", m -> new Call("learning", "action", "not_me"));
         // Something to watch
         on("(?:what(?:'?s| is) on |show(?: me)? |open )?my list", m -> new Call("my_list", "action", "list"));
         on("(?:a |something |a film |a movie |pick (?:something|a film|a movie) )?for (?:everyone|everybody|the family|all of us|us all)|family (?:pick|film|movie)(?: night)?", m -> new Call("family_pick", "profiles", "everyone"));
@@ -179,6 +190,27 @@ final class WellyWords {
         w = w.replaceAll("^(?:(?:hey|hi|ok|okay) )?welly[,!.]? ?", "");
         w = w.replaceAll("^(?:please |can you |could you |would you |will you |i'd like you to )+(?:please )?", "");
         return w.replaceAll(",? (?:please|thanks|thank you|for me)$", "").trim();
+    }
+
+    private static final List<String> PERSONAL = java.util.Arrays.asList("remember", "forget", "learning");
+
+    /** Only what they say about themselves ("I hate horror", "call me Max", "that wasn't me"): kept before any AI hears it. */
+    static boolean personal(List<Call> calls) {
+        if (calls.isEmpty()) return false;
+        for (Call c : calls) if (!PERSONAL.contains(c.tool) && !(c.tool.equals("show_setting") && "welly.forget".equals(c.args.get("key")))) return false;
+        return true;
+    }
+
+    /** "max power" → "Max Power": the words came lower-cased. */
+    static String capitals(String name) {
+        StringBuilder out = new StringBuilder();
+        for (String w : name.split(" ")) if (!w.isEmpty()) out.append(out.length() == 0 ? "" : " ").append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+        return out.toString();
+    }
+
+    private static Call like(String verb, String what) {
+        boolean yes = verb.matches("love|like|adore|enjoy");
+        return new Call("remember", "kind", "taste", "about", what, "like", yes ? "true" : "false");   // WellyLearn tells a genre from a title
     }
 
     /** "Yes" to "Turn the TV off?": a short, plain yes and nothing else. `yes` is the word in the TV's language. */

@@ -74,6 +74,13 @@ final class History {
         return t;
     }
 
+    /** When the profile's newest import came; 0 without one. */
+    static long when(Context c, String profile) {
+        long at = 0;
+        for (String service : SERVICES) at = Math.max(at, new File(dir(c), profile + "~" + service + ".json").lastModified());
+        return at;
+    }
+
     static void parse(String json, Taste into) throws JSONException {
         JSONObject o = new JSONObject(json);
         titles(o.optJSONArray("shows"), into.shows);
@@ -98,14 +105,14 @@ final class History {
         return out;
     }
 
-    /** The lines Welly's prompt gets: their taste beyond this TV, and that these aren't new to them. */
+    /**
+     * The line Welly's prompt gets: only the YouTube channels. The shows and films stay on the TV, in the diary that
+     * Taste sums up (design §5: the full list of what they watched never goes out).
+     */
     static String prompt(Taste t) {
-        if (t.isEmpty()) return "";
-        StringBuilder s = new StringBuilder("From their imported watch history (Netflix, YouTube), not on this TV:\n");
-        list(s, "- Shows they watched most: ", t.shows, 15);
-        list(s, "- Films they watched lately: ", t.movies, 15);
-        list(s, "- YouTube channels they watch most: ", t.channels, 10);
-        s.append("Use it for their taste; don't suggest these shows or films as new, they've seen them.\n");
+        if (t.channels.isEmpty()) return "";
+        StringBuilder s = new StringBuilder();
+        list(s, "YouTube channels they watch most (imported): ", t.channels, 10);
         return s.toString();
     }
 

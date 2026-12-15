@@ -95,6 +95,10 @@ picks.photo_source
 smart_home.check
 welly.gemini
 welly.ollama
+welly.learning
+welly.remembers
+welly.voice
+welly.my_room
 welly.forget
 system.home_screen
 system.top_buttons

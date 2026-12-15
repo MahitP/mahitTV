@@ -119,7 +119,9 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.HomeAssistantTest   # Home Assistant: what's offered, names, the AC, the doorbell
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.HistoryTest   # imported watch history
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.InsightTest   # InSight: the music credits
-  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/McpTest.java tools/WellyBrainTest.java
+  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/McpTest.java tools/WellyBrainTest.java tools/WellyMemoryTest.java tools/TasteTest.java
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.WellyMemoryTest   # what Welly keeps, refuses and learns
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.TasteTest   # what the diary adds up to
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.WellyBrainTest   # who thinks online, what leaves the TV
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.McpTest   # Claude's MCP: eras, tiers, pairing, finding settings
   python3 tools/test_settings_catalog.py   # every Settings row has a key Claude can use

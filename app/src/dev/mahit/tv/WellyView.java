@@ -435,6 +435,10 @@ final class WellyView extends View implements Choreographer.FrameCallback {
             return;
         }
         thinking(true);
+        if (memory != null && memory.hello()) {   // they've seen the line about memory and are talking now
+            memory.saidHello();
+            texts();
+        }
         brain.ask(words, r -> {
             if (asked == ask) answered(r);
         });
@@ -824,12 +828,22 @@ final class WellyView extends View implements Choreographer.FrameCallback {
      */
     private void person() {
         ProfileManager.Profile p = ProfileManager.current(activity);
-        if (p == profile && memory != null) return;
+        if (p == profile && memory != null) {
+            String name = memory.name().isEmpty() ? p.name : memory.name();
+            if (!name.equals(person)) {   // "call me Max" just now
+                person = name;
+                texts();
+                updateLines();
+            }
+            brain.learn();
+            return;
+        }
         boolean changed = profile != null;
         profile = p;
-        person = p.name;
-        memory = new WellyMemory(activity, p);   // Guest: a new, empty one every time
+        memory = WellyMemory.of(activity, p);   // Guest: a new, empty one every time
+        person = memory.name().isEmpty() ? p.name : memory.name();   // "call me Max"
         brain.setPerson(memory, p);
+        brain.learn();
         if (changed) fresh();
         mood = p.manager() ? "Smug" : "Curious";
         texts();
@@ -881,7 +895,8 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         placeholder = Ui.tr("Ask Welly…");
         listeningWord = Ui.tr("Listening…");
         boolean guest = profile != null && profile.guest();
-        hint = guest ? Ui.tr("Guest Mode · nothing is saved") : Ui.tr("Ask me anything, or pick one below.");
+        hint = guest ? Ui.tr("Guest Mode · nothing is saved") : memory != null && memory.hello()
+                ? Ui.tr("New: I learn what you like. See it in Settings › Welly.") : Ui.tr("Ask me anything, or pick one below.");
         greeting = guest ? Ui.tr("Hey there.") : Ui.trf("Hey {name}.", "name", person);
         caption = " · " + moodWord(mood);
         statusWeather = city.isEmpty() ? Ui.tr("Checking the skies…") : Ui.trf("Checking {city} skies…", "city", city);

@@ -103,6 +103,12 @@ public final class WellyRulesTest {
         can("yynn", "lights", "room", "all", "on", "false");
         can("yynn", "lights", "on", "false");   // no room means every room
         can("yynn", "lights", "room", "mine");
+        can("yyyn", "lights", "room", "mine", "own_room", "mine");   // a child's own room, once it's set
+        can("yynn", "lights", "room", "parents", "own_room", "mine");   // not someone else's
+        can("yyyn", "remember", "kind", "genre", "about", "horror");
+        can("yynn", "remember", "kind", "room", "about", "parents");   // a child naming a room as theirs
+        can("yynn", "learning", "action", "on");
+        can("yynn", "show_setting", "key", "welly.forget");   // "forget everything" opens the confirm box at the TV
         can("yynn", "scene", "name", "movie");
         can("yyyy", "open_screen", "screen", "lyrics");
         can("yynn", "open_screen", "screen", "settings");

@@ -41,7 +41,7 @@ final class WellyRules {
             {"tv_lock", "yyny"},   // a child leaves only with the manager's passcode
             {"lights", "yyyy"}, {"open_screen", "yyyy"},
             {"cast_crossref", "yyyn"}, {"catch_up", "yyyn"}, {"family_pick", "yyyn"}, {"my_list", "yyyn"}, {"continue_watching", "yyyn"},
-            {"remember", "yyyn"}, {"do_not_disturb", "yyny"},
+            {"remember", "yyyn"}, {"forget", "yyyn"}, {"learning", "yynn"}, {"do_not_disturb", "yyny"},
             {"scene", "yynn"}, {"home", "yynn"}, {"move_to_tv", "yynn"}, {"settings", "yynn"}, {"find_setting", "yynn"},
             {"change_setting", "yynn"}, {"show_setting", "yynn"}, {"undo", "yynn"}, {"tv_dock", "yynn"}, {"tv_recents", "yynn"},
             {"tv_say", "yynn"}, {"close_app", "aann"}, {"screen_off", "aana"},
@@ -117,9 +117,11 @@ final class WellyRules {
         if (tool.equals("lights")) {
             String room = get(args, "room");
             if ("guest".equals(role)) return room.equals("living") ? OK : new Answer(NO, GUEST);
-            // A child's own room isn't known until it's chosen (design §16, step 2), so no lights until then.
-            if ("kids".equals(role)) return new Answer(NO, KIDS);
+            // own_room comes from WellyTools.runFor alone: the one chosen in Settings › Welly, so none until then.
+            if ("kids".equals(role)) return !get(args, "own_room").isEmpty() && room.equals(get(args, "own_room")) ? OK : new Answer(NO, KIDS);
         }
+        // A child naming their parents' room as their own would get its lights.
+        if (tool.equals("remember") && get(args, "kind").equals("room") && "kids".equals(role)) return new Answer(NO, KIDS);
         if (tool.equals("open_screen")) {
             String s = get(args, "screen");
             if (s.equals("settings") && !manager && !"standard".equals(role)) return no(role);
@@ -156,9 +158,14 @@ final class WellyRules {
 
     /** The tools this profile may use at all: what the brain is offered. */
     static List<String> tools(String someone) {
+        return tools(someone, "");
+    }
+
+    /** `room`: the profile's own, when it's known. */
+    static List<String> tools(String someone, String room) {
         String role = known(someone);
         List<String> out = new ArrayList<>();
-        for (String[] t : TOOLS) if (t[1].charAt(column(role)) != 'n' && !(t[0].equals("lights") && "kids".equals(role))) out.add(t[0]);
+        for (String[] t : TOOLS) if (t[1].charAt(column(role)) != 'n' && !(t[0].equals("lights") && "kids".equals(role) && room.isEmpty())) out.add(t[0]);
         return out;
     }
 

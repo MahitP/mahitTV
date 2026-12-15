@@ -27,6 +27,14 @@ final class WellyVeil {
         if (others != null) for (String o : others) if (o != null && !o.equals(me)) add("{p" + n++ + "}", o);
     }
 
+    /** Another name hidden as {name} (the profile's own, when they asked to be called something else); {name} still shows as `me`. */
+    WellyVeil also(String name) {
+        if (name == null || name.trim().length() < 2 || real.containsValue(name.trim())) return this;
+        names.add(0, Pattern.compile("(?<![\\p{L}\\p{N}{])" + Pattern.quote(name.trim()) + "(?![\\p{L}\\p{N}}])"));
+        marks.add(0, "{name}");
+        return this;
+    }
+
     private void add(String mark, String name) {
         if (name == null || name.trim().length() < 2) return;
         real.put(mark, name.trim());

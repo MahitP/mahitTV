@@ -36,6 +36,19 @@ final class Kids {
         return r.equals("TV-Y") || r.equals("TV-G") || !little && (r.equals("TV-Y7") || r.equals("TV-Y7-FV") || r.equals("TV-PG"));
     }
 
+    /** "Youngest Kids" in Settings › Welly: only G, TV-Y and TV-G. */
+    static boolean little(Context c) {
+        return little(c, ProfileManager.current(c));
+    }
+
+    static boolean little(Context c, ProfileManager.Profile p) {
+        return p.kids() && ProfileManager.prefs(c, p).getBoolean("kidsLittle", false);
+    }
+
+    static void setLittle(Context c, ProfileManager.Profile p, boolean on) {
+        ProfileManager.prefs(c, p).edit().putBoolean("kidsLittle", on).apply();
+    }
+
     /** The poster items for the current (kids) profile, newest first. Off the UI thread: it may ask TMDB. */
     static List<HomeApps.Item> shows(Context c) {
         List<HomeApps.Item> out = new ArrayList<>();

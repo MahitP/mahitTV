@@ -18,7 +18,7 @@ public final class HistoryTest {
         History.parse("{\"channels\":[{\"title\":\"Kurzgesagt\"}]}", t);
         check(t.channels.size() == 2 && t.movies.size() == 1, "a second service adds to the first");
         String p = History.prompt(t);
-        check(p.contains("Shows they watched most: Dark") && p.contains("Veritasium; Kurzgesagt") && p.contains("don't suggest"), p);
+        check(p.contains("Veritasium; Kurzgesagt") && !p.contains("Dark") && !p.contains("Irishman"), "only the channels go to the brain: " + p);
         check(History.watched(t).contains("dark") && History.watched(t).contains("the irishman")
                 && !History.watched(t).contains("veritasium"), "watched: shows and films, lower case, not channels");
         StringBuilder many = new StringBuilder("{\"shows\":[");

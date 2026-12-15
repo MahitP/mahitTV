@@ -107,7 +107,15 @@ final class WatchLog {
         return found;
     }
 
-    private static List<Entry> all(Context c, ProfileManager.Profile profile) {
+    /** The title leaves the log for good ("that wasn't me"). */
+    static synchronized void drop(Context c, String title) {
+        List<Entry> all = all(c, ProfileManager.current(c));
+        for (java.util.Iterator<Entry> i = all.iterator(); i.hasNext(); ) if (i.next().title.equals(title)) i.remove();
+        save(c, all);
+    }
+
+    /** One profile's whole log, the hidden ones too (WellyMemory's diary). */
+    static synchronized List<Entry> all(Context c, ProfileManager.Profile profile) {
         List<Entry> out = new ArrayList<>();
         if (profile.guest()) return out;
         try {

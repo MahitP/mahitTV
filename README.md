@@ -85,7 +85,7 @@ inputs are never touched. If Welly ever crashes three times in five minutes, the
 No accounts, no analytics, no tracking. Welly talks to TMDB for the picks and Open-Meteo for the weather, and to other
 services only when you turn on what needs them (your own Plex, Immich or Home Assistant, Trakt, headlines, scores).
 What's playing, your history and your profiles stay on the TV, with one exception: with your own Gemini key, asking
-Welly sends Google the question, what you told Welly and a few recent titles, without names. Each profile can think on your Mac or on the
+Welly sends Google the question, what you told Welly, a few recent titles and a one-line guess at your taste, without names. Each profile can think on your Mac or on the
 TV instead. [Everything it talks to](docs/guide/how-it-works.md#privacy).
 
 ## More

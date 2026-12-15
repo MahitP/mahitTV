@@ -25,7 +25,16 @@ All of these need the TV on and reachable (home Wi-Fi, or Tailscale once 10.2b i
   - With the Wi-Fi off: "pause", "volume 20", "open Netflix" still work. The owner is needed for that one.
   - A Kids profile (there is none yet): only allowed apps, PG at most, no lights.
   - How long an answer takes: Gemini was overloaded (503s) when the prompt was tried from the Mac.
-- [ ] **9. 10.7**: fix what was found, then the TV back to its input and asleep.
+- [ ] **9. Welly AI, step 2: memory and taste** (built 2026-12-15, never seen on the TV), on the latest build:
+  - The first time on the Welly tab after the install: the line "New: I learn what you like…" under the greeting, once; gone after the first question.
+  - As the manager: "I hate horror", then "find a scary movie" still finds one (asked for), but "find something to watch" has no horror; "call me <a nickname>" and the greeting uses it; "forget that" removes it.
+  - "What do you remember about me?"; Settings › Welly › What Welly Remembers lists the lines, OK on one forgets it; How Welly Talks › Brief makes answers short.
+  - Watch a film for a bit, open the Welly tab a minute later: `files/welly/<id>.json` gains a diary line (adb `run-as` won't work on a release build: check via "what do you remember about me?" or the next taste guess). "That wasn't me" takes it back.
+  - "Stop learning" turns Learn From What I Watch off in Settings; "don't learn tonight" pauses it until 5 am.
+  - As family with no room yet: "turn off my room's lights" asks "Which room?"; Settings › Welly › My Room, then it works; the manager's own room is "{name}'s Room" in that list.
+  - Settings › Welly, as the manager, with a Kids profile: Youngest Kids: <name> (G only). A Kids profile has no Learn or My Room row.
+  - Time a Gemini answer again: the last brain now waits 20 s.
+- [ ] **10. 10.7**: fix what was found, then the TV back to its input and asleep.
 
 Done without the TV on 2026-12-15, all passing: `tools/check.sh`, DuoRemote's tests, the eval list's `--check`, Samsung signing, and Search's capsule in the web preview in all 27 languages and in the lite look. Not for now: section 11's certificate and social preview, and section 12.
 

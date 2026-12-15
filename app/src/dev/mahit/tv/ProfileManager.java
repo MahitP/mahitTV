@@ -297,6 +297,7 @@ final class ProfileManager {
             app.deleteSharedPreferences("profile_" + p.id);
         }
         guestPrefs = new MemoryPrefs();
+        WellyMemory.blank();
         File welly = new File(app.getFilesDir(), "welly");
         File[] files = welly.listFiles();
         if (files != null) for (File f : files) //noinspection ResultOfMethodCallIgnored
