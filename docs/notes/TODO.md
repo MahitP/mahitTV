@@ -42,6 +42,7 @@ All of these need the TV on and reachable (home Wi-Fi, or Tailscale once 10.2b i
   - "My team is the Lakers", then "how did my team do?" and "when does my team play next?"; "how did the Arsenal do?".
   - "What did I watch in October?", "have I seen Inception?", a title only to rent ("Inception" was, in December 2026): it says where.
   - A Kids profile: the trailer only where YouTube is allowed; no cinema picks.
+  - Wikipedia (added after the owner's yes): "who is Tom Hanks?", "tell me about the Eiffel Tower", and once with the TV in another language.
 - [ ] **11. 10.7**: fix what was found, then the TV back to its input and asleep.
 
 Done without the TV on 2026-12-15, all passing: `tools/check.sh`, DuoRemote's tests, the eval list's `--check`, Samsung signing, and Search's capsule in the web preview in all 27 languages and in the lite look. Not for now: section 11's certificate and social preview, and section 12.

@@ -21,4 +21,4 @@ Built 2026-12-15; `tools/check.sh` passes. All of it is decided on the TV, never
 - [x] `WellyWords`: not for me, I loved that, how did my team do, play the trailer, when's the next episode
 - [x] `WellyRules` lines, `WellySay` lines, 28 translations, CLAUDE.md, how-it-works, TODO "Finish first", PR
 
-Waits for the owner's yes: Wikipedia facts (a new network source, spec §3.7).
+- [x] `wikipedia` (owner's yes, 2026-12-15): the best match's description and lead in the TV's language, else English; only the search words are sent

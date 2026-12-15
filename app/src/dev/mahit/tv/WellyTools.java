@@ -92,6 +92,10 @@ final class WellyTools {
                     + "and last air dates), or trailer (plays its trailer on the TV). Use the title_id from a search, or a title's name.",
                     "!what:string:series, next_episode or trailer", "title_id:integer:TMDB id", "kind:string:movie or tv",
                     "title:string:The title's name, if there's no id (else what they watched last)"));
+            tools.put(tool("wikipedia", "Facts about a person, place or thing from Wikipedia: its short description and first paragraph. "
+                    + "Use it for \"who is…\", \"tell me about…\", \"what is…\" when it isn't about this TV or a film's cast (insight). "
+                    + "Only the search words are sent. Say it's from Wikipedia; don't add facts it doesn't have.",
+                    "!query:string:Who or what, short: Tom Hanks, the Eiffel Tower, black holes"));
             tools.put(tool("rate", "\"Not for me\" or \"I loved that\" about a title: kept so picks follow it. Not for me, without a title, "
                     + "is the first card of the last search: it's swapped for the next. Loved, without a title, is what they watched last.",
                     "!like:boolean:true for loved it, false for not for me", "title_id:integer:TMDB id", "title:string:The title, if they name one"));
@@ -214,6 +218,7 @@ final class WellyTools {
                 case "scores": return a.optBoolean("mine") || !a.optString("team").trim().isEmpty()
                         ? team(a.optString("team").trim(), a.optString("league").trim()) : scores(a.optString("league", "nfl"));
                 case "title_info": return titleInfo(a.optString("what"), a.optInt("title_id"), a.optString("kind"), a.optString("title"));
+                case "wikipedia": return wikipedia(a.optString("query"));
                 case "rate": return rate(a.optBoolean("like"), a.optInt("title_id"), a.optString("title"));
                 case "weather": return weather(a.optString("place"));
                 case "cast_crossref": return castCrossref(a.optInt("title_id"), a.optString("kind", "movie"));
@@ -1443,6 +1448,40 @@ final class WellyTools {
                 .put("episode", e.optInt("episode_number")).put("name", e.optString("name"));
     }
 
+    /** Wikipedia in the TV's language (else English): the best match's description and lead, never a disambiguation page. */
+    private Result wikipedia(String query) throws Exception {
+        String q = query.trim();
+        if (q.isEmpty()) return error("nothing to look up");
+        String wiki = wikiLanguage(Ui.language);
+        for (String lang : wiki.equals("en") ? new String[] {"en"} : new String[] {wiki, "en"}) {
+            String host = "https://" + lang + ".wikipedia.org";
+            JSONArray pages = new JSONObject(get(host + "/w/rest.php/v1/search/page?limit=3&q=" + enc(q), null)).optJSONArray("pages");
+            for (int i = 0; pages != null && i < pages.length(); i++) {
+                JSONObject sum = new JSONObject(get(host + "/api/rest_v1/page/summary/" + enc(pages.getJSONObject(i).optString("key")).replace("+", "%20"), null));
+                if (!"standard".equals(sum.optString("type")) || sum.optString("extract").isEmpty()) continue;
+                Result r = new Result(new JSONObject().put("title", sum.optString("title")).put("description", sum.optString("description"))
+                        .put("extract", cut(sum.optString("extract"), 1200)).put("source", "Wikipedia (" + lang + ")").toString());
+                r.say = firstSentences(sum.optString("extract"), 2);
+                return r;
+            }
+        }
+        return error("Wikipedia has nothing on " + q);
+    }
+
+    /** The TV's language as Wikipedia names its editions: zh-CN and zh-TW are both zh. Pure, for tests. */
+    static String wikiLanguage(String ui) {
+        String l = ui == null || ui.isEmpty() ? "en" : ui.toLowerCase(Locale.ROOT);
+        return l.startsWith("zh") ? "zh" : l.contains("-") ? l.substring(0, l.indexOf('-')) : l;
+    }
+
+    /** The first n sentences, for Welly to say when no AI words it. Pure, for tests. */
+    static String firstSentences(String text, int n) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("[^.!?。！？]+[.!?。！？]+(?:\\s+|$)").matcher(text);
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < n && m.find(); i++) out.append(m.group());
+        return out.length() == 0 ? text : out.toString().trim();
+    }
+
     /** "Not for me" or "I loved that": kept as a title they like or don't; not for me also swaps the card for the next one. */
     private Result rate(boolean like, int id, String title) throws Exception {
         if (memory == null) return error("nothing is kept for this profile");
@@ -2452,7 +2491,7 @@ final class WellyTools {
         c.setConnectTimeout(TIMEOUT);
         c.setReadTimeout(TIMEOUT);
         c.setRequestProperty("Accept", "application/json");
-        c.setRequestProperty("User-Agent", "Welly");
+        c.setRequestProperty("User-Agent", "Welly (https://tv.mahit.dev)");   // Wikipedia asks apps to say who they are
         if (auth != null) c.setRequestProperty("Authorization", auth);
         try {
             int code = c.getResponseCode();

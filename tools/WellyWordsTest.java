@@ -65,6 +65,8 @@ public final class WellyWordsTest {
             {"show me the rest of that series in order", "title_info what=series"}, {"the harry potter movies in order", "title_info what=series title=harry potter"},
             {"what did I watch in October?", "know topic=watched"}, {"what have I been watching lately", "know topic=watched"},
             {"have I seen Inception", "search_titles query=inception"},
+            {"tell me about the Eiffel Tower", "wikipedia query=the eiffel tower"}, {"who is Tom Hanks", "wikipedia query=tom hanks"},
+            {"what is a black hole?", "wikipedia query=black hole"}, {"who is that", "insight"}, {"what is playing", "whats_playing"},
             // something to watch
             {"find a funny film", "search_titles kind=movie genre=comedy"}, {"find me a comedy under two hours", "search_titles kind=movie genre=comedy max_runtime=120"},
             {"find a scary movie under 100 minutes", "search_titles kind=movie genre=horror max_runtime=100"}, {"show me a documentary", "search_titles kind=movie genre=documentary"},

@@ -81,6 +81,10 @@ public class InsightTest {
         ok(game.optBoolean("won") && game.optBoolean("home") && game.optString("their_score").equals("111") && game.optString("other_score").equals("103")
                 && game.optString("against").equals("New Orleans Pelicans"), "the game, from their side: " + game);
         ok(WellyTools.game(null, "13") == JSONObject.NULL, "no game");
+        // Wikipedia: the edition for the TV's language, and what Welly says without an AI.
+        ok(WellyTools.wikiLanguage("zh-TW").equals("zh") && WellyTools.wikiLanguage("pt").equals("pt") && WellyTools.wikiLanguage("").equals("en"), "wiki editions");
+        ok(WellyTools.firstSentences("Tom Hanks is an actor. He was born in 1956. He won two Oscars.", 2).equals("Tom Hanks is an actor. He was born in 1956."), "two sentences");
+        ok(WellyTools.firstSentences("No full stop here", 2).equals("No full stop here"), "no sentence end");
         System.out.println("InsightTest: passed");
     }
 }
