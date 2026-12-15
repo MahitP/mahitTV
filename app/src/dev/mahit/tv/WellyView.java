@@ -460,29 +460,10 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         });
     }
 
-    /** For You (All Apps): this hour's picks as cards, as the Top Shelf has them; the brain isn't asked. */
-    void forYou() {
+    /** The search bar's Ask Welly: the words go to the brain as if said. */
+    void ask(String words) {
         if (listening) stopListening();
-        setUser(Ui.tr("For You"));
-        int asked = ++ask;
-        thinking(true);
-        loader.execute(() -> {
-            WellyTools.Result r;
-            try {
-                r = tools.run("for_you", new JSONObject());
-            } catch (RuntimeException e) {
-                r = null;
-            }
-            WellyTools.Result got = r;
-            main.post(() -> {
-                if (asked != ask) return;
-                boolean none = got == null || got.cards.isEmpty();
-                String text = !none ? Ui.tr("Picked for you, from the apps on this TV.")
-                        : Recs.key().isEmpty() ? Ui.tr("For You needs a TMDB key: add one in Settings › Location & Media.")
-                        : Ui.tr("Nothing to pick yet. Try again in a moment.");
-                showReply(text, none ? "Curious" : "Smug", none ? new ArrayList<>() : got.cards, got == null);
-            });
-        });
+        send(words);
     }
 
     void askAside(String words, WellyBrain.Listener listener) {

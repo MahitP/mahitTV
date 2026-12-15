@@ -68,17 +68,14 @@ var browser = null;
   await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(120);
   var c = await take();
   assert.deepStrictEqual(names(c), ['bump'], 'a dead end knocks: ' + JSON.stringify(c));
-  var pans = [], cols = [];
+  var pans = [];
   for (var i = 0; i < 3; i++) {
     await page.keyboard.press('ArrowRight'); await page.waitForTimeout(160);
     c = await take();
     assert.deepStrictEqual(names(c), ['tick'], 'a focus move ticks: ' + JSON.stringify(c));
     pans.push(c[0][1]);
-    cols.push(c[0][2]);
   }
   assert.ok(pans[0] < pans[1] && pans[1] < pans[2] && pans[2] <= 1 && pans[0] >= 0, 'the tick follows the focus to the right: ' + pans);
-  // On the Dock each tick carries its column, so its pitch climbs (Click.DOCK).
-  assert.deepStrictEqual(cols, [1, 2, 3], 'the Dock ticks carry their column: ' + cols);
 
   // Control Center: a whisper in from the top right, and out.
   await page.evaluate(function () { WellyHooks.drawer(); });

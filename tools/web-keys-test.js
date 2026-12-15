@@ -311,23 +311,47 @@ var browser = null;
   // The demo's apps: the built-in Dock (the first six of SHELF found) and All Apps in the sample's order.
   var lists = await page.evaluate(function () { localStorage.removeItem('mahittv.profile.' + Profiles.current().id); return WellyHooks.apps(); });
   var wantGrid = ['Apple', 'YouTube Music', 'Spotify', 'Tubi', 'YouTube TV', 'Twitch', 'Hulu', 'HBO Max',
-    'Peacock TV', 'Paramount+', 'Instagram', 'Roblox', 'Search', 'For You', 'TV & Utilities'];
+    'Peacock TV', 'Paramount+', 'Instagram', 'Roblox', 'TV & Utilities'];
   assert.deepStrictEqual(lists.grid, wantGrid, 'All Apps follows the TV\'s order, the folders at its end: ' + JSON.stringify(lists.grid));
   assert.ok(lists.grid.length <= 18, 'All Apps fits one screen (3 rows of 6 under the Dock): ' + lists.grid.length);
 
-  // For You (audit 9.14): OK on its tile opens the Welly tab with the picks as cards, without asking a brain.
-  var forYou = await page.evaluate(function () {
+  // Search: ↓ held on All Apps' last row raises the bar; it finds apps (folders' too) and settings, the top hit nearest
+  // the field; a tap on ↓ doesn't; Back closes it and leaves All Apps; OK on a setting opens it on its row.
+  await page.evaluate(function () {
     WellyHooks.home();
     var s = WellyHooks.state;
-    s.zone = 'apps'; s.grid = WellyHooks.apps().grid.indexOf('For You');
-    WellyHooks.activate();
-    return {tab: s.tab, zone: s.zone};
+    s.zone = 'apps'; s.grid = WellyHooks.apps().grid.length - 1;
   });
-  await page.waitForTimeout(900);
-  var forYouShown = await page.evaluate(function () {
-    return {reply: (document.querySelector('#welly .reply') || {}).textContent || '', cards: document.querySelectorAll('#welly .cards .card').length};
-  });
-  assert.ok(forYou.tab === 2 && forYouShown.reply.length > 0 && forYouShown.cards > 0, 'For You opens Welly with a reply: ' + JSON.stringify([forYou, forYouShown]));
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(700);
+  assert.strictEqual(await page.evaluate(function () { return !!document.querySelector('#searchbar'); }), false, 'a tap on ↓ opens no search bar');
+  async function raise() {
+    await page.keyboard.down('ArrowDown');
+    await page.waitForTimeout(700);
+    await page.keyboard.up('ArrowDown');
+  }
+  function found() {
+    return page.evaluate(function () {
+      return [].map.call(document.querySelectorAll('#searchbar .r .label'), function (n) { return n.textContent; }).reverse();
+    });
+  }
+  await raise();
+  await page.keyboard.type('spot');
+  var hits = await found();
+  assert.ok(hits[0] === 'Spotify' && hits[1] === 'Ask Welly “spot”', 'the app first, then Ask Welly: ' + JSON.stringify(hits));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+  assert.deepStrictEqual(await page.evaluate(function () { return [!!document.querySelector('#searchbar'), WellyHooks.state.zone]; }), [false, 'apps'], 'Back closes only the bar');
+  await raise();
+  await page.keyboard.type('clock col');
+  hits = await found();
+  assert.ok(hits[0] === 'Ask Welly “clock col”' && hits[1] === 'Clock Colour', 'a setting is found: ' + JSON.stringify(hits));
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(500);
+  var lit = await page.evaluate(function () { var r = document.querySelector('#settings .srow.focus'); return [WellyHooks.state.zone, r ? r.textContent : '']; });
+  assert.ok(lit[0] === 'settings' && lit[1].indexOf(hits[1]) === 0, 'OK opens that setting on its row: ' + JSON.stringify([lit, hits]));
   await page.evaluate(function () { WellyHooks.home(); });
   assert.ok(!lists.tcl || !lists.tcl.length, 'no TCL folder in the demo: ' + JSON.stringify(lists.tcl));
   assert.deepStrictEqual(lists.utilities.slice(0, 2), ['Live TV', 'Google TV Freeplay'],

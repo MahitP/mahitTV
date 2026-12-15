@@ -419,6 +419,13 @@ var Saver = (function () {
     if (got.fg) { got.fg.onload = one; got.fg.onerror = function () { got.fg = null; one(); }; got.fg.src = 'scenes/scene-' + sc.id + '-fg.webp'; }
   }
 
+  // As Android's Nature.zoom (owner's wish 2026-12-14): the photo, its cut-out and its glass closer, the clock as it was.
+  var ZOOM = 1.12, ZOOM_Y = 0.6;
+  function drawZoomed(g, img) {
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    g.drawImage(img, (w - w / ZOOM) / 2, (h - h / ZOOM) * ZOOM_Y, w / ZOOM, h / ZOOM, 0, 0, 1920, 1080);
+  }
+
   function loaded(img) { return img && img.complete && img.naturalWidth > 0; }
 
   /** The clock's glass: the scene's glass texture screen-sized, a diagonal sheen over it, cut to the digits. */
@@ -448,7 +455,7 @@ var Saver = (function () {
         src = wetSource;
         src.getContext('2d').drawImage(img, 0, 0, 120, 68);
       }
-      g.drawImage(src, 0, 0, 1920, 1080);
+      drawZoomed(g, src);
     }
     var sheen = g.createLinearGradient(0, 0, 864, 1080);
     sheen.addColorStop(0, 'rgba(255, 255, 255, 0.27)');
@@ -476,7 +483,7 @@ var Saver = (function () {
   function drawScene(canvas, sc, im, minDate) {
     var g = canvas.getContext('2d'), u = 2, now = Date.now(), w = Data.weather;
     g.clearRect(0, 0, 1920, 1080);
-    if (loaded(im.bg)) g.drawImage(im.bg, 0, 0, 1920, 1080);
+    if (loaded(im.bg)) drawZoomed(g, im.bg);
     var text = formatDate('format|h:mm', now).replace(/\s?[AaPp]\.?\s?[Mm]\.?$/, ''), f = face(sc.size * u, !!minDate);
     g.font = f.font;
     // Antonio's digits are tall: its own measure where the browser has one, else 0.86 of the size.
@@ -540,7 +547,7 @@ var Saver = (function () {
       g.restore();
     }
     }
-    if (im.fg && loaded(im.fg)) g.drawImage(im.fg, 0, 0, 1920, 1080);
+    if (im.fg && loaded(im.fg)) drawZoomed(g, im.fg);
     // The date and the weather, above the clock.
     var line = Holiday.date(formatDate('format|EEEE, MMMM d', now), now);
     if (w) line = trf('{date} · {temp} {sky}', {date: line, temp: Data.degrees(w.temp), sky: Data.condition(w.code, w.isDay)});

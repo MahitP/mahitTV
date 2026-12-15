@@ -14,8 +14,6 @@ var Sound = (function () {
     controller: 0.2};
   var PAN_WIDTH = 0.6, MIN_GAP = 35, FAST = 90;
   var RATES = [1, 1.012, 0.994, 1.006, 0.988], GAINS = [1, 0.94, 0.97, 0.92, 0.98];
-  /** The Dock's columns, left to right (Click.DOCK): 4/5 × a just major pentatonic, C D E G A C. */
-  var DOCK = [0.8, 0.9, 1, 1.2, 4 / 3, 1.6];
 
   var ac = null, out = null, buf = null, rate = 48000, variation = 0, lastTick = 0, tension = null;
 
@@ -195,13 +193,13 @@ var Sound = (function () {
       } catch (e) {}
     },
 
-    /** The focus moved and landed at `pan` (0 left … 1 right); on the Dock's `column` (from 0), at its pitch. */
-    tick: function (pan, column) {
+    /** The focus moved and landed at `pan` (0 left … 1 right). */
+    tick: function (pan) {
       var now = Date.now(), gap = now - lastTick;
       if (gap < MIN_GAP) return;
       lastTick = now;
       var level = LEVEL.tick * GAINS[variation] * (gap < FAST ? 0.62 : 1);
-      play('tick', level, pan, column >= 0 ? DOCK[column % DOCK.length] : RATES[variation]);   // a pitched tick stays in tune
+      play('tick', level, pan, RATES[variation]);
       variation = (variation + 1) % RATES.length;
     },
     select: function () { play('select', LEVEL.select, 0.5, 1); },
