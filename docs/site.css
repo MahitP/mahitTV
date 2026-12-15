@@ -221,22 +221,6 @@ p { margin: 0; }
 .dive-text { position: relative; font: 900 clamp(60px, 14vw, 230px)/.9 var(--display); letter-spacing: -0.05em; white-space: nowrap; }
 .motion .dive-text { will-change: transform; }
 
-/* Private by design: black bars over the private words, lifted as you read. */
-.redact { position: relative; }
-.redact .bar { position: absolute; left: -2px; right: -2px; top: .1em; bottom: .05em; border-radius: 3px; background: var(--ink); transform-origin: 100% 50%; }
-.motion .stats { position: relative; }
-.motion .mega { will-change: transform; }
-
-/* The side story: changing the channel into the feature list and back, with static and the TV's on-screen label. */
-.every-eyebrow { font: 600 13px var(--font); letter-spacing: .12em; text-transform: uppercase; color: var(--accent-ink); margin-bottom: 14px; }
-.channel { position: fixed; inset: 0; z-index: 90; pointer-events: none; opacity: 0; visibility: hidden; overflow: hidden; background: #111; will-change: opacity; }
-.channel i { position: absolute; inset: -128px; background-size: 256px 256px; image-rendering: pixelated; opacity: .9; will-change: transform; }
-.channel b { position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: #fff; box-shadow: 0 0 24px 6px rgba(255, 255, 255, .7); }
-.osd { position: fixed; left: 28px; top: 76px; z-index: 91; pointer-events: none; padding: 6px 12px; border-radius: 8px;
-  font: 700 15px/1.2 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .08em; color: #7dffb0; background: rgba(0, 0, 0, .55);
-  text-shadow: 0 0 10px rgba(125, 255, 176, .8); opacity: 0; visibility: hidden; }
-@media (max-width: 860px) { .osd { left: 16px; top: 68px; font-size: 13px; } }
-
 /* Everything it does: six chapters. The heading stays put on the left while that chapter's cards come in on the right. */
 .every { max-width: 1180px; margin: 0 auto; padding: 40px 22px 120px; }
 .every-lede { max-width: 560px; margin: 18px auto 0; color: var(--dim); font-size: 19px; }
