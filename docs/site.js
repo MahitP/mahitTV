@@ -625,24 +625,6 @@
     tone(NOTES[note++ % NOTES.length] * (hit.closest('.foot') ? 0.5 : 1), 0.18, 0.035);
   });
 
-  // ---- Screenshots left behind the pointer over the hello belts (mouse only) -------------------------------------
-  if (fine) {
-    var helloSec = $('.hello'), trailSrcs = [], last = { x: -999, y: -999 }, ti = 0;
-    $$('.shot img, .tile img').forEach(function (i) { var src = i.getAttribute('src'); if (trailSrcs.indexOf(src) < 0) trailSrcs.push(src); });
-    helloSec.addEventListener('pointermove', function (e) {
-      var r = helloSec.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-      if (Math.hypot(x - last.x, y - last.y) < 110) return;
-      last = { x: x, y: y };
-      var img = new Image(); img.src = trailSrcs[ti++ % trailSrcs.length]; img.className = 'trail'; img.alt = '';
-      helloSec.appendChild(img);
-      gsap.set(img, { x: x, y: y, xPercent: -50, yPercent: -50, rotation: gsap.utils.random(-14, 14) });
-      gsap.timeline({ onComplete: function () { img.remove(); } })
-        .from(img, { scale: 0.2, opacity: 0, duration: 0.4, ease: 'back.out(2.2)' })
-        .to(img, { scale: 0.7, opacity: 0, y: '+=70', duration: 0.7, ease: 'power2.in' }, 0.55);
-      tone(NOTES[ti % NOTES.length] * 2, 0.08, 0.02, 'triangle');
-    });
-  }
-
   // ---- Text that decodes itself, letters first scrambled ------------------------------------------------------
   var GLYPHS = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&*+=/?';
   function scramble(el, secs) {
