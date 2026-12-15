@@ -289,9 +289,6 @@ p { margin: 0; }
 /* Hello in Welly's languages: two belts running opposite ways, faster (and leaning) while you scroll. */
 .hello { position: relative; padding: 120px 0; overflow: hidden; }
 .hello .row, .hello-line { position: relative; z-index: 2; }
-/* Screenshots left behind the pointer as it crosses the languages. */
-.trail { position: absolute; left: 0; top: 0; z-index: 1; width: clamp(180px, 20vw, 300px); border-radius: 12px; pointer-events: none;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, .3); }
 .row { white-space: nowrap; font: 700 clamp(48px, 8vw, 112px)/1.15 var(--display); letter-spacing: -0.04em; }
 .row.rev { color: transparent; -webkit-text-stroke: 1.5px var(--ink); opacity: .55; }
 .belt { display: inline-block; padding-right: .3em; }
