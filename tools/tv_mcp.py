@@ -23,6 +23,7 @@ import getpass
 import ipaddress
 import json
 import os
+import shlex
 import socket
 import subprocess
 import sys
@@ -270,7 +271,7 @@ def pair(host=None):
     tvs_saved.insert(0, {'tv': answer['tv'], 'name': answer.get('name') or tv.get('name'), 'host': tv['host'], 'port': tv['port']})
     save_tvs(tvs_saved)
     print('Paired with %s. Add it to Claude Code:  claude mcp add welly -- python3 %s' % (
-        answer.get('name') or 'the TV', os.path.abspath(__file__)))
+        answer.get('name') or 'the TV', shlex.quote(os.path.abspath(__file__))))   # a folder with spaces
 
 
 # Tools that start on this Mac (a photo in Finder, a history file): run by the scripts that already do them, never
