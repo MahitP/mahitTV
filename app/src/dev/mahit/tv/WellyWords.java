@@ -154,6 +154,7 @@ final class WellyWords {
         on("(?:open |switch to |go to |change to )?(?:the )?(hdmi ?\\d|live tv|av)(?: input)?", m -> new Call("input", "name", m.group(1)));
         on("(?:close|quit|exit|kill) (.+)", m -> new Call("close_app", "name", m.group(1)));
         on("(?:open|launch|start|go to) (?:the )?(.+?)(?: app)?", m -> new Call("launch_app", "name", m.group(1)));
+        on("tell me (?:about|something about) (.+)|who (?:is|was|were|are) (.+)|what (?:is|was|are|were) (?:a |an )?(.+)", m -> new Call("wikipedia", "query", first(m, 1, 2, 3)));
         on("(?:play|watch|put on|i want to watch) (.+)", m -> new Call("play", "query", m.group(1)));
         on("(?:find|search(?: for)?|look (?:up|for)|show me) (.+)", m -> new Call("search_titles", "query", m.group(1)));
     }

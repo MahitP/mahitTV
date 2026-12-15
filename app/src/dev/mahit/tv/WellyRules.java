@@ -37,7 +37,7 @@ final class WellyRules {
             {"search_titles", "yyyy"}, {"open_title", "yyyy"}, {"whats_playing", "yyyy"}, {"whats_on", "yyyy"}, {"scores", "yyyy"},
             {"weather", "yyyy"}, {"insight", "yyyy"}, {"recap", "yyyy"}, {"launch_app", "yyyy"}, {"input", "yyyy"},
             {"sleep_timer", "yyyy"}, {"reminder", "yyyy"}, {"music", "yyyy"}, {"volume", "yyyy"}, {"brightness", "yyyy"},
-            {"tv_status", "yyyy"}, {"know", "yyyy"}, {"youtube", "yyyy"}, {"tv_sounds", "yyyy"}, {"title_info", "yyyy"},
+            {"tv_status", "yyyy"}, {"know", "yyyy"}, {"youtube", "yyyy"}, {"tv_sounds", "yyyy"}, {"title_info", "yyyy"}, {"wikipedia", "yyyy"},
             {"tv_lock", "yyny"},   // a child leaves only with the manager's passcode
             {"lights", "yyyy"}, {"open_screen", "yyyy"},
             {"cast_crossref", "yyyn"}, {"catch_up", "yyyn"}, {"family_pick", "yyyn"}, {"my_list", "yyyn"}, {"continue_watching", "yyyn"},
