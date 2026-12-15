@@ -43,7 +43,12 @@ All of these need the TV on and reachable (home Wi-Fi, or Tailscale once 10.2b i
   - "What did I watch in October?", "have I seen Inception?", a title only to rent ("Inception" was, in December 2026): it says where.
   - A Kids profile: the trailer only where YouTube is allowed; no cinema picks.
   - Wikipedia (added after the owner's yes): "who is Tom Hanks?", "tell me about the Eiffel Tower", and once with the TV in another language.
-- [ ] **11. 10.7**: fix what was found, then the TV back to its input and asleep.
+- [ ] **11. Welly AI, step 4: routines, and Welly speaks first** (built 2026-12-15, never seen on the TV), on the latest build:
+  - "When I say movie night, turn the lights off, turn on Do Not Disturb and open Netflix", then "movie night": all three happen; "undo that" puts them back.
+  - A routine with a step that asks ("turn off the TV"): it still asks; on a Kids profile, a step they may not do is refused.
+  - "What routines do I have?", "delete movie night"; an 11th routine is refused; Settings › Welly › Routines lists them and OK deletes one.
+  - The line under the hello: tell Welly today's date as your birthday, stop a film half-way, a forecast with rain: one line at a time, the same for a while; none on Guest for the personal ones; Settings › Welly › Suggestions off hides it.
+- [ ] **12. 10.7**: fix what was found, then the TV back to its input and asleep.
 
 Done without the TV on 2026-12-15, all passing: `tools/check.sh`, DuoRemote's tests, the eval list's `--check`, Samsung signing, and Search's capsule in the web preview in all 27 languages and in the lite look. Not for now: section 11's certificate and social preview, and section 12.
 

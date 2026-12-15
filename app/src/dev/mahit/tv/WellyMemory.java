@@ -71,7 +71,10 @@ final class WellyMemory {
     private final List<Told> told = new ArrayList<>();
     private final List<Seen> diary = new ArrayList<>();
     private String talk = "auto", room = "", notMe = "";
-    private boolean learn;
+    private boolean learn, suggest = true;
+    /** Routines, by name ("movie night") → their steps in plain words ("lights off and open netflix"), at most ROUTINES. */
+    private final Map<String, String> routines = new java.util.LinkedHashMap<>();
+    static final int ROUTINES = 10;
     private long from, notMeAt, guessedAt, importedAt;
     private int nextId = 1;
     /** True once, on the first open after Welly learned to remember: it says so. */
@@ -109,6 +112,8 @@ final class WellyMemory {
         from = notMeAt = guessedAt = importedAt = 0;
         learn = starts;
         hello = false;
+        suggest = true;
+        routines.clear();
     }
 
     /** `learn`: whether it starts out learning from what's watched (not for a child, until the manager says so). */
@@ -274,6 +279,41 @@ final class WellyMemory {
     synchronized void pause(long until) {
         from = until;
         save();
+    }
+
+    /** The one line under Welly's hello (design §12): on unless they turned it off. */
+    synchronized boolean suggest() {
+        return suggest;
+    }
+
+    synchronized void setSuggest(boolean on) {
+        suggest = on;
+        save();
+    }
+
+    // MARK: - Routines (design §9): kept like the voice and room, so Clear Welly's Memory leaves them
+
+    synchronized Map<String, String> routines() {
+        return new java.util.LinkedHashMap<>(routines);
+    }
+
+    /** The steps of the routine with this name, or null. */
+    synchronized String routine(String name) {
+        return name == null || name.isEmpty() ? null : routines.get(name);
+    }
+
+    /** Keeps it (a routine with the same name is replaced); false when there are already ROUTINES others. */
+    synchronized boolean keepRoutine(String name, String steps) {
+        if (file == null || !routines.containsKey(name) && routines.size() >= ROUTINES) return false;
+        routines.put(name, steps);
+        save();
+        return true;
+    }
+
+    synchronized boolean dropRoutine(String name) {
+        if (routines.remove(name) == null) return false;
+        save();
+        return true;
     }
 
     synchronized boolean learning(long now) {
@@ -521,11 +561,20 @@ final class WellyMemory {
         guessedAt = o.optLong("guessedAt");
         importedAt = o.optLong("importedAt");
         hello = o.optBoolean("hello");
+        suggest = o.optBoolean("suggest", true);
+        JSONArray rs = o.optJSONArray("routines");
+        for (int i = 0; rs != null && i < rs.length() && routines.size() < ROUTINES; i++) {
+            JSONObject e = rs.optJSONObject(i);
+            if (e != null && !e.optString("n").isEmpty() && !e.optString("s").isEmpty()) routines.put(e.optString("n"), e.optString("s"));
+        }
     }
 
     private JSONObject json() throws JSONException {
         JSONObject o = new JSONObject().put("v", 2).put("talk", talk).put("room", room).put("learn", learn).put("from", from)
-                .put("notMe", notMe).put("notMeAt", notMeAt).put("guessedAt", guessedAt).put("importedAt", importedAt).put("hello", hello);
+                .put("notMe", notMe).put("notMeAt", notMeAt).put("guessedAt", guessedAt).put("importedAt", importedAt).put("hello", hello).put("suggest", suggest);
+        JSONArray rs = new JSONArray();
+        for (Map.Entry<String, String> e : routines.entrySet()) rs.put(new JSONObject().put("n", e.getKey()).put("s", e.getValue()));
+        o.put("routines", rs);
         JSONArray t = new JSONArray(), a = new JSONArray(), d = new JSONArray();
         for (String[] e : turns) t.put(new JSONObject().put("role", e[0]).put("text", e[1]));
         for (Told n : told) a.put(new JSONObject().put("id", n.id).put("kind", n.kind).put("text", n.text).put("like", n.like).put("at", n.at));

@@ -91,6 +91,10 @@ final class WellyView extends View implements Choreographer.FrameCallback {
 
     // What's on screen.
     private String greeting = "", caption = "", userWords = "", userFit = "", hint = "", note = "";
+    /** Welly's one line under the hello (WellyLine), what kind it is and since when: only the loader thread writes the last two. */
+    private volatile String aside = "";
+    private String asideKind = "";
+    private long asideAt;
     private String mood = "Curious", partial = "", partialFit = "", placeholder = "", listeningWord = "";
     private StaticLayout reply;
     private boolean replyError, thinking, listening, typing, wantListen;
@@ -836,6 +840,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
                 updateLines();
             }
             brain.learn();
+            aside();
             return;
         }
         boolean changed = profile != null;
@@ -844,10 +849,65 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         person = memory.name().isEmpty() ? p.name : memory.name();   // "call me Max"
         brain.setPerson(memory, p);
         brain.learn();
+        aside = "";
+        aside();
         if (changed) fresh();
         mood = p.manager() ? "Smug" : "Curious";
         texts();
         updateLines();
+    }
+
+    /** Works out the line under the hello off the UI thread, from what the TV already has, then shows it. */
+    private void aside() {
+        final ProfileManager.Profile p = profile;
+        final WellyMemory m = memory;
+        loader.execute(() -> {
+            String line = "";
+            try {
+                line = line(p, m);
+            } catch (Exception e) {
+                AppLog.w("Welly line: " + e.getClass().getSimpleName());
+            }
+            final String l = line;
+            main.post(() -> {
+                if (p != profile || l.equals(aside)) return;
+                aside = l;
+                texts();
+                updateLines();
+            });
+        });
+    }
+
+    private String line(ProfileManager.Profile p, WellyMemory m) {
+        if (p == null || m == null || !m.suggest()) return "";
+        long now = System.currentTimeMillis();
+        WellyLine.Facts f = new WellyLine.Facts();
+        java.util.Calendar today = java.util.Calendar.getInstance();
+        for (WellyMemory.Told t : m.told()) if (t.kind.equals("birthday") && WellyLine.isToday(t.text, today)) f.birthday = true;
+        if (!p.guest()) {
+            for (WatchLog.Entry e : WatchLog.list(activity, p)) {
+                if (!"movie".equals(e.kind)) continue;
+                if (now - e.at < 3 * WellyMemory.DAY && e.duration > 0 && e.position > e.duration / 20 && e.position < e.duration * 19 / 20) {
+                    f.film = e.title;
+                    f.filmLeft = (int) ((e.duration - e.position) / 60_000);
+                }
+                break;   // only the newest film
+            }
+        }
+        HomeData.Weather w = HomeData.get(activity).weather;
+        f.rainAt = WellyLine.rainAt(w.hours24, w.hour24Code, now);
+        String kind = WellyLine.pick(f, asideKind, asideAt, now, p.guest());
+        if (!kind.equals(asideKind)) {
+            asideKind = kind;
+            asideAt = now;
+        }
+        switch (kind) {
+            case "birthday": return Ui.tr("Happy birthday!");
+            case "film": return Ui.trf("{n} min left of {title}.", "n", f.filmLeft, "title", f.film);
+            case "rain": return Ui.trf("Rain from {time}.", "time",
+                    java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, Ui.locale()).format(new java.util.Date(f.rainAt)));
+            default: return "";
+        }
     }
 
     /** Back to the greeting: no reply, no cards, no question; an answer still on its way is dropped. */
@@ -896,7 +956,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         listeningWord = Ui.tr("Listening…");
         boolean guest = profile != null && profile.guest();
         hint = guest ? Ui.tr("Guest Mode · nothing is saved") : memory != null && memory.hello()
-                ? Ui.tr("New: I learn what you like. See it in Settings › Welly.") : Ui.tr("Ask me anything, or pick one below.");
+                ? Ui.tr("New: I learn what you like. See it in Settings › Welly.") : !aside.isEmpty() ? aside : Ui.tr("Ask me anything, or pick one below.");
         greeting = guest ? Ui.tr("Hey there.") : Ui.trf("Hey {name}.", "name", person);
         caption = " · " + moodWord(mood);
         statusWeather = city.isEmpty() ? Ui.tr("Checking the skies…") : Ui.trf("Checking {city} skies…", "city", city);
