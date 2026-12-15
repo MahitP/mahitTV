@@ -315,16 +315,35 @@ var browser = null;
   assert.deepStrictEqual(lists.grid, wantGrid, 'All Apps follows the TV\'s order, the folders at its end: ' + JSON.stringify(lists.grid));
   assert.ok(lists.grid.length <= 18, 'All Apps fits one screen (3 rows of 6 under the Dock): ' + lists.grid.length);
 
-  // Search: ↓ held on All Apps' last row raises the bar; it finds apps (folders' too) and settings, the top hit nearest
-  // the field; a tap on ↓ doesn't; Back closes it and leaves All Apps; OK on a setting opens it on its row.
+  // Search: the small capsule shows only on All Apps' last row; ↓ lights it (the app lets go of the focus), ↑ goes back,
+  // OK or ↓ held opens the bar. It finds apps (folders' too) and settings, the top hit nearest the field; Back closes it
+  // and leaves All Apps with the capsule lit; OK on a setting opens it on its row.
   await page.evaluate(function () {
     WellyHooks.home();
     var s = WellyHooks.state;
     s.zone = 'apps'; s.grid = WellyHooks.apps().grid.length - 1;
   });
+  function capsule() {
+    return page.evaluate(function () {
+      var n = document.querySelector('#find');
+      return [!!n && n.classList.contains('show'), !!n && n.classList.contains('focus'), document.querySelectorAll('#apps .cell.focus').length, !!document.querySelector('#searchbar')];
+    });
+  }
   await page.keyboard.press('ArrowDown');
   await page.waitForTimeout(700);
-  assert.strictEqual(await page.evaluate(function () { return !!document.querySelector('#searchbar'); }), false, 'a tap on ↓ opens no search bar');
+  assert.deepStrictEqual(await capsule(), [true, true, 0, false], 'a tap on ↓ lights the capsule and opens no search bar');
+  await page.keyboard.press('ArrowUp');
+  assert.deepStrictEqual(await capsule(), [true, false, 1, false], '↑ goes back to the app');
+  await page.evaluate(function () { WellyHooks.state.grid = 0; WellyHooks.move(1, 0); });
+  assert.deepStrictEqual(await capsule(), [false, false, 1, false], 'no capsule above the last row');
+  await page.evaluate(function () { WellyHooks.state.grid = WellyHooks.apps().grid.length - 1; });
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  assert.strictEqual((await capsule())[3], true, 'OK on the capsule opens the bar');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+  assert.deepStrictEqual(await capsule(), [true, true, 0, false], 'Back shrinks it to the lit capsule');
+  await page.keyboard.press('ArrowUp');
   async function raise() {
     await page.keyboard.down('ArrowDown');
     await page.waitForTimeout(700);

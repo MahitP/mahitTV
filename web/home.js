@@ -484,7 +484,7 @@
    * the bottom edge. It finds this TV's apps and Welly's settings as you type, and always offers Ask Welly (no Movies &
    * Shows row: the web's Welly has no TMDB search). The top hit is nearest the field; ↑ walks up the results.
    */
-  var searchNode = null, searchField = null, searchRows = [], searchLit = -1, searchTimer = 0;
+  var searchNode = null, searchField = null, searchRows = [], searchLit = -1, searchTimer = 0, searchInset = 0;
   var QUESTION = /^(what|what's|whats|who|who's|how|when|where|why|which|is|are|can|should|turn|play|set|open|remind|pause|tell|show|put|dim) /;
 
   /** Lower case without accents (where the browser can take them off). */
@@ -567,9 +567,40 @@
     else { searchField.blur(); if (spoken) spoken.textContent = searchRows[i].label; }
   }
 
-  function gridAtBottom() {
-    return st.zone === Z.APPS && !mm && !menuNode && !naming && !guideNode && !searchNode && others.length > 0 &&
-      Math.floor(st.grid / COLS) === Math.floor((others.length - 1) / COLS);
+  /** All Apps with the focus on its last row (or on Search's capsule under it), nothing being moved. */
+  function gridLast() {
+    return st.zone === Z.APPS && !mm && others.length > 0 && Math.floor(st.grid / COLS) === Math.floor((others.length - 1) / COLS);
+  }
+
+  function gridAtBottom() { return gridLast() && !menuNode && !naming && !guideNode && !searchNode; }
+
+  /**
+   * Search's small capsule (the owner's pick, 2026-12-15; Android's drawFind): there only on the last row. ↓ lights it
+   * (st.find), OK stretches it into the bar.
+   */
+  var findNode = null, fxFind = null;
+  function updateFind() {
+    var last = gridLast();
+    if (!last) st.find = false;
+    if (!findNode) {
+      if (!last) return;
+      findNode = el('div', '', $('stage'));
+      findNode.id = 'find';
+      var cap = el('div', 'cap', findNode);
+      sym('search', cap, 32);
+      el('span', '', cap);
+      fxFind = new Fx(cap, {grow: 0.1});
+      hover(findNode, Z.APPS, -1);
+      findNode.offsetWidth;   // laid out hidden first, so it comes in the first time too
+    }
+    var word = findNode.querySelector('.cap span:last-child');
+    if (word.textContent !== tr('Search')) {
+      word.textContent = tr('Search');
+      findNode.style.width = word.offsetWidth + 164 + 'px';
+    }
+    setClass(findNode, 'show', last);
+    setClass(findNode, 'focus', st.find);
+    fxFind.focus(st.find);
   }
 
   function holdSearch() {
@@ -580,14 +611,22 @@
 
   function openSearch() {
     Sound.sheet(true, 0.5);
+    st.find = true;
+    updateFocus();
+    // Measured before the bar exists: a layout later would show it whole first, and it would stretch from there.
+    searchInset = Math.round((980 - findNode.offsetWidth * 1.1) / 2);
     var layer = searchNode = el('div', 'layer', $('stage'));
     layer.id = 'searchbar';
     el('div', 'veil', layer).onclick = function () { closeSearch(); };
     var rise = el('div', 'rise', layer);
     el('div', 'results', rise);
-    var bar = el('div', 'bar', rise);
-    sym('search', bar, 38);
-    searchField = el('input', '', bar);
+    // The glass is two clips sliding apart, so it stretches out of the small capsule with its ends round (stretch()).
+    var bar = el('div', 'bar', rise), glass = el('div', 'glass', bar);
+    el('div', 'shade', glass);
+    el('div', 'white', el('div', 'right', el('div', 'left', glass)));
+    var bits = el('div', 'bits', bar);
+    sym('search', bits, 38);
+    searchField = el('input', '', bits);
     searchField.type = 'text';
     searchField.placeholder = tr('Search');
     searchField.setAttribute('aria-label', tr('Search'));
@@ -599,21 +638,37 @@
     searchField.onblur = function () { setClass(layer, 'raised', false); };
     searchRows = [];
     searchLit = -1;
+    stretch(layer, true);
+    layer.offsetWidth;   // laid out small first, or it would start at its whole width
+    setClass(findNode, 'covered', true);
     searchField.focus();
     setClass($('stage'), 'searching', true);
     if ($('webhint')) setClass($('webhint'), 'on', false);
-    setTimeout(function () { setClass(layer, 'open', true); }, 20);
+    setTimeout(function () { setClass(layer, 'open', true); stretch(layer, false); }, 20);
+  }
+
+  /** The bar's glass as wide as the lit capsule (searchInset off each end; it differs by language), or its whole width. */
+  function stretch(layer, small) {
+    var d = small ? searchInset : 0;
+    T(layer.querySelector('.left'), 'translateX(' + d + 'px)');
+    T(layer.querySelector('.right'), 'translateX(' + -2 * d + 'px)');
+    T(layer.querySelector('.bits'), small ? 'translate(' + (d + 24) + 'px, 8px)' : 'none');
   }
 
   function closeSearch() {
     var layer = searchNode;
     if (!layer) return;
     searchNode = null;
+    searchField.value = '';   // it shrinks back as the capsule, saying Search
     searchField.blur();
     Sound.sheet(false, 0.5);
     setClass($('stage'), 'searching', false);
     setClass(layer, 'open', false);
-    setTimeout(function () { if (layer.parentNode) layer.parentNode.removeChild(layer); }, 300);
+    stretch(layer, true);
+    setTimeout(function () {
+      if (layer.parentNode) layer.parentNode.removeChild(layer);
+      setClass(findNode, 'covered', !!searchNode);
+    }, Motion.lite ? 0 : 320);
   }
 
   function openResult(i) {
@@ -732,7 +787,7 @@
 
   function focusedApp() {
     if (st.zone === Z.FOLDER) return folderOpen.apps[st.folder];
-    if (st.zone === Z.APPS) return others[st.grid];
+    if (st.zone === Z.APPS) return st.find ? null : others[st.grid];
     return shelf[st.shelf];
   }
 
@@ -1224,7 +1279,7 @@
   var Z = {TOP: 'top', HERO: 'hero', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', WALLPAPER: 'wallpaper', ABOUT: 'about',
     TABS: 'tabs', HOUSE: 'house', WELLY: 'welly', RECENTS: 'recents', FOLDER: 'folder'};
   var TAB = {TV: 0, HOME: 1, WELLY: 2};
-  var st = {zone: Z.SHELF, tab: TAB.TV, top: 3, live: 0, ctrl: 1, page: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0, wallpaperCategory: 0, wallpaperOption: 0, wallpaperPane: 0,
+  var st = {zone: Z.SHELF, tab: TAB.TV, top: 3, live: 0, ctrl: 1, page: 0, shelf: 0, drawer: 0, grid: 0, find: false, row: 0, edit: 0, lang: 0, city: 0, key: 0, wallpaperCategory: 0, wallpaperOption: 0, wallpaperPane: 0,
     recent: 0, ccInput: 0, folder: 0};
   var cards = [];
   var topFromTab = null;   // the tab ↑ left for the bubble (← goes back to it)
@@ -1268,7 +1323,8 @@
     focusList(fxRecents, st.zone === Z.RECENTS, st.recent);
     // Recent Apps: the deck follows the focus (the cards before it stack up behind it).
     mv.recents.set(st.recent);
-    focusList(fxCells, st.zone === Z.APPS, st.grid);
+    updateFind();
+    focusList(fxCells, st.zone === Z.APPS && !st.find, st.grid);
     // The grid shows 2 rows under the risen Dock; past them, the page (Dock and all) scrolls on.
     var rows = Math.max(1, Math.ceil(others.length / COLS)), r = Math.floor(st.grid / COLS), first = Math.max(0, Math.min(rows - 2, r - 1));
     var grid = st.zone === Z.APPS || st.zone === Z.FOLDER, lift = grid ? GRID_LIFT + first * GRID_ROW : 0;
@@ -1357,7 +1413,7 @@
     var tabs = $('tabs').querySelectorAll('.tab');
     switch (st.zone) {
       case Z.SHELF: return shelf[st.shelf] ? shelf[st.shelf].title : '';
-      case Z.APPS: return others[st.grid] ? others[st.grid].title : '';
+      case Z.APPS: return st.find ? tr('Search') : others[st.grid] ? others[st.grid].title : '';
       case Z.FOLDER: return folderOpen && folderOpen.apps[st.folder] ? folderOpen.apps[st.folder].title : '';
       case Z.TABS: return tabs[st.tab] ? tabs[st.tab].textContent : '';
       case Z.TOP: if (st.top === 3) return tr('Control Center'); if (st.top === 4) return person().name; break;
@@ -1379,7 +1435,7 @@
   function focusedFx() {
     switch (st.zone) {
       case Z.SHELF: return fxTiles[st.shelf] || null;
-      case Z.APPS: return fxCells[st.grid] || null;
+      case Z.APPS: return st.find ? fxFind : fxCells[st.grid] || null;
       case Z.TABS: return fxTabs[st.tab] || null;
       case Z.TOP: return st.top === 3 ? fxBubble : st.top === 2 ? null : fxPill;
       case Z.FOLDER: return fxFolder[st.folder] || null;
@@ -3431,7 +3487,7 @@
   function canMove() {
     if (mm || naming || st.tab !== TAB.TV) return false;
     if (st.zone === Z.FOLDER) return !!(folderOpen && folderOpen.apps[st.folder]);
-    if (st.zone === Z.APPS) return !!others[st.grid];
+    if (st.zone === Z.APPS) return !st.find && !!others[st.grid];
     return st.zone === Z.SHELF && !!shelf[st.shelf];
   }
 
@@ -3538,6 +3594,7 @@
     var board = new Layout.Board(dock, grid, folders, can, COLS, Infinity), from;
     mm = {board: board, items: items, made: {}, shelf0: shelf.slice(), others0: others.slice(), grid0: st.zone !== Z.SHELF,
       shelfAt: st.shelf, gridAt: st.grid, carried: null, landing: null, at: Date.now()};
+    updateFind();   // Search's capsule leaves while something moves
     if (st.zone === Z.FOLDER) {
       var card = folderCard, cell = folderGrid.children[st.folder], fk = folderOpen.id, fi = st.folder;
       from = {x: parseFloat(card.style.left) + parseFloat(cell.style.left), y: parseFloat(card.style.top) + 92 + parseFloat(cell.style.top) + mv.folderScroll.x + mv.lift.x};
@@ -4116,6 +4173,7 @@
     if (st.zone !== Z.APPS) Sound.sheet(true, 0.5);
     renderApps();
     st.zone = Z.APPS;
+    st.find = false;
     st.grid = Math.max(0, Math.min(others.length - 1, index || 0));
     setClass($('apps'), 'open', true);
     fitLogos($('apps'));
@@ -5580,6 +5638,7 @@
         }
         return;
       case Z.APPS:
+        if (st.find) { openSearch(); return; }
         if (others[st.grid] && others[st.grid].folder) { openFolder(others[st.grid], fxCells[st.grid]); return; }
         if (others[st.grid] && others[st.grid].guide) { openGuide(others[st.grid].guide); return; }
         if (others[st.grid]) { launchMotion(fxCells[st.grid]); launcher(others[st.grid].id, others[st.grid].title)(); }
@@ -5620,7 +5679,7 @@
   }
 
   function snapshot() {
-    return [st.zone, st.tab, st.top, st.live, st.ctrl, st.page, st.shelf, st.drawer, st.grid, st.row, st.edit, st.lang, st.recent].join(',');
+    return [st.zone, st.tab, st.top, st.live, st.ctrl, st.page, st.shelf, st.drawer, st.grid, st.find, st.row, st.edit, st.lang, st.recent].join(',');
   }
 
   function move(dx, dy) {
@@ -5634,6 +5693,7 @@
       // Where it landed is read on the next frame, after the motion loop's writes: one layout, not one more per key (audit 5.9).
       requestAnimationFrame(function () { Sound.tick(focusPan()); });
     }
+    else if (st.find && scrubbing) return;   // ↓ still held on Search's capsule: it's about to open
     else if (zone !== Z.HOUSE && zone !== Z.WELLY) { Sound.bump(0.5 + 0.2 * dx); bump(dx, dy); }
   }
 
@@ -5710,6 +5770,8 @@
         if (dx) st.recent = Math.max(0, Math.min(recentList.length - 1, st.recent + dx));
         break;
       case Z.APPS:
+        if (st.find) { if (dy < 0) st.find = false; break; }
+        if (dy > 0 && gridLast()) { st.find = true; break; }
         if (dy < 0 && st.grid < COLS) {
           // ↑ from the first row: back to the Dock, on the app above.
           var col = st.grid % COLS;
@@ -5800,7 +5862,7 @@
       else if (zone === Z.TOP) st.top = index;
       else if (zone === Z.SHELF) st.shelf = index;
       else if (zone === Z.DRAWER) st.drawer = index;
-      else if (zone === Z.APPS) st.grid = index;
+      else if (zone === Z.APPS) { st.find = index < 0; if (index >= 0) st.grid = index; }
       else if (zone === Z.SETTINGS) st.row = index;
       else if (zone === Z.EDIT) st.edit = index;
       else if (zone === Z.LANG) st.lang = index;

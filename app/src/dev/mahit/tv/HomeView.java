@@ -468,6 +468,12 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private final RectF focusedCell = new RectF(), gridFocusCell = new RectF();
     private boolean sheetOpen;
     private int gridIndex;
+    /** Search's small capsule under the last row: lit by ↓ (the focus is on it), and drawn by SearchBar while that's up. */
+    private boolean onFind, findCovered;
+    private final Spring findShown = new Spring(Spring.SHEET_OPEN, 0), findFocus = new Spring(Spring.SNAPPY_FOCUS, 0);
+    private TextPaint findText;
+    private String findWord;
+    private float findW;
 
     // Toasts
     private final ArrayDeque<String> toasts = new ArrayDeque<>();
@@ -1131,7 +1137,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         cancelLaunch();   // Home while an app opens: its screen shrinks back
         zone = Z_SHELF;
         shelfIndex = 0;
-        sheetOpen = false;
+        sheetOpen = onFind = false;
         drawerOpen = false;
         if (animated) {
             sheet.target = 0;
@@ -1365,6 +1371,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         sheetTitle.setTextAlign(Paint.Align.CENTER);
         gridLabel = new TextPaint(Ui.text(Ui.semibold, 26 * k, 0xFFFFFFFF));
         gridLabel.setTextAlign(Paint.Align.CENTER);
+        findText = new TextPaint(Ui.text(Ui.medium, SearchBar.CAP_TEXT * k, WHITE));
+        findWord = null;
         toastPaint = new TextPaint(Ui.text(Ui.medium, 26 * k, 0xF2FFFFFF));
         tvLabel = Ui.text(Ui.semibold, Ui.MIN_TEXT * k, 0xB3FFFFFF);
         tvLabel.setLetterSpacing(0.12f);
@@ -1477,8 +1485,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 | volumeFocus.step(dt)
                 | weatherFocus.step(dt) | volumeLevel.step(dt) | brightLevel.step(dt) | ccScroll.step(dt);
         boolean scrollMoving = scroll.step(dt);
+        findShown.target = gridAtBottom() ? 1 : 0;
+        findFocus.target = onFind ? 1 : 0;
         boolean gridMoving = step(gridFocus, dt) | step(gridSlideX, dt) | step(gridSlideY, dt) | scrollMoving | (swaying && sheetOpen) | folderShown.step(dt) | step(folderFocus, dt) | folderScroll.step(dt)
-                | badgeFocus.step(dt);
+                | badgeFocus.step(dt) | findShown.step(dt) | findFocus.step(dt);
         boolean drawerMoving = drawer.step(dt);
         boolean sheetMoving = sheet.step(dt);
         if (sheetMoving) {
@@ -5086,7 +5096,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (folderOpen != null) {
             r = folderIndex >= 0 && folderIndex < folderCells.length ? folderCells[folderIndex] : folderBadge;
         } else if (sheetOpen) {
-            return (gridIndex % COLUMNS + 0.5f) / COLUMNS;
+            return onFind ? 0.5f : (gridIndex % COLUMNS + 0.5f) / COLUMNS;
         } else if (zone == Z_SHELF) {
             r = shelfIndex < tileRects.length ? tileRects[shelfIndex] : null;
         } else if (zone == Z_TOP) {
@@ -5112,6 +5122,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private void openSheet(int index) {
         if (!sheetOpen) click.sheet(true, 0.5f);
         sheetOpen = true;
+        onFind = false;
         gridIndex = Math.max(0, Math.min(index, others.size() - 1));
         scroll.snap(0);
         for (Spring f : gridFocus) f.snap(0);
@@ -5123,7 +5134,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private void closeSheet() {
         if (sheetOpen) click.sheet(false, 0.5f);
-        sheetOpen = false;
+        sheetOpen = onFind = false;
         sheet.target = 0;
         retargetGrid(false);   // the focused app shrinks as the grid goes down
         motionDirty = true;
@@ -5138,7 +5149,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             sway();
         }
         for (int i = 0; i < gridFocus.length && !moving(); i++) {
-            gridFocus[i].target = sheetOpen && i == gridIndex ? 1 : 0;
+            gridFocus[i].target = sheetOpen && !onFind && i == gridIndex ? 1 : 0;
             if (snap) gridFocus[i].snap(gridFocus[i].target);
         }
         int rows = Math.max(1, (others.size() + COLUMNS - 1) / COLUMNS);
@@ -5147,9 +5158,12 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         float target = scroll.target;
         if (r < target) target = r;
         else if (r > target + visible - 1) target = r - visible + 1;
+        target = Math.max(0, Math.min(rows - visible, target));
+        // The last row of a full screen stands a row higher, as on the web: Search's capsule is under it.
+        if (rows >= VISIBLE_ROWS && r == rows - 1 && board == null) target++;
         // Closed, the grid scrolls back to its top: a scroll left over kept the whole TV tab raised (the Dock high, the
         // title logo off the top) and drew the grid's rows over the Dock.
-        scroll.target = sheetOpen ? Math.max(0, Math.min(rows - visible, target)) : 0;
+        scroll.target = sheetOpen ? target : 0;
         if (snap) scroll.snap(scroll.target);
         spoken.focusMoved();
     }
@@ -5173,7 +5187,49 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         for (int i = 0; i < n; i++) if (i != top) drawGridTile(c, i, shift - rowLag(i / COLUMNS));
         if (top >= 0) drawGridTile(c, top, shift - rowLag(top / COLUMNS));
         drawingGrid = false;
+        drawFind(c);
         if (folderShown.value > 0.004f) drawFolder(c);
+    }
+
+    /**
+     * Search's small capsule (the owner's pick, 2026-12-15): there only on the last row, glass at rest, white while the
+     * focus is on it. OK stretches it into SearchBar, which starts as this same lit capsule.
+     */
+    private void drawFind(Canvas c) {
+        float a = Ui.clamp(findShown.value);
+        if (a <= 0.004f || findCovered) return;
+        String word = Ui.tr("Search");
+        if (!word.equals(findWord)) {
+            findWord = word;
+            findW = SearchBar.capsuleWidth(findText, word, k);
+        }
+        float f = Ui.clamp(findFocus.value), s = 1 + (SearchBar.CAP_LIT - 1) * findFocus.value - PRESS * press.value * f;
+        float cy = h - (SearchBar.CAP_BOTTOM + SearchBar.CAP_H / 2) * k, radius = SearchBar.CAP_H / 2 * k;
+        c.save();
+        c.translate(bumpX * f, (1 - findShown.value) * 60 * k + bumpY * f);
+        c.scale(s, s, w / 2f, cy);
+        RectF r = tmp;
+        r.set((w - findW) / 2, cy - radius + 14 * k, (w + findW) / 2, cy + radius + 14 * k);
+        shadow.setColor(Ui.alpha(0xFF000000, (tone(0.16f, 0.24f) * (1 - f) + 0.34f * f) * a));
+        shadows.draw(c, r, radius, SHADOW_BLUR * k, shadow);
+        r.offset(0, -14 * k);
+        fill.setShader(null);
+        fill.setColor(Ui.alpha(blend(tone(0xADFFFFFF, 0x803A3F4C), 0xFFFFFFFF, f), a));
+        c.drawRoundRect(r, radius, radius, fill);
+        folderRim.setStyle(Paint.Style.STROKE);
+        folderRim.setStrokeWidth(1.5f * k);
+        for (int i = 0; i < 2 && f < 1; i++) {   // the whole edge, then its top alone, brighter (SearchBar.glass)
+            folderRim.setColor(Ui.alpha(0xFFFFFFFF, (i == 0 ? tone(0.45f, 0.16f) : tone(0.9f, 0.34f)) * (1 - f) * a));
+            c.save();
+            if (i == 1) c.clipRect(r.left - 2 * k, r.top - 2 * k, r.right + 2 * k, r.top + radius * 0.42f);
+            c.drawRoundRect(r, radius, radius, folderRim);
+            c.restore();
+        }
+        int ink = Ui.alpha(blend(tone(0xCC1C1C1E, 0xD9F5F5F7), INK, f), a);
+        Symbols.draw(getContext(), c, "search", r.left + SearchBar.CAP_ICON_X * k, cy, SearchBar.CAP_ICON * k, ink);
+        findText.setColor(ink);
+        Rtl.text(c, word, r.left + SearchBar.CAP_TEXT_X * k, cy + Ui.halfCap(findText), findText);
+        c.restore();
     }
 
     // MARK: - Folders: a frosted squircle with four of its apps in All Apps; OK zooms it open over the grid
@@ -6151,6 +6207,19 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         int n = others.size();
         if (n == 0) return;
         int r = gridIndex / COLUMNS, col = gridIndex % COLUMNS;
+        int rows = (n + COLUMNS - 1) / COLUMNS;
+        if (onFind) {
+            if (dy < 0) {
+                setOnFind(false);
+            } else if (!scrubbing) {   // ↓ still held here is on its way to opening the bar (searchHold)
+                deadEnd(dx, dy);
+            }
+            return;
+        }
+        if (dy > 0 && r == rows - 1) {
+            setOnFind(true);
+            return;
+        }
         if (dx != 0) lean = dx;
         if (dy < 0 && r == 0) {
             // ↑ from the first row: back to the Dock, on the app above.
@@ -6162,7 +6231,6 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             click.move();
             return;
         }
-        int rows = (n + COLUMNS - 1) / COLUMNS;
         int next = gridIndex;
         if (dx != 0) {
             int candidate = gridIndex + dx;
@@ -6179,6 +6247,15 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         retargetGrid(false);
         click.move();
         gridDirty = true;
+    }
+
+    /** The focus goes to Search's capsule, or back to the app above it. */
+    private void setOnFind(boolean on) {
+        onFind = on;
+        retargetGrid(false);
+        click.move();
+        gridDirty = true;
+        wake();
     }
 
     /** How long Play waits for a title's page before opening its app's home instead. */
@@ -6247,6 +6324,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             closeFolder();   // the app opens from its card; back home, the grid
         } else if (sheetOpen) {
             if (others.isEmpty()) return;
+            if (onFind) {
+                openSearch();
+                return;
+            }
             it = others.get(gridIndex);
             r = gridFocusCell;
             if (it.kind == HomeApps.FOLDER) {
@@ -6881,7 +6962,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private boolean canMove() {
         if (board != null || naming || tab != TAB_TV || drawerOpen) return false;
         if (folderOpen != null) return folderIndex >= 0 && folderIndex < folderOpen.children.size();
-        if (sheetOpen) return gridIndex < others.size();
+        if (sheetOpen) return !onFind && gridIndex < others.size();
         if (zone != Z_SHELF || shelfIndex >= shelf.size()) return false;
         HomeApps.Item it = shelf.get(shelfIndex);
         return it.kind == HomeApps.APP && it.pkg != null;
@@ -8248,7 +8329,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private void a11yItems(List<Integer> out) {
         if (sheetOpen) {
-            for (int i = 0; i < others.size(); i++) out.add(a11yId(GRID, i));
+            for (int i = 0; i <= others.size(); i++) out.add(a11yId(GRID, i));   // the one past the apps: Search
             return;
         }
         if (drawerOpen && ccInputs) {
@@ -8274,7 +8355,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         int group = (id - 1) / 1000, i = (id - 1) % 1000;
         switch (group) {
             case GRID:
-                if (i >= others.size()) return "";
+                if (i >= others.size()) return Ui.tr("Search");
                 return label(others, i) + ", " + Ui.trf("{i} of {n}", "i", i + 1, "n", others.size());
             case Z_TOP:
                 if (i >= 3) return label(lightButtons, i - 3);
@@ -8309,7 +8390,13 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         float dy;
         switch (group) {
             case GRID: {
-                if (!sheetOpen || i >= others.size()) return false;
+                if (!sheetOpen) return false;
+                if (i >= others.size()) {
+                    float bottom = h - SearchBar.CAP_BOTTOM * k;
+                    a11yRect.set((w - findW) / 2, bottom - SearchBar.CAP_H * k, (w + findW) / 2, bottom);
+                    dy = 0;
+                    break;
+                }
                 float gridWidth = COLUMNS * GRID_W + (COLUMNS - 1) * GRID_GAP;
                 float x = ((1920 - gridWidth) / 2 + (i % COLUMNS) * (GRID_W + GRID_GAP)) * k;
                 float y = (GRID_TOP + (i / COLUMNS - scroll.target) * GRID_ROW) * k;
@@ -8363,7 +8450,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     }
 
     private int a11yFocused() {
-        if (sheetOpen) return others.isEmpty() ? -1 : a11yId(GRID, gridIndex);
+        if (sheetOpen) return others.isEmpty() ? -1 : a11yId(GRID, onFind ? others.size() : gridIndex);
         switch (zone) {
             case Z_TOP: return a11yId(Z_TOP, topIndex);
             case Z_CARDS: return cardIndex < cards.size() ? a11yId(Z_CARDS, cardIndex) : -1;
@@ -8398,8 +8485,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         wake();
         int group = (id - 1) / 1000, i = (id - 1) % 1000;
         if (group == GRID) {
-            if (!sheetOpen || i >= others.size()) return;
-            gridIndex = i;
+            if (!sheetOpen || others.isEmpty()) return;
+            onFind = i >= others.size();
+            gridIndex = Math.min(i, others.size() - 1);
             retargetGrid(false);
             gridDirty = true;
             click.move();
@@ -8820,7 +8908,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     }
 
     /**
-     * Search (iOS 26's bar, SearchBar): this TV's apps (the Dock's, All Apps' and their folders'), Welly's settings
+     * Search (iOS 26's bar, SearchBar), grown from the small capsule: this TV's apps (the Dock's, All Apps' and their folders'), Welly's settings
      * (not in Kids mode), Movies & Shows on the Welly tab and Ask Welly. Phone Remote's keyboard types in it too.
      */
     private void openSearch() {
@@ -8837,8 +8925,14 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             }
         }
         searchArmed = false;
+        if (!onFind) setOnFind(true);
         click.sheet(true, 0.5f);
         SearchBar.show(activity, dark() > 0.5f, apps, !AppLock.kids(getContext()), new SearchBar.Go() {
+            @Override public void covers(boolean on) {
+                findCovered = on;
+                sheetLayer.invalidate();
+            }
+
             @Override public void app(HomeApps.Item it) {
                 if (!HomeApps.open(activity, it, null)) showToast(Ui.trf("Couldn’t open {app}.", "app", it.label));
             }
@@ -9787,7 +9881,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         return t * t * (3 - 2 * t);
     }
 
-    private static int blend(int a, int b, float f) {
+    static int blend(int a, int b, float f) {
         int aa = a >>> 24, ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
         int ba = b >>> 24, br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
         return (Math.round(aa + (ba - aa) * f) << 24) | (Math.round(ar + (br - ar) * f) << 16)

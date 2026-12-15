@@ -594,8 +594,10 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   came since it was opened and OK lists the latest. Kids Daily Limit (`AppLock.dailyLimit`, "!kids <minutes>" on the
   lock file's first line): `KeysOverlay.checkLimit` sums today's Screen Time each minute and, once past it, brings the
   home screen back with "Time’s Up" (`HomeActivity.EXTRA_TIMES_UP`). Google TV only.
-  Search (`SearchBar`, owner's wish 2026-12-14, after iOS 26's Home Screen; web `openSearch`): ↓ held on All Apps' last row
-  (`gridAtBottom`, `HOLD_MS`) raises a glass capsule from the bottom edge with the keyboard up. It finds this TV's apps
+  Search (`SearchBar`, owner's wish 2026-12-14, after iOS 26's Home Screen; web `openSearch`): a small glass Search capsule
+  shows at the bottom only on All Apps' last row (the owner's pick 2026-12-15, after BetterTab; `HomeView.drawFind`,
+  `onFind`; web `updateFind`, `st.find`). ↓ lights it, OK on it (or ↓ held, `gridAtBottom`, `HOLD_MS`) stretches it into
+  the glass bar with the keyboard up; closing shrinks it back. The last row of 3 or more stands a row higher to make room. It finds this TV's apps
   (folders' too) and Settings rows (`Catalog.find`, opened with `EXTRA_SETTING`; not in Kids mode) as you type, and always
   offers Movies & Shows (`WellyView.search`, Google TV only) and Ask Welly; the top hit is nearest the field. It replaced All
   Apps' Search and For You tiles (the owner: Welly does both). Its window's root is mirrored, its field turned back (`Rtl`).
