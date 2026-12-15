@@ -510,8 +510,8 @@ final class McpTools implements Mcp.Host {
         }
         if (!before.isEmpty()) {
             synchronized (undo) {
-                Deque<List<String[]>> mine = undo.get(who.computer);
-                if (mine == null) undo.put(who.computer, mine = new ArrayDeque<>());
+                Deque<List<String[]>> mine = undo.get(who.computer + "\n" + who.person);
+                if (mine == null) undo.put(who.computer + "\n" + who.person, mine = new ArrayDeque<>());
                 mine.addLast(before);
                 while (mine.size() > UNDO_MAX) mine.removeFirst();
             }
@@ -550,7 +550,7 @@ final class McpTools implements Mcp.Host {
     private JSONObject undo(Mcp.Caller who) throws JSONException {
         List<String[]> last;
         synchronized (undo) {
-            Deque<List<String[]>> mine = undo.get(who.computer);
+            Deque<List<String[]>> mine = undo.get(who.computer + "\n" + who.person);
             last = mine == null ? null : mine.pollLast();
         }
         if (last == null) return Mcp.failure("Nothing to undo: this computer hasn't changed a setting since the TV's home screen started.");

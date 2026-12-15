@@ -63,6 +63,12 @@ public class InsightTest {
                 && TrailerView.youTubeVideo("https://m.youtube.com/shorts/abc123"), "youtube video links");
         ok(!TrailerView.youTubeVideo("https://www.youtube.com/") && !TrailerView.youTubeVideo("https://www.youtube.com.evil.com/watch?v=x")
                 && !TrailerView.youTubeVideo("https://www.netflix.com/title/1") && !TrailerView.youTubeVideo(null), "not youtube videos");
+        // The US rating a Kids profile goes by: a film's first certification that isn't empty, a show's rating; else none.
+        ok("PG".equals(WellyTools.usRating(new JSONObject("{\"results\":[{\"iso_3166_1\":\"DE\",\"release_dates\":[{\"certification\":\"16\"}]},"
+                + "{\"iso_3166_1\":\"US\",\"release_dates\":[{\"certification\":\"\"},{\"certification\":\"PG\"}]}]}"))), "film rating");
+        ok("TV-MA".equals(WellyTools.usRating(new JSONObject("{\"results\":[{\"iso_3166_1\":\"US\",\"rating\":\"TV-MA\"}]}"))), "show rating");
+        ok("".equals(WellyTools.usRating(new JSONObject("{\"results\":[{\"iso_3166_1\":\"DE\",\"rating\":\"6\"}]}")))
+                && "".equals(WellyTools.usRating(new JSONObject("{}"))), "no US rating");
         System.out.println("InsightTest: passed");
     }
 }

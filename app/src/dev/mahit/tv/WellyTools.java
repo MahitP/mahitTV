@@ -48,7 +48,10 @@ final class WellyTools {
         final List<WellyCards.Card> cards = new ArrayList<>();
         boolean acted;   // it changed something (lights, an app opened): Welly's mood is "On it"
         boolean failed;
-        String say = "";   // continue_watching: Welly's own line when no brain words it
+        String say = "";   // Welly's own line when no brain words it, in the TV's language
+        int allow = WellyRules.YES;   // runFor: NO (why says why) or ASK ("Are you sure?" first), and then nothing ran
+        String why = "";
+        WellyUndo.Back back;   // puts back what it changed, where that can be done
 
         Result(String json) {
             this.json = json;
@@ -228,7 +231,127 @@ final class WellyTools {
         }
     }
 
-    private static Result error(String why) {
+    private final WellyUndo undo = new WellyUndo();
+
+    /** A new request to Welly: what it changes is undone together. */
+    void begin() {
+        undo.begin();
+    }
+
+    /**
+     * One tool for Welly itself: what this profile may do (WellyRules) is checked here, so no brain gets past it. ToolServer
+     * and Claude, with access levels of their own, use run. `sure`: the person has said yes to "Are you sure?".
+     */
+    Result runFor(ProfileManager.Profile who, String name, JSONObject a, boolean sure) {
+        if (!ProfileManager.current(context).id.equals(who.id)) return error("another profile is in use now: stop");
+        WellyRules.Answer may = WellyRules.allow(who.role, name, flat(a));
+        if (may.allow == WellyRules.NO || may.allow == WellyRules.ASK && !sure) {
+            Result r = new Result("{\"not_done\":" + JSONObject.quote(may.allow == WellyRules.ASK ? "they're being asked whether they're sure" : WellySay.why(may.why)) + "}");
+            r.allow = may.allow;
+            r.why = may.why;
+            r.say = may.allow == WellyRules.ASK ? WellySay.sure(name, a) : WellySay.no(may.why);
+            return r;
+        }
+        Result r;
+        try {
+            if (name.equals("know")) r = new WellyKnow(this, who).about(a.optString("topic"));
+            else if (name.equals("undo")) r = putBack(who);
+            else if (name.equals("open_screen")) r = setting("tv_open", new JSONObject().put("what", a.optString("screen").replace('_', ' ')).put("kind", "screen"));
+            else if (name.startsWith("tv_") && java.util.Arrays.asList(WellyRules.SHARED).contains(name)) r = setting(name, a);
+            else r = run(name, a);
+        } catch (Exception e) {
+            AppLog.w("Welly tool " + name + ": " + e.getMessage());
+            r = error(e.getMessage() == null ? "failed" : e.getMessage());
+        }
+        if (r.say.isEmpty()) r.say = WellySay.did(name, a, r);
+        if (r.acted && !name.equals("undo")) undo.add(who.id, name, r.say, System.currentTimeMillis(), r.back);
+        return r;
+    }
+
+    /** A call's arguments as WellyRules reads them: change_setting's `changes` as one key=value a line. */
+    static Map<String, String> flat(JSONObject a) {
+        Map<String, String> out = new HashMap<>();
+        for (java.util.Iterator<String> it = a.keys(); it.hasNext(); ) {
+            String k = it.next();
+            JSONObject o = a.optJSONObject(k);
+            if (o == null) {
+                out.put(k, a.optString(k));
+                continue;
+            }
+            StringBuilder lines = new StringBuilder();
+            for (java.util.Iterator<String> in = o.keys(); in.hasNext(); ) {
+                String key = in.next();
+                lines.append(key).append('=').append(o.optString(key)).append('\n');
+            }
+            out.put(k, lines.toString());
+        }
+        return out;
+    }
+
+    private Result putBack(ProfileManager.Profile who) throws JSONException {
+        List<WellyUndo.Step> steps = undo.takeLast(who.id, System.currentTimeMillis());
+        if (steps.isEmpty()) {
+            Result r = error("nothing of theirs from the last hour can be put back");
+            r.say = Ui.tr("There’s nothing to undo.");
+            return r;
+        }
+        JSONArray back = new JSONArray(), stuck = new JSONArray();
+        for (WellyUndo.Step s : steps) {
+            try {
+                s.back.run();
+                back.put(s.what);
+            } catch (Exception e) {
+                stuck.put(s.what);
+            }
+        }
+        Result r = new Result(new JSONObject().put("put_back", back).put("could_not", stuck).toString());
+        r.acted = back.length() > 0;
+        r.failed = back.length() == 0;
+        r.say = r.failed ? Ui.tr("That didn’t work.") : Ui.tr("Undone.");
+        return r;
+    }
+
+    /** What this profile had Welly do in the last hour, newest first, as it was said. */
+    List<String> did(ProfileManager.Profile who) {
+        List<String> out = new ArrayList<>();
+        for (WellyUndo.Step s : undo.did(who.id, System.currentTimeMillis())) out.add(s.what);
+        return out;
+    }
+
+    /** What a brain is offered for this profile: the tools it may use (WellyRules), with Claude's the two share. */
+    JSONArray schema(String role) {
+        List<String> may = WellyRules.tools(role);
+        JSONArray out = new JSONArray();
+        try {
+            JSONArray own = schema();
+            for (int i = 0; i < own.length(); i++) {
+                JSONObject f = own.getJSONObject(i).getJSONObject("function");
+                if (may.contains(f.getString("name"))) out.put(own.getJSONObject(i));
+            }
+            if (may.contains("know")) {
+                out.put(tool("know", "Look up facts this TV has. Use it instead of guessing. Topics: " + WellyKnow.topics(role),
+                        "!topic:string:One of those topics"));
+            }
+            if (may.contains("open_screen")) {
+                out.put(tool("open_screen", "Open one of Welly's own screens.",
+                        "!screen:string:home, all_apps, recents, lyrics, quick_panel, screensaver or settings"));
+            }
+            if (may.contains("undo")) {
+                out.put(tool("undo", "Put back what you changed in their last request: volume, brightness, lights, sleep timer, reminders, "
+                        + "settings, the Dock, My List, sounds, Do Not Disturb (\"undo that\", \"put it back\")."));
+            }
+            if (settings == null) settings = new McpTools(context, this);
+            for (Mcp.Tool t : settings.tools()) {
+                if (!may.contains(t.name) || !java.util.Arrays.asList(WellyRules.SHARED).contains(t.name)) continue;   // tv_status is Welly's own too
+                out.put(new JSONObject().put("type", "function").put("function",
+                        new JSONObject().put("name", t.name).put("description", t.description).put("parameters", t.input)));
+            }
+        } catch (JSONException ignored) {
+        }
+        return out;
+    }
+
+    static Result error(String why) {
         Result r = new Result("{\"error\":" + JSONObject.quote(why) + "}");
         r.failed = true;
         return r;
@@ -271,6 +394,7 @@ final class WellyTools {
             if (maxRuntime > 0) path.append("&with_runtime.lte=").append(maxRuntime);
             String g = genre.toLowerCase(Locale.ROOT);
             for (String[] row : GENRES) if (!g.isEmpty() && g.contains(row[0])) path.append("&with_genres=").append(k.equals("tv") ? row[2] : row[1]);
+            if (k.equals("movie") && AppLock.kids(context)) path.append("&certification_country=US&certification.lte=PG");
             found = tmdb(path.toString()).optJSONArray("results");
             if (found != null) for (int i = 0; i < found.length(); i++) found.getJSONObject(i).put("media_type", k);
         }
@@ -281,6 +405,7 @@ final class WellyTools {
             if (!"movie".equals(type) && !"tv".equals(type)) continue;
             Recs.Pick p = pick(o, type);
             findApp(p);
+            if (!allowed(p)) continue;
             (p.pkg != null ? withApp : without).add(p);
         }
         withApp.addAll(without);
@@ -323,7 +448,7 @@ final class WellyTools {
                 for (String[] s : SERVICES) {
                     if (!(s[0].equals("max") ? name.matches(".*\\bmax\\b.*") : name.contains(s[0]))) continue;
                     for (int j = 2; j < s.length; j++) {
-                        if (HomeApps.launchIntent(context.getPackageManager(), s[j]) != null) {
+                        if (HomeApps.launchIntent(context.getPackageManager(), s[j]) != null && AppLock.shown(context, s[j])) {
                             p.app = s[1];
                             p.pkg = s[j];
                             return;
@@ -335,6 +460,35 @@ final class WellyTools {
             AppLog.w("Welly providers: " + e.getMessage());
         }
     }
+
+    /** A Kids profile gets only titles in its allowed apps, with a US rating it may watch (Kids.fits); everyone else, all. */
+    private boolean allowed(Recs.Pick p) {
+        if (!AppLock.kids(context)) return true;
+        if (p.pkg == null || !AppLock.shown(context, p.pkg)) return false;
+        try {
+            return Kids.fits(p.kind, usRating(tmdb("/" + p.kind + "/" + p.id + ("movie".equals(p.kind) ? "/release_dates" : "/content_ratings"))), false);
+        } catch (Exception e) {
+            return false;   // its rating isn't known, so it stays out
+        }
+    }
+
+    /** The US rating in TMDB's release_dates (a film) or content_ratings (a show), "" without one. Pure, for tests. */
+    static String usRating(JSONObject answer) {
+        JSONArray all = answer.optJSONArray("results");
+        for (int i = 0; all != null && i < all.length(); i++) {
+            JSONObject c = all.optJSONObject(i);
+            if (c == null || !"US".equals(c.optString("iso_3166_1"))) continue;
+            if (!c.optString("rating").isEmpty()) return c.optString("rating");
+            JSONArray dates = c.optJSONArray("release_dates");
+            for (int j = 0; dates != null && j < dates.length(); j++) {
+                JSONObject d = dates.optJSONObject(j);
+                if (d != null && !d.optString("certification").isEmpty()) return d.optString("certification");
+            }
+        }
+        return "";
+    }
+
+    private static final String GROWN_UP = "a Kids profile is on and this isn't for it: say kindly that it needs a grown-up, and offer something else";
 
     private WellyCards.Card mediaCard(Recs.Pick p, boolean download) {
         WellyCards.Card c = new WellyCards.Card();
@@ -356,10 +510,9 @@ final class WellyTools {
             findApp(p);
             seen.put(id, p);
         }
+        if (!allowed(p)) return error(GROWN_UP);
         if (p.pkg == null) return error(p.title + " isn't on any streaming app on this TV");
         if (!open(titled(HomeApps.app(p.pkg, Recs.serviceName(p)), p))) return error("the app didn't open");
-        WellyMemory m = memory;
-        if (m != null) m.addFact("Opened " + p.title + " (" + p.kind + ") on " + new SimpleDateFormat("d MMM yyyy", Locale.US).format(new Date()));
         Result r = new Result(new JSONObject().put("opened", p.title).put("app", Recs.serviceName(p)).toString());
         r.cards.add(mediaCard(p, true));
         r.acted = true;
@@ -376,10 +529,14 @@ final class WellyTools {
                 findApp(p);
                 seen.put(id, p);
             }
+            if (!allowed(p)) return error(GROWN_UP);
+            final Recs.Pick added = p;
+            boolean had = MyList.has(context, p.id);
             MyList.add(context, p);
             Result r = new Result(new JSONObject().put("added", p.title).put("on_tv", p.pkg != null).toString());
             r.cards.add(mediaCard(p, true));
             r.acted = true;
+            if (!had) r.back = () -> MyList.remove(context, added.id);
             return r;
         }
         if ("remove".equals(action)) {
@@ -387,6 +544,7 @@ final class WellyTools {
             if (gone == null) return error("that title isn't on My List");
             Result r = new Result(new JSONObject().put("removed", gone.title).toString());
             r.acted = true;
+            r.back = () -> MyList.add(context, gone);
             return r;
         }
         JSONArray out = new JSONArray();
@@ -615,6 +773,7 @@ final class WellyTools {
         Recs.Pick pick = pick(t, kind);
         findApp(pick);
         seen.put(pick.id, pick);
+        if (!allowed(pick)) return error(GROWN_UP);
         Result r = new Result(new JSONObject().put("title", pick.title).put("year", pick.year).put("kind", kind).put("title_id", pick.id)
                 .put("found_from", from).put("cast", people).put("music", music)
                 .put("songs", "TMDB has no song list: name songs only if you're sure of them, and say so").toString());
@@ -679,6 +838,7 @@ final class WellyTools {
         }
         Recs.Pick pick = pick(tmdb("/tv/" + id + "?language=" + tmdbLanguage()), "tv");
         findApp(pick);
+        if (!allowed(pick)) return error(GROWN_UP);
         seen.put(pick.id, pick);
         Result r = new Result("");
         r.cards.add(logged != null ? watchCard(logged, System.currentTimeMillis()) : mediaCard(pick, true));
@@ -745,7 +905,7 @@ final class WellyTools {
         List<Map<Integer, Integer>> tastes = new ArrayList<>();
         Map<Integer, String> genreNames = new java.util.HashMap<>();
         java.util.Set<String> watched = new java.util.HashSet<>();
-        boolean kids = false;
+        boolean kids = AppLock.kids(context);   // it's their screen, whoever is named
         List<String> used = new ArrayList<>();
         for (ProfileManager.Profile p : chosen) {
             kids |= p.kids();
@@ -797,7 +957,7 @@ final class WellyTools {
                 if (!ids.add(o.optInt("id")) || seenBy(watched, title)) continue;
                 Recs.Pick p = pick(o, "movie");
                 findApp(p);
-                if (p.pkg != null) picks.add(p);   // only what this TV can play
+                if (p.pkg != null && allowed(p)) picks.add(p);   // only what this TV can play
             }
             if (picks.size() >= 3) break;
         }
@@ -851,6 +1011,11 @@ final class WellyTools {
 
     private Result recap(int id, int season) throws Exception {
         if (Recs.key().isEmpty()) return error("no TMDB key on this TV");
+        if (AppLock.kids(context)) {
+            Recs.Pick p = pick(tmdb("/tv/" + id + "?language=" + tmdbLanguage()), "tv");
+            findApp(p);
+            if (!allowed(p)) return error(GROWN_UP);
+        }
         JSONObject s = tmdb("/tv/" + id + "/season/" + season + "?language=" + tmdbLanguage());
         JSONArray eps = s.optJSONArray("episodes"), out = new JSONArray();
         for (int i = 0; eps != null && i < eps.length() && i < 14; i++) {
@@ -862,7 +1027,7 @@ final class WellyTools {
                 .put("episodes", out).put("rule", "summarise only this season; nothing from later seasons").toString());
     }
 
-    private JSONObject tmdb(String path) throws IOException, JSONException {
+    JSONObject tmdb(String path) throws IOException, JSONException {
         String key = Recs.key();
         boolean bearer = key.startsWith("eyJ");   // read access token (v4) or API key (v3)
         String url = TMDB + path + (bearer ? "" : (path.contains("?") ? "&" : "?") + "api_key=" + enc(key));
@@ -1092,10 +1257,17 @@ final class WellyTools {
         }
         Result r = all.isEmpty() ? new Result("{\"lights\":\"none set up\"}") : switchLights(all, want);
         if ("sleep".equals(name)) {
+            int before = SleepTimer.minutesLeft(context);
+            WellyUndo.Back lights = r.back;
             onMain(() -> {
                 SleepTimer.set(context, 30);
                 return true;
             });
+            r.failed = false;
+            r.back = () -> {
+                sleepTimer(before);
+                if (lights != null) lights.run();
+            };
             r.json = new JSONObject(r.json).put("sleep_timer_minutes", 30).toString();
             r.acted = true;
         }
@@ -1104,6 +1276,10 @@ final class WellyTools {
 
     private Result switchLights(List<SmartHome.Device> devices, boolean[] want) throws Exception {
         SmartHome.Bridge bridge = SmartHome.get(context);
+        List<SmartHome.Device> known = new ArrayList<>();   // an unread light's state can't be put back
+        for (SmartHome.Device d : devices) if (d.known) known.add(d);
+        boolean[] were = new boolean[known.size()];
+        for (int i = 0; i < were.length; i++) were[i] = known.get(i).on;
         CountDownLatch done = new CountDownLatch(devices.size());
         boolean[] ok = new boolean[devices.size()];
         for (int i = 0; i < devices.size(); i++) {
@@ -1125,7 +1301,11 @@ final class WellyTools {
             r.cards.add(c);
         }
         r.json = new JSONObject().put("lights", out).toString();
-        r.acted = true;
+        boolean any = false;
+        for (boolean o : ok) any |= o;
+        r.acted = any;
+        r.failed = !any;
+        if (any && !known.isEmpty()) r.back = () -> switchLights(known, were);
         return r;
     }
 
@@ -1187,6 +1367,7 @@ final class WellyTools {
         String want = name.trim().toLowerCase(Locale.ROOT);
         String[] best = null;
         int bestScore = 0;
+        if (want.isEmpty()) return error("which app?");
         for (String[] app : HomeApps.launchable(context)) {
             String label = app[1].toLowerCase(Locale.ROOT);
             int score = label.equals(want) ? 3 : label.startsWith(want) ? 2 : label.contains(want) || want.contains(label) ? 1 : 0;
@@ -1196,6 +1377,7 @@ final class WellyTools {
             }
         }
         if (best == null) return error("no app called " + name + " on this TV");
+        if (!AppLock.shown(context, best[0])) return error(GROWN_UP);
         if (!open(HomeApps.app(best[0], best[1]))) return error(best[1] + " didn't open");
         Result r = new Result(new JSONObject().put("opened", best[1]).toString());
         r.acted = true;
@@ -1356,13 +1538,17 @@ final class WellyTools {
     }
 
     private Result sleepTimer(int minutes) throws Exception {
-        int m = Math.max(0, Math.min(minutes, 240));
+        int m = Math.max(0, Math.min(minutes, 240)), before = SleepTimer.minutesLeft(context);
         onMain(() -> {
             SleepTimer.set(context, m);
             return true;
         });
         Result r = new Result(new JSONObject().put("sleep_timer_minutes", m).toString());
         r.acted = true;
+        r.back = () -> onMain(() -> {
+            SleepTimer.set(context, before);
+            return true;
+        });
         return r;
     }
 
@@ -1383,13 +1569,17 @@ final class WellyTools {
         }
         if (act.equals("cancel")) {
             int[] gone = {0}, left = {0};
+            List<Reminders.Item> were = new ArrayList<>();
             Reminders.update(context, list -> {
+                were.addAll(list);
                 gone[0] = Reminders.Plan.cancel(list, text);
                 left[0] = list.size();
+                were.removeAll(list);
             });
             if (gone[0] == 0) return error("no reminder matches \"" + text + "\"");
             Result r = new Result(new JSONObject().put("cancelled", gone[0]).put("left", left[0]).toString());
             r.acted = true;
+            r.back = () -> Reminders.update(context, list -> list.addAll(were));
             return r;
         }
         String what = Reminders.Plan.clean(text);
@@ -1405,12 +1595,15 @@ final class WellyTools {
         Result r = new Result(new JSONObject().put("set", what).put("at", at.format(new Date(due)))
                 .put("in_minutes", (due - now + 59_999) / 60_000).toString());
         r.acted = true;
+        r.back = () -> Reminders.update(context, list -> list.removeIf(i -> i.due == due && i.text.equals(what)));
         return r;
     }
 
     /** The TV's settings, at the page named (Android's own settings screens), else the main page. */
     private Result settings(String page) throws Exception {
-        String p = page == null ? "" : page.trim().toLowerCase(Locale.ROOT), action = null;
+        if (AppLock.kids(context)) return error(GROWN_UP);
+        HomeApps.Item tv = HomeApps.tvSettings();
+        String p = page == null || AppLock.needs(context, tv) ? "" : page.trim().toLowerCase(Locale.ROOT), action = null;   // locked: open() asks first
         if (p.contains("wi")) action = android.provider.Settings.ACTION_WIFI_SETTINGS;
         else if (p.contains("network") || p.contains("internet")) action = android.provider.Settings.ACTION_WIRELESS_SETTINGS;
         else if (p.contains("blue")) action = android.provider.Settings.ACTION_BLUETOOTH_SETTINGS;
@@ -1431,7 +1624,7 @@ final class WellyTools {
                 return r;
             }
         }
-        if (!open(HomeApps.tvSettings())) return error("the TV's settings didn't open");
+        if (!open(tv)) return error("the TV's settings didn't open");
         Result r = new Result(new JSONObject().put("opened", "TV Settings").put("page_not_found", action == null && !p.isEmpty()).toString());
         r.acted = true;
         return r;
@@ -1443,6 +1636,8 @@ final class WellyTools {
         int s = android.media.AudioManager.STREAM_MUSIC, max = Math.max(1, am.getStreamMaxVolume(s));
         int flags = android.media.AudioManager.FLAG_SHOW_UI;
         if (am.isVolumeFixed()) return error("this TV's volume is fixed (a soundbar or receiver controls it)");
+        int was = am.getStreamVolume(s);
+        boolean muted = am.isStreamMute(s);
         switch (action) {
             case "mute": am.adjustStreamVolume(s, android.media.AudioManager.ADJUST_MUTE, flags); break;
             case "unmute": am.adjustStreamVolume(s, android.media.AudioManager.ADJUST_UNMUTE, flags); break;
@@ -1457,6 +1652,11 @@ final class WellyTools {
         Result r = new Result(new JSONObject().put("volume", Math.round(100f * am.getStreamVolume(s) / max))
                 .put("muted", am.isStreamMute(s)).toString());
         r.acted = true;
+        r.back = () -> {
+            am.adjustStreamVolume(s, android.media.AudioManager.ADJUST_UNMUTE, 0);
+            am.setStreamVolume(s, was, flags);
+            if (muted) am.adjustStreamVolume(s, android.media.AudioManager.ADJUST_MUTE, 0);
+        };
         return r;
     }
 
@@ -1467,6 +1667,7 @@ final class WellyTools {
         context.sendBroadcast(new android.content.Intent(RemoteKeys.ACTION_BRIGHTNESS).setPackage(HomeMode.PKG).putExtra("delta", to - now));
         Result r = new Result(new JSONObject().put("brightness", to).toString());
         r.acted = true;
+        r.back = () -> brightness("set", now);
         return r;
     }
 
@@ -1497,10 +1698,12 @@ final class WellyTools {
         if (nm == null || !(nm.isNotificationPolicyAccessGranted() || HomeMode.allowDnd(context))) {
             return error("Do Not Disturb needs Welly mode");
         }
+        boolean was = nm.getCurrentInterruptionFilter() > android.app.NotificationManager.INTERRUPTION_FILTER_ALL;
         nm.setInterruptionFilter(on ? android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY
                 : android.app.NotificationManager.INTERRUPTION_FILTER_ALL);
         Result r = new Result(new JSONObject().put("do_not_disturb", on).toString());
         r.acted = true;
+        if (was != on) r.back = () -> doNotDisturb(was);
         return r;
     }
 
@@ -1509,6 +1712,7 @@ final class WellyTools {
         String want = name.trim().toLowerCase(Locale.ROOT);
         String[] best = null;
         int bestScore = 0;
+        if (want.isEmpty()) return error("which app?");
         for (String[] app : HomeApps.launchable(context)) {
             String label = app[1].toLowerCase(Locale.ROOT);
             int score = label.equals(want) ? 3 : label.startsWith(want) ? 2 : label.contains(want) || want.contains(label) ? 1 : 0;
@@ -1518,6 +1722,7 @@ final class WellyTools {
             }
         }
         if (best == null) return error("no app called " + name + " on this TV");
+        if (!AppLock.shown(context, best[0])) return error(GROWN_UP);
         if (!HomeMode.mayForceStop(context, best[0])) return error(best[1] + " is part of the TV and can't be closed");
         if (!HomeMode.forceStop(context, best[0])) return error("couldn't close " + best[1] + " (it needs Welly mode)");
         Result r = new Result(new JSONObject().put("closed", best[1]).toString());
@@ -1539,12 +1744,18 @@ final class WellyTools {
         java.util.List<String> apps = new java.util.ArrayList<>(java.util.Arrays.asList(HomeApps.SMART_TUBE));
         apps.add("com.google.android.youtube.tv");
         for (String pkg : apps) {
+            if (!AppLock.shown(context, pkg)) continue;
             if (new android.content.Intent(search).setPackage(pkg).resolveActivity(pm) != null) i = new android.content.Intent(search).setPackage(pkg);
             else if (new android.content.Intent(results).setPackage(pkg).resolveActivity(pm) != null) i = new android.content.Intent(results).setPackage(pkg);
             if (i != null) break;
         }
-        if (i == null) return error("YouTube isn't on this TV");
+        if (i == null) return error(AppLock.kids(context) ? GROWN_UP : "YouTube isn't on this TV");
         final android.content.Intent go = i;
+        HomeApps.Item locked = HomeApps.app(i.getPackage(), "YouTube");
+        if (AppLock.needs(context, locked)) {   // locked for this profile: its passcode first, then YouTube (not the search)
+            open(locked);
+            return new Result("{\"locked\":\"YouTube asks for the passcode on the TV; once it's open, ask again\"}");
+        }
         if (!onMain(() -> {
             activity.startActivity(go);
             return true;
@@ -1600,10 +1811,13 @@ final class WellyTools {
     private McpTools settings;
     private final Mcp.Caller welly = new Mcp.Caller();
 
-    /** Settings by key: the same code as Claude's (McpTools, SettingsView.Catalog), with what the TV refuses refused here too. */
-    private Result setting(String tool, JSONObject a) throws Exception {
+    /** One of Claude's tools, run here: the same code (McpTools, SettingsView.Catalog), with what the TV refuses refused here too. */
+    Result setting(String tool, JSONObject a) throws Exception {
         if (settings == null) settings = new McpTools(context, this);
         welly.computer = "Welly";
+        welly.person = ProfileManager.current(context).id;   // each profile undoes only its own
+        List<String> dock = "tv_dock".equals(tool) ? new ArrayList<>(HomeApps.shelfPackages(context)) : null;
+        String sound = Soundscape.current();
         for (Mcp.Tool t : settings.tools()) {
             if (!t.name.equals(tool)) continue;
             JSONObject out = settings.call(welly, t, a);
@@ -1611,7 +1825,18 @@ final class WellyTools {
             String text = content != null && content.length() > 0 ? content.getJSONObject(0).optString("text") : "";
             if (out.optBoolean("isError")) return error(text);
             Result r = new Result(new JSONObject().put("result", text).toString());
-            r.acted = !tool.equals("tv_find_setting");
+            r.acted = McpTools.changes(t, a) && !(dock != null && "get".equals(a.optString("action")));
+            if (!r.acted) return r;
+            if (tool.equals("tv_set_setting")) r.back = () -> setting("tv_undo", new JSONObject());
+            if (dock != null) r.back = () -> onMain(() -> {
+                Prefs.setShelf(dock);
+                HomeActivity.refreshIfFront();
+                return true;
+            });
+            if (tool.equals("tv_sounds")) r.back = () -> onMain(() -> {
+                Soundscape.play(context, sound);
+                return true;
+            });
             return r;
         }
         return error("no such tool");
@@ -1624,7 +1849,7 @@ final class WellyTools {
         return new Result(new JSONObject().put("remembered", fact).toString());
     }
 
-    private MediaController session() {
+    MediaController session() {
         MediaSessionManager m = context.getSystemService(MediaSessionManager.class);
         List<MediaController> all = m.getActiveSessions(NowPlaying.component(context));   // SecurityException: not allowed
         for (MediaController mc : all) {

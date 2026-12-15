@@ -2110,6 +2110,8 @@ public class SettingsActivity extends Activity {
                 R_TV_UPTIME = 431, R_KIDS_LIMIT = 432, R_TIP = 440, TIP_MAX = 20,
                 // Connect Claude (ClaudeLink): Allow Claude, Pair a Computer, the activity, Pause, and each computer (R_CLAUDE_PC + i).
                 R_CLAUDE = 460, R_CLAUDE_PAIR = 461, R_CLAUDE_ACTIVITY = 462, R_CLAUDE_PAUSE = 463, R_CLAUDE_PC = 464,
+                // Where each profile's Welly thinks (WellyBrain.where): R_BRAIN + its place in ProfileManager.all.
+                R_BRAIN = 480, BRAIN_MAX = 20,
                 R_GLANCE_HOURLY = 411, R_GLANCE_WEEK = 412, R_GLANCE_DATE = 413, R_GLANCE_ANALOG = 414, R_GLANCE_REMINDERS = 415, R_GLANCE_PHOTO = 416, R_GLANCE_UPNEXT = 417, R_WIDGETS = 418, R_CLOCK_COLOR = 419, R_GLANCE_COMMUTE = 420, R_GLANCE_CUSTOM = 421, R_PERFORMANCE = 422, R_CHARACTER = 423, R_UPDATES = 424,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300, R_MORE = 400, R_PAGE = 500;
         /** The four Kasa lights (house.json fixtures). */
@@ -2170,7 +2172,7 @@ public class SettingsActivity extends Activity {
         private static final int G_YOU = 0, G_PINS = 1, G_LOOK = 2, G_SAVER = 3, G_STARTUP = 4, G_WEATHER = 5, G_WIDGETS = 6,
                 G_MEDIA = 7, G_LIGHTS = 8, G_BRAIN = 9, G_MEMORY = 10, G_HOME = 11, G_REMOTE = 12, G_TV = 13, G_RESET = 14,
                 G_RESTORE = 15, G_TV_MENU = 16, G_APP_LOCK = 17, G_GLOW = 18, G_DEBUG = 19, G_SCREEN_TIME = 20, G_AMBIENCE = 21, G_GLANCE = 22,
-                G_PAGES = 23, G_PAGES2 = 24, G_PHOTOS = 25, G_ABOUT_TV = 26, G_TIPS = 27, G_CLAUDE = 28, G_COMPUTERS = 29;
+                G_PAGES = 23, G_PAGES2 = 24, G_PHOTOS = 25, G_ABOUT_TV = 26, G_TIPS = 27, G_CLAUDE = 28, G_COMPUTERS = 29, G_BRAINS = 30;
         private final List<Integer> buildRows = new ArrayList<>(), buildGroups = new ArrayList<>();
 
         private void group(int kind) {
@@ -2304,6 +2306,10 @@ public class SettingsActivity extends Activity {
                 case S_WELLY:
                     group(G_BRAIN);
                     add(R_GEMINI, R_OLLAMA);
+                    if (may("wellyBrain")) {
+                        group(G_BRAINS);
+                        for (int i = 0; i < ProfileManager.all(c).size() && i < BRAIN_MAX; i++) add(R_BRAIN + i);
+                    }
                     group(G_MEMORY);
                     add(R_FORGET);
                     break;
@@ -2383,6 +2389,7 @@ public class SettingsActivity extends Activity {
                 case G_MEDIA: return Ui.tr("Media");
                 case G_LIGHTS: return Ui.tr("Lights");
                 case G_BRAIN: return Ui.tr("Brain");
+                case G_BRAINS: return Ui.tr("Where Welly Thinks");
                 case G_MEMORY: return Ui.tr("Memory");
                 case G_HOME: return Ui.tr("Home Screen");
                 case G_REMOTE: return Ui.tr("Remote & Power");
@@ -2430,6 +2437,7 @@ public class SettingsActivity extends Activity {
                 case G_MEDIA: return Ui.tr("Keys are kept only on this TV and are never shown.");
                 case G_LIGHTS: return Ui.tr("Read only: the Home tab turns the lights on and off.");
                 case G_BRAIN: return WellyBrain.configured() ? null : Ui.tr("Not set up yet. The README says how.");
+                case G_BRAINS: return Ui.tr("Online is Google’s Gemini, the smartest, only for people 18 and over. Your Mac keeps every question at home. On This TV understands only simple requests, in English.");
                 case G_MEMORY: return Ui.tr("Clears Welly’s chats, what it learned and this profile’s watch history.");
                 case G_REMOTE: return Ui.tr("Turns off the promo and tracking apps CleanYourTV lists for this TV. Nothing is uninstalled, and Original TV turns them back on. Asks for the manager’s passcode.");
                 case G_TV: return Ui.tr("Also lists system apps that only have a phone-style entry.");
@@ -2684,6 +2692,7 @@ public class SettingsActivity extends Activity {
             }
             if (id >= R_COIN && id < R_LIGHT) return onOff(Prefs.quotes() && Prefs.coin(id - R_COIN));
             if (id >= R_CLAUDE_PC && id < R_CLAUDE_PC + ClaudeLink.MAX_COMPUTERS) return Catalog.optionName(c, id, Catalog.now(c, id));
+            if (id >= R_BRAIN && id < R_BRAIN + BRAIN_MAX) return Catalog.optionName(c, id, Catalog.now(c, id));
             if (id == R_CLAUDE_PAUSE) {
                 long left = ClaudeLink.at(c.getFilesDir()).pausedUntil() - System.currentTimeMillis();
                 return left > 0 ? Ui.trf("{n} min left", "n", (left + 59_999) / 60_000) : "";
@@ -2895,7 +2904,7 @@ public class SettingsActivity extends Activity {
 
         /** Rows whose value is one of a few: OK opens their list, with a check on the one in use. */
         private static boolean isEnum(int id) {
-            if (id >= R_CLAUDE_PC && id < R_CLAUDE_PC + ClaudeLink.MAX_COMPUTERS) return true;
+            if (id >= R_CLAUDE_PC && id < R_CLAUDE_PC + ClaudeLink.MAX_COMPUTERS || id >= R_BRAIN && id < R_BRAIN + BRAIN_MAX) return true;
             switch (id) {
                 case R_THEME: case R_TEMPERATURE: case R_FORECAST: case R_SAVER_STYLE: case R_SAVER_SCENE: case R_SAVER_CLOCK: case R_CLOCK_COLOR:
                 case R_PERFORMANCE: case R_CHARACTER:
@@ -5269,6 +5278,13 @@ public class SettingsActivity extends Activity {
                 return i >= 0 && i < pcs.size() ? pcs.get(i) : null;
             }
 
+            /** The profile a Where Welly Thinks row stands for, or null. */
+            static ProfileManager.Profile thinker(Context c, int id) {
+                List<ProfileManager.Profile> all = ProfileManager.all(c);
+                int i = id - R_BRAIN;
+                return i >= 0 && i < BRAIN_MAX && i < all.size() ? all.get(i) : null;
+            }
+
             /** A choice row's value as its name (or the value). */
             static String optionName(Context c, int id, String value) {
                 for (String[] o : choices(c, id)) if (o[0].equals(value)) return o[1];
@@ -5527,6 +5543,10 @@ public class SettingsActivity extends Activity {
                     ClaudeLink.Computer pc = computer(c, id);
                     return pc == null ? "" : pc.name;
                 }
+                if (id >= R_BRAIN && id < R_BRAIN + BRAIN_MAX) {
+                    ProfileManager.Profile p = thinker(c, id);
+                    return p == null ? "" : p.name;
+                }
                 switch (id) {
                     case R_CLAUDE: return Ui.tr("Allow Claude");
                     case R_CLAUDE_PAIR: return Ui.tr("Pair a Computer");
@@ -5743,6 +5763,13 @@ public class SettingsActivity extends Activity {
                     l.add(new String[] {"forget", Ui.tr("Forget This Computer")});
                     return l;
                 }
+                if (id >= R_BRAIN && id < R_BRAIN + BRAIN_MAX) {
+                    ProfileManager.Profile p = thinker(c, id);
+                    for (String w : new String[] {WellyBrain.ONLINE, WellyBrain.MAC, WellyBrain.TV}) {   // only the ones it can have
+                        if (p != null && w.equals(WellyBrain.where(w, p.role, !Config.OLLAMA_URL.trim().isEmpty()))) l.add(new String[] {w, WellyBrain.whereName(w)});
+                    }
+                    return l;
+                }
                 switch (id) {
                     case R_CLOCK:
                         l.add(new String[] {"auto", Ui.tr("Automatic")});
@@ -5850,6 +5877,10 @@ public class SettingsActivity extends Activity {
                     ClaudeLink.Computer pc = computer(c, id);
                     return pc == null ? "" : !pc.full ? "read" : pc.developer ? "developer" : "full";
                 }
+                if (id >= R_BRAIN && id < R_BRAIN + BRAIN_MAX) {
+                    ProfileManager.Profile p = thinker(c, id);
+                    return p == null ? "" : WellyBrain.where(c, p);
+                }
                 switch (id) {
                     case R_LOCK_WITH: return AppLock.with(c);
                     case R_GLOW_STYLE: return Integer.toString(Prefs.glowStyle());
@@ -5892,6 +5923,11 @@ public class SettingsActivity extends Activity {
                         link.set(pc.id, "full", !v.equals("read"));
                         link.set(pc.id, "developer", v.equals("developer"));
                     }
+                    return;
+                }
+                if (id >= R_BRAIN && id < R_BRAIN + BRAIN_MAX) {
+                    ProfileManager.Profile p = thinker(c, id);
+                    if (p != null) WellyBrain.setWhere(c, p, v);
                     return;
                 }
                 switch (id) {

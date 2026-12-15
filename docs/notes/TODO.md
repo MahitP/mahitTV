@@ -17,7 +17,15 @@ All of these need the TV on and reachable (home Wi-Fi, or Tailscale once 10.2b i
 - [ ] **5. The rest of 10.3**: CLAUDE-MCP-PLAN.md §9 on the TV.
 - [ ] **6. 10.4**, the Phase 7 waves A–J. The owner is needed for Kids Daily Limit, TalkBack, unplugging the Wi-Fi and Reduce Motion.
 - [ ] **7. 10.5 and 10.6**: Claude on the TV by hand, the Live TV guide check, Welly's light cards by day.
-- [ ] **8. 10.7**: fix what was found, then the TV back to its input and asleep.
+- [ ] **8. Welly AI, step 1** (built 2026-12-15, never seen on the TV), on the latest build:
+  - As the manager: "dim my room, find a comedy under two hours and play it" in one go; "turn the volume down and set a sleep timer", then "undo that" puts both back; "turn off the TV" asks with Yes and No buttons, No leaves it on; Back while it thinks stops it.
+  - "What did you change?", "will it rain tonight?", "when does this end?", "what can you do?".
+  - Settings › Welly › Where Welly Thinks: a row per profile, only for the manager; Guest has no Online. **The owner sets On This TV (or Your Mac) for anyone under 18.**
+  - As family: "turn off cartoons" gets a polite no, and their own clock colour changes. As Guest: no history, living room lights only.
+  - With the Wi-Fi off: "pause", "volume 20", "open Netflix" still work. The owner is needed for that one.
+  - A Kids profile (there is none yet): only allowed apps, PG at most, no lights.
+  - How long an answer takes: Gemini was overloaded (503s) when the prompt was tried from the Mac.
+- [ ] **9. 10.7**: fix what was found, then the TV back to its input and asleep.
 
 Done without the TV on 2026-12-15, all passing: `tools/check.sh`, DuoRemote's tests, the eval list's `--check`, Samsung signing, and Search's capsule in the web preview in all 27 languages and in the lite look. Not for now: section 11's certificate and social preview, and section 12.
 

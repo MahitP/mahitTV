@@ -770,7 +770,7 @@ final class GlanceView extends View {
         }
     }
 
-    private static String uvName(int level) {
+    static String uvName(int level) {
         switch (level) {
             case 0: return Ui.tr("uv|Low");
             case 1: return Ui.tr("uv|Moderate");
@@ -780,7 +780,7 @@ final class GlanceView extends View {
         }
     }
 
-    private static String aqiName(int level) {
+    static String aqiName(int level) {
         switch (level) {
             case 0: return Ui.tr("air|Good");
             case 1: return Ui.tr("air|Moderate");
@@ -791,7 +791,7 @@ final class GlanceView extends View {
         }
     }
 
-    private static String moonName(int phase) {
+    static String moonName(int phase) {
         switch (phase) {
             case 0: return Ui.tr("New Moon");
             case 1: return Ui.tr("Waxing Crescent");

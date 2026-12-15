@@ -506,6 +506,17 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   14 tested).
   Welly's tools (`WellyTools`) run the TV: apps (open, close), playback (incl. stop and skipping seconds), volume,
   brightness, Do Not Disturb, the sleep timer, YouTube search, the TV's settings pages, its status and standby.
+  Welly AI (docs/superpowers/specs/2026-12-15-welly-ai-design.md, owner's OK 2026-12-15; step 1 of 5 is built, Google TV only):
+  Welly itself goes through `WellyTools.runFor`, never `run` (ToolServer's and Claude's): `WellyRules` is the one table of
+  what each role may do, per tool, setting, `know` topic and screen (NO, YES or ASK = "Are you sure?" first). A new tool,
+  setting or topic gets its line there, or `WellyRulesTest` fails; the brain is never trusted with it. Kids get only their
+  allowed apps and US PG/TV-PG titles (`Kids.fits`; an unknown rating stays out). `WellyKnow` answers "know" by topic
+  (read only, no new network calls), `WellyUndo` puts back the last request's changes for an hour (each profile its own),
+  `WellySay` words what was done in the TV's language. `WellyBrain.where` is each profile's brain (Settings > Welly, manager
+  only): Online (Gemini: never Kids, Guest or anyone under 18, Google's terms), Your Mac (`ollama_url`) or On This TV
+  (`WellyWords`, English patterns), which also answers when no brain does. `WellyVeil` swaps the household's names and IP
+  addresses for marks in everything a brain is sent; a new part of the request goes through `WellyBrain.request`. Only the
+  person's own next "yes" runs an ASK step, never the AI's. A tool name sent twice makes Gemini refuse the request.
   The same tools serve Claude on a computer (`ToolServer`, owner's wish, 2026-12-10): in `:home` with `WellyView`'s own
   `WellyTools`, from port 7080, `GET /<secret>/tools` and `POST /<secret>/tool/<name>`, behind Phone Remote's secret and
   only while it's on, only private addresses; `tools/tv_mcp.py` (stdlib, `WELLY_URL` = the Phone Remote address) is the

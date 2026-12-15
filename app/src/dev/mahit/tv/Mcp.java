@@ -54,6 +54,7 @@ final class Mcp {
     /** Who's asking: a paired computer, as ClaudeLink knows it, and what its client can do. */
     static final class Caller {
         String computer = "";
+        String person = "";     // Welly's own calls: the profile, so each one undoes only its own settings
         boolean full = true;
         final Set<String> sets = new HashSet<>();
         long pausedUntil;       // System.currentTimeMillis() until which the TV answers "paused"

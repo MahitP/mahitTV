@@ -62,7 +62,7 @@ if [ "$what" = all ] || [ "$what" = android ]; then
     exit 1
   fi
   wallpaper_classes="$(mktemp -d)"
-  javac -d "$wallpaper_classes" app/src/dev/mahit/tv/Wallpaper.java app/src/dev/mahit/tv/WallpaperPicker.java app/src/dev/mahit/tv/AerialCache.java app/src/dev/mahit/tv/AerialRequest.java tools/WallpaperTest.java tools/WallpaperPickerTest.java tools/AerialCacheTest.java tools/AerialRequestTest.java tools/DockRecessTest.java app/src/dev/mahit/tv/RowAccess.java tools/RowAccessTest.java app/src/dev/mahit/tv/TraktOauth.java tools/TraktOauthTest.java app/src/dev/mahit/tv/TimeCheck.java tools/TimeCheckTest.java app/src/dev/mahit/tv/Transport.java tools/TransportTest.java app/src/dev/mahit/tv/TclAppBoot.java tools/TclAppBootTest.java app/src/dev/mahit/tv/AppGrid.java app/src/dev/mahit/tv/YouTubeFeed.java tools/FolderSortTest.java tools/YouTubeFeedTest.java app/src/dev/mahit/tv/AppLayout.java app/src/dev/mahit/tv/FolderNames.java tools/AppLayoutTest.java tools/FolderNamesTest.java app/src/dev/mahit/tv/WellyMove.java tools/WellyMoveTest.java
+  javac -d "$wallpaper_classes" app/src/dev/mahit/tv/Wallpaper.java app/src/dev/mahit/tv/WallpaperPicker.java app/src/dev/mahit/tv/AerialCache.java app/src/dev/mahit/tv/AerialRequest.java tools/WallpaperTest.java tools/WallpaperPickerTest.java tools/AerialCacheTest.java tools/AerialRequestTest.java tools/DockRecessTest.java app/src/dev/mahit/tv/RowAccess.java tools/RowAccessTest.java app/src/dev/mahit/tv/TraktOauth.java tools/TraktOauthTest.java app/src/dev/mahit/tv/TimeCheck.java tools/TimeCheckTest.java app/src/dev/mahit/tv/Transport.java tools/TransportTest.java app/src/dev/mahit/tv/TclAppBoot.java tools/TclAppBootTest.java app/src/dev/mahit/tv/AppGrid.java app/src/dev/mahit/tv/YouTubeFeed.java tools/FolderSortTest.java tools/YouTubeFeedTest.java app/src/dev/mahit/tv/AppLayout.java app/src/dev/mahit/tv/FolderNames.java tools/AppLayoutTest.java tools/FolderNamesTest.java app/src/dev/mahit/tv/WellyMove.java tools/WellyMoveTest.java app/src/dev/mahit/tv/WellyRules.java tools/WellyRulesTest.java app/src/dev/mahit/tv/WellyVeil.java tools/WellyVeilTest.java app/src/dev/mahit/tv/WellyTurn.java tools/WellyTurnTest.java app/src/dev/mahit/tv/WellyWords.java tools/WellyWordsTest.java app/src/dev/mahit/tv/WellyUndo.java tools/WellyUndoTest.java
   java -cp "$wallpaper_classes" dev.mahit.tv.WallpaperTest
   java -cp "$wallpaper_classes" dev.mahit.tv.WallpaperPickerTest
   java -cp "$wallpaper_classes" dev.mahit.tv.AerialCacheTest
@@ -78,6 +78,11 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   java -cp "$wallpaper_classes" dev.mahit.tv.FolderNamesTest   # a new folder's suggested names
   java -cp "$wallpaper_classes" dev.mahit.tv.YouTubeFeedTest   # the YouTube tile's videos
   java -cp "$wallpaper_classes" dev.mahit.tv.WellyMoveTest   # moving to Welly: no keys, nothing outside the data folder
+  java -cp "$wallpaper_classes" dev.mahit.tv.WellyRulesTest   # what Welly may do for each profile, every tool and setting listed
+  java -cp "$wallpaper_classes" dev.mahit.tv.WellyVeilTest   # no names or addresses go to a brain
+  java -cp "$wallpaper_classes" dev.mahit.tv.WellyTurnTest   # one request: its time, nothing done twice
+  java -cp "$wallpaper_classes" dev.mahit.tv.WellyWordsTest   # plain requests understood without an AI
+  java -cp "$wallpaper_classes" dev.mahit.tv.WellyUndoTest   # what can be put back, each profile's own
   ./build.sh
   watch_classes="$(mktemp -d)"
   sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
@@ -114,7 +119,8 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.HomeAssistantTest   # Home Assistant: what's offered, names, the AC, the doorbell
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.HistoryTest   # imported watch history
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.InsightTest   # InSight: the music credits
-  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/McpTest.java
+  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/McpTest.java tools/WellyBrainTest.java
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.WellyBrainTest   # who thinks online, what leaves the TV
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.McpTest   # Claude's MCP: eras, tiers, pairing, finding settings
   python3 tools/test_settings_catalog.py   # every Settings row has a key Claude can use
   python3 tools/test_mcp_coverage.py   # every part of the app has an MCP tool, every tool is mapped

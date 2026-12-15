@@ -10,7 +10,7 @@ public final class RowAccessTest {
     }
 
     public static void main(String[] args) {
-        for (String row : new String[] {"tmdb", "watchmode", "picksFrom", "cartoons", "trakt", "photoSource", "powerOn"}) {
+        for (String row : new String[] {"tmdb", "watchmode", "picksFrom", "cartoons", "trakt", "photoSource", "powerOn", "wellyBrain"}) {
             check(RowAccess.mayOpen(row, true, false), row + ": the manager may");
             check(!RowAccess.mayOpen(row, false, false), row + ": family may not");
             check(!RowAccess.mayOpen(row, false, true), row + ": a guest may not");

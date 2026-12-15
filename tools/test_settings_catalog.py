@@ -14,7 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = open(os.path.join(ROOT, 'app/src/dev/mahit/tv/SettingsActivity.java'), encoding='utf-8').read()
 KEYS = os.path.join(ROOT, 'tools/settings-keys.txt')
 # Rows made at runtime (each light, profile, tip, app's usage) or standing for a page: found through their page.
-DYNAMIC = {'R_CLAUDE_PC', 'R_GUEST', 'R_LIGHT', 'R_OTHER', 'R_PICKER', 'R_TIP', 'R_USAGE', 'R_PAGE'}
+DYNAMIC = {'R_BRAIN', 'R_CLAUDE_PC', 'R_GUEST', 'R_LIGHT', 'R_OTHER', 'R_PICKER', 'R_TIP', 'R_USAGE', 'R_PAGE'}
 
 
 def method(signature):
