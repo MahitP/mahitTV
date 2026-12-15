@@ -1493,8 +1493,8 @@ body.bedtime #bedtime { opacity: 0.2; }
 
 /* Holding OK on an app: its menu (Open, Move), as Android's AppMenuView. */
 /* Holding OK on an app (openAppMenu): the iPad's context menu. The home screen blurs behind it (not on lite TVs). */
-#stage.menuopen > div { -webkit-filter: blur(26px) saturate(1.3); filter: blur(26px) saturate(1.3); }
-#stage.menuopen > #appmenu, .lite #stage.menuopen > div { -webkit-filter: none; filter: none; }
+#stage.menuopen > div, #stage.searching > div { -webkit-filter: blur(26px) saturate(1.3); filter: blur(26px) saturate(1.3); }
+#stage.menuopen > #appmenu, #stage.searching > #searchbar, .lite #stage.menuopen > div, .lite #stage.searching > div { -webkit-filter: none; filter: none; }
 #appmenu { z-index: 60; opacity: 0; color: #1C1C1E; -webkit-transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1); transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
 #appmenu.open { opacity: 1; }
 #appmenu .veil { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: rgba(0, 0, 0, 0.22); }
@@ -1549,31 +1549,50 @@ body.bedtime #bedtime { opacity: 0.2; }
 #sheet .b.red.focus { color: #FF3B30; }
 .lite #sheet, .lite #sheet .card, .lite #sheet .b { -webkit-transition: none; transition: none; }
 
-/* Search (home.js openSearch; SearchBar.java on Android): a glass capsule from the bottom edge, its results above it. */
+/* Search (home.js openSearch; SearchBar.java on Android): a glass capsule from the bottom edge, its results above it.
+   The home screen blurs behind it as behind the hold menu, so the glass is a clear tint; lite TVs get a solid one. */
 #searchbar { z-index: 60; color: #1C1C1E; }
 .night #searchbar { color: #F5F5F7; }
-#searchbar .veil { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; opacity: 0; background: -webkit-linear-gradient(top, rgba(22, 33, 48, 0) 35%, rgba(22, 33, 48, 0.4)); background: linear-gradient(to bottom, rgba(22, 33, 48, 0) 35%, rgba(22, 33, 48, 0.4)); -webkit-transition: opacity 0.3s; transition: opacity 0.3s; }
-.night #searchbar .veil { background: -webkit-linear-gradient(top, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.55)); background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.55)); }
+#searchbar .veil { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; opacity: 0; background: rgba(0, 0, 0, 0.12); -webkit-transition: opacity 0.3s; transition: opacity 0.3s; }
+.night #searchbar .veil { background: rgba(0, 0, 0, 0.35); }
+.lite #searchbar .veil { background: rgba(0, 0, 0, 0.55); }
 #searchbar.open .veil { opacity: 1; }
 #searchbar .rise { position: absolute; left: 470px; bottom: 56px; width: 980px; -webkit-transform: translateY(212px); transform: translateY(212px); -webkit-transition: -webkit-transform 0.24s cubic-bezier(0.4, 0, 1, 1); transition: transform 0.24s cubic-bezier(0.4, 0, 1, 1); }
 #searchbar.open .rise { -webkit-transform: none; transform: none; -webkit-transition: -webkit-transform 0.42s cubic-bezier(0.2, 1.1, 0.3, 1); transition: transform 0.42s cubic-bezier(0.2, 1.1, 0.3, 1); }
 #searchbar.open.raised .rise { -webkit-transform: translateY(-464px); transform: translateY(-464px); }
-#searchbar .bar { position: relative; height: 96px; border-radius: 48px; background: rgba(246, 247, 250, 0.85); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.8), 0 16px 40px rgba(0, 0, 0, 0.3); }
-.night #searchbar .bar { background: rgba(50, 54, 64, 0.8); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.22), 0 16px 40px rgba(0, 0, 0, 0.3); }
-#searchbar .bar.focus { box-shadow: inset 0 0 0 3px #FFF, 0 16px 40px rgba(0, 0, 0, 0.3); }
-#searchbar .bar .sym { position: absolute; left: 31px; top: 29px; width: 38px; height: 38px; opacity: 0.7; }
-#searchbar input { position: absolute; left: 88px; top: 0; width: 860px; height: 96px; margin: 0; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; font-size: 34px; }
-#searchbar .results { display: none; margin-bottom: 20px; padding: 12px 10px; border-radius: 36px; background: rgba(246, 247, 250, 0.97); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), 0 16px 40px rgba(0, 0, 0, 0.28); }
-#searchbar .results.some { display: block; }
-.night #searchbar .results { background: rgba(40, 44, 54, 0.97); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 16px 40px rgba(0, 0, 0, 0.28); }
-#searchbar .r { position: relative; height: 72px; line-height: 72px; border-radius: 26px; white-space: nowrap; }
-#searchbar .r .sym { position: absolute; left: 40px; top: 18px; width: 36px; height: 36px; }
-#searchbar .r .label { position: absolute; left: 118px; width: 520px; overflow: hidden; text-overflow: ellipsis; font-size: 30px; font-weight: 500; }
-#searchbar .r .detail { position: absolute; right: 22px; width: 280px; overflow: hidden; text-overflow: ellipsis; text-align: right; font-size: 24px; color: #6E6E73; }
-.night #searchbar .r .detail { color: #AEAEB2; }
-#searchbar .r.focus { background: #FFF; color: #1C1C1E; }
-#searchbar .r.focus .detail { color: #6E6E73; }
-.lite #searchbar .veil, .lite #searchbar .rise, .lite #searchbar.open .rise { -webkit-transition: none; transition: none; }
+#searchbar .bar, #searchbar .results { position: relative; background: rgba(255, 255, 255, 0.68); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45), inset 0 1.5px 0 rgba(255, 255, 255, 0.9), 0 18px 40px rgba(0, 0, 0, 0.16); }
+.night #searchbar .bar, .night #searchbar .results { background: rgba(58, 63, 76, 0.5); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), inset 0 1.5px 0 rgba(255, 255, 255, 0.34), 0 18px 40px rgba(0, 0, 0, 0.26); }
+.lite #searchbar .bar, .lite #searchbar .results { background: #F6F7FA; }
+.lite.night #searchbar .bar, .lite.night #searchbar .results, .lite .night #searchbar .bar, .lite .night #searchbar .results { background: #282C36; }
+#searchbar .bar { height: 96px; border-radius: 48px; }
+#searchbar .bar .sym { position: absolute; left: 37px; top: 29px; width: 38px; height: 38px; opacity: 0.65; }
+#searchbar input { position: absolute; left: 96px; top: 0; width: 844px; height: 96px; margin: 0; padding: 0; border: 0; outline: none; background: none; color: inherit; caret-color: #0A84FF; font: inherit; font-size: 34px; }
+#searchbar .results { display: none; margin-bottom: 20px; padding: 12px 10px; border-radius: 44px; }
+#searchbar .results.some { display: block; -webkit-animation: searchin 0.28s cubic-bezier(0.22, 1, 0.36, 1); animation: searchin 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+@-webkit-keyframes searchin { from { opacity: 0; -webkit-transform: translateY(24px); } to { opacity: 1; -webkit-transform: none; } }
+@keyframes searchin { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+#searchbar .pill { position: absolute; left: 10px; right: 10px; bottom: 15px; height: 70px; border-radius: 34px; background: #FFF; opacity: 0; }
+#searchbar .walking .pill { opacity: 1; -webkit-transition: -webkit-transform 0.32s cubic-bezier(0.34, 1.2, 0.64, 1); transition: transform 0.32s cubic-bezier(0.34, 1.2, 0.64, 1); }
+#searchbar .r { position: relative; height: 76px; line-height: 76px; white-space: nowrap; }
+#searchbar .r + .r:before { content: ''; position: absolute; left: 118px; right: 30px; top: 0; height: 1px; background: rgba(0, 0, 0, 0.1); }
+.night #searchbar .r + .r:before { background: rgba(255, 255, 255, 0.13); }
+#searchbar .r.focus:before, #searchbar .r.focus + .r:before { opacity: 0; }
+#searchbar .r .icon { position: absolute; left: 37px; top: 15px; width: 46px; height: 46px; border-radius: 11px; overflow: hidden; color: #FFF; background: #0A6CFF; }
+#searchbar .r .icon .sym { position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; }
+#searchbar .r .icon.settings { background: #7C7C81; background: linear-gradient(to bottom, #A1A1A6, #636366); }
+#searchbar .r .icon.sparkles { background: #2DB596; background: linear-gradient(to bottom, #4FD8B8, #1FA287); }
+#searchbar .r .icon.app { left: 20px; top: 15px; width: 80px; height: 45px; border-radius: 10px; }
+#searchbar .r .icon.app img { position: absolute; left: 50%; top: 50%; max-width: 76%; max-height: 62%; -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); }
+#searchbar .r .icon.app img.logo { width: 66%; height: 46%; max-width: none; max-height: none; object-fit: contain; }
+#searchbar .r .icon.app .sym { left: 27px; top: 10px; width: 26px; height: 26px; margin: 0; }
+#searchbar .r .icon.app .word { position: absolute; left: 3px; right: 3px; top: 0; height: 45px; line-height: 45px; margin: 0; text-align: center; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+#searchbar .r .label { position: absolute; left: 118px; width: 490px; overflow: hidden; text-overflow: ellipsis; font-size: 30px; font-weight: 500; }
+#searchbar .r .detail { position: absolute; right: 30px; width: 310px; overflow: hidden; text-overflow: ellipsis; text-align: right; font-size: 24px; color: #5F5F64; }
+.night #searchbar .r .detail { color: #C7C7CC; }
+#searchbar .r.focus { color: #1C1C1E; }
+#searchbar .r.focus .detail { color: #5F5F64; }
+.lite #searchbar .veil, .lite #searchbar .rise, .lite #searchbar.open .rise, .lite #searchbar .walking .pill { -webkit-transition: none; transition: none; }
+.lite #searchbar .results.some { -webkit-animation: none; animation: none; }
 
 /* What a screen reader hears (home.js speakFocus): out of sight. */
 .sr { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

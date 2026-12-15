@@ -511,7 +511,7 @@
       for (var i = 0; i < list.length; i++) {
         var a = list[i];
         if (a.folder) add(a.apps);
-        else if (a.id && a.title && !seen[a.id]) { seen[a.id] = true; out.push({label: a.title, detail: tr('App'), symbol: 'apps', app: a}); }
+        else if (a.id && a.title && !seen[a.id]) { seen[a.id] = true; out.push({label: a.title, app: a}); }
       }
     })(shelf.concat(others));
     return out;
@@ -538,26 +538,31 @@
     searchRows = [];
     searchLit = -1;
     if (q) {
-      var ask = {label: trf('Ask Welly “{words}”', {words: words}), detail: 'Welly', symbol: 'sparkles', ask: words};
+      var ask = {label: trf('Ask Welly “{words}”', {words: words}), symbol: 'sparkles', ask: words};
       searchRows = best(searchApps(), q, TV.name === 'browser' ? 3 : 2).concat([ask], best(searchSettings(), q, 2));
       if (QUESTION.test(q) || /\?$/.test(q)) { searchRows.splice(searchRows.indexOf(ask), 1); searchRows.unshift(ask); }
     }
     box.innerHTML = '';
+    el('div', 'pill', box);
     for (var i = searchRows.length - 1; i >= 0; i--) (function (i) {
-      var row = el('div', 'r', box);
-      sym(searchRows[i].symbol, row);
+      var row = el('div', 'r', box), icon = el('div', 'icon ' + (searchRows[i].symbol || 'app'), row);
+      if (searchRows[i].app) face(searchRows[i].app, icon, 11);
+      else sym(searchRows[i].symbol, icon, 30);
       el('span', 'label', row, searchRows[i].label);
-      el('span', 'detail', row, searchRows[i].detail);
+      if (searchRows[i].detail) el('span', 'detail', row, searchRows[i].detail);
       row.onclick = function (e) { e.stopPropagation(); openResult(i); };
     })(i);
     setClass(box, 'some', searchRows.length > 0);
+    setClass(box, 'walking', false);
   }
 
   function lightSearch(i) {
     var list = searchNode.querySelectorAll('.r');
     searchLit = i;
     for (var n = 0; n < list.length; n++) setClass(list[n], 'focus', list.length - 1 - n === i);
-    setClass(searchNode.querySelector('.bar'), 'focus', i < 0);
+    var box = searchNode.querySelector('.results'), pill = box.querySelector('.pill');
+    if (pill && i >= 0) pill.style.webkitTransform = pill.style.transform = 'translateY(' + -i * 76 + 'px)';
+    setClass(box, 'walking', i >= 0);
     if (i < 0) searchField.focus();
     else { searchField.blur(); if (spoken) spoken.textContent = searchRows[i].label; }
   }
@@ -580,8 +585,8 @@
     el('div', 'veil', layer).onclick = function () { closeSearch(); };
     var rise = el('div', 'rise', layer);
     el('div', 'results', rise);
-    var bar = el('div', 'bar focus', rise);
-    sym('search', bar);
+    var bar = el('div', 'bar', rise);
+    sym('search', bar, 38);
     searchField = el('input', '', bar);
     searchField.type = 'text';
     searchField.placeholder = tr('Search');
@@ -595,6 +600,8 @@
     searchRows = [];
     searchLit = -1;
     searchField.focus();
+    setClass($('stage'), 'searching', true);
+    if ($('webhint')) setClass($('webhint'), 'on', false);
     setTimeout(function () { setClass(layer, 'open', true); }, 20);
   }
 
@@ -604,6 +611,7 @@
     searchNode = null;
     searchField.blur();
     Sound.sheet(false, 0.5);
+    setClass($('stage'), 'searching', false);
     setClass(layer, 'open', false);
     setTimeout(function () { if (layer.parentNode) layer.parentNode.removeChild(layer); }, 300);
   }

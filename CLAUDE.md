@@ -599,6 +599,9 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   (folders' too) and Settings rows (`Catalog.find`, opened with `EXTRA_SETTING`; not in Kids mode) as you type, and always
   offers Movies & Shows (`WellyView.search`, Google TV only) and Ask Welly; the top hit is nearest the field. It replaced All
   Apps' Search and For You tiles (the owner: Welly does both). Its window's root is mirrored, its field turned back (`Rtl`).
+  Its look (owner: "make it look apple", 2026-12-15) is iOS's search on the hold menu's recipe: the home screen frosts over behind it
+  (`ScreenBlur` on the activity window's overlay, which the keyboard never resizes; web `#stage.searching`), so the glass is only a clear
+  tint with a lit top edge; app tiles and iOS-style icons, hairlines, a gliding white platter.
   Reminders (`Reminders`): Welly's `reminder` tool sets, lists and cancels them from what was said ("in 20 minutes", "at 8
   pm"; `Reminders.Plan` parses it, `tools/RemindersTest.java`), kept in `reminders.txt`, which `:home` and `:keys` both
   read. One exact alarm for the earliest wakes `Reminders$Alarm` in `:keys`, whose pop-up shows over any app in the key
