@@ -170,10 +170,15 @@
 
   // ---- The manifesto: held, lit one word at a time ---------------------------------------------------------------
   var manifesto = SplitText.create('.manifesto-text', { type: 'words', wordsClass: 'w' });
-  gsap.fromTo(manifesto.words, { opacity: 0.14, y: 18, filter: 'blur(6px)' }, {
-    opacity: 1, y: 0, filter: 'blur(0px)', ease: 'none', stagger: 0.1,
-    scrollTrigger: { trigger: '.manifesto', start: 'top top', end: '+=140%', pin: true, scrub: 0.6 }
-  });
+  gsap.set('.manifesto-text', { perspective: 900 });
+  var mtl = gsap.timeline({ scrollTrigger: { trigger: '.manifesto', start: 'top top', end: '+=170%', pin: true, scrub: 0.6 } });
+  mtl.fromTo(manifesto.words, {
+    opacity: 0, z: function () { return gsap.utils.random(-900, -250); }, y: function () { return gsap.utils.random(-140, 140); },
+    x: function () { return gsap.utils.random(-160, 160); }, rotateX: function () { return gsap.utils.random(-80, 80); },
+    rotateY: function () { return gsap.utils.random(-70, 70); }
+  }, { opacity: 1, z: 0, x: 0, y: 0, rotateX: 0, rotateY: 0, ease: 'power3.out', stagger: 0.06, duration: 0.6 });
+  // The words that matter land, then hop once.
+  mtl.fromTo($$('.manifesto-text em .w'), { y: 0 }, { y: -12, ease: 'power2.out', duration: 0.12, stagger: 0.03, yoyo: true, repeat: 1 }, '>-0.1');
 
   // A heading's lines rise out of their masks; `scroll` adds the reel's sideways run when it's inside it.
   function riseLines(el, trigger) {
@@ -336,6 +341,23 @@
   });
   rise('.hello-line', { trigger: '.hello-line', start: 'top 90%' });
 
+  // ---- By the numbers: each one takes the stage alone, its digits roll, then it settles into the row ----------------
+  var statEls = $$('.stat'), statsBox = $('.stats');
+  var statTl = gsap.timeline({ scrollTrigger: { trigger: '.stats', start: 'center center', end: '+=' + (statEls.length * 70) + '%', pin: true, scrub: 0.8,
+    invalidateOnRefresh: true,
+    onEnter: function () { for (var i = 0, at = 0; i < 22; i++) { at += 30 + i * i * 0.9; setTimeout(tone, at, 2093, 0.03, 0.02, 'square'); } } } });
+  statEls.forEach(function (st, i) {
+    // From the middle of the pinned section to this stat's own place: offsets only, so transforms can't skew them.
+    var dx = function () { return statsBox.clientWidth / 2 - st.offsetLeft - st.offsetWidth / 2; };
+    var dy = function () { return statsBox.clientHeight / 2 - st.offsetTop - st.offsetHeight / 2; };
+    var big = function () { return Math.min(2.4, innerWidth * 0.8 / st.offsetWidth); };
+    statTl
+      .fromTo(st, { x: dx, y: dy, scale: 0.2, opacity: 0, rotateX: -60, transformPerspective: 900 },
+        { x: dx, y: dy, scale: big, opacity: 1, rotateX: 0, duration: 0.5, ease: 'back.out(1.4)', immediateRender: true })
+      .call(function () { $$('.odo-reel', st).forEach(function (r) { r._roll && r._roll.restart(); }); }, null, '<0.05')
+      .to(st, { x: 0, y: 0, scale: 1, duration: 0.6, ease: 'power3.inOut' }, '+=0.35');
+  });
+
   // ---- The wheel of what Welly does: it turns as you scroll, and clicks as each word comes to the front ------------
   var wheelRing = $('.wheel-ring'), spokes = $$('.wheel-ring li'), step = 360 / spokes.length, lastFront = -1;
   gsap.set(wheelRing, { rotationY: -14 });
@@ -352,13 +374,6 @@
 
   // ---- The bento, install, promises: they rise in, flipping up from below ----------------------------------------
   $$('.grid-wrap h2.split, .every h2.split, .install h2.split').forEach(function (h) { riseLines(h, function () { return { trigger: h, start: 'top 85%' }; }); });
-  function flipIn(selector) {
-    gsap.set(selector, { opacity: 0, y: 110, rotateX: -32, transformOrigin: '50% 0%' });
-    ScrollTrigger.batch(selector, {
-      start: 'top 92%', once: true,
-      onEnter: function (els) { gsap.to(els, { opacity: 1, y: 0, rotateX: 0, duration: 1.4, ease: 'expo.out', stagger: 0.1 }); }
-    });
-  }
   // The bento flies together out of a scatter, as you scroll.
   gsap.fromTo('.tile', {
     x: function () { return gsap.utils.random(-0.45, 0.45) * innerWidth; }, y: function () { return gsap.utils.random(160, 520); },
@@ -367,13 +382,76 @@
     opacity: 0, transformPerspective: 1000
   }, { x: 0, y: 0, z: 0, rotationX: 0, rotationY: 0, rotationZ: 0, opacity: 1, ease: 'power3.out', stagger: 0.07,
     scrollTrigger: { trigger: '.grid', start: 'top bottom', end: 'top 30%', scrub: 1 } });
-  flipIn('.install .card');
+  var deck = $$('.install .card'), mid = deck[1] || deck[0];
+  deck.forEach(function (card, i) {
+    gsap.fromTo(card, {
+      x: function () { return mid.offsetLeft - card.offsetLeft; }, y: function () { return mid.offsetTop - card.offsetTop + 260; },
+      rotateZ: (i - 1) * 16, rotateY: (i - 1) * -30, scale: 0.72, opacity: 0, transformPerspective: 1200, transformOrigin: '50% 120%'
+    }, { x: 0, y: 0, rotateZ: 0, rotateY: 0, scale: 1, opacity: 1, ease: 'power3.out',
+      scrollTrigger: { trigger: '.cards', start: 'top bottom', end: 'top 35%', scrub: 1, invalidateOnRefresh: true } });
+  });
+  ScrollTrigger.create({ trigger: '.cards', start: 'top 40%', once: true, onEnter: function () {
+    deck.forEach(function (c, i) { setTimeout(function () { glint(c); tone(NOTES[i * 2], 0.25, 0.03, 'triangle'); }, i * 120); });
+  } });
+  // ---- The side story: the feature list is channel 2. Going in or out changes the channel, with static and the OSD ---
+  var channel = document.createElement('div'), osd = document.createElement('div');
+  channel.className = 'channel'; channel.setAttribute('aria-hidden', 'true'); channel.innerHTML = '<i></i><b></b>';
+  osd.className = 'osd'; osd.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(channel); document.body.appendChild(osd);
+  (function () {   // one tile of static, made once
+    var cv = document.createElement('canvas'), cx2 = cv.getContext('2d'), img;
+    cv.width = cv.height = 128; img = cx2.createImageData(128, 128);
+    for (var i = 0; i < img.data.length; i += 4) { var v = Math.random() * 255 | 0; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
+    cx2.putImageData(img, 0, 0);
+    $('i', channel).style.backgroundImage = 'url(' + cv.toDataURL() + ')';
+  })();
+  var hiss = null;
+  function staticSound() {
+    if (!soundOn || !audio) return;
+    if (!hiss) { hiss = audio.createBuffer(1, audio.sampleRate * 0.4, audio.sampleRate); var d = hiss.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    var src = audio.createBufferSource(), g = audio.createGain(), t = audio.currentTime;
+    src.buffer = hiss; g.gain.setValueAtTime(0.035, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+    src.connect(g); g.connect(audio.destination); src.start(t);
+  }
+  function showOsd(text, secs) {
+    if (flip && flip.isActive()) return;
+    osd.textContent = text;
+    gsap.timeline().fromTo(osd, { autoAlpha: 0, x: -10 }, { autoAlpha: 1, x: 0, duration: 0.2, ease: 'steps(3)' })
+      .to(osd, { autoAlpha: 0, duration: 0.3 }, secs);
+  }
+  var flip = null;
+  function changeChannel(label) {
+    if (flip) flip.kill();
+    staticSound();
+    osd.textContent = label;
+    var snow = $('i', channel), line = $('b', channel);
+    flip = gsap.timeline()
+      .set(channel, { visibility: 'visible' })
+      .set(line, { scaleX: 1, scaleY: 1, opacity: 0 })
+      .to(channel, { opacity: 0.92, duration: 0.06, ease: 'none' })
+      .to(snow, { x: function () { return gsap.utils.random(-128, 128); }, y: function () { return gsap.utils.random(-128, 128); },
+        duration: 0.035, ease: 'steps(1)', repeat: 9, repeatRefresh: true }, 0)
+      .to(line, { opacity: 1, duration: 0.04 }, 0.3)
+      .to(line, { scaleX: 0, duration: 0.16, ease: 'power3.in' }, 0.34)
+      .to(channel, { opacity: 0, duration: 0.22, ease: 'power2.out' }, 0.38)
+      .set(channel, { visibility: 'hidden' })
+      .fromTo(osd, { autoAlpha: 0, x: -10 }, { autoAlpha: 1, x: 0, duration: 0.2, ease: 'steps(3)' }, 0.32)
+      .to(osd, { autoAlpha: label.indexOf('MAIN') > 0 ? 0 : 0.85, duration: 0.4 }, 2.6);
+  }
+  ScrollTrigger.create({ trigger: '.every', start: 'top 55%', end: 'bottom 45%',
+    onEnter: function () { changeChannel('CH 2  SIDE STORY'); }, onEnterBack: function () { changeChannel('CH 2  SIDE STORY'); },
+    onLeave: function () { changeChannel('CH 1  MAIN STORY'); }, onLeaveBack: function () { changeChannel('CH 1  MAIN STORY'); } });
+
   // ---- Everything it does: six chapters, each one built as you scroll into it ---------------------------------------
   $$('.every-chapter').forEach(function (ch, n) {
     var num = $('.every-num', ch), h = $('h3', ch), intro = $('.every-head p', ch), cards = $$('.every-card', ch);
     var letters = SplitText.create(h, { type: 'chars,words', charsClass: 'ch' }).chars;
     var words = SplitText.create(intro, { type: 'words', wordsClass: 'w' }).words;
     var head = { trigger: ch, start: 'top 85%', end: 'top 30%', scrub: 1 };
+    // The TV's label counts the side story's chapters, as a set-top box shows the programme.
+    ScrollTrigger.create({ trigger: ch, start: 'top 50%', end: 'bottom 50%', onToggle: function (s) {
+      if (s.isActive && osd.textContent.indexOf('SIDE') >= 0) osd.textContent = 'CH 2  SIDE STORY  0' + (n + 1) + '/06';
+    } });
     // The number turns up out of the floor and decodes; the name's letters tumble in; the line arrives word by word.
     gsap.fromTo(num, { yPercent: 70, rotateX: -95, scale: 0.6, opacity: 0, transformPerspective: 700, transformOrigin: '50% 100%' },
       { yPercent: 0, rotateX: 0, scale: 1, opacity: 1, ease: 'power3.out', scrollTrigger: head });
@@ -418,6 +496,12 @@
     gsap.from(rewind.chars, { x: 70, rotationY: -120, opacity: 0, transformPerspective: 500, duration: 1, ease: 'expo.out',
       stagger: { each: 0.04, from: 'end' }, scrollTrigger: { trigger: promiseH[0], start: 'top 88%' },
       onStart: function () { [7, 5, 4, 2, 0].forEach(function (k, i) { setTimeout(tone, i * 55, NOTES[k], 0.2, 0.03, 'triangle'); }); } });
+    ScrollTrigger.create({ trigger: promiseH[0], start: 'top 88%', once: true, onEnter: function () { showOsd('◀◀ REWIND', 1.6); } });
+    $$('.promise .redact').forEach(function (r, i) {
+      var bar = document.createElement('i'); bar.className = 'bar'; bar.setAttribute('aria-hidden', 'true'); r.appendChild(bar);
+      gsap.fromTo(bar, { scaleX: 1 }, { scaleX: 0, ease: 'power3.inOut',
+        scrollTrigger: { trigger: r, start: 'top 82%', end: 'top 55%', scrub: 0.6 } });
+    });
     var priv = SplitText.create(promiseH[1], { type: 'chars', charsClass: 'ch', mask: 'chars' });
     gsap.from(priv.chars, { yPercent: -115, duration: 0.9, ease: 'expo.out', stagger: { each: 0.03, from: 'random' },
       scrollTrigger: { trigger: promiseH[1], start: 'top 88%' } });
@@ -477,19 +561,28 @@
       col.className = 'odo-col'; reel.className = 'odo-reel'; col.setAttribute('aria-hidden', 'true');
       for (var i = 0; i < 30; i++) { var g = document.createElement('i'); g.textContent = i % 10; reel.appendChild(g); }
       col.appendChild(reel); odo.appendChild(col);
-      gsap.fromTo(reel, { yPercent: 0 }, { yPercent: -((20 + +d) / 30) * 100, duration: 2.4 + k * 0.4, ease: 'expo.out', delay: n * 0.12,
-        scrollTrigger: { trigger: '.stats', start: 'top 80%', toggleActions: 'play none none reset' } });
+      reel._roll = gsap.fromTo(reel, { yPercent: 0 }, { yPercent: -((20 + +d) / 30) * 100, duration: 1.8 + k * 0.4, ease: 'expo.out', paused: true });
     });
   });
-  rise('.stat p', { trigger: '.stats', start: 'top 80%' }, { delay: 0.5 });
-  ScrollTrigger.create({ trigger: '.stats', start: 'top 80%', onEnter: function () {
-    for (var i = 0, at = 0; i < 22; i++) { at += 30 + i * i * 0.9; setTimeout(tone, at, 2093, 0.03, 0.02, 'square'); }
-  } });
 
   // ---- The footer: Welly, enormous, rising letter by letter ------------------------------------------------------
   var mega = SplitText.create('.mega', { type: 'chars', charsClass: 'ch', mask: 'chars' });
   gsap.from(mega.chars, { yPercent: 100, ease: 'power3.out', stagger: 0.06,
     scrollTrigger: { trigger: '.foot', start: 'top 85%', end: 'bottom bottom', scrub: 1 } });
+
+  var megaEl = $('.mega');
+  ScrollTrigger.create({ trigger: '.foot', start: 'bottom bottom+=2', onEnter: function () {
+    showOsd('GOOD NIGHT', 2.4);
+    gsap.timeline()
+      .to(megaEl, { scaleY: 0.02, scaleX: 1.08, duration: 0.18, ease: 'power3.in', onStart: function () { tone(1318.5, 0.2, 0.03, 'triangle'); } })
+      .to(megaEl, { scaleX: 0.002, duration: 0.2, ease: 'power3.in' })
+      .to(megaEl, { opacity: 0, duration: 0.15 })
+      .set(megaEl, { scaleX: 0.015, scaleY: 0.004 }, '+=0.5')
+      .to(megaEl, { opacity: 1, duration: 0.05 })
+      .to(megaEl, { scaleX: 1, duration: 0.22, ease: 'power3.out' })
+      .to(megaEl, { scaleY: 1, duration: 0.45, ease: 'expo.out' })
+      .fromTo(megaEl, { opacity: 0.35 }, { opacity: 1, duration: 0.05, repeat: 4, yoyo: true, ease: 'none' }, '<');
+  } });
 
   // ---- All the way through: the reading line and the nav that steps aside ----------------------------------------
   gsap.to('.progress', { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: 0.3 } });
