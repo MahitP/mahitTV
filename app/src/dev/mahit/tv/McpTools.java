@@ -510,8 +510,8 @@ final class McpTools implements Mcp.Host {
         }
         if (!before.isEmpty()) {
             synchronized (undo) {
-                Deque<List<String[]>> mine = undo.get(who.computer);
-                if (mine == null) undo.put(who.computer, mine = new ArrayDeque<>());
+                Deque<List<String[]>> mine = undo.get(who.computer + "\n" + who.person);
+                if (mine == null) undo.put(who.computer + "\n" + who.person, mine = new ArrayDeque<>());
                 mine.addLast(before);
                 while (mine.size() > UNDO_MAX) mine.removeFirst();
             }
@@ -550,7 +550,7 @@ final class McpTools implements Mcp.Host {
     private JSONObject undo(Mcp.Caller who) throws JSONException {
         List<String[]> last;
         synchronized (undo) {
-            Deque<List<String[]>> mine = undo.get(who.computer);
+            Deque<List<String[]>> mine = undo.get(who.computer + "\n" + who.person);
             last = mine == null ? null : mine.pollLast();
         }
         if (last == null) return Mcp.failure("Nothing to undo: this computer hasn't changed a setting since the TV's home screen started.");
@@ -713,11 +713,12 @@ final class McpTools implements Mcp.Host {
     private JSONObject wellyMemory(String action, String fact) throws JSONException {
         ProfileManager.Profile p = ProfileManager.current(context);
         if (p.guest()) return Mcp.failure("Guest has no memory: Welly forgets it each time.");
-        WellyMemory live = welly == null ? null : welly.memory;   // Welly's own, so its next save keeps this change
-        WellyMemory m = live != null ? live : new WellyMemory(context, p);
+        WellyMemory m = WellyMemory.of(context, p);   // Welly's own, so its next save keeps this change
         if ("add".equals(action)) {
             if (fact.trim().isEmpty() || fact.length() > 200) return Mcp.failure("fact: one short sentence.");
-            m.addFact(fact.trim());
+            String no = m.tell("other", fact.trim(), 0, System.currentTimeMillis());
+            if (!no.isEmpty()) return Mcp.failure(no.equals(WellyMemory.FULL) ? "Welly's memory is full: forget something first."
+                    : "Welly never keeps passwords, codes, card or phone numbers, emails or addresses.");
         } else if ("forget".equals(action)) {
             String gone = m.forgetLast();
             if (gone == null) return Mcp.failure("Welly remembers nothing for " + p.name + ".");

@@ -1,0 +1,101 @@
+package dev.mahit.tv;
+
+/** Plain requests, understood on the TV: what each must do, and what must not be guessed at. */
+public final class WellyWordsTest {
+    private static int checks;
+
+    private static void same(String words, String want) {
+        checks++;
+        StringBuilder got = new StringBuilder();
+        for (WellyWords.Call c : WellyWords.parse(words)) got.append(got.length() == 0 ? "" : " | ").append(c);
+        if (!want.equals(got.toString())) throw new AssertionError("\"" + words + "\" → " + got + ", not " + want);
+    }
+
+    private static final String[][] SAID = {
+            // playback
+            {"pause", "music action=pause"}, {"Pause it.", "music action=pause"}, {"Hey Welly, pause the movie", "music action=pause"},
+            {"play", "music action=play"}, {"resume", "music action=play"}, {"stop", "music action=stop"}, {"stop the music", "music action=stop"},
+            {"next", "music action=next"}, {"skip this", "music action=next"}, {"next episode", "music action=next"}, {"previous song", "music action=previous"},
+            {"skip forward", "music action=forward"}, {"go back 30 seconds", "music action=back seconds=30"}, {"rewind two minutes", "music action=back seconds=120"},
+            {"skip ahead 10", "music action=forward seconds=10"},
+            // sound and picture
+            {"louder", "volume action=up"}, {"turn it up", "volume action=up"}, {"turn up the volume", "volume action=up"}, {"quieter please", "volume action=down"},
+            {"turn the volume down", "volume action=down"}, {"mute", "volume action=mute"}, {"unmute the tv", "volume action=unmute"},
+            {"set the volume to 30", "volume action=set level=30"}, {"volume 45%", "volume action=set level=45"},
+            {"brighter", "brightness action=up"}, {"it's too dark", "brightness action=up"}, {"dim the screen", "brightness action=down"},
+            {"brightness to 60 percent", "brightness action=set level=60"},
+            // lights
+            {"lights off", "lights on=false"}, {"turn on the lights", "lights on=true"}, {"turn off the living room lights", "lights room=living on=false"},
+            {"turn the lights off in my room", "lights room=mine on=false"}, {"turn on my room lamp", "lights room=mine fixture=lamp on=true"},
+            {"switch off all the lights", "lights on=false"}, {"parents room light off", "lights room=parents on=false"}, {"lights out", "lights on=false"},
+            {"movie mode", "scene name=movie"}, {"dim my room", "scene name=movie"},
+            {"make it warmer", "home action=warmer"}, {"turn the AC off", "home action=off"},
+            // off
+            {"turn off the tv", "screen_off"}, {"turn the TV off", "screen_off"}, {"good night", "screen_off"},
+            {"turn off in 30 minutes", "sleep_timer minutes=30"}, {"set a sleep timer for an hour", "sleep_timer minutes=60"},
+            {"sleep timer 45 minutes", "sleep_timer minutes=45"}, {"set a 20 minute timer", "sleep_timer minutes=20"},
+            {"turn the tv off in half an hour", "sleep_timer minutes=30"}, {"cancel the sleep timer", "sleep_timer minutes=0"},
+            {"do not disturb", "do_not_disturb on=true"}, {"turn off do not disturb", "do_not_disturb on=false"},
+            // reminders
+            {"remind me in 10 minutes to check the oven", "reminder action=set when=in 10 minutes text=check the oven"},
+            {"remind me to call mum at 8 pm", "reminder action=set when=at 8 pm text=call mum"},
+            {"remind me to feed the cat and the dog tomorrow at 9 am", "reminder action=set when=tomorrow at 9 am text=feed the cat and the dog"},
+            {"what are my reminders?", "reminder action=list"}, {"cancel my reminders", "reminder action=cancel text=all"},
+            {"cancel the oven reminder", "reminder action=cancel text=oven"},
+            // asking
+            {"What’s the weather?", "weather"}, {"weather", "weather"}, {"what's the weather like in Paris?", "weather place=paris"},
+            {"will it rain today?", "know topic=weather"}, {"do I need an umbrella", "know topic=weather"}, {"what time is it?", "know topic=now"},
+            {"what day is it", "know topic=now"}, {"what's playing?", "whats_playing"}, {"how long is left?", "know topic=playing"},
+            {"when does this end", "know topic=playing"}, {"what's on tonight?", "whats_on"}, {"NBA scores", "scores league=nba"},
+            {"what are the football scores", "scores league=nfl"}, {"who is that?", "insight"}, {"who's in Dune", "insight title=dune"},
+            {"catch me up", "catch_up"}, {"catch me up on Severance", "catch_up title=severance"}, {"what can you do?", "know topic=help"},
+            {"what do you remember about me?", "know topic=about_me"}, {"what did you change?", "know topic=did"}, {"undo that", "undo"}, {"put it back", "undo"},
+            // what Welly remembers, before any AI
+            {"I hate horror", "remember kind=taste about=horror like=false"}, {"I really love Tom Hanks", "remember kind=taste about=tom hanks like=true"},
+            {"That's wrong, I like musicals now", "remember kind=taste about=musicals like=true"}, {"I don't like spiders", "remember kind=taste about=spiders like=false"},
+            {"call me max power", "remember kind=name about=Max Power"}, {"forget that", "forget"}, {"forget that I like football", "forget what=i like football"},
+            {"forget everything", "show_setting key=welly.forget"}, {"stop learning", "learning action=off"}, {"don't learn tonight", "learning action=tonight"},
+            {"start learning again", "learning action=on"}, {"that wasn't me", "learning action=not_me"}, {"I love you", ""}, {"I like it", ""}, {"I love it when it rains", ""}, {"I like to watch something funny tonight", ""},
+            // something to watch
+            {"find a funny film", "search_titles kind=movie genre=comedy"}, {"find me a comedy under two hours", "search_titles kind=movie genre=comedy max_runtime=120"},
+            {"find a scary movie under 100 minutes", "search_titles kind=movie genre=horror max_runtime=100"}, {"show me a documentary", "search_titles kind=movie genre=documentary"},
+            {"find a family show", "search_titles kind=tv genre=family"}, {"find a science fiction movie", "search_titles kind=movie genre=sci-fi"},
+            {"something to watch", "search_titles kind=movie"}, {"what should I watch?", "search_titles kind=movie"}, {"find something", "search_titles kind=movie"},
+            {"find Mission Impossible movies", "search_titles query=mission impossible movies"}, {"search for Tom Hanks", "search_titles query=tom hanks"},
+            {"play Moana", "play query=moana"}, {"watch Lilo and Stitch", "play query=lilo and stitch"}, {"find Beauty and the Beast", "search_titles query=beauty and the beast"},
+            {"my list", "my_list action=list"}, {"something for the family", "family_pick profiles=everyone"},
+            {"find lofi beats on youtube", "youtube query=lofi beats"}, {"search youtube for how to tie a tie", "youtube query=how to tie a tie"},
+            // apps and screens
+            {"open Netflix", "launch_app name=netflix"}, {"open the Disney+ app", "launch_app name=disney+"}, {"close YouTube", "close_app name=youtube"},
+            {"HDMI 1", "input name=hdmi 1"}, {"switch to hdmi 2", "input name=hdmi 2"}, {"open live tv", "input name=live tv"},
+            {"go home", "open_screen screen=home"}, {"open settings", "open_screen screen=settings"}, {"show recent apps", "open_screen screen=recents"},
+            {"open the control center", "open_screen screen=quick_panel"}, {"start the screensaver", "open_screen screen=screensaver"},
+            {"open wifi settings", "settings page=wifi"}, {"dark mode", "change_setting key=appearance.theme value=dark"}, {"lock the tv", "tv_lock"},
+            {"play rain sounds", "tv_sounds sound=rain"}, {"turn off the rain", "tv_sounds sound=off"}, {"move this to the bedroom", "move_to_tv tv=bedroom"},
+            // several
+            {"pause and turn the lights on", "music action=pause | lights on=true"},
+            {"open Netflix and turn off the lights", "launch_app name=netflix | lights on=false"},
+            {"dim my room and find a movie", "scene name=movie | search_titles kind=movie"},   // the Welly tab's button
+            {"dim my room, find a comedy under two hours and play it", "scene name=movie | search_titles kind=movie genre=comedy max_runtime=120 | play"},
+            {"mute, then turn off in an hour and a half", "volume action=mute | sleep_timer minutes=90"},
+            // not for here
+            {"why is the sky blue?", ""}, {"tell me a joke", ""}, {"", ""}, {"   ", ""}, {"welly", ""},
+            {"turn the lights off and tell me a joke", ""}, {"set the volume to loud", ""}, {"set a timer for 500 hours", ""},
+    };
+
+    public static void main(String[] a) {
+        for (String[] s : SAID) same(s[0], s[1]);
+        checks++;
+        if (!WellyWords.personal(WellyWords.parse("I hate horror")) || WellyWords.personal(WellyWords.parse("lights off"))
+                || WellyWords.personal(WellyWords.parse("forget my reminders"))) throw new AssertionError("personal: only what they say about themselves");
+        for (String y : new String[] {"yes", "Yes!", "yeah", "ok", "do it", "Yes, do it", "Ja"}) {
+            checks++;
+            if (!WellyWords.yes(y, "Ja")) throw new AssertionError("a yes: " + y);
+        }
+        for (String n : new String[] {"no", "yesterday", "yes but later", "okay google", "", "what?", "Nein"}) {
+            checks++;
+            if (WellyWords.yes(n, "Ja")) throw new AssertionError("not a yes: " + n);
+        }
+        System.out.println("WellyWordsTest: " + checks + " checks passed");
+    }
+}

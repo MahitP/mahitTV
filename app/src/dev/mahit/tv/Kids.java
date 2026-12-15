@@ -26,6 +26,29 @@ final class Kids {
     static final float DOCK_SCALE = 1.35f;
     static final int DOCK_SHOWN = 4;
 
+    /**
+     * A title a kids profile may see, by its US rating: films G and PG, shows TV-Y, TV-Y7, TV-G and TV-PG; with `little`,
+     * only G, TV-Y and TV-G. One without a rating is left out. Pure, for the test.
+     */
+    static boolean fits(String kind, String rating, boolean little) {
+        String r = rating == null ? "" : rating.trim().toUpperCase(Locale.ROOT);
+        if ("movie".equals(kind)) return r.equals("G") || !little && r.equals("PG");
+        return r.equals("TV-Y") || r.equals("TV-G") || !little && (r.equals("TV-Y7") || r.equals("TV-Y7-FV") || r.equals("TV-PG"));
+    }
+
+    /** "Youngest Kids" in Settings › Welly: only G, TV-Y and TV-G. */
+    static boolean little(Context c) {
+        return little(c, ProfileManager.current(c));
+    }
+
+    static boolean little(Context c, ProfileManager.Profile p) {
+        return p.kids() && ProfileManager.prefs(c, p).getBoolean("kidsLittle", false);
+    }
+
+    static void setLittle(Context c, ProfileManager.Profile p, boolean on) {
+        ProfileManager.prefs(c, p).edit().putBoolean("kidsLittle", on).apply();
+    }
+
     /** The poster items for the current (kids) profile, newest first. Off the UI thread: it may ask TMDB. */
     static List<HomeApps.Item> shows(Context c) {
         List<HomeApps.Item> out = new ArrayList<>();

@@ -41,6 +41,11 @@ public final class KidsTest {
         e.pkg = "com.disney.disneyplus";
         e.title = " ";
         check(!Kids.poster(e, allowed), "nor one without a name");
+        for (String r : new String[] {"G", "PG", " pg "}) check(Kids.fits("movie", r, false), "a film rated " + r);
+        for (String r : new String[] {"PG-13", "R", "NC-17", "NR", "", null, "TV-G"}) check(!Kids.fits("movie", r, false), "not a film rated " + r);
+        for (String r : new String[] {"TV-Y", "TV-Y7", "TV-G", "TV-PG"}) check(Kids.fits("tv", r, false), "a show rated " + r);
+        for (String r : new String[] {"TV-14", "TV-MA", "", null, "PG"}) check(!Kids.fits("tv", r, false), "not a show rated " + r);
+        check(Kids.fits("movie", "G", true) && !Kids.fits("movie", "PG", true) && Kids.fits("tv", "TV-Y", true) && !Kids.fits("tv", "TV-PG", true), "little ones");
         System.out.println("KidsTest: " + checks + " checks passed");
     }
 }

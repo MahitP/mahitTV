@@ -506,6 +506,27 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   14 tested).
   Welly's tools (`WellyTools`) run the TV: apps (open, close), playback (incl. stop and skipping seconds), volume,
   brightness, Do Not Disturb, the sleep timer, YouTube search, the TV's settings pages, its status and standby.
+  Welly AI (docs/superpowers/specs/2026-12-15-welly-ai-design.md, owner's OK 2026-12-15; step 1 of 5 is built, Google TV only):
+  Welly itself goes through `WellyTools.runFor`, never `run` (ToolServer's and Claude's): `WellyRules` is the one table of
+  what each role may do, per tool, setting, `know` topic and screen (NO, YES or ASK = "Are you sure?" first). A new tool,
+  setting or topic gets its line there, or `WellyRulesTest` fails; the brain is never trusted with it. Kids get only their
+  allowed apps and US PG/TV-PG titles (`Kids.fits`; an unknown rating stays out). `WellyKnow` answers "know" by topic
+  (read only, no new network calls), `WellyUndo` puts back the last request's changes for an hour (each profile its own),
+  `WellySay` words what was done in the TV's language. `WellyBrain.where` is each profile's brain (Settings > Welly, manager
+  only): Online (Gemini: never Kids, Guest or anyone under 18, Google's terms), Your Mac (`ollama_url`) or On This TV
+  (`WellyWords`, English patterns), which also answers when no brain does. `WellyVeil` swaps the household's names and IP
+  addresses for marks in everything a brain is sent; a new part of the request goes through `WellyBrain.request`. Only the
+  person's own next "yes" runs an ASK step, never the AI's. A tool name sent twice makes Gemini refuse the request.
+  Step 2 (memory and taste, built 2026-12-15): `WellyMemory.of` is a profile's one memory (Settings, Welly and Claude
+  change the same one; Guest's is new each time): 200 things told (`tell` refuses passwords, codes, numbers, emails and
+  addresses itself, `secret`), a year's watch diary (500) kept up from the Watch Log, My List and imported history by
+  `WellyLearn.learn` when the Welly tab shows (at most once a minute, its own thread, 5 TMDB look-ups a visit), the voice,
+  their room and the learning switch (off for a child). `Taste` sums the diary (half after 90 days, 5 titles before it's a
+  taste; what they said always wins) into one guessed line for the prompt; dislikes are filtered on the TV (`WellyLearn.never`).
+  "I hate X", "call me X", "forget that…", "stop learning", "that wasn't me" are `WellyWords.personal`: done on the TV
+  before any AI hears them. The prompt gets at most 40 told lines and only imported YouTube channels, never the imported
+  shows and films. Settings › Welly: Learn From What I Watch, What Welly Remembers (OK on a line forgets it), How Welly
+  Talks, My Room (not for a child), and Youngest Kids per kids profile (manager).
   The same tools serve Claude on a computer (`ToolServer`, owner's wish, 2026-12-10): in `:home` with `WellyView`'s own
   `WellyTools`, from port 7080, `GET /<secret>/tools` and `POST /<secret>/tool/<name>`, behind Phone Remote's secret and
   only while it's on, only private addresses; `tools/tv_mcp.py` (stdlib, `WELLY_URL` = the Phone Remote address) is the

@@ -7948,7 +7948,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private void askWelly(final List<String> labels, final int session) {
         if (!WellyBrain.configured()) return;
         new Thread(() -> {
-            final List<String> got = WellyBrain.folderNames(labels);
+            final List<String> got = WellyBrain.folderNames(getContext(), labels);
             handler.post(() -> {
                 if (!naming || session != namingSession || got.isEmpty()) return;
                 int added = 0;

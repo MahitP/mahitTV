@@ -8,6 +8,36 @@
   - NO falling rain/snow particle overlays on the 3D house diorama (use subtle directional sunlight/sky color temperature shifts only).
   - NO noisy/frequent expansions of the top-right `9:41 AM + Memoji` status pill (only expand for user-initiated active states like Sleep Timer, active Apple Music playback, or a brief 3s Bluetooth device toast).
 
+### Finish first (owner's rule, 2026-12-15: every pending test is done before anything new starts)
+All of these need the TV on and reachable (home Wi-Fi, or Tailscale once 10.2b is done). In this order:
+- [ ] **1. Install the latest personal build** (PRs 197 and 198 aren't on the TCL yet), then look at Search there: the small capsule on All Apps' last row, ↓ lights it, OK and ↓ held stretch it without a blink, the blur with the keyboard up, 60 fps, Arabic or Hebrew once (Google TV only).
+- [ ] **2. Tailscale** (10.2b), so the rest doesn't wait for the owner to be home.
+- [ ] **3. `python3 tools/mcp_smoke.py`** again on that build (read-only; it passed 2026-12-14).
+- [ ] **4. The 60-task eval**: `python3 tools/mcp_evals/run.py`, goal 57 of 60 (95 %). Never run yet, only its `--check`. It really changes the TV (lights, settings, the screen off), so: nobody watching or asleep, the owner knows, and what it changed is put back after.
+- [ ] **5. The rest of 10.3**: CLAUDE-MCP-PLAN.md §9 on the TV.
+- [ ] **6. 10.4**, the Phase 7 waves A–J. The owner is needed for Kids Daily Limit, TalkBack, unplugging the Wi-Fi and Reduce Motion.
+- [ ] **7. 10.5 and 10.6**: Claude on the TV by hand, the Live TV guide check, Welly's light cards by day.
+- [ ] **8. Welly AI, step 1** (built 2026-12-15, never seen on the TV), on the latest build:
+  - As the manager: "dim my room, find a comedy under two hours and play it" in one go; "turn the volume down and set a sleep timer", then "undo that" puts both back; "turn off the TV" asks with Yes and No buttons, No leaves it on; Back while it thinks stops it.
+  - "What did you change?", "will it rain tonight?", "when does this end?", "what can you do?".
+  - Settings › Welly › Where Welly Thinks: a row per profile, only for the manager; Guest has no Online. **The owner sets On This TV (or Your Mac) for anyone under 18.**
+  - As family: "turn off cartoons" gets a polite no, and their own clock colour changes. As Guest: no history, living room lights only.
+  - With the Wi-Fi off: "pause", "volume 20", "open Netflix" still work. The owner is needed for that one.
+  - A Kids profile (there is none yet): only allowed apps, PG at most, no lights.
+  - How long an answer takes: Gemini was overloaded (503s) when the prompt was tried from the Mac.
+- [ ] **9. Welly AI, step 2: memory and taste** (built 2026-12-15, never seen on the TV), on the latest build:
+  - The first time on the Welly tab after the install: the line "New: I learn what you like…" under the greeting, once; gone after the first question.
+  - As the manager: "I hate horror", then "find a scary movie" still finds one (asked for), but "find something to watch" has no horror; "call me <a nickname>" and the greeting uses it; "forget that" removes it.
+  - "What do you remember about me?"; Settings › Welly › What Welly Remembers lists the lines, OK on one forgets it; How Welly Talks › Brief makes answers short.
+  - Watch a film for a bit, open the Welly tab a minute later: `files/welly/<id>.json` gains a diary line (adb `run-as` won't work on a release build: check via "what do you remember about me?" or the next taste guess). "That wasn't me" takes it back.
+  - "Stop learning" turns Learn From What I Watch off in Settings; "don't learn tonight" pauses it until 5 am.
+  - As family with no room yet: "turn off my room's lights" asks "Which room?"; Settings › Welly › My Room, then it works; the manager's own room is "{name}'s Room" in that list.
+  - Settings › Welly, as the manager, with a Kids profile: Youngest Kids: <name> (G only). A Kids profile has no Learn or My Room row.
+  - Time a Gemini answer again: the last brain now waits 20 s.
+- [ ] **10. 10.7**: fix what was found, then the TV back to its input and asleep.
+
+Done without the TV on 2026-12-15, all passing: `tools/check.sh`, DuoRemote's tests, the eval list's `--check`, Samsung signing, and Search's capsule in the web preview in all 27 languages and in the lite look. Not for now: section 11's certificate and social preview, and section 12.
+
 ### 1. Immediate Pending User Inputs & Design Tweaks
 - [x] **6 Main Dock Apps (`default_dock_apps`)**: Wire in Mahit's 6 primary streaming/TV apps once provided after school. (done 2026-12-13: the owner's current Dock is the list, Netflix, Prime Video, YouTube, Apple TV, Crunchyroll, StbEmu; set in the local `config.properties`, never committed, so new profiles start with it)
 - [x] **Visual & Layout Tweaks**: Apply Mahit's upcoming design review tweaks across the `TV`, `Home`, `Welly`, Intro, and Lock screens. (2026-12-13, first: Settings regrouped into iOS/tvOS-style pages; Control Center and the profile menu reviewed and kept as they are. TV tab reviewed against the tvOS Home Screen on the TCL: kept; on LG and Samsung the dynamic dot now leaves with the tab bar in the app grid. Lock screen: every profile's focus is tvOS's white rim (the manager's gold one is gone), and the web shows every name, dim at rest, as the TV does. Home tab: the focused light's label is an Apple Home accessory tile (bulb in a circle, name, then room and state; light with an amber bulb when on). Welly tab: its light cards are the same Apple Home tile (bulb top left, room, name, state; light when on), on Android and the web alike. Intro: 5.4 s → 4.05 s (hand-off at 3.5 s, the chime rescored to match), a brighter silver wordmark at night (day kept, white glass vanished on the pale sky), a bolder glass ring and glint, and the web's keyboard hint never over the startup. Closed 2026-12-13: every screen reviewed once; new tweaks go in as their own items.)
@@ -118,7 +148,7 @@ Nothing from PRs 137–156 has been on the TCL yet: Phase 7 (waves A–J, For Yo
   - J: startup feels the same or faster; one 200 ms launch zoom.
 - [ ] **5. Claude on the TV, by hand**: the Claude activity in the dynamic dot (OK pauses 10 min), "Claude changed …" notice, Activity names things in the TV's language, Welly's find/change/show_setting.
 - [ ] **6. Left over from earlier visits**: Live TV guide grid check in section 8 (read-only `content query`); Welly's light cards in daylight (one real light command); the switch to Original TV stays the owner's to try.
-- [ ] **7. After**: TV back to its input and asleep; fix what was found, one PR each.
+- [ ] **7. After**: TV back to its input and asleep; fix what was found (a PR only for something big or important).
 
 ### 11. Welly release follow-ups (added 2026-12-14, after v2.0)
 
@@ -131,7 +161,7 @@ Nothing from PRs 137–156 has been on the TCL yet: Phase 7 (waves A–J, For Yo
 
 ### 12. The public build (keep this section last: new items go above it; owner's rule, 2026-12-14)
 
-Until the owner says the personal build is **finished**, every change goes only into their personal build: the code still goes to GitHub (a PR, the checks, merged into `main`), and the build installed on their TCL is their own (`./build.sh` with `config.properties`, signed with `welly.keystore`). No public releases, version bumps or LG and Samsung listings until then; v2.0.2 stays the public version. When the owner says they're finished, the public build is made from that finished build:
+Until the owner says the personal build is **finished**, every change goes only into their personal build: the code still goes to GitHub (a PR for big or important changes; small ones are committed on the Mac and go up with the next PR), and the build installed on their TCL is their own (`./build.sh` with `config.properties`, signed with `welly.keystore`). No public releases, version bumps or LG and Samsung listings until then; v2.0.2 stays the public version. When the owner says they're finished, the public build is made from that finished build:
 - [ ] **Start from the finished personal build**: the same code at `main`, built with `--generic` (no `config.properties`: no TMDB or other keys, the city from the TV's time zone, no family photos, profiles or Memoji). Look for anything personal that became a default while it was only the owner's (family names, home addresses, the owner's lights or house, their apps), and keep it out of the public build.
 - [ ] **Check it on a TV as a stranger would**: install the `--generic` APK on a TV (or the emulator) that isn't set up for the family, run setup, and go through the home screen, Settings, Welly, Search and the screensaver.
 - [ ] **Version and packages**: versionName and versionCode above 2.0.2 / 7 (Android refuses a lower one, and Updates compares them with the tag), `webos/appinfo.json` and `tizen/config.xml` to the same number; `Welly.apk` signed with the release key (`apksigner verify --print-certs` shows `50ad2a3f…`), `Welly-webos.ipk` and `Welly-tizen.wgt` (signed `welly`; first the certificate check in section 11, it expires 2027-01-01). None may hold profiles, Memoji or a key.

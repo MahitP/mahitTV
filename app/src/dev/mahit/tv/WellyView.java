@@ -96,7 +96,8 @@ final class WellyView extends View implements Choreographer.FrameCallback {
     private boolean replyError, thinking, listening, typing, wantListen;
     private long noteAt;
     private final List<WellyCards.Card> shown = new ArrayList<>();
-    private final String[] pills = new String[PILL_IDS.length];
+    private String[] pills = new String[PILL_IDS.length];   // while Welly asks "Are you sure?": Yes and No
+    private boolean asking;
     private final float[] pillW = new float[PILL_IDS.length];
     private int ask;   // bumps with every question: a late answer to an older one is dropped
     private String tool = "", previewTool = "";
@@ -270,6 +271,11 @@ final class WellyView extends View implements Choreographer.FrameCallback {
                     stopListening();
                     return true;
                 }
+                if (thinking) {   // never mind: no more steps, and no answer
+                    brain.stop();
+                    fresh();
+                    return true;
+                }
                 return false;
             default:
                 if (center) {
@@ -406,6 +412,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
     private void send(String words) {
         words = words == null ? "" : words.trim();
         if (words.isEmpty()) return;
+        person();   // the profile using the TV now, not at the last focus
         setUser(words);
         int asked = ++ask;
         if (pills[0].equalsIgnoreCase(words) || WellyBrain.watching(words)) {
@@ -428,10 +435,26 @@ final class WellyView extends View implements Choreographer.FrameCallback {
             return;
         }
         thinking(true);
+        if (memory != null && memory.hello()) {   // they've seen the line about memory and are talking now
+            memory.saidHello();
+            texts();
+        }
         brain.ask(words, r -> {
-            if (asked != ask) return;
-            showReply(r.text, r.mood, r.cards, r.error);
+            if (asked == ask) answered(r);
         });
+    }
+
+    private void answered(WellyBrain.Reply r) {
+        if (r.text.isEmpty()) {   // stopped halfway (another profile came)
+            fresh();
+            return;
+        }
+        asking = r.asks;
+        showReply(r.text, r.mood, r.cards, r.error);
+        if (!asking) return;
+        row = ROW_PILLS;
+        col[ROW_PILLS] = 0;
+        retarget();
     }
 
     /** Peek-A-Boo Welly (WellyPeek) asks through this same brain, so it's one conversation. */
@@ -467,6 +490,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
     }
 
     void askAside(String words, WellyBrain.Listener listener) {
+        person();
         brain.ask(words, listener);
     }
 
@@ -475,7 +499,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         if (listening) stopListening();
         setUser(words);
         ++ask;
-        showReply(r.text, r.mood, r.cards, r.error);
+        answered(r);
     }
 
     /** One of the sample answers in welly-preview.json; `delay` waits a moment, as a brain would. */
@@ -596,6 +620,10 @@ final class WellyView extends View implements Choreographer.FrameCallback {
     }
 
     private void setUser(String words) {
+        if (asking) {
+            asking = false;
+            texts();
+        }
         userWords = words;
         userFit = fit(words, user, COL_W * k, TextUtils.TruncateAt.START);
     }
@@ -800,12 +828,22 @@ final class WellyView extends View implements Choreographer.FrameCallback {
      */
     private void person() {
         ProfileManager.Profile p = ProfileManager.current(activity);
-        if (p == profile && memory != null) return;
+        if (p == profile && memory != null) {
+            String name = memory.name().isEmpty() ? p.name : memory.name();
+            if (!name.equals(person)) {   // "call me Max" just now
+                person = name;
+                texts();
+                updateLines();
+            }
+            brain.learn();
+            return;
+        }
         boolean changed = profile != null;
         profile = p;
-        person = p.name;
-        memory = new WellyMemory(activity, p);   // Guest: a new, empty one every time
+        memory = WellyMemory.of(activity, p);   // Guest: a new, empty one every time
+        person = memory.name().isEmpty() ? p.name : memory.name();   // "call me Max"
         brain.setPerson(memory, p);
+        brain.learn();
         if (changed) fresh();
         mood = p.manager() ? "Smug" : "Curious";
         texts();
@@ -827,6 +865,10 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         replyH.snap(0);
         shown.clear();
         cardArt.prepare(shown);
+        if (asking) {
+            asking = false;
+            texts();
+        }
         userWords = "";
         userFit = "";
         dock.target = 0;
@@ -840,17 +882,21 @@ final class WellyView extends View implements Choreographer.FrameCallback {
     private void texts() {
         generation = Ui.generation;
         textsPrefs = Prefs.version;
+        pills = new String[PILL_IDS.length];
         pills[0] = Ui.tr("What am I watching?");
-        pills[1] = Ui.tr("Dim my room & pick a movie");
+        boolean kids = profile != null && profile.kids();   // the lights aren't theirs
+        pills[1] = kids ? Ui.tr("Pick up where I left off") : Ui.tr("Dim my room & pick a movie");
         pills[2] = Ui.tr("Live sports scores");
         String city = Prefs.city().split(",")[0].trim();   // the City set in Settings, before its comma
         pills[3] = city.isEmpty() ? Ui.tr("Weather") : Ui.trf("{city} weather", "city", city);
         pills[4] = Ui.tr("What’s on tonight?");
         pills[5] = Ui.tr("Roast my watchlist");
+        if (asking) pills = new String[] {Ui.tr("Yes"), Ui.tr("No")};
         placeholder = Ui.tr("Ask Welly…");
         listeningWord = Ui.tr("Listening…");
         boolean guest = profile != null && profile.guest();
-        hint = guest ? Ui.tr("Guest Mode · nothing is saved") : Ui.tr("Ask me anything, or pick one below.");
+        hint = guest ? Ui.tr("Guest Mode · nothing is saved") : memory != null && memory.hello()
+                ? Ui.tr("New: I learn what you like. See it in Settings › Welly.") : Ui.tr("Ask me anything, or pick one below.");
         greeting = guest ? Ui.tr("Hey there.") : Ui.trf("Hey {name}.", "name", person);
         caption = " · " + moodWord(mood);
         statusWeather = city.isEmpty() ? Ui.tr("Checking the skies…") : Ui.trf("Checking {city} skies…", "city", city);

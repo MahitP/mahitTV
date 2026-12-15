@@ -3,6 +3,7 @@ package dev.mahit.tv;
 import android.content.Context;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
@@ -12,34 +13,108 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
- * What Welly remembers (docs/notes/WELLY-HOME-REMOTE-SPEC.md §3.2): the last 20 turns and a short list of facts, per profile, in
- * the app's private files. It never leaves the TV except inside the prompt sent to the brain in use.
+ * What Welly remembers about one profile (docs/superpowers/specs/2026-12-15-welly-ai-design.md §6): what they told it, a
+ * diary of what they watched for a year (Taste reads it), the last 20 turns, and their Welly's voice, room and learning
+ * switch, in files/welly/<id>.json. It leaves the TV only inside the prompt sent to the brain in use. What's in it is
+ * never logged. Guest's lives only in memory, gone with the profile.
  */
 final class WellyMemory {
-    private static final int TURNS = 20, FACTS = 30;
+    static final int TURNS = 20, TOLD = 200, DIARY = 500;
+    static final long DAY = 86_400_000L, YEAR = 365 * DAY;
+    /** Opened again this long after it was finished: watched again. */
+    private static final long AGAIN = DAY / 2;
+    static final String SECRET = "secret", FULL = "full";
+    /** Only the latest of these is kept: a person has one name, one room, one bedtime. */
+    private static final List<String> ONE = Arrays.asList("name", "talk", "room", "birthday", "bedtime", "length");
+    static final String[] VOICES = {"auto", "warm", "witty", "brief", "calm"};
 
-    private final File file;   // null for Guest: kept in memory only, gone with the profile
-    private final List<String[]> turns = new ArrayList<>();   // {role, text}: "user" or "assistant"
-    private final List<String> facts = new ArrayList<>();
+    /** Something they said: "genre", "person", "title"… and 1 they like it, -1 they don't, 0 a plain fact. */
+    static final class Told {
+        int id, like;
+        String kind = "", text = "";
+        long at;
 
-    /** The profile's memory, in files/welly/<id>.json (docs/notes/MAHITTV-PROFILES-SPEC.md §4); Guest's lives only in memory. */
-    WellyMemory(Context c, ProfileManager.Profile p) {
-        if (p.guest()) {
-            file = null;
-            return;
+        /** As the model reads it. */
+        String line() {
+            return kind.equals("name") ? "Call them " + text : kind.equals("talk") ? "How they want you to talk: " + text
+                    : kind.equals("never") ? "Never show them: " + text : like > 0 ? "Likes " + text : like < 0 ? "Doesn't like " + text : text;
         }
+    }
+
+    /** One title in the diary; its genres, people and the rest come from TMDB once (WellyTools.learn). */
+    static final class Seen {
+        long tmdb, at;
+        String kind = "", title = "", app = "", lang = "";
+        /** How far they got, 0 to 1; -1 when the app never said. */
+        float part = -1;
+        int again, year, minutes;
+        /** In My List, taken off Continue Watching, or from an imported history. */
+        boolean listed, hidden, imported, looked;
+        List<Integer> genres = Collections.emptyList();
+        List<String> people = Collections.emptyList();
+    }
+
+    private final File file;   // null for Guest
+    private final boolean starts;
+    private final List<String[]> turns = new ArrayList<>();   // {role, text}: "user" or "assistant"
+    private final List<Told> told = new ArrayList<>();
+    private final List<Seen> diary = new ArrayList<>();
+    private String talk = "auto", room = "", notMe = "";
+    private boolean learn;
+    private long from, notMeAt, guessedAt, importedAt;
+    private int nextId = 1;
+    /** True once, on the first open after Welly learned to remember: it says so. */
+    private boolean hello;
+
+    private static final Map<String, WellyMemory> OPEN = new HashMap<>();
+
+    /** The profile's one memory (Settings and Welly change the same one); a new, empty one for Guest every time. */
+    static synchronized WellyMemory of(Context c, ProfileManager.Profile p) {
+        if (p.guest()) return new WellyMemory(null, false);
+        WellyMemory m = OPEN.get(p.id);
+        if (m != null) return m;
         File dir = new File(c.getFilesDir(), "welly");
         //noinspection ResultOfMethodCallIgnored
         dir.mkdirs();
-        file = new File(dir, safe(p.id) + ".json");
+        File file = new File(dir, safe(p.id) + ".json");
         // Before profiles had ids, the memory was named after the person: it becomes theirs once.
         File old = new File(dir, safe(p.name) + ".json");
-        if (!file.exists() && !old.equals(file) && old.exists() && !old.renameTo(file)) {
-            AppLog.w("Welly memory: couldn't move " + old.getName());
-        }
+        if (!file.exists() && !old.equals(file) && old.exists() && !old.renameTo(file)) AppLog.w("Welly memory: couldn't move an old one");
+        OPEN.put(p.id, m = new WellyMemory(file, !p.kids()));
+        return m;
+    }
+
+    /** Every profile's as new (Settings › Reset Welly Data deletes the files). */
+    static synchronized void blank() {
+        for (WellyMemory m : OPEN.values()) m.empty();
+    }
+
+    private synchronized void empty() {
+        turns.clear();
+        told.clear();
+        diary.clear();
+        talk = "auto";
+        room = notMe = "";
+        from = notMeAt = guessedAt = importedAt = 0;
+        learn = starts;
+        hello = false;
+    }
+
+    /** `learn`: whether it starts out learning from what's watched (not for a child, until the manager says so). */
+    WellyMemory(File file, boolean learn) {
+        this.file = file;
+        this.learn = starts = learn && file != null;
         load();
     }
 
@@ -48,81 +123,441 @@ final class WellyMemory {
         return n.isEmpty() ? "me" : n;
     }
 
-    /** Forgets everything Welly remembers about `p` (Settings → Welly; docs/notes/MAHITTV-PROFILES-SPEC.md §6). */
-    static void clear(Context c, ProfileManager.Profile p) {
-        File dir = new File(c.getFilesDir(), "welly");
-        for (String name : new String[] {p.id, p.name}) {
-            //noinspection ResultOfMethodCallIgnored
-            new File(dir, safe(name) + ".json").delete();
-        }
+    /** Forgets the chats, what it was told and what it learned (Settings › Welly); the voice, room and switch stay. */
+    synchronized void wipe() {
+        turns.clear();
+        told.clear();
+        diary.clear();
+        importedAt = 0;
+        save();
     }
+
+    // MARK: - The conversation
 
     synchronized List<String[]> turns() {
         return new ArrayList<>(turns);
     }
 
-    synchronized List<String> facts() {
-        return new ArrayList<>(facts);
-    }
-
     synchronized void addTurn(String role, String text) {
         if (text == null || text.trim().isEmpty()) return;
-        turns.add(new String[] {role, text.trim()});
+        turns.add(new String[] {role, secret(text) ? "(something private, not kept)" : text.trim()});
         while (turns.size() > TURNS) turns.remove(0);
         save();
     }
 
-    synchronized void addFact(String fact) {
-        if (fact == null || fact.trim().isEmpty()) return;
-        String f = fact.trim();
-        facts.remove(f);
-        facts.add(f);
-        while (facts.size() > FACTS) facts.remove(0);
-        save();
+    // MARK: - What they told it
+
+    synchronized List<Told> told() {
+        return new ArrayList<>(told);
     }
 
-    /** "Welly, forget that": the newest fact goes. Returns it, or null when there was none. */
+    /** What they told it, as the model reads it. */
+    synchronized List<String> facts() {
+        List<String> out = new ArrayList<>();
+        for (Told t : told) out.add(t.line());
+        return out;
+    }
+
+    /** Keeps it, in place of what they said about the same thing before. "" when kept, else SECRET or FULL. */
+    synchronized String tell(String kind, String text, int like, long now) {
+        String t = text == null ? "" : text.trim(), k = kind == null || kind.trim().isEmpty() ? "other" : kind.trim().toLowerCase(Locale.ROOT);
+        if (t.isEmpty()) return "";
+        if (t.length() > 200) t = t.substring(0, 200);
+        if (secret(t)) return SECRET;
+        if (k.equals("talk") && Arrays.asList(VOICES).contains(t.toLowerCase(Locale.ROOT))) {
+            talk = t.toLowerCase(Locale.ROOT);
+            drop("talk", null);
+            save();
+            return "";
+        }
+        drop(k, t);
+        if (told.size() >= TOLD) return FULL;
+        Told n = new Told();
+        n.id = nextId++;
+        n.kind = k;
+        n.text = t;
+        n.like = k.equals("never") ? -1 : Integer.signum(like);
+        n.at = now;
+        told.add(n);
+        save();
+        return "";
+    }
+
+    /** What was said before about the same thing: one of ONE, the same genre, or the same words. `text` null: all of the kind. */
+    private void drop(String kind, String text) {
+        for (Iterator<Told> i = told.iterator(); i.hasNext(); ) {
+            Told t = i.next();
+            boolean same = t.kind.equals(kind) && (text == null || ONE.contains(kind)) || text != null && t.text.equalsIgnoreCase(text)
+                    || text != null && kind.equals("genre") && t.kind.equals("genre") && Taste.genre(text) > 0 && Taste.genre(text) == Taste.genre(t.text);
+            if (same) i.remove();
+        }
+    }
+
+    /** "Welly, forget that": the newest goes. Returns it, or null when there was none. */
     synchronized String forgetLast() {
-        if (facts.isEmpty()) return null;
-        String f = facts.remove(facts.size() - 1);
+        if (told.isEmpty()) return null;
+        String f = told.remove(told.size() - 1).line();
         save();
         return f;
     }
 
+    /** "Forget that I like football": every line with all of those words (the small ones aside). Returns them. */
+    synchronized List<String> forget(String what) {
+        List<String> words = new ArrayList<>(), gone = new ArrayList<>();
+        for (String w : words(what)) if (!SMALL.contains(w)) words.add(w);
+        if (words.isEmpty()) return gone;
+        for (Iterator<Told> i = told.iterator(); i.hasNext(); ) {
+            Told t = i.next();
+            if (!words(t.line()).containsAll(words)) continue;
+            gone.add(t.line());
+            i.remove();
+        }
+        if (!gone.isEmpty()) save();
+        return gone;
+    }
+
+    synchronized void forget(int id) {
+        for (Iterator<Told> i = told.iterator(); i.hasNext(); ) if (i.next().id == id) i.remove();
+        save();
+    }
+
+    private static final List<String> SMALL = Arrays.asList("i", "i'm", "that", "the", "a", "an", "my", "is", "am", "to", "of", "about", "me", "like",
+            "likes", "love", "don't", "doesn't", "hate", "really", "said", "told", "you", "films", "movies", "shows");
+
+    private static List<String> words(String s) {
+        return Arrays.asList(s.toLowerCase(Locale.ROOT).replace('’', '\'').split("[^\\p{L}\\p{N}']+"));
+    }
+
+    private static final Pattern SECRETS = Pattern.compile("(?i)\\b(?:pass ?(?:word|code|port)|pin (?:code|number|is)|my pin|social security|ssn|cvv|routing number|"
+            + "(?:bank )?account number|api key|secret key)\\b|[\\w.+-]+@[\\w-]+\\.\\w+|(?:\\d[ -]?){7,}|"
+            + "\\b\\d{1,5} (?:\\w+ ){1,3}(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|court|ct|boulevard|blvd|way|place|pl)\\b");
+
+    /** Passwords, codes, card, bank, ID and phone numbers, emails and home addresses are never kept. Pure, for the test. */
+    static boolean secret(String text) {
+        return text != null && SECRETS.matcher(text).find();
+    }
+
+    // MARK: - Their Welly
+
+    synchronized String talk() {
+        return talk;
+    }
+
+    synchronized void setTalk(String voice) {
+        talk = voice;
+        drop("talk", null);   // what they said about it before
+        save();
+    }
+
+    /** Their room in the house's lights ("" when nobody said). */
+    synchronized String room() {
+        return room;
+    }
+
+    synchronized void setRoom(String id) {
+        room = id;
+        save();
+    }
+
+    synchronized boolean learn() {
+        return learn;
+    }
+
+    /** Off keeps what it learned and adds nothing; on again, it starts from then. */
+    synchronized void setLearn(boolean on, long now) {
+        if (on && (!learn || from > now)) from = now;
+        learn = on;
+        save();
+    }
+
+    /** "Don't learn tonight": nothing watched before `until` is ever learned. */
+    synchronized void pause(long until) {
+        from = until;
+        save();
+    }
+
+    synchronized boolean learning(long now) {
+        return learn && file != null && now >= from;
+    }
+
+    /** Welly hasn't yet said what it now remembers (the first time after the update); `saidHello` once it has. */
+    synchronized boolean hello() {
+        return hello && file != null && learn;
+    }
+
+    synchronized void saidHello() {
+        if (!hello) return;
+        hello = false;
+        save();
+    }
+
+    /** What they asked to be called ("call me Max"), "" when they didn't. */
+    synchronized String name() {
+        for (Told t : told) if (t.kind.equals("name")) return t.text;
+        return "";
+    }
+
+    /** What they told it, as the model reads it: the newest `max`. */
+    synchronized List<String> facts(int max) {
+        List<String> out = new ArrayList<>();
+        for (int i = Math.max(0, told.size() - max); i < told.size(); i++) out.add(told.get(i).line());
+        return out;
+    }
+
+    /** A guess may be asked about once a day ("You seem to like heist films. Right?"). */
+    synchronized boolean mayGuess(long now) {
+        if (now - guessedAt < DAY) return false;
+        guessedAt = now;
+        save();
+        return true;
+    }
+
+    // MARK: - The diary
+
+    synchronized List<Seen> diary() {
+        return new ArrayList<>(diary);
+    }
+
+    /**
+     * Brings the diary up to date with the profile's Watch Log and My List. Only films, shows and what `apps` (the
+     * streaming ones) played: a music or IPTV app's titles aren't. Nothing from before learning was on.
+     */
+    synchronized void absorb(List<WatchLog.Entry> log, List<Recs.Pick> list, Set<String> apps, long now) {
+        if (!learning(now)) return;
+        for (int i = log.size() - 1; i >= 0; i--) {   // oldest first
+            WatchLog.Entry e = log.get(i);
+            if (e.title == null || e.title.isEmpty() || e.at < from || e.tmdbId <= 0 && !apps.contains(e.pkg)) continue;
+            if (e.title.equalsIgnoreCase(notMe) && e.at - notMeAt < AGAIN) continue;
+            Seen s = find(e.tmdbId, e.title);
+            if (s == null) diary.add(s = new Seen());
+            float part = e.progress();
+            if (s.part >= Taste.FINISHED && e.at - s.at > AGAIN) {
+                s.again++;
+                s.part = part;
+            } else s.part = Math.max(s.part, part);
+            if (s.imported && e.at > s.at) s.imported = false;
+            s.at = Math.max(s.at, e.at);
+            s.title = e.title;
+            s.hidden = e.hidden;
+            if (e.tmdbId > 0) s.tmdb = e.tmdbId;
+            if (e.kind != null && !e.kind.isEmpty()) s.kind = e.kind;
+            if (e.app != null) s.app = e.app;
+        }
+        for (Seen s : diary) s.listed = false;
+        for (Recs.Pick p : list) {
+            Seen s = find(p.id, p.title);
+            if (s == null) {
+                diary.add(s = new Seen());
+                s.tmdb = p.id;
+                s.kind = p.kind;
+                s.title = p.title;
+                s.at = now;
+            }
+            s.listed = true;
+        }
+        trim(now);
+        save();
+    }
+
+    /** An imported history (History), each time a new one came: its titles as finished, when it was brought in. */
+    synchronized void absorb(List<String> shows, List<String> films, long at, long now) {
+        if (!learning(now) || at == importedAt) return;
+        for (Iterator<Seen> i = diary.iterator(); i.hasNext(); ) if (i.next().imported) i.remove();
+        for (int i = 0; i < shows.size() + films.size(); i++) {
+            boolean show = i < shows.size();
+            String title = show ? shows.get(i) : films.get(i - shows.size());
+            if (find(0, title) != null) continue;
+            Seen s = new Seen();
+            s.title = title;
+            s.kind = show ? "tv" : "movie";
+            s.part = 1;
+            s.at = at;
+            s.imported = true;
+            diary.add(s);
+        }
+        importedAt = at;
+        trim(now);
+        save();
+    }
+
+    private Seen find(long tmdb, String title) {
+        for (Seen s : diary) if (tmdb > 0 && s.tmdb == tmdb) return s;
+        for (Seen s : diary) if ((tmdb <= 0 || s.tmdb <= 0) && s.title.equalsIgnoreCase(title)) return s;
+        return null;
+    }
+
+    /** A year at most, 500 at most (the oldest go), and what only My List brought leaves with it. */
+    private void trim(long now) {
+        for (Iterator<Seen> i = diary.iterator(); i.hasNext(); ) {
+            Seen s = i.next();
+            if (now - s.at > YEAR || !s.listed && s.app.isEmpty() && !s.imported) i.remove();
+        }
+        Collections.sort(diary, (a, b) -> Long.compare(b.at, a.at));   // newest first
+        while (diary.size() > DIARY) diary.remove(diary.size() - 1);
+    }
+
+    /** "That wasn't me": the last title watched leaves the diary, and isn't learned again tonight. Returns it, or null. */
+    synchronized String notMe(long now) {
+        for (Seen s : diary) {   // newest first
+            if (s.app.isEmpty()) continue;
+            diary.remove(s);
+            notMe = s.title;
+            notMeAt = now;
+            save();
+            return s.title;
+        }
+        return null;
+    }
+
+    /** The newest titles whose details aren't in yet. */
+    synchronized List<Seen> unknown(int max) {
+        List<Seen> out = new ArrayList<>();
+        for (Seen s : diary) if (!s.looked && out.size() < max) out.add(s);
+        return out;
+    }
+
+    /** A title's details, as TMDB has them; `genres` null: it doesn't know the title. */
+    synchronized void details(Seen s, String kind, long tmdb, List<Integer> genres, List<String> people, int year, int minutes, String lang) {
+        s.looked = true;
+        if (genres != null) {
+            s.kind = kind;
+            s.tmdb = tmdb;
+            s.genres = genres;   // whole lists: Taste may be reading the old ones
+            s.people = people;
+            s.year = year;
+            s.minutes = minutes;
+            s.lang = lang;
+        }
+        save();
+    }
+
+    /** Watched already, as far as this TV knows. */
+    synchronized boolean watched(long tmdb, String title) {
+        Seen s = find(tmdb, title);
+        return s != null && (s.part >= 0.5f || s.again > 0);
+    }
+
+    // MARK: - The file
+
     private void load() {
-        if (file == null || !file.exists()) return;
+        if (file == null) return;
+        if (!file.exists()) return;
         try (InputStream in = new FileInputStream(file)) {
             byte[] b = new byte[(int) file.length()];
             int n = 0, r;
             while (n < b.length && (r = in.read(b, n, b.length - n)) > 0) n += r;
-            JSONObject o = new JSONObject(new String(b, 0, n, StandardCharsets.UTF_8));
-            JSONArray t = o.optJSONArray("turns");
-            for (int i = 0; t != null && i < t.length(); i++) {
-                JSONObject e = t.optJSONObject(i);
-                if (e != null) turns.add(new String[] {e.optString("role"), e.optString("text")});
-            }
-            JSONArray f = o.optJSONArray("facts");
-            for (int i = 0; f != null && i < f.length(); i++) facts.add(f.optString(i));
+            read(new JSONObject(new String(b, 0, n, StandardCharsets.UTF_8)));
         } catch (Exception e) {
-            AppLog.w("Welly memory: " + e.getMessage());
+            AppLog.w("Welly memory: can't read it (" + e.getClass().getSimpleName() + ")");
         }
+    }
+
+    private void read(JSONObject o) {
+        JSONArray t = o.optJSONArray("turns");
+        for (int i = 0; t != null && i < t.length(); i++) {
+            JSONObject e = t.optJSONObject(i);
+            if (e != null) turns.add(new String[] {e.optString("role"), e.optString("text")});
+        }
+        JSONArray old = o.optJSONArray("facts");   // version 1: plain notes
+        for (int i = 0; old != null && i < old.length(); i++) {
+            String f = old.optString(i);
+            if (!f.startsWith("Opened ") && !f.isEmpty() && !secret(f)) {   // titles opened are the diary's
+                Told n = new Told();
+                n.id = nextId++;
+                n.kind = "other";
+                n.text = f;
+                told.add(n);
+            }
+        }
+        if (o.optInt("v") < 2) {
+            hello = true;
+            return;
+        }
+        JSONArray a = o.optJSONArray("told");
+        for (int i = 0; a != null && i < a.length(); i++) {
+            JSONObject e = a.optJSONObject(i);
+            if (e == null) continue;
+            Told n = new Told();
+            n.id = e.optInt("id");
+            n.kind = e.optString("kind");
+            n.text = e.optString("text");
+            n.like = e.optInt("like");
+            n.at = e.optLong("at");
+            nextId = Math.max(nextId, n.id + 1);
+            told.add(n);
+        }
+        a = o.optJSONArray("diary");
+        for (int i = 0; a != null && i < a.length(); i++) {
+            JSONObject e = a.optJSONObject(i);
+            if (e == null) continue;
+            Seen s = new Seen();
+            s.tmdb = e.optLong("id");
+            s.at = e.optLong("at");
+            s.kind = e.optString("k");
+            s.title = e.optString("t");
+            s.app = e.optString("a");
+            s.lang = e.optString("l");
+            s.part = e.optInt("p", -1) < 0 ? -1 : e.optInt("p") / 100f;
+            s.again = e.optInt("g");
+            s.year = e.optInt("y");
+            s.minutes = e.optInt("m");
+            s.listed = e.optInt("ml") == 1;
+            s.hidden = e.optInt("h") == 1;
+            s.imported = e.optInt("im") == 1;
+            s.looked = e.optInt("ok") == 1;
+            JSONArray g = e.optJSONArray("gs"), p = e.optJSONArray("ps");
+            s.genres = new ArrayList<>();
+            s.people = new ArrayList<>();
+            for (int j = 0; g != null && j < g.length(); j++) s.genres.add(g.optInt(j));
+            for (int j = 0; p != null && j < p.length(); j++) s.people.add(p.optString(j));
+            diary.add(s);
+        }
+        talk = o.optString("talk", "auto");
+        room = o.optString("room");
+        learn = o.optBoolean("learn", learn);
+        from = o.optLong("from");
+        notMe = o.optString("notMe");
+        notMeAt = o.optLong("notMeAt");
+        guessedAt = o.optLong("guessedAt");
+        importedAt = o.optLong("importedAt");
+        hello = o.optBoolean("hello");
+    }
+
+    private JSONObject json() throws JSONException {
+        JSONObject o = new JSONObject().put("v", 2).put("talk", talk).put("room", room).put("learn", learn).put("from", from)
+                .put("notMe", notMe).put("notMeAt", notMeAt).put("guessedAt", guessedAt).put("importedAt", importedAt).put("hello", hello);
+        JSONArray t = new JSONArray(), a = new JSONArray(), d = new JSONArray();
+        for (String[] e : turns) t.put(new JSONObject().put("role", e[0]).put("text", e[1]));
+        for (Told n : told) a.put(new JSONObject().put("id", n.id).put("kind", n.kind).put("text", n.text).put("like", n.like).put("at", n.at));
+        for (Seen s : diary) {
+            JSONObject e = new JSONObject().put("at", s.at).put("k", s.kind).put("t", s.title).put("a", s.app);   // what's empty is left out
+            if (s.tmdb > 0) e.put("id", s.tmdb);
+            if (s.part >= 0) e.put("p", Math.round(s.part * 100));
+            if (s.again > 0) e.put("g", s.again);
+            if (s.year > 0) e.put("y", s.year);
+            if (s.minutes > 0) e.put("m", s.minutes);
+            if (!s.lang.isEmpty()) e.put("l", s.lang);
+            if (s.listed) e.put("ml", 1);
+            if (s.hidden) e.put("h", 1);
+            if (s.imported) e.put("im", 1);
+            if (s.looked) e.put("ok", 1);
+            if (!s.genres.isEmpty()) e.put("gs", new JSONArray(s.genres));
+            if (!s.people.isEmpty()) e.put("ps", new JSONArray(s.people));
+            d.put(e);
+        }
+        return o.put("turns", t).put("told", a).put("diary", d);
     }
 
     private void save() {
         if (file == null) return;
         try {
-            JSONObject o = new JSONObject();
-            JSONArray t = new JSONArray();
-            for (String[] e : turns) t.put(new JSONObject().put("role", e[0]).put("text", e[1]));
-            o.put("turns", t);
-            o.put("facts", new JSONArray(facts));
             File part = new File(file.getPath() + ".part");
             try (OutputStream out = new FileOutputStream(part)) {
-                out.write(o.toString().getBytes(StandardCharsets.UTF_8));
+                out.write(json().toString().getBytes(StandardCharsets.UTF_8));
             }
             if (!part.renameTo(file)) AppLog.w("Welly memory: couldn't save");
         } catch (Exception e) {
-            AppLog.w("Welly memory: " + e.getMessage());
+            AppLog.w("Welly memory: couldn't save (" + e.getClass().getSimpleName() + ")");
         }
     }
 }
