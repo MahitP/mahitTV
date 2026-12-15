@@ -1461,7 +1461,7 @@ body.holiday #holiday { opacity: 1; }
 #glance .g-mid { font-size: 40px; }
 body.resting #platter, body.resting #tiles, body.resting #shadows, body.resting #dockname, body.resting #tabs,
 body.resting #glance, body.resting #chevron, body.resting #dots, body.resting #quotes, body.resting #pill, body.resting #ccbtn,
-body.resting #buttons, body.resting #island, body.resting #apps { opacity: 0 !important; transition: opacity 1.2s; }
+body.resting #buttons, body.resting #island, body.resting #apps, body.resting #find { opacity: 0 !important; transition: opacity 1.2s; }
 /* Bedtime: a warm tint over everything, from the chosen hour until 7 AM. */
 #bedtime { position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: #ff8a1f; opacity: 0; pointer-events: none; z-index: 1000; transition: opacity 3s; }
 body.bedtime #bedtime { opacity: 0.2; }
@@ -1549,7 +1549,17 @@ body.bedtime #bedtime { opacity: 0.2; }
 #sheet .b.red.focus { color: #FF3B30; }
 .lite #sheet, .lite #sheet .card, .lite #sheet .b { -webkit-transition: none; transition: none; }
 
-/* Search (home.js openSearch; SearchBar.java on Android): a glass capsule from the bottom edge, its results above it.
+/* Search's small capsule under All Apps' last row (home.js updateFind): the bar at rest; white while the focus is on it. */
+#find { position: absolute; left: 0; right: 0; bottom: 60px; width: 260px; height: 72px; margin: 0 auto; z-index: 3; opacity: 0; pointer-events: none; -webkit-transform: translateY(60px); transform: translateY(60px); -webkit-transition: opacity 0.22s, -webkit-transform 0.36s cubic-bezier(0.22, 1, 0.36, 1); transition: opacity 0.22s, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1); }
+#find.show { opacity: 1; pointer-events: auto; -webkit-transform: none; transform: none; }
+#find.covered { visibility: hidden; }
+#find .cap { position: relative; height: 72px; line-height: 72px; border-radius: 36px; text-align: center; white-space: nowrap; font-size: 30px; font-weight: 500; color: rgba(28, 28, 30, 0.8); background: rgba(255, 255, 255, 0.68); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45), inset 0 1.5px 0 rgba(255, 255, 255, 0.9), 0 14px 34px rgba(0, 0, 0, 0.16); }
+#find .cap .sym { width: 32px; height: 32px; margin-right: 12px; vertical-align: -5px; }
+.night #find .cap { color: rgba(245, 245, 247, 0.85); background: rgba(58, 63, 76, 0.5); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), inset 0 1.5px 0 rgba(255, 255, 255, 0.34), 0 14px 34px rgba(0, 0, 0, 0.24); }
+#find.focus .cap { color: #1C1C1E; background: #FFF; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.34); }
+.lite #find { -webkit-transition: none; transition: none; }
+
+/* Search (home.js openSearch; SearchBar.java on Android): the small capsule stretched into a glass bar, its results above it.
    The home screen blurs behind it as behind the hold menu, so the glass is a clear tint; lite TVs get a solid one. */
 #searchbar { z-index: 60; color: #1C1C1E; }
 .night #searchbar { color: #F5F5F7; }
@@ -1557,15 +1567,36 @@ body.bedtime #bedtime { opacity: 0.2; }
 .night #searchbar .veil { background: rgba(0, 0, 0, 0.35); }
 .lite #searchbar .veil { background: rgba(0, 0, 0, 0.55); }
 #searchbar.open .veil { opacity: 1; }
-#searchbar .rise { position: absolute; left: 470px; bottom: 56px; width: 980px; -webkit-transform: translateY(212px); transform: translateY(212px); -webkit-transition: -webkit-transform 0.24s cubic-bezier(0.4, 0, 1, 1); transition: transform 0.24s cubic-bezier(0.4, 0, 1, 1); }
-#searchbar.open .rise { -webkit-transform: none; transform: none; -webkit-transition: -webkit-transform 0.42s cubic-bezier(0.2, 1.1, 0.3, 1); transition: transform 0.42s cubic-bezier(0.2, 1.1, 0.3, 1); }
+#searchbar .rise { position: absolute; left: 470px; bottom: 56px; width: 980px; -webkit-transition: -webkit-transform 0.32s cubic-bezier(0.3, 0, 0.2, 1); transition: transform 0.32s cubic-bezier(0.3, 0, 0.2, 1); }
 #searchbar.open.raised .rise { -webkit-transform: translateY(-464px); transform: translateY(-464px); }
-#searchbar .bar, #searchbar .results { position: relative; background: rgba(255, 255, 255, 0.68); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45), inset 0 1.5px 0 rgba(255, 255, 255, 0.9), 0 18px 40px rgba(0, 0, 0, 0.16); }
-.night #searchbar .bar, .night #searchbar .results { background: rgba(58, 63, 76, 0.5); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), inset 0 1.5px 0 rgba(255, 255, 255, 0.34), 0 18px 40px rgba(0, 0, 0, 0.26); }
-.lite #searchbar .bar, .lite #searchbar .results { background: #F6F7FA; }
-.lite.night #searchbar .bar, .lite.night #searchbar .results, .lite .night #searchbar .bar, .lite .night #searchbar .results { background: #282C36; }
-#searchbar .bar { height: 96px; border-radius: 48px; }
-#searchbar .bar .sym { position: absolute; left: 37px; top: 29px; width: 38px; height: 38px; opacity: 0.65; }
+#searchbar .right, #searchbar .results { background: rgba(255, 255, 255, 0.68); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45), inset 0 1.5px 0 rgba(255, 255, 255, 0.9); }
+#searchbar .shade { box-shadow: 0 18px 40px rgba(0, 0, 0, 0.16); }
+#searchbar .results { position: relative; }
+.night #searchbar .right, .night #searchbar .results { background: rgba(58, 63, 76, 0.5); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), inset 0 1.5px 0 rgba(255, 255, 255, 0.34); }
+.night #searchbar .shade { box-shadow: 0 18px 40px rgba(0, 0, 0, 0.26); }
+.lite #searchbar .right, .lite #searchbar .results { background: #F6F7FA; }
+.lite.night #searchbar .right, .lite.night #searchbar .results, .lite .night #searchbar .right, .lite .night #searchbar .results { background: #282C36; }
+#searchbar .bar { position: relative; height: 96px; }
+#searchbar .glass, #searchbar .glass div, #searchbar .bits { position: absolute; left: 0; top: 0; width: 980px; height: 96px; }
+#searchbar .glass div { border-radius: 48px; }
+#searchbar .left, #searchbar .right { overflow: hidden; }
+#searchbar .left, #searchbar .right, #searchbar .bits, #searchbar .glass { -webkit-transition: -webkit-transform 0.32s cubic-bezier(0.3, 0, 0.2, 1); transition: transform 0.32s cubic-bezier(0.3, 0, 0.2, 1); }
+#searchbar.open .left, #searchbar.open .right, #searchbar.open .bits { -webkit-transition: -webkit-transform 0.5s cubic-bezier(0.25, 1, 0.4, 1); transition: transform 0.5s cubic-bezier(0.25, 1, 0.4, 1); }
+/* The capsule's height at first; opening, the glass gives and settles (BetterTab's squish). */
+#searchbar .glass { -webkit-transform: scaleY(0.825); transform: scaleY(0.825); -webkit-transform-origin: 50% 100%; transform-origin: 50% 100%; }
+#searchbar.open .glass { -webkit-transform: none; transform: none; -webkit-transition: none; transition: none; -webkit-animation: stretch 0.62s ease-out; animation: stretch 0.62s ease-out; }
+@-webkit-keyframes stretch { 0% { -webkit-transform: scale(1, 0.825); } 30% { -webkit-transform: scale(1.02, 0.86); } 62% { -webkit-transform: scale(0.992, 1.035); } 100% { -webkit-transform: none; } }
+@keyframes stretch { 0% { transform: scale(1, 0.825); } 30% { transform: scale(1.02, 0.86); } 62% { transform: scale(0.992, 1.035); } 100% { transform: none; } }
+#searchbar .white { background: #FFF; opacity: 1; -webkit-transition: opacity 0.24s; transition: opacity 0.24s; }
+#searchbar.open .white { opacity: 0; }
+#searchbar .shade { opacity: 0; -webkit-transition: opacity 0.2s; transition: opacity 0.2s; }
+#searchbar.open .shade { opacity: 1; -webkit-transition: opacity 0.4s 0.2s; transition: opacity 0.4s 0.2s; }
+#searchbar .bits { color: #1C1C1E; }
+#searchbar.open .bits { color: inherit; }
+#searchbar .bits input, #searchbar .bits .sym { -webkit-transition: color 0.24s; transition: color 0.24s; }
+#searchbar .results { opacity: 0; -webkit-transition: opacity 0.16s; transition: opacity 0.16s; }
+#searchbar.open .results { opacity: 1; }
+#searchbar .bits .sym { position: absolute; left: 37px; top: 29px; width: 38px; height: 38px; opacity: 0.65; }
 #searchbar input { position: absolute; left: 96px; top: 0; width: 844px; height: 96px; margin: 0; padding: 0; border: 0; outline: none; background: none; color: inherit; caret-color: #0A84FF; font: inherit; font-size: 34px; }
 #searchbar .results { display: none; margin-bottom: 20px; padding: 12px 10px; border-radius: 44px; }
 #searchbar .results.some { display: block; -webkit-animation: searchin 0.28s cubic-bezier(0.22, 1, 0.36, 1); animation: searchin 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -1591,8 +1622,7 @@ body.bedtime #bedtime { opacity: 0.2; }
 .night #searchbar .r .detail { color: #C7C7CC; }
 #searchbar .r.focus { color: #1C1C1E; }
 #searchbar .r.focus .detail { color: #5F5F64; }
-.lite #searchbar .veil, .lite #searchbar .rise, .lite #searchbar.open .rise, .lite #searchbar .walking .pill { -webkit-transition: none; transition: none; }
-.lite #searchbar .results.some { -webkit-animation: none; animation: none; }
+.lite #searchbar div, .lite #searchbar .walking .pill { -webkit-transition: none; transition: none; -webkit-animation: none; animation: none; }
 
 /* What a screen reader hears (home.js speakFocus): out of sight. */
 .sr { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

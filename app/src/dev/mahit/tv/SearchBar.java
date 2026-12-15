@@ -31,6 +31,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.view.animation.PathInterpolator;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 
@@ -40,8 +41,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Search, as iOS 26's Home Screen has it (owner's wish 2026-12-14): a Liquid Glass capsule that rises from the bottom
- * edge when ↓ is held on All Apps' last row, the keyboard up. One field finds everything: this TV's apps and Welly's
+ * Search, as iOS 26's Home Screen has it (owner's wish 2026-12-14): a Liquid Glass capsule at the bottom edge, stretched
+ * out of the small one under All Apps' last row (HomeView.drawFind; OK on it, or ↓ held), the keyboard up. One field finds everything: this TV's apps and Welly's
  * settings as you type, and always Movies & Shows (TMDB, on the Welly tab) and Ask Welly. The top hit sits nearest the
  * field, as Safari's bottom bar has it; ↑ walks up the results, OK or the keyboard's Done opens the lit one. The home
  * screen frosts over behind it (ScreenBlur, as the hold menu), so the capsule and the results are clear glass.
@@ -54,6 +55,14 @@ final class SearchBar extends Dialog {
         void setting(String key);
         void titles(String words);
         void ask(String words);
+        void covers(boolean on);   // this window draws the small capsule now: the home screen leaves it out
+    }
+
+    /** The small capsule (HomeView.drawFind draws it at rest, this window as it stretches), in 1920ths of the screen. */
+    static final float CAP_H = 72, CAP_BOTTOM = 60, CAP_LIT = 1.1f, CAP_TEXT = 30, CAP_ICON = 32, CAP_ICON_X = 76, CAP_TEXT_X = 104;
+
+    static float capsuleWidth(TextPaint p, String word, float k) {
+        return p.measureText(word) + (CAP_TEXT_X + 60) * k;
     }
 
     private static final int INK = 0xFF1C1C1E, WHITE = 0xFFF5F5F7, BLUE = 0xFF0A84FF;
@@ -83,7 +92,7 @@ final class SearchBar extends Dialog {
     private final Face face;
     private final List<Row> rows = new ArrayList<>();
     private int lit = -1;          // the row the focus is on (0: the top hit); -1 the field
-    private float rise;            // 0 hidden below the edge … 1 up
+    private float rise;            // 0 the small capsule … 1 the whole bar (a little past it as it settles)
     private boolean leaving;
     private BitmapDrawable frost;   // the home screen, blurred, over the activity's window; null where the TV can't copy it
 
@@ -157,10 +166,18 @@ final class SearchBar extends Dialog {
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
+        setOnDismissListener(d -> {
+            if (frost != null) activity.getWindow().getDecorView().getOverlay().remove(frost);
+            go.covers(false);
+        });
         setOnShowListener(d -> {
             field.requestFocus();
             Handler main = new Handler(Looper.getMainLooper());
-            ScreenBlur.capture(a, main, this::frosted);
+            // Once this window has drawn its capsule the home screen drops its own, and is copied without it.
+            main.postDelayed(() -> {
+                if (isShowing()) go.covers(true);
+            }, 2 * FRAME_MS);
+            main.postDelayed(() -> ScreenBlur.capture(a, main, this::frosted), 5 * FRAME_MS);
             main.postDelayed(() -> frosted(null), 450);   // a TV that never answers: over a plain veil
             face.announceForAccessibility(Ui.tr("Search"));
         });
@@ -180,7 +197,6 @@ final class SearchBar extends Dialog {
         frost.setBounds(0, 0, under.getWidth(), under.getHeight());
         frost.setAlpha(0);
         under.getOverlay().add(frost);
-        setOnDismissListener(d -> under.getOverlay().remove(frost));
         animateRise(1, null);
     }
 
@@ -254,8 +270,12 @@ final class SearchBar extends Dialog {
     private void leave(Runnable then) {
         if (leaving) return;
         leaving = true;
+        InputMethodManager keyboard = activity.getSystemService(InputMethodManager.class);
+        if (keyboard != null) keyboard.hideSoftInputFromWindow(field.getWindowToken(), 0);   // the capsule's place is under it
         animateRise(0, () -> {
-            dismiss();
+            go.covers(false);
+            // The home screen has drawn its capsule again before this window goes, so it never blinks.
+            face.postDelayed(this::dismiss, 2 * FRAME_MS);
             if (then != null) then.run();
         });
     }
@@ -264,11 +284,13 @@ final class SearchBar extends Dialog {
         leave(null);
     }
 
+    private static final long FRAME_MS = 17;
+
     private void animateRise(float to, Runnable end) {
         ValueAnimator a = ValueAnimator.ofFloat(rise, to);
-        a.setDuration(Spring.instant ? 0 : to > 0 ? 420 : 240);
-        // Up: a quick rise that settles with a hint of give, as the iPhone's bar does; down: straight out.
-        a.setInterpolator(to > 0 ? new PathInterpolator(0.2f, 1.1f, 0.3f, 1f) : new PathInterpolator(0.4f, 0f, 1f, 1f));
+        a.setDuration(Spring.instant ? 0 : to > 0 ? 560 : 300);
+        // Open: it stretches a little past its width and settles (BetterTab's bar); closed: straight back in.
+        a.setInterpolator(to > 0 ? new PathInterpolator(0.3f, 1.42f, 0.45f, 1f) : new PathInterpolator(0.3f, 0f, 0.2f, 1f));
         a.addUpdateListener(v -> {
             rise = (float) v.getAnimatedValue();
             if (frost != null) frost.setAlpha(Math.round(255 * Ui.clamp(rise)));
@@ -297,7 +319,10 @@ final class SearchBar extends Dialog {
         private final Path shape = new Path(), squircle = new Path();
         private final Shadows shadows = new Shadows();
         private final LinearGradient[] badges = new LinearGradient[4];   // by Row.kind
-        private TextPaint labelPaint, detailPaint;
+        /** The bar as it is now, between the small capsule and `bar`. */
+        private final RectF now = new RectF();
+        private TextPaint labelPaint, detailPaint, wordPaint;
+        private float capsule;
         private float rowH, side;
         private long last;
         private boolean moving;
@@ -313,6 +338,8 @@ final class SearchBar extends Dialog {
             shadow.setMaskFilter(new BlurMaskFilter(40 * k, BlurMaskFilter.Blur.NORMAL));
             labelPaint = new TextPaint(Ui.text(Ui.medium, 30 * k, INK));
             detailPaint = new TextPaint(Ui.text(Ui.regular, 24 * k, INK));
+            wordPaint = new TextPaint(Ui.text(Ui.medium, CAP_TEXT * k, INK));
+            capsule = capsuleWidth(wordPaint, Ui.tr("Search"), k);
             rowH = 76 * k;
             side = 46 * k;
             Corners.continuous(squircle, side, side, side * 0.225f);
@@ -341,9 +368,23 @@ final class SearchBar extends Dialog {
             place();
         }
 
-        /** How far below its place the glass is: while it rises (past the bottom edge with its shadow at 0), or follows the keyboard. */
-        float drop() {
-            return (1 - rise) * (getHeight() - bar.top + 60 * k) + shift.value;
+        /** Where the bar is: the lit capsule's shape stretching into it, flatter midway, then following the keyboard. */
+        void stretch() {
+            float r = rise, half = lerp(capsule * CAP_LIT, bar.width(), r) / 2;
+            float tall = lerp(CAP_H * CAP_LIT * k, bar.height(), r) * (1 - 0.36f * Math.max(0, r * (1 - r))) / 2;
+            // The capsule stands at the screen's bottom, which the keyboard took from this window.
+            float from = (1080 - CAP_BOTTOM - CAP_H / 2) * k;
+            float cy = lerp(from, bar.centerY() + shift.value, Ui.clamp(r));
+            now.set(bar.centerX() - half, cy - tall, bar.centerX() + half, cy + tall);
+        }
+
+        private float lerp(float a, float b, float t) {
+            return a + (b - a) * t;
+        }
+
+        /** How much the field has taken over from the capsule's word: the last of the stretch. */
+        private float typing() {
+            return Ui.clamp(rise * 4 - 3);
         }
 
         /** How many results fit above the bar: all of them, or fewer while the keyboard is up. */
@@ -352,8 +393,9 @@ final class SearchBar extends Dialog {
         }
 
         void place() {
-            field.setTranslationY(drop());
-            field.setAlpha(Math.min(1, rise * 1.5f));
+            stretch();
+            field.setTranslationY(now.centerY() - bar.centerY());
+            field.setAlpha(typing());
         }
 
         /** Sends the springs to where things are now, and draws until they rest. */
@@ -382,12 +424,14 @@ final class SearchBar extends Dialog {
         };
 
         @Override protected void onDraw(Canvas c) {
-            if (labelPaint == null || rise <= 0) return;
-            c.save();
-            c.translate(0, drop());
-            if (tall.value > 1) drawResults(c);
+            if (labelPaint == null) return;
+            if (tall.value * rise > 1) {
+                c.save();
+                c.translate(0, now.centerY() - bar.centerY());
+                drawResults(c);
+                c.restore();
+            }
             drawBar(c);
-            c.restore();
         }
 
         /** Liquid Glass over the frosted screen: a thin clear body, light caught along its top and, fainter, its bottom edge. */
@@ -416,14 +460,30 @@ final class SearchBar extends Dialog {
         }
 
         private void drawBar(Canvas c) {
-            glass(c, bar, bar.height() / 2, 1);
-            Symbols.draw(getContext(), c, "search", bar.left + 56 * k, bar.centerY(), 38 * k, dark ? 0xB3F5F5F7 : 0x991C1C1E);
+            float r = Ui.clamp(rise), white = Ui.clamp(1 - 2 * r), cy = now.centerY();
+            glass(c, now, now.height() / 2, 1);
+            if (white > 0) {   // the lit capsule's white clears into glass
+                fill.setColor(Ui.alpha(0xFFFFFFFF, white));
+                c.drawRoundRect(now, now.height() / 2, now.height() / 2, fill);
+            }
+            Symbols.draw(getContext(), c, "search", now.left + lerp(CAP_ICON_X * CAP_LIT, 56, r) * k, cy,
+                    lerp(CAP_ICON * CAP_LIT, 38, r) * k, HomeView.blend(dark ? 0xB3F5F5F7 : 0x991C1C1E, INK, white));
+            float word = 1 - typing();
+            if (word > 0) {   // "Search" slides to where the field's own hint takes over
+                float s = lerp(CAP_LIT, 34 / CAP_TEXT, r);
+                c.save();
+                c.translate(now.left + lerp(CAP_TEXT_X * CAP_LIT, 96, r) * k, cy);
+                c.scale(s, s);
+                wordPaint.setColor(Ui.alpha(HomeView.blend(dark ? 0x99F5F5F7 : 0x8C1C1C1E, INK, white), word));
+                Rtl.text(c, Ui.tr("Search"), 0, Ui.halfCap(wordPaint), wordPaint);
+                c.restore();
+            }
         }
 
         private void drawResults(Canvas c) {
             int n = shown();
-            float a = Ui.clamp(tall.value / rowH);
-            card.set(bar.left, bar.top - 20 * k - tall.value, bar.right, bar.top - 20 * k);
+            float up = tall.value * Ui.clamp(rise), a = Ui.clamp(up / rowH);   // closing, they go back into the bar
+            card.set(bar.left, bar.top - 20 * k - up, bar.right, bar.top - 20 * k);
             glass(c, card, Math.min(Ui.PANEL_R * k, card.height() / 2), a);
             c.save();
             c.clipRect(card);   // the rows come and go under the glass's moving edge
@@ -512,7 +572,7 @@ final class SearchBar extends Dialog {
 
         @Override public boolean onTouchEvent(android.view.MotionEvent e) {
             if (e.getAction() != android.view.MotionEvent.ACTION_UP) return true;
-            float y = e.getY() - drop();
+            float y = e.getY() - (now.centerY() - bar.centerY());
             if (card.contains(e.getX(), y) && !rows.isEmpty()) {
                 int i = (int) ((card.bottom - 12 * k - y) / rowH);
                 open(Math.max(0, Math.min(shown() - 1, i)));
