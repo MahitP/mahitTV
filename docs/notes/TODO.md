@@ -224,7 +224,7 @@ Nothing from PRs 137–156 has been on the TCL yet: Phase 7 (waves A–J, For Yo
 
 ### 11b. A Home for everyone (PUBLIC-PLAN.md, the evidence in PUBLIC-REPORT.md; built 2026-12-16, not on a TV yet)
 - [x] The Home tab from your own rooms and accessories, Add Accessory, people and keys without a computer, the personal parts out of the repository, on Google TV, LG and Samsung.
-- [ ] **On the TCL, the personal build**: the floor plan and its four lights still work, the channel buttons still change the brightness, every profile is still there after the update.
+- [ ] **On the TCL, the personal build**: the floor plan and its four lights still work, the channel buttons still change the brightness, every profile is still there after the update. Installed 2026-12-16 as an update: every profile and photo kept, back by itself after a restart, no crash. Still to look at: the floor plan with the new build, a light switched from it, the channel buttons, smoothness.
 - [ ] **On a TV, the `--generic` build** (another TV, or after an export: it can't go over the personal one): setup, Add Accessory, hold OK, 60 fps with 12 accessories, TalkBack, Arabic once.
 - [ ] **A real device from each maker**: Hue, LIFX, WiZ, Shelly, WLED, newer Kasa, Home Assistant. Only pretend ones so far.
 - [ ] **Someone new sets it up** with nobody helping; what they ask is a bug.
