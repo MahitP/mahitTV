@@ -476,6 +476,12 @@ final class WellyTools {
             k.cards = a.optInt("cards", 3);
             return k;
         }
+
+        /** Nothing asked for but something to watch. */
+        boolean open() {
+            return (query + genre + theme + when).isEmpty() && !kind.equals("tv") && maxRuntime <= 0 && yearFrom <= 0 && yearTo <= 0
+                    && similarTo <= 0 && minRating <= 0;
+        }
     }
 
     /** Where a title can be rented or bought when no app on this TV streams it, by TMDB id. */
@@ -530,6 +536,16 @@ final class WellyTools {
             int d = c.get(java.util.Calendar.DAY_OF_WEEK);
             int today = d == java.util.Calendar.SATURDAY || d == java.util.Calendar.SUNDAY ? t.weekend : t.weekday;
             ranked = WellyPicks.order(all, asked, taste, today, t.cool, now / WellyMemory.DAY);
+            if (k.open()) {   // "what should I watch?": the season's and their taste's, as on the Top Shelf
+                List<WellyPicks.Pick> front = new ArrayList<>();
+                for (Recs.Pick p : forYou.now(null)) {
+                    WellyPicks.Pick w = new WellyPicks.Pick(p.id, p.title, null, p.rating, 0);
+                    w.item = p;
+                    w.why.addAll(p.why);
+                    front.add(w);
+                }
+                ranked = WellyPicks.lead(front, ranked);
+            }
         }
         List<Recs.Pick> withApp = new ArrayList<>(), without = new ArrayList<>();
         Map<Integer, WellyPicks.Pick> why = new HashMap<>();

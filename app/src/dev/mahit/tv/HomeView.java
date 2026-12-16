@@ -2014,7 +2014,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         // Their photos ready ahead only when the Top Shelf shows them; otherwise each app has its own titles.
         boolean onlyPicks = Prefs.topShelf().equals("picks");
         if (onlyPicks) for (Recs.Pick p : list) recs.backdrop(p);
-        if (onlyPicks) for (Recs.Pick p : welly.tools.forYou.of(null)) recs.backdrop(p);
+        for (Recs.Pick p : welly.tools.forYou.of(null)) if (onlyPicks) recs.backdrop(p);   // Welly's answers use them too
         for (HomeApps.Item it : shelf) {   // old or missing lists come in the background
             if (!Wallpaper.videoApp(it.pkg)) continue;
             recs.forApp(it.pkg);

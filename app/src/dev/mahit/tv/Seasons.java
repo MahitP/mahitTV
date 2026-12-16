@@ -35,6 +35,16 @@ final class Seasons {
         return off.contains(s) ? "" : s;
     }
 
+    /** Its name for the model; ForYou.name is the one people see. */
+    static String english(String season) {
+        switch (season) {
+            case "halloween": return "Halloween";
+            case "christmas": return "Christmas";
+            case "newyear": return "New Year";
+            default: return "Valentine's Day";
+        }
+    }
+
     /** TMDB's keyword for a season. */
     static int keyword(String season) {
         switch (season) {

@@ -40,7 +40,7 @@ final class ForYou {
     private static final class Titles {
         final List<List<Recs.Pick>> seasonal = new ArrayList<>(), taste = new ArrayList<>();
         List<Recs.Pick> shown = new ArrayList<>();
-        String made = "";   // the season and the language they were found in
+        String made = "";   // the season, the language and the tastes they were found for
         long at, hour;
         boolean failed;
 
@@ -77,7 +77,7 @@ final class ForYou {
     List<Recs.Pick> of(String pkg) {
         if (Config.PREVIEW || !Recs.hasKey(context)) return new ArrayList<>();
         final ProfileManager.Profile who = ProfileManager.current(context);
-        final String key = pkg == null ? "" : pkg, season = season(), made = season + "/" + Ui.language;
+        final String key = pkg == null ? "" : pkg, season = season(), made = season + "/" + Ui.language + "/" + WellyMemory.of(context, who).tastes();
         long now = System.currentTimeMillis(), hour = now / 3600_000L;
         synchronized (this) {
             if (!owner.equals(who.id)) {
@@ -86,13 +86,23 @@ final class ForYou {
             }
             Titles t = ready.get(key);
             if ((t == null || t.old(made, now) || t.hour != hour) && busy.add(who.id + "/" + key)) io.execute(() -> work(pkg, key, who, season, made));
-            return t == null || !t.made.equals(made) ? new ArrayList<Recs.Pick>() : new ArrayList<>(t.shown);
+            if (t == null || !t.made.equals(made)) return new ArrayList<>();
+            List<Recs.Pick> out = new ArrayList<>(t.shown);
+            for (Recs.Pick p : t.shown) {   // watched since: the next one takes its turn
+                if (!Recs.get(context).seen(p)) continue;
+                out.remove(p);
+                if (busy.add(who.id + "/" + key)) io.execute(() -> work(pkg, key, who, season, made));
+            }
+            return out;
         }
     }
 
     /** The same, once they're found (8 s at most). Not on the UI thread. */
     List<Recs.Pick> now(String pkg) {
-        of(pkg);
+        List<Recs.Pick> out = of(pkg);
+        synchronized (this) {
+            if (!busy.contains(owner + "/" + (pkg == null ? "" : pkg))) return out;
+        }
         try {
             io.submit(() -> { }).get(WAIT_S, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
@@ -105,10 +115,11 @@ final class ForYou {
 
     private void work(String pkg, String key, ProfileManager.Profile who, String season, String made) {
         long now = System.currentTimeMillis();
-        Titles t;
+        Titles old;
         synchronized (this) {
-            t = owner.equals(who.id) ? ready.get(key) : null;
+            old = owner.equals(who.id) ? ready.get(key) : null;
         }
+        Titles t = old;
         List<Recs.Pick> before = t == null ? new ArrayList<Recs.Pick>() : t.shown, shown = new ArrayList<>();
         try {
             if (t == null || t.old(made, now)) {
@@ -118,7 +129,11 @@ final class ForYou {
                 find(t, pkg, who, season);
             }
             shown = turn(t, pkg, now / 3600_000L);
-        } catch (Exception e) {   // no internet: the Top Shelf stays as it would be without these
+        } catch (Exception e) {   // no internet: what was there stays, else the Top Shelf is as it would be without these
+            if (old != null && old.made.equals(made)) {
+                t = old;
+                shown = before;
+            }
             AppLog.w("for you: " + (e.getMessage() == null ? e.toString() : e.getMessage()));
             t.failed = true;
             t.at = now;
@@ -165,6 +180,9 @@ final class ForYou {
                     if (p.backdrop.isEmpty() || hidden.contains(p.title.toLowerCase(Locale.ROOT)) || Recs.get(context).seen(p)
                             || never.has(p.id, p.title, WellyTools.genres(f, false), 0) || !have.add(p.id)) continue;
                     p.tag = tag(r, personal);
+                    p.why = new ArrayList<>();
+                    if (!r.season.isEmpty()) p.why.add("season:" + r.season);
+                    if (r.genre > 0) p.why.add("taste:" + r.genre);
                     list.add(p);
                 }
             }

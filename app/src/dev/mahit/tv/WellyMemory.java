@@ -183,6 +183,13 @@ final class WellyMemory {
         return new ArrayList<>(told);
     }
 
+    /** Changes when a like or a dislike does: suggestions made before are out of date (ForYou). */
+    synchronized int tastes() {
+        int h = 0;
+        for (Told t : told) if (t.like != 0) h = h * 31 + (t.kind + t.text + t.like + t.guess).hashCode();
+        return h;
+    }
+
     /** What they told it, as the model reads it. */
     synchronized List<String> facts() {
         return lines(false, TOLD);
