@@ -5,17 +5,20 @@
     python3 tools/mcp_evals/run.py                     # runs each ask through Claude Code against the paired TV
     python3 tools/mcp_evals/run.py --skip 43,54,55     # holds those tasks back (by number, from 0): lights at night, another TV
 
-The full run changes things on the TV (it's meant to): do it with the TV in front of you, then undo what you don't
-want. It needs `claude` (Claude Code) with welly added (`claude mcp add welly -- python3 tools/tv_mcp.py`).
+The full run changes things on the TV (it's meant to): do it with the TV in front of you. Every setting is saved first
+and put back at the end, also when the run is stopped; a run that was killed is put back when the next one starts, or with
+--restore. The Dock, My List, reminders, volume and brightness aren't settings: put those back yourself. It needs `claude` (Claude Code) with welly added (`claude mcp add welly -- python3 tools/tv_mcp.py`).
 """
 import json
 import os
 import re
 import subprocess
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.join(HERE, '..')
+SAVED = os.path.join(TOOLS, '..', 'out', 'mcp-evals-settings.json')   # the TV's settings before the run
 KEYED = {'tv_set_setting', 'tv_show_setting', 'tv_get_setting'}
 
 
@@ -34,6 +37,7 @@ def check():
             assert e in names, '%s: no tool %s' % (t['ask'], e)
         if 'key' in t:
             assert t['key'] in keys, '%s: no setting %s' % (t['ask'], t['key'])
+    assert changed({'a': 'on', 'b': 'x'}, {'a': 'off', 'b': 'x', 'c': 'new'}) == {'a': 'on'}
     print('mcp_evals: %d tasks, every tool and key exists' % len(tasks()))
 
 
@@ -56,7 +60,55 @@ def called(ask):
     return calls
 
 
+def link():
+    sys.path.insert(0, TOOLS)
+    import tv_mcp
+    tv = tv_mcp.pick(tv_mcp.load_tvs(), os.environ.get('WELLY_TV'))
+    if not tv:
+        sys.exit('mcp_evals: not paired yet: python3 tools/tv_mcp.py pair')
+    return tv_mcp.Paired(tv, tv_mcp.read_token(tv['tv']))
+
+
+def settings(tv):
+    """Every setting with a value: {key: value}."""
+    r = tv.post({'jsonrpc': '2.0', 'id': 1, 'method': 'resources/read', 'params': {'uri': 'welly://settings'}})
+    return {x['key']: x['value'] for x in json.loads(r['result']['contents'][0]['text']) if 'value' in x}
+
+
+def changed(before, now):
+    return {k: v for k, v in before.items() if now.get(k) != v}
+
+
+def restore(tv):
+    """Puts back what SAVED has, 12 at a time (the TV's limit); SAVED stays until the TV has it all."""
+    before = json.load(open(SAVED, encoding='utf-8'))
+    back = list(changed(before, settings(tv)).items())
+    for i in range(0, len(back), 12):
+        tv.post({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {
+            'name': 'tv_set_setting', 'arguments': {'changes': dict(back[i:i + 12])}}})
+    left = changed(before, settings(tv)) if back else {}
+    if left:
+        sys.exit('mcp_evals: NOT put back: %s. Try --restore, or set them on the TV' % ', '.join('%s=%s' % x for x in left.items()))
+    os.remove(SAVED)
+    print('mcp_evals: settings put back (%d had changed)' % len(back))
+
+
 def run(skip):
+    tv = link()
+    if os.path.exists(SAVED):
+        restore(tv)
+    os.makedirs(os.path.dirname(SAVED), exist_ok=True)
+    with open(SAVED, 'w', encoding='utf-8') as f:
+        json.dump(settings(tv), f)
+    try:
+        rate = ask_all(skip)
+    finally:
+        time.sleep(60)   # the asks may have used up the TV's 30 calls a minute
+        restore(tv)
+    sys.exit(0 if rate >= 95 else 1)
+
+
+def ask_all(skip):
     passed = 0
     todo = [t for i, t in enumerate(tasks()) if i not in skip]
     for t in todo:
@@ -70,12 +122,14 @@ def run(skip):
         print('%s %s  →  %s' % ('PASS' if ok else 'FAIL', t['ask'], ', '.join(n for n, _ in calls) or 'no tools'))
     rate = 100.0 * passed / len(todo)
     print('mcp_evals: %d/%d (%.0f %%), goal 95 %%%s' % (passed, len(todo), rate, ', %d held back' % len(skip) if skip else ''))
-    sys.exit(0 if rate >= 95 else 1)
+    return rate
 
 
 if __name__ == '__main__':
     if '--check' in sys.argv:
         check()
+    elif '--restore' in sys.argv:
+        restore(link())
     else:
         held = sys.argv[sys.argv.index('--skip') + 1] if '--skip' in sys.argv else ''
         run({int(n) for n in held.split(',') if n.strip()})
