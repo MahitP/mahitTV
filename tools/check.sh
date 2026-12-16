@@ -112,11 +112,17 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.MoveTvTest   # Move to another TV: the move_to setting, which TV
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.PerformanceTest   # the self-check: lite, the weekly measurement, the setting
   # The weather parser: android.jar's org.json is only stubs on a plain JVM, so tools/testjson's stands in, ahead of it.
-  javac -d "$watch_classes/json" tools/testjson/org/json/*.java tools/testjson/android/os/*.java
+  javac -d "$watch_classes/json" tools/testjson/org/json/*.java tools/testjson/android/os/*.java tools/testjson/android/util/*.java
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/WeatherParseTest.java
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.WeatherParseTest
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.GlanceTest   # Glance cards: dates, bins, moon, commute, your cards
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.HomeAssistantTest   # Home Assistant: what's offered, names, the AC, the doorbell
+  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/HomeDriversTest.java
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.HomeDriversTest   # smart home makers, against pretend devices
+  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/PeopleTest.java
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.PeopleTest   # who uses the TV: never without a manager
+  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/KeyKindTest.java
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.KeyKindTest   # keys and links sent from a phone
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.HistoryTest   # imported watch history
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.InsightTest   # InSight: the music credits
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/McpTest.java tools/WellyBrainTest.java tools/WellyMemoryTest.java tools/TasteTest.java tools/SeasonsTest.java tools/ForYouTest.java tools/WellyPicksTest.java tools/WellyWordsTest.java
@@ -128,6 +134,7 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.WellyPicksTest   # which picks come first, and why
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.WellyBrainTest   # who thinks online, what leaves the TV
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.McpTest   # Claude's MCP: eras, tiers, pairing, finding settings
+  python3 tools/test_public_build.py   # nothing of one household in the repository
   python3 tools/test_settings_catalog.py   # every Settings row has a key Claude can use
   python3 tools/test_mcp_coverage.py   # every part of the app has an MCP tool, every tool is mapped
   python3 tools/mcp_evals/run.py --check   # the 60 eval tasks name tools and keys that exist
@@ -151,6 +158,7 @@ if [ "$what" = all ] || [ "$what" = web ]; then
   python3 tools/translate.py --check
   node tools/test_welly_bot.js
   node tools/web-welly-words-test.js   # the LG and Samsung Welly: plain requests, secrets, the veil, who may use Gemini
+  node tools/web-devices-test.js   # the LG and Samsung Home tab: makers, rooms, words
   node tools/wallpaper-web-test.js
   node tools/wallpaper-pref-test.js
   node tools/wallpaper-policy-test.js
@@ -165,8 +173,8 @@ if [ "$what" = all ] || [ "$what" = web ]; then
 
   python3 webos/build.py --generic
   python3 tizen/build.py --generic
-  # Releases are --generic: never the owner's Memoji or family photos (git-ignored, but on this disk).
-  python3 -c "import zipfile,sys; bad=[n for n in zipfile.ZipFile('Welly-tizen.wgt').namelist() if n.startswith('profiles/') or n.endswith('memoji.png')]; sys.exit('Personal photos in the generic package: %s' % bad if bad else 0)"
+  # Releases are --generic: never the owner's Memoji, family photos, names, addresses or keys.
+  python3 tools/test_public_build.py Welly-tizen.wgt
 
   # webOS 3 and Tizen 3 run a Chromium from 2015 to 2017: web/ has to be ES5, in syntax...
   for f in web/*.js webos/service/*.js; do npx --yes acorn@8.14.0 --ecma5 --silent "$f"; done

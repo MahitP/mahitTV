@@ -9,6 +9,8 @@
     <!-- Control Center (docs/notes/TVOS-LAUNCHER-MERGE-SPEC.md S2): Wi-Fi's and Bluetooth's state, read only, and Close
          Background Apps (Android's killBackgroundProcesses). All normal permissions, granted at install. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Add Accessory hears smart home devices announce themselves (mDNS): a normal permission. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <!-- The Glance card's Batteries (off by default): the paired devices' battery levels. Android 12+ asks once, when
          that card is turned on in Settings; never asked otherwise. -->

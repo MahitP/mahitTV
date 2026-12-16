@@ -204,6 +204,7 @@ public class HomeActivity extends Activity {
     @Override protected void onPause() {
         resumed = false;
         if (front == this) front = null;
+        AccessorySheet.close();
         aerialRequest.hide();
         if (wallpaperVideo != null) wallpaperVideo.hide();
         if (home != null) home.pause();
@@ -217,6 +218,7 @@ public class HomeActivity extends Activity {
      */
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        AccessorySheet.close();
         if (home == null) return;
         if (intent.getBooleanExtra(EXTRA_ALL_APPS, false)) {
             home.showAllApps();

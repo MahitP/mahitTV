@@ -13,14 +13,10 @@
     },
     {
       "id": "movie-mode",
-      "prompt": "Dim my room & pick a movie",
+      "prompt": "Pick a movie for tonight",
       "mood": "On it",
-      "reply": "Done. Lamp's on low, the big light's off, and here's a 1 h 52 m pick that won't make you think too hard.",
-      "cards": [
-        {"type": "home", "fixture": "mine.lamp", "on": true},
-        {"type": "home", "fixture": "mine.bulb", "on": false},
-        {"type": "media", "pick": "quiet-peak"}
-      ]
+      "reply": "Done. A 1 h 52 m pick that won't make you think too hard.",
+      "cards": [{"type": "media", "pick": "quiet-peak"}]
     },
     {
       "id": "scores",
@@ -34,10 +30,10 @@
     },
     {
       "id": "weather",
-      "prompt": "South Brunswick weather",
+      "prompt": "What's the weather like?",
       "mood": "Sleepy",
-      "reply": "44° and clear. Hoodie weather, which, judging by your Memoji, you're already dressed for.",
-      "cards": [{"type": "weather", "place": "South Brunswick", "temp": 44, "code": 0, "high": 61, "low": 39, "hours": [["9 PM", 0, 43], ["10 PM", 0, 41], ["11 PM", 1, 40], ["12 AM", 1, 39]]}]
+      "reply": "44° and clear. Hoodie weather.",
+      "cards": [{"type": "weather", "place": "New York", "temp": 44, "code": 0, "high": 61, "low": 39, "hours": [["9 PM", 0, 43], ["10 PM", 0, 41], ["11 PM", 1, 40], ["12 AM", 1, 39]]}]
     },
     {
       "id": "tonight",

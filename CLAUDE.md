@@ -491,7 +491,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   `tools/check.sh`) checks which TVs and keys match.
   `adb shell input keyevent` doesn't test any of these: injected keys skip the accessibility key filter.
   While Welly is the home screen, the service also takes the volume keys and the channel keys in every app: volume,
-  and the channel keys as brightness (the owner has no use for channels), 1 a press and 5 % a step held, with an
+  and, with Channel Buttons for Brightness on, the channel keys as brightness, 1 a press and 5 % a step held, with an
   iPhone-style HUD at the left edge. Over the home screen, the home screen shows it (ACTION_VOLUME, ACTION_BRIGHTNESS);
   over any other app, `KeysOverlay` does, in the service's own TYPE_ACCESSIBILITY_OVERLAY windows (no other permission),
   with a black dimmer for the brightness, since many TCL panels ignore `screen_brightness`. The level lives in
@@ -547,7 +547,8 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   it's kept (`Told.guess`, 60 at most; never what they said themselves, took back (`wrong`, a hash for what's about them), a
   secret, or health, money, religion, politics and relationships: `DELICATE`; a `moment` goes after 14 days) and nothing with learning off, for Guest or a
   child. `notice` is offered only in `schema(role)` while learning; a message with an answer and only `notice` calls needs no
-  second round. What they say always wins; a guessed dislike only ranks lower (`Taste.cool`). Genres they ask for count too
+  second round. What they say always wins; a guessed dislike only ranks lower (`Taste.cool`), except a subject TMDB has no genre for
+  ("superhero films", `Taste.subject`), said or guessed: its keyword goes in `without_keywords` (`Never.without`) wherever suggestions come from discover. Genres they ask for count too
   (`asked`, once a day). A remembered taste or name goes on to the brain for the reply (`WellyWords.chat`); "forget that" and secrets never do.
   Settings › Welly › What Welly Noticed lists these and the diary's guesses (`Taste.guesses`); OK takes one back for good.
   `WellyLearn.News` adds a new episode today (TMDB, six shows at most) and their team's game (ESPN) to `WellyLine`, every 3 hours
@@ -622,7 +623,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   season and episode they say; `catchUpRange` recaps only the episodes before that one (the season before, whole, at an
   E1), the last 8 at most, never it or later. The card is the show's Continue Watching entry, so OK resumes it.
   `InsightTest` checks the range. Google TV only.
-  Family Pick (`WellyTools.familyPick`, docs/notes/TODO.md Phase 4): "something for me and Dhruvin", "a film for everyone": two or
+  Family Pick (`WellyTools.familyPick`, docs/notes/TODO.md Phase 4): "something for me and Alex", "a film for everyone": two or
   more profiles (not Guest; by name, or everyone); each one's genres from its own Continue Watching (the newest 10 with
   a TMDB id; a show's genre as the nearest film one, `movieGenre`), ranked by how many share them (`sharedGenres`); TMDB's
   well-rated films in the two most shared, then the first, then any, on this TV's apps, leaving out what any of them
@@ -630,7 +631,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   the shared genres, never what another profile watched. `InsightTest` checks the ranking. Google TV only.
   Phone Remote's Lights and Ask Welly cards (docs/notes/TODO.md Phase 5): the page (served from `:keys`) finds ToolServer (7080, or
   the next nine) and calls it cross-origin; ToolServer allows only an Origin on its own address (`sameTv`). Lights:
-  the hidden `lights_state` tool (fresh Kasa state, house.json's names) and `lights`. Ask Welly: `POST /<secret>/ask`
+  the hidden `lights_state` tool (fresh state, the home's own names) and `lights`. Ask Welly: `POST /<secret>/ask`
   sends the question to Welly's brain (`WellyView.askAside`, one conversation; nothing shows on the TV) and waits up to
   45 s; only "ask" is logged, never the words.
   The Top Shelf's trailer (`TrailerView`, docs/notes/TODO.md Phase 6): once a title has shown 6 s (`TRAILER_MS`) with no key
@@ -721,10 +722,27 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   Hide from Continue Watching (owner's wish, 2026-12-10): Welly's `continue_watching` with `hide` (the hold menu no
   longer offers it, owner's wish 2026-12-12; only a Kids poster's Hide is left there) marks it hidden in the profile's `WatchLog` (`hid`) and in Up Next's
   `Prefs.watchHidden` (`pkg|title|when`); opening or playing it again brings it back. Web: `Profiles.hide`.
-- Daylight on the Home tab's house (`HouseView.setSun`, web `House.sun`, docs/notes/TODO.md Phase 2): by the forecast's sunrise
+- The Home tab for everyone (docs/notes/PUBLIC-PLAN.md, owner's wish 2026-12-16): rooms and accessories the person adds, after
+  Apple's Home app. `HomeView` shows a `HomeTab`: `AccessoryGrid`, or the owner's floor plan (`HouseView`) only where
+  `house.json` is packed. `personal/` (git-ignored, `build.sh` adds `personal/assets`, never with `--generic`) holds that plan and whatever
+  else fits one home; nothing of one household goes in a tracked file or a release (`tools/test_public_build.py`, in
+  check.sh; `WELLY_CONFIG=<path>` from a worktree). `HomeStore` keeps `home.json` (rooms, accessories, hubs; a broken file is set
+  aside, never wiped), `HomeDrivers` speaks Kasa, Hue, LIFX, WiZ, WLED, Shelly and Home Assistant, `HomeFinder` searches
+  (only while Add Accessory is open), `HomeBridge` is the `SmartHome.Bridge` over them, `AccessorySheet` is Add Accessory and
+  an accessory's sheet (the Home tab, Settings > Smart Home and setup open it), `HaSignIn` is Home Assistant's own sign-in on the
+  phone. Every request goes through `Lan`: private IPv4 only, no redirects, at most 512 KB, TLS only with the certificate seen
+  when pairing. Fixture ids stay `room.device`, which Welly, Phone Remote and Claude use; names come from `SmartHome.names`,
+  never from house.json. Never offer locks, alarms or garage doors. `tools/HomeDriversTest.java` plays each device. No real
+  device has run it yet. Web (`web/devices.js`, `web/accessories.js`): Hue's older API, Shelly and WLED over plain HTTP, by address; its
+  3D house is gone, and the demo's lights say they're a demo (`tools/web-devices-test.js`).
+- Keys from a phone (`KeyKind`, `KeyPage`): TMDB, Watchmode, Gemini, the calendar's link and the commute (a TomTom key and two
+  addresses), each checked with its service, then kept; a new one gets a `KeyKind`. People (Settings > Profiles): add, rename,
+  role, remove, never without a manager (`tools/PeopleTest.java`); a removed person's files go. Setup asks who watches and
+  offers Add Accessory. Channel Buttons for Brightness is a switch, off in a `--generic` build, on in the owner's.
+- Daylight on the owner's floor plan (`HouseView.setSun`, docs/notes/TODO.md Phase 2): by the forecast's sunrise
   and sunset (`AmbientView.sunPhase`), what the lamps don't reach is cool after sunrise, neutral at midday, warm at
   golden hour and sunset and dim blue at night, and the east (+x) or west sides get more of the sun as it crosses. A lit
-  lamp's warmth wins over it. Keep `sunTint` the same on both sides; `AmbientTest` checks it.
+  lamp's warmth wins over it. `AmbientTest` checks `sunTint`.
 - Folders you make (tvOS 9.2): move mode's Play/Pause, Menu or held OK opens the move menu (`AppMenuView.showMove`,
   `HomeView.openMoveMenu`; web `openMoveMenu`): New Folder (just the lifted app), Move to “a folder” (the first 8),
   Move to All Apps (out of its folder), Cancel. Folders the person made (`folder:u…`, `AppLayout.made`) survive at one

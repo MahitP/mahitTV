@@ -3,6 +3,7 @@ profiles.current
 profiles.picture
 profiles.switch
 profiles.passcode
+profiles.add
 profiles.dock
 app_lock.locked_apps
 app_lock.unlock_with
@@ -92,6 +93,7 @@ picks.from
 picks.cartoons
 picks.trakt
 picks.photo_source
+smart_home.add
 smart_home.check
 welly.gemini
 welly.ollama
@@ -144,3 +146,6 @@ claude.allow
 claude.pair
 claude.pause
 claude.activity
+widgets.calendar_link
+widgets.commute_setup
+remote.channel_brightness

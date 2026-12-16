@@ -54,6 +54,20 @@ public class Secrets extends ContentProvider {
         }
     }
 
+    /** Keeps what was sent from the phone (KeyKind) or forgets it (""): whole or not at all. Off the UI thread. */
+    static boolean put(Context c, String name, String value) {
+        File done = file(c, name), dir = done.getParentFile(), part = new File(dir, "." + name);
+        if (value.isEmpty()) return !done.exists() || done.delete();
+        if (!dir.isDirectory() && !dir.mkdirs()) return false;
+        try {
+            Files.write(part.toPath(), value.getBytes(StandardCharsets.UTF_8));
+            return part.renameTo(done);
+        } catch (IOException e) {
+            AppLog.w("secrets: " + name + " not kept");
+            return false;
+        }
+    }
+
     @Override public boolean onCreate() {
         return true;
     }

@@ -48,12 +48,12 @@ public final class PhoneRemoteTest {
         check(!ToolServer.bearer("GET /tools HTTP/1.1\r\nAuthorization: Basic " + s, s), "only Bearer");
         check(!ToolServer.bearer("GET /tools HTTP/1.1", s) && !ToolServer.bearer("GET /tools HTTP/1.1\r\nAuthorization: Bearer ", ""), "none");
         // CORS only for a page on this same address (Phone Remote's own port), never another host.
-        check("http://192.168.1.160:7070".equals(ToolServer.sameTv("POST /x HTTP/1.1\r\nHost: 192.168.1.160:7080\r\nOrigin: http://192.168.1.160:7070")),
+        check("http://192.168.1.50:7070".equals(ToolServer.sameTv("POST /x HTTP/1.1\r\nHost: 192.168.1.50:7080\r\nOrigin: http://192.168.1.50:7070")),
                 "the TV's own page");
-        check(ToolServer.sameTv("POST /x HTTP/1.1\r\nHost: 192.168.1.160:7080\r\nOrigin: http://192.168.1.16:7070") == null, "another address");
-        check(ToolServer.sameTv("POST /x HTTP/1.1\r\nHost: 192.168.1.160:7080\r\nOrigin: http://192.168.1.160.evil.com:7070") == null, "a lookalike");
-        check(ToolServer.sameTv("POST /x HTTP/1.1\r\nHost: 192.168.1.160:7080\r\nOrigin: https://192.168.1.160:7070") == null, "only plain http");
-        check(ToolServer.sameTv("POST /x HTTP/1.1\r\nHost: 192.168.1.160:7080") == null, "no Origin: nothing to allow");
+        check(ToolServer.sameTv("POST /x HTTP/1.1\r\nHost: 192.168.1.50:7080\r\nOrigin: http://192.168.1.16:7070") == null, "another address");
+        check(ToolServer.sameTv("POST /x HTTP/1.1\r\nHost: 192.168.1.50:7080\r\nOrigin: http://192.168.1.50.evil.com:7070") == null, "a lookalike");
+        check(ToolServer.sameTv("POST /x HTTP/1.1\r\nHost: 192.168.1.50:7080\r\nOrigin: https://192.168.1.50:7070") == null, "only plain http");
+        check(ToolServer.sameTv("POST /x HTTP/1.1\r\nHost: 192.168.1.50:7080") == null, "no Origin: nothing to allow");
 
         check(PhoneRemote.inputText("hello world").equals("hello%sworld"), "space as %s");
         check(PhoneRemote.inputText("it's 100%").equals("its%s100"), "no quote, no percent");

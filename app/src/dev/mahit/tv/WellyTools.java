@@ -136,9 +136,11 @@ final class WellyTools {
                     "profiles:string:Profile names, comma-separated, or everyone (the default)"));
             tools.put(tool("recap", "Spoiler-free material for one season of a show (episode summaries of that season only).",
                     "!title_id:integer:TMDB id of the show", "!season:integer:Season number"));
-            tools.put(tool("lights", "Turn lights on or off.", "!room:string:mine (their own room), manager (the manager's), parents, living or all",
-                    "fixture:string:lamp or bulb (leave out for every light in the room)", "!on:boolean:true to turn on"));
-            tools.put(tool("scene", "Set a lighting scene: movie (lamps on, ceiling bulbs off), bright (all on), off (all off), sleep (all off and a 30 minute sleep timer).",
+            tools.put(tool("lights", "Turn lights on or off.", "!room:string:mine (their own room), all, or the name of a room, a light or a plug as they say it "
+                    + "(living for the living room; know house lists them)", "fixture:string:part of one light's name, as lamp (leave out for every light in the room)",
+                    "!on:boolean:true to turn on",
+                    "brightness:integer:1 to 100, only if they say how bright"));
+            tools.put(tool("scene", "Set a lighting scene: movie (lamps on, the other lights off), bright (all on), off (all off), sleep (all off and a 30 minute sleep timer).",
                     "!name:string:movie, bright, off or sleep"));
             if (HomeAssistant.offered() && HomeAssistant.hasEntities()) {
                 tools.put(tool("home", "The smart home through Home Assistant: list the devices, turn one on or off, and the AC or thermostat "
@@ -234,7 +236,7 @@ final class WellyTools {
                 case "catch_up": return catchUp(a.optString("title"), a.optInt("season"), a.optInt("episode"));
                 case "family_pick": return familyPick(a.optString("profiles"));
                 case "recap": return recap(a.optInt("title_id"), a.optInt("season", 1));
-                case "lights": return lights(a.optString("room", "all"), a.optString("fixture"), a.optBoolean("on", true));
+                case "lights": return lights(a.optString("room", "all"), a.optString("fixture"), a.optBoolean("on", true), a.optInt("brightness", -1));
                 case "scene": return scene(a.optString("name", "movie"));
                 case "launch_app": return launchApp(a.optString("name"));
                 case "move_to_tv": return moveToTv(a.optString("tv"));
@@ -298,14 +300,16 @@ final class WellyTools {
         Map<String, String> asked = flat(a);
         asked.remove("own_room");   // only this code says which room is theirs
         if (name.equals("lights")) {
-            String room = a.optString("room").trim().toLowerCase(Locale.ROOT), own = WellyLearn.room(memory, who);
+            String room = a.optString("room").trim().toLowerCase(Locale.ROOT), own = WellyLearn.room(context, memory, who);
+            if (room.equals("bedroom") && (SmartHome.plan(context) || SmartHome.room(context, room) == null)) room = "mine";
             if (room.equals("mine") && own.isEmpty() && !who.kids() && !who.guest()) {
                 Result r = error("which room is theirs isn't known: ask, then remember it (kind room)");
                 r.say = Ui.tr("Which room?");
                 return r;
             }
             if (room.equals("mine") && !own.isEmpty()) room = own;
-            else if (room.equals("manager")) room = "mine";   // house.json's name for it
+            else if (room.equals("manager") && SmartHome.plan(context)) room = "mine";   // house.json's name for it
+            else if (SmartHome.room(context, room) != null) room = SmartHome.room(context, room);   // the rules go by its id
             a = new JSONObject(a.toString()).put("room", room);
             asked.put("room", room);
             asked.put("own_room", own);
@@ -404,7 +408,7 @@ final class WellyTools {
                         + "(\"ugh, another superhero movie\", \"that had me crying\", \"we quote The Office all day\"), a habit (\"I always fall asleep to it\"), what they're into, "
                         + "or something coming up for them (\"exam on Friday\"). Only what their own words really show, about them alone. Not a passing mood, not a plain request "
                         + "(asking for one comedy isn't loving comedy), not what you already know. Never their health (nor sleep or what a doctor said), money, religion, politics or relationships, never other people, "
-                        + "never a password, code, number or address. Call it together with your answer, and never mention it.",
+                        + "never a password, code, number or address. Call it together with your answer, or with search_titles when you suggest something (the search then leaves out what they don't like), and never mention it.",
                         "!about:string:Short. For a taste only the thing itself: superhero films, Adam Sandler, The Office. Otherwise a few words: falls asleep to sitcoms; has an exam on Friday",
                         "kind:string:genre, title, franchise, person, team, birthday, bedtime, length (of films), moment (something going on for them now, kept two weeks) or other (a habit, an interest). An exam or a trip is a moment",
                         "like:boolean:Always with a taste: true if they seem to like it, false if they don't. Left out for moment and other"));
@@ -611,7 +615,9 @@ final class WellyTools {
             JSONArray words = tmdb("/search/keyword?query=" + enc(k.theme)).optJSONArray("results");
             if (words != null && words.length() > 0) path.append("&with_keywords=").append(words.getJSONObject(0).optInt("id"));
             else if (Taste.genre(k.theme) > 0 && g.isEmpty()) path.append("&with_genres=").append(Taste.genre(k.theme));
+            if (!never.keywords.isEmpty()) never.keywords.removeAll(learn.keywords(Taste.subject("genre", k.theme)));   // asked for just now, so it may come
         }
+        path.append(never.without());
         if (film) {   // the page comes full; shows have other genre numbers, so they're only left out after
             StringBuilder not = new StringBuilder();
             for (int n : never.genres) if (n != asked) not.append(not.length() == 0 ? "&without_genres=" : ",").append(n);
@@ -1168,7 +1174,7 @@ final class WellyTools {
         }
         String base = "/discover/movie?sort_by=popularity.desc&watch_region=" + Recs.REGION + "&with_watch_monetization_types=flatrate"
                 + "&vote_average.gte=6.5&vote_count.gte=300&include_adult=false&language=" + tmdbLanguage()
-                + (kids ? "&certification_country=US&certification.lte=" + (little ? "G" : "PG") : "");
+                + (kids ? "&certification_country=US&certification.lte=" + (little ? "G" : "PG") : "") + never.without();
         List<Recs.Pick> picks = new ArrayList<>();
         java.util.Set<Integer> ids = new java.util.HashSet<>();
         // Their two most shared genres together, then the first alone, then anything well liked.
@@ -1734,20 +1740,23 @@ final class WellyTools {
 
     // MARK: - Lights (SmartHome)
 
-    private Result lights(String room, String fixture, boolean on) throws Exception {
-        SmartHome.Bridge bridge = SmartHome.get(context);
-        List<SmartHome.Device> pick = new ArrayList<>();
-        for (SmartHome.Device d : bridge.devices()) {
-            String[] id = d.fixture.split("\\.", 2);
-            boolean inRoom = room.isEmpty() || "all".equals(room) || id[0].equals(room);
-            boolean kind = fixture.isEmpty() || id.length > 1 && id[1].startsWith(fixture);
-            if (inRoom && kind) pick.add(d);
+    private Result lights(String room, String fixture, boolean on, int level) throws Exception {
+        if (SmartHome.get(context).devices().isEmpty()) {
+            Result r = error("no lights are added on this TV yet: the Home tab's Add Accessory adds them");
+            r.say = Ui.tr("There are no lights yet. Add one on the Home tab.");
+            return r;
         }
-        if (bridge.devices().isEmpty()) return error("no lights are set up on this TV (kasa= in config.properties)");
-        if (pick.isEmpty()) return error("no light matches " + room + (fixture.isEmpty() ? "" : " " + fixture));
+        List<SmartHome.Device> pick = SmartHome.named(context, room, fixture);
+        if (pick.isEmpty()) {
+            Result r = error("no light matches " + room + (fixture.isEmpty() ? "" : " " + fixture) + "; the rooms are " + SmartHome.rooms(context).values());
+            if (!room.isEmpty()) r.say = Ui.trf("I can’t find a light called “{name}”.", "name", room);
+            return r;
+        }
         boolean[] want = new boolean[pick.size()];
         java.util.Arrays.fill(want, on);
-        return switchLights(pick, want);
+        int[] levels = new int[pick.size()];
+        java.util.Arrays.fill(levels, on ? Math.min(100, level) : -1);
+        return switchLights(pick, want, levels);
     }
 
     /** Every light with its state, read fresh (2 s at most), named as the house names it: Phone Remote's Lights card. */
@@ -1757,48 +1766,31 @@ final class WellyTools {
         java.util.concurrent.CountDownLatch read = new java.util.concurrent.CountDownLatch(all.size());
         if (!all.isEmpty()) bridge.refresh((d, ok) -> read.countDown());
         read.await(2, java.util.concurrent.TimeUnit.SECONDS);
-        Map<String, String> names = lightNames();
         JSONArray out = new JSONArray();
         for (SmartHome.Device d : all) {
             String[] id = d.fixture.split("\\.", 2);
             out.put(new JSONObject().put("fixture", d.fixture).put("room", id[0]).put("kind", id.length > 1 ? id[1] : "")
-                    .put("name", names.containsKey(d.fixture) ? names.get(d.fixture) : d.fixture)
-                    .put("on", d.on).put("known", d.known).put("reachable", d.reachable));
+                    .put("name", lightName(d.fixture)).put("light", d.light).put("on", d.on).put("brightness", d.dims && d.level > 0 ? d.level : JSONObject.NULL).put("known", d.known).put("reachable", d.reachable));
         }
         return new Result(new JSONObject().put("lights", out).toString());
     }
 
-    /** "Room · Fixture" for each fixture in house.json, translated (HouseView.name). */
-    private Map<String, String> lightNames() {
-        Map<String, String> out = new java.util.HashMap<>();
-        try (java.io.InputStream in = context.getAssets().open("house.json")) {
-            ByteArrayOutputStream b = new ByteArrayOutputStream();
-            byte[] buffer = new byte[16384];
-            for (int n; (n = in.read(buffer)) > 0; ) b.write(buffer, 0, n);
-            JSONObject house = new JSONObject(b.toString("UTF-8"));
-            Map<String, String> rooms = new java.util.HashMap<>();
-            JSONArray rs = house.optJSONArray("rooms"), fs = house.optJSONArray("fixtures");
-            for (int i = 0; rs != null && i < rs.length(); i++) rooms.put(rs.getJSONObject(i).optString("id"), rs.getJSONObject(i).optString("name"));
-            for (int i = 0; fs != null && i < fs.length(); i++) {
-                JSONObject f = fs.getJSONObject(i);
-                String room = rooms.get(f.optString("room"));
-                out.put(f.optString("id"), (room == null ? "" : HouseView.name(room) + " · ") + HouseView.name(f.optString("name", "Lightbulb")));
-            }
-        } catch (Exception e) {
-            AppLog.w("light names: " + e.getMessage());
-        }
-        return out;
+    /** "Living Room · Lamp". */
+    private String lightName(String fixture) {
+        String[] n = SmartHome.name(context, fixture);
+        return n[0].isEmpty() ? n[1] : n[0] + " · " + n[1];
     }
 
     private Result scene(String name) throws Exception {
-        SmartHome.Bridge bridge = SmartHome.get(context);
-        List<SmartHome.Device> all = bridge.devices();
+        boolean plan = SmartHome.plan(context), movie = "movie".equals(name);
+        // For a film, the room the TV is in: the living room if there is one, else every light.
+        List<SmartHome.Device> all = SmartHome.named(context, movie && !plan && SmartHome.rooms(context).containsKey("living") ? "living" : "all", "");
         boolean[] want = new boolean[all.size()];
         for (int i = 0; i < all.size(); i++) {
             boolean bulb = "bulb".equals(all.get(i).kind) || all.get(i).fixture.endsWith(".bulb");
-            want[i] = "bright".equals(name) || "movie".equals(name) && !bulb;
+            want[i] = "bright".equals(name) || movie && (plan ? !bulb : SmartHome.name(context, all.get(i).fixture)[1].toLowerCase(Locale.ROOT).contains("lamp"));
         }
-        Result r = all.isEmpty() ? new Result("{\"lights\":\"none set up\"}") : switchLights(all, want);
+        Result r = all.isEmpty() ? new Result("{\"lights\":\"none set up\"}") : switchLights(all, want, null);
         if ("sleep".equals(name)) {
             int before = SleepTimer.minutesLeft(context);
             WellyUndo.Back lights = r.back;
@@ -1817,20 +1809,27 @@ final class WellyTools {
         return r;
     }
 
-    private Result switchLights(List<SmartHome.Device> devices, boolean[] want) throws Exception {
+    /** levels: each one's brightness too, -1 to leave it; or null. */
+    private Result switchLights(List<SmartHome.Device> devices, boolean[] want, int[] levels) throws Exception {
         SmartHome.Bridge bridge = SmartHome.get(context);
         List<SmartHome.Device> known = new ArrayList<>();   // an unread light's state can't be put back
         for (SmartHome.Device d : devices) if (d.known) known.add(d);
         boolean[] were = new boolean[known.size()];
-        for (int i = 0; i < were.length; i++) were[i] = known.get(i).on;
+        int[] bright = new int[known.size()];
+        for (int i = 0; i < were.length; i++) {
+            were[i] = known.get(i).on;
+            bright[i] = levels == null || !were[i] ? -1 : known.get(i).level;
+        }
         CountDownLatch done = new CountDownLatch(devices.size());
         boolean[] ok = new boolean[devices.size()];
         for (int i = 0; i < devices.size(); i++) {
             final int n = i;
-            bridge.set(devices.get(i), want[i], (d, answered) -> {
+            SmartHome.Callback answer = (d, answered) -> {
                 ok[n] = answered;
                 done.countDown();
-            });
+            };
+            if (want[i] && levels != null && levels[i] > 0 && devices.get(i).dims) bridge.level(devices.get(i), levels[i], answer);
+            else bridge.set(devices.get(i), want[i], answer);
         }
         done.await(TIMEOUT, TimeUnit.MILLISECONDS);
         JSONArray out = new JSONArray();
@@ -1840,7 +1839,7 @@ final class WellyTools {
             out.put(new JSONObject().put("light", d.fixture).put("on", want[i]).put("ok", ok[i]).put("problem", d.problem));
             WellyCards.Card c = homeCard(context, d.fixture, want[i]);
             c.ok = ok[i];
-            c.problem = ok[i] ? "" : KasaClient.says(d.problem.isEmpty() ? KasaClient.NO_ANSWER : d.problem);
+            c.problem = ok[i] ? "" : SmartHome.says(d.problem.isEmpty() ? KasaClient.NO_ANSWER : d.problem);
             r.cards.add(c);
         }
         r.json = new JSONObject().put("lights", out).toString();
@@ -1848,7 +1847,7 @@ final class WellyTools {
         for (boolean o : ok) any |= o;
         r.acted = any;
         r.failed = !any;
-        if (any && !known.isEmpty()) r.back = () -> switchLights(known, were);
+        if (any && !known.isEmpty()) r.back = () -> switchLights(known, were, bright);
         return r;
     }
 
@@ -1865,41 +1864,18 @@ final class WellyTools {
         bridge.set(d, want, (dev, answered) -> {
             card.ok = answered;
             card.on = answered ? want : card.on;
-            card.problem = answered ? "" : dev.problem.isEmpty() ? Ui.tr("No answer") : dev.problem;
+            card.problem = answered ? "" : SmartHome.says(dev.problem.isEmpty() ? KasaClient.NO_ANSWER : dev.problem);
             then.run();
         });
-    }
-
-    private static Map<String, String[]> fixtures;   // "mine.lamp" → {room name, fixture name} from house.json
-
-    static synchronized String[] fixtureName(Context c, String id) {
-        if (fixtures == null) {
-            fixtures = new HashMap<>();
-            try (InputStream in = c.getAssets().open("house.json")) {
-                JSONObject house = new JSONObject(new String(readAll(in), StandardCharsets.UTF_8));
-                Map<String, String> rooms = new HashMap<>();
-                JSONArray r = house.optJSONArray("rooms");
-                for (int i = 0; r != null && i < r.length(); i++) rooms.put(r.getJSONObject(i).optString("id"), r.getJSONObject(i).optString("name"));
-                JSONArray f = house.optJSONArray("fixtures");
-                for (int i = 0; f != null && i < f.length(); i++) {
-                    JSONObject o = f.getJSONObject(i);
-                    fixtures.put(o.optString("id"), new String[] {rooms.get(o.optString("room")), o.optString("name")});
-                }
-            } catch (Exception e) {
-                AppLog.w("Welly house: " + e.getMessage());
-            }
-        }
-        String[] n = fixtures.get(id);
-        return n != null ? n : new String[] {id.split("\\.")[0], id};
     }
 
     static WellyCards.Card homeCard(Context c, String fixture, boolean on) {
         WellyCards.Card card = new WellyCards.Card();
         card.type = WellyCards.HOME;
         card.fixture = fixture;
-        String[] name = fixtureName(c, fixture);
-        card.room = name[0] == null ? "" : Ui.tr(name[0]);
-        card.title = Ui.tr(name[1]);
+        String[] name = SmartHome.name(c, fixture);
+        card.room = name[0];
+        card.title = name[1];
         card.on = on;
         return card;
     }

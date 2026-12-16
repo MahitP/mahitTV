@@ -167,7 +167,6 @@ final class WellyKnow {
         JSONObject o = new JSONObject();
         JSONArray lights = new JSONObject(tools.run("lights_state", new JSONObject()).json).optJSONArray("lights");
         o.put("lights", lights == null || lights.length() == 0 ? "none set up" : lights);
-        o.put("lights_dim", "no: they only go on and off");
         o.put("smart_home", HomeAssistant.offered() && HomeAssistant.hasEntities() ? "Home Assistant: the home tool lists it" : "Home Assistant isn't set up, so no AC or doorbell");
         JSONArray tvs = new JSONArray();
         for (MoveTv.Target t : MoveTv.targets(Secrets.get(context, MoveTv.SECRET))) tvs.put(t.name);   // the name only: the rest is a key

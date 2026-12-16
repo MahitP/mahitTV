@@ -15,9 +15,9 @@ import java.util.List;
 
 /**
  * The welcome setup ("Welcome to Welly"): on a new TV after the startup (before "Who's Watching?"), and from Settings →
- * System → Run Setup Again. Four steps in one Liquid Glass card over the Frosted Horizon (never a flat black): Welcome;
+ * System → Run Setup Again. Six steps in one Liquid Glass card over the Frosted Horizon (never a flat black): Welcome;
  * the look (Light, Dark or Automatic, and Liquid or Frosted glass, both shown at once as they're picked); the Top Shelf;
- * the profiles and the weather (°F or °C), then "You're All Set". ← → pick in a row, ↑ ↓ move between rows, OK goes on,
+ * the features and the lights; who watches here; the city and °F or °C, then "You're All Set". ← → pick in a row, ↑ ↓ move between rows, OK goes on,
  * Back goes back. HomeView adds it like LockView, sends it keys while it shows and applies each choice (Listener).
  * Everything is measured and every string made when a step is built: a frame only moves springs.
  */
@@ -30,7 +30,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
     }
 
     private static final int INK = 0xFF1C1C1E, WHITE = 0xFFFFFFFF, BLUE = 0xFF007AFF;
-    private static final int STEPS = 5;
+    private static final int STEPS = 6;
     /** Layout, in 1080p px. */
     private static final float CARD_L = 300, CARD_T = 120, CARD_R = 1620, CARD_B = 960, CARD_RADIUS = Ui.PANEL_R;
     private static final float OPTION_W = 232, OPTION_H = 168, OPTION_GAP = 28, SMALL_W = 150, SMALL_H = 84;
@@ -43,6 +43,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
         String head, name;   // name: the head as it's spoken (TalkBack), not upper-cased
         boolean spin;        // one chip: ← → step through the values, OK applies (Language), or OK runs `action` (City)
         Runnable action;
+        String text;   // what an `action` chip says (City says its own)
         String[] values, labels, descs;
         int[][] swatches;   // an option's picture: its gradient's colours, top to bottom (or left to right: `across`)
         boolean across;
@@ -233,6 +234,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
     }
 
     private String spinLabel(Row r) {
+        if (r.text != null) return r.text;
         if (r.action != null) return !cityStatus.isEmpty() ? cityStatus : Prefs.city().isEmpty() ? Ui.tr("Add Your City") : Prefs.city();
         return r.labels[current(r)];
     }
@@ -391,20 +393,30 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
                     Prefs.setWidgets("on".equals(v));
                     listener.onLook();
                 }, onOff, labels, null));
+                rows.add(chip(Ui.tr("Lights and plugs"), Ui.tr("Add Accessory"), () -> AccessorySheet.add(activity, listener::onLook)));
+                buttonText = Ui.tr("Continue");
+                break;
+            }
+            case 4: {
+                title = Ui.tr("Who Watches Here?");
+                line = Ui.tr("Each person has their own Dock, look and picks.");
+                addFaces();
+                ProfileManager.Profile me = ProfileManager.manager(getContext());
+                if (me != null && (fromBoot || ProfileManager.current(getContext()).manager())) {
+                    boolean unnamed = me.name.equals("Me") || me.name.equals(Ui.tr("Me"));
+                    rows.add(chip(Ui.tr("Your name"), unnamed ? Ui.tr("Your name") : me.name, () ->
+                            askName(Ui.tr("Your name"), unnamed ? "" : me.name, name -> ProfileManager.rename(getContext(), me, name))));
+                    if (ProfileManager.all(getContext()).size() < People.MAX) rows.add(chip(Ui.tr("Someone else"), Ui.tr("Add a Person"), () ->
+                            askName(Ui.tr("First name"), "", name -> ProfileManager.add(getContext(), name, ProfileManager.STANDARD))));
+                }
                 buttonText = Ui.tr("Continue");
                 break;
             }
             default: {
                 title = Ui.tr("You’re All Set");
                 line = Ui.tr("Your profiles and your weather are ready.");
-                for (ProfileManager.Profile p : ProfileManager.all(getContext())) {
-                    faces.add(ProfileManager.avatar(getContext(), p, Math.round(104 * k)));
-                    names.add(p.name);
-                }
-                Row city = options(Ui.tr("City"), "", null, new String[] {""}, new String[] {""}, null);
-                city.spin = true;
-                city.action = this::askCity;
-                rows.add(city);
+                addFaces();
+                rows.add(chip(Ui.tr("City"), null, this::askCity));
                 Row unit = options(Ui.tr("Temperature"), HomeData.fahrenheit() ? "F" : "C", v -> {
                     Prefs.setTemperature(v);
                     HomeData.get(getContext()).settingsChanged();
@@ -422,6 +434,34 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
         layout();
         speak();
         invalidate();
+    }
+
+    private void addFaces() {
+        for (ProfileManager.Profile p : ProfileManager.all(getContext())) {
+            faces.add(ProfileManager.avatar(getContext(), p, Math.round(104 * k)));
+            names.add(p.name);
+        }
+    }
+
+    /** One wide chip that opens something. */
+    private static Row chip(String head, String text, Runnable action) {
+        Row r = options(head, "", null, new String[] {""}, new String[] {""}, null);
+        r.spin = true;
+        r.text = text;
+        r.action = action;
+        return r;
+    }
+
+    /** A name, typed; the step shows it at once, with the focus where it was. */
+    private void askName(String head, String now, java.util.function.Consumer<String> done) {
+        Sheet.ask(activity, night, head, now.isEmpty() ? Ui.tr("First name") : now, Ui.tr("Save"), 0, name -> {
+            if (name.trim().isEmpty()) return;
+            done.accept(name);
+            int at = row;
+            build();
+            row = Math.min(at, rows.size() - 1);
+            speak();
+        });
     }
 
     private static Row options(String head, String value, java.util.function.Consumer<String> set, String[] values, String[] labels, int[][] swatches) {
@@ -442,7 +482,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
         float cx = card.centerX();
         titleY = (hero ? 510 : 270) * k;
         float y = hero ? 600 * k : 360 * k;
-        if (step == STEPS - 1) y = 520 * k;   // under the profiles
+        if (step >= STEPS - 2) y = 520 * k;   // under the profiles
         if (step == 3) y = 400 * k;   // under the privacy note's two lines
         for (Row r : rows) {
             r.rects.clear();
@@ -600,7 +640,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
             Rtl.text(c, line.substring(0, at), cx, titleY + 46 * k, lineP);
             Rtl.text(c, line.substring(at + 1), cx, titleY + 80 * k, lineP);
         }
-        if (step == STEPS - 1) drawPeople(c, cx);
+        if (step >= STEPS - 2) drawPeople(c, cx);
         for (int ri = 0; ri < rows.size(); ri++) {
             Row r = rows.get(ri);
             if (r.type == OPTIONS) drawOptions(c, r, ri == row);

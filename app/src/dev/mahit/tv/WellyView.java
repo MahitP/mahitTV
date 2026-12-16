@@ -60,6 +60,8 @@ final class WellyView extends View implements Choreographer.FrameCallback {
     private static final float COL_W = 1180, USER_Y = 396, REPLY_TOP = 424;
     private static final float CARDS_TOP = 568, CARD_GAP = 28, PILLS_TOP = 856, PILL_H = 60, PILL_GAP = 18;
     private static final float INPUT_TOP = 942, INPUT_H = 74;
+    // shortcut: the TV's keyboard takes the bottom 45 % (Gboard's does); read the IME insets if a TV's is taller.
+    private static final float TYPING_TOP = 486;
     // The orb centre stage (and the lines under it), then small beside "Welly · mood".
     private static final float ORB_CY = 296, ORB_R = 104, DOCK_R = 21, DOCK_CY = 232, CAP_DOCK_Y = 240, CAP_DOCK_X = 56;
     private static final float CENTRE_Y = 492, CAP_FRESH_Y = 546, BELOW_Y = 600;
@@ -110,6 +112,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
     private String centre = "", centreOld = "", below = "", belowOld = "";
     private boolean centreBig, centreOldBig;
     private float centreW, centreOldW, belowW, belowOldW;
+    private final Spring lift = new Spring(Spring.SHEET_OPEN, 0);   // the capsule above the keyboard while typing
     private final Spring centreFade = new Spring(0.30f, 1f, 1), belowFade = new Spring(0.30f, 1f, 1);
     // Thinking lines (one per tool), set in texts().
     private String statusWeather = "", statusTitles = "", statusWatching = "", statusScores = "", statusLights = "", statusOn = "", statusDefault = "";
@@ -745,6 +748,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         p.setOnDismissListener(() -> {
             popup = null;
             typing = false;
+            lift.target = 0;
             InputMethodManager imm = activity.getSystemService(InputMethodManager.class);
             if (imm != null) imm.hideSoftInputFromWindow(edit.getWindowToken(), 0);
             kick();
@@ -753,7 +757,10 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         getLocationOnScreen(at);
         popup = p;
         typing = true;
-        p.showAtLocation(this, Gravity.NO_GRAVITY, at[0] + Math.round(left), at[1] + Math.round(inputRect.top));
+        lift.target = 1;
+        edit.setAlpha(0);   // the capsule slides there first
+        edit.animate().alpha(1).setStartDelay(220).setDuration(120);
+        p.showAtLocation(this, Gravity.NO_GRAVITY, at[0] + Math.round(left), at[1] + Math.round(TYPING_TOP * k));
         edit.requestFocus();
         edit.postDelayed(() -> {
             InputMethodManager imm = activity.getSystemService(InputMethodManager.class);
@@ -955,7 +962,8 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         pills = new String[PILL_IDS.length];
         pills[0] = Ui.tr("What am I watching?");
         boolean kids = profile != null && profile.kids();   // the lights aren't theirs
-        pills[1] = kids ? Ui.tr("Pick up where I left off") : Ui.tr("Dim my room & pick a movie");
+        pills[1] = kids ? Ui.tr("Pick up where I left off")
+                : SmartHome.get(getContext()).devices().isEmpty() ? Ui.tr("Pick a movie for tonight") : Ui.tr("Dim the lights & pick a movie");
         pills[2] = Ui.tr("Live sports scores");
         String city = Prefs.city().split(",")[0].trim();   // the City set in Settings, before its comma
         pills[3] = city.isEmpty() ? Ui.tr("Weather") : Ui.trf("{city} weather", "city", city);
@@ -1221,7 +1229,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         for (Spring s : pillFocus) moving |= s.step(dt);
         for (Spring s : inputFocus) moving |= s.step(dt);
         moving |= cardScroll.step(dt) | pillScroll.step(dt) | press.step(dt) | nudge.step(dt);
-        moving |= dock.step(dt) | listen.step(dt) | think.step(dt) | speak.step(dt) | level.step(dt);
+        moving |= lift.step(dt) | dock.step(dt) | listen.step(dt) | think.step(dt) | speak.step(dt) | level.step(dt);
         moving |= replyH.step(dt) | centreFade.step(dt) | belowFade.step(dt);
         if (flying) {
             moving |= fly.step(dt);
@@ -1539,8 +1547,9 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         boolean mine = focused && row == ROW_INPUT;
         float s = mine ? 1 - 0.03f * press.value : 1;
         float nx = mine && nudgeX ? Spring.rubber(nudge.value) * k : 0, ny = mine && !nudgeX ? Spring.rubber(nudge.value) * k : 0;
+        if (lift.value > 0.01f) c.drawColor(Ui.alpha(0xFF000000, 0.6f * Ui.clamp(lift.value)));
         c.save();
-        c.translate(nx, ny);
+        c.translate(nx, ny - (INPUT_TOP - TYPING_TOP) * k * lift.value);
         c.scale(s, s, inputRect.centerX(), inputRect.centerY());
         float r = inputRect.height() / 2, mic = inputFocus[0].value, fieldF = typing ? 1 : inputFocus[1].value;
         scene.liquid(c, inputRect, r, SMOKE, 0.42f, 0.02f, 14 * k, 9 * k, 0.75f, 1 - fieldF);

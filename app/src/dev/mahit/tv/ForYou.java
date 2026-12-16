@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * Titles for the person watching (docs/superpowers/specs/2026-12-15-welly-brain-design.md §3): for a Dock app, or for
  * any app on the TV, one for the season and one by their taste, never one they've seen (Seasons has the order). TMDB is
- * asked only for a season, a genre and the services (and the name of an actor they said no to), never who or what they watched. Kept in memory, for the profile in
+ * asked only for a season, a genre and the services (and the name of an actor or a subject they said no to), never who or what they watched. Kept in memory, for the profile in
  * use only: another profile starts from nothing.
  */
 final class ForYou {
@@ -177,7 +177,7 @@ final class ForYou {
             List<Recs.Pick> list = new ArrayList<>();
             int pages = 1;
             for (int page = 1; page <= Math.min(pages, PAGES) && have.size() < ENOUGH; page++) {
-                JSONObject o = tools.tmdb(query(r, on, Recs.REGION, not, limit) + "&language=" + WellyTools.tmdbLanguage() + "&page=" + page);
+                JSONObject o = tools.tmdb(query(r, on, Recs.REGION, not, limit) + never.without() + "&language=" + WellyTools.tmdbLanguage() + "&page=" + page);
                 pages = o.optInt("total_pages");
                 JSONArray found = o.optJSONArray("results");
                 for (int i = 0; found != null && i < found.length() && have.size() < ENOUGH; i++) {

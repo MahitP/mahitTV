@@ -44,7 +44,7 @@ import java.util.concurrent.Executors;
  * warm at golden hour and sunset, a dim blue moonlight at night; and the sides facing east or west get more or less of the
  * sun as it crosses (the blueprint's up taken as north: +x is east).
  */
-final class HouseView extends View implements Choreographer.FrameCallback {
+final class HouseView extends HomeTab implements Choreographer.FrameCallback {
     private static final ExecutorService LOADER = Executors.newSingleThreadExecutor();
     /** Walls are boxes this thick, cut in pieces of at most 1 m so each sorts by its own depth. */
     private static final float WALL = 0.12f, TALL = 2.6f;
@@ -230,14 +230,14 @@ final class HouseView extends View implements Choreographer.FrameCallback {
     // MARK: - What HomeView calls
 
     /** The Home tab is coming up. On LEGACY the view stays visible while hidden, so onVisibilityChanged doesn't say so. */
-    void tabShown() {
+    @Override void tabShown() {
         lastKey = System.nanoTime();
         cameraTarget(true);
         kick();
     }
 
     /** Whether the house has the focus (the tab bar has it otherwise): the camera frames the focused light's room. */
-    void setFocused(boolean f) {
+    @Override void setFocused(boolean f) {
         focused = f;
         lastKey = System.nanoTime();
         cameraTarget(false);
@@ -246,7 +246,7 @@ final class HouseView extends View implements Choreographer.FrameCallback {
     }
 
     /** The D-pad: the nearest light that way in the overview (stable while the camera moves). False: none that way. */
-    boolean move(int dx, int dy) {
+    @Override boolean move(int dx, int dy) {
         if (m == null || navX.length == 0) return false;
         lastKey = System.nanoTime();
         float x0 = navX[index], y0 = navY[index];
@@ -281,12 +281,12 @@ final class HouseView extends View implements Choreographer.FrameCallback {
     }
 
     /** Whether the last move() hit a dead end (it bumped and played the knock: no move click). */
-    boolean bumped() {
+    @Override boolean bumped() {
         return bumped;
     }
 
     /** OK: the focused light on or off, at once; back as it was, with the reason, if the device doesn't answer. */
-    void toggle() {
+    @Override void toggle() {
         if (m == null) return;
         lastKey = System.nanoTime();
         int f = index;
@@ -308,7 +308,7 @@ final class HouseView extends View implements Choreographer.FrameCallback {
     }
 
     /** Reads the lights' states (when the Home tab opens). */
-    void refresh() {
+    @Override void refresh() {
         if (m == null) return;
         bridge.refresh((d, ok) -> {
             if (m == null) return;
@@ -1564,7 +1564,7 @@ final class HouseView extends View implements Choreographer.FrameCallback {
     private int sunFor = -1;
 
     /** The sky's light now (HomeView, once a minute and on resume); redraws only when it changed. */
-    void setSun(long now, long sunrise, long sunset) {
+    @Override void setSun(long now, long sunrise, long sunset) {
         int phase = AmbientView.sunPhase(now, sunrise, sunset);
         float east = sunEast(now, sunrise, sunset);
         int key = phase * 100 + Math.round(east * 20);   // a step every few minutes of the sun's way, at most

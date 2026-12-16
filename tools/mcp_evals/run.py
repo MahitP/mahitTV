@@ -49,7 +49,8 @@ def called(ask):
             continue
         if event.get('type') == 'result' and event.get('is_error') and not calls:   # signed out, no credit…: not Welly's fail
             sys.exit('mcp_evals: Claude Code itself failed (%s); nothing was asked' % str(event.get('result'))[:200])
-        for block in (event.get('message') or {}).get('content') or []:
+        message = event.get('message')   # plain text in a system event (a refused command)
+        for block in (message.get('content') if isinstance(message, dict) else None) or []:
             if isinstance(block, dict) and block.get('type') == 'tool_use' and block.get('name', '').startswith('mcp__welly__'):
                 calls.append((block['name'][len('mcp__welly__'):], block.get('input') or {}))
     return calls

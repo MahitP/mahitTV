@@ -54,7 +54,7 @@ Each profile stores a stable wallpaper identifier instead of a filename:
 
 An empty value, a legacy bundled-aerial filename, or an unknown identifier migrates to `horizon:auto`. Wallpaper preferences remain isolated by profile. Guest behavior continues to follow the existing ephemeral-profile rules.
 
-`horizon:auto` uses the existing South Brunswick weather/sun data when available and the local `America/New_York` clock as its offline fallback. It selects the light palette during daylight and the dark palette after sunset. Light and Dark selections remain fixed.
+`horizon:auto` uses the existing weather/sun data when available and the local `America/New_York` clock as its offline fallback. It selects the light palette during daylight and the dark palette after sunset. Light and Dark selections remain fixed.
 
 ## Frosted Horizon Renderer
 

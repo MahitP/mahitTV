@@ -21,7 +21,7 @@ the title and position the playing app reports.
 
 ### 1.1 config.properties
 ```
-profiles=mahit:Mahit:manager:<PIN>,dhruvin:Dhruvin:standard:<PIN>,subbu:Subbu:standard:<PIN>,lucky:Lucky:standard:<PIN>,guest:Guest:guest:
+profiles=robin:Robin:manager:<PIN>,alex:Alex:standard:<PIN>,guest:Guest:guest:
 default_dock_apps=com.netflix.ninja,com.google.android.youtube.tv,…   # 6 apps, in order (Android packages / LG-Samsung ids)
 ```
 - `id:Name:role:PIN[:avatar]`; roles `manager` (one), `standard`, `guest` (no PIN). The old form `Name:avatar.png` still
@@ -81,7 +81,7 @@ Memoji in to replace one; `app/assets/profiles/` is git-ignored (personal).
 - The system prompt carries the profile: id, name, role, favourite genres (from the log), recent titles, Dock apps.
   Manager: creator/admin of Welly, best-friend roommate tone. Family: their own name, taste and history. Guest:
   says it's Guest Mode and nothing is kept.
-- Preview builds seed Mahit and Dhruvin with different sample logs and Docks.
+- Preview builds seed two people with different sample logs and Docks.
 
 ## 5. Apps
 - `HomeApps.launchable()` keeps both LEANBACK_LAUNCHER and LAUNCHER (the manifest `<queries>` covers both) with the
@@ -106,5 +106,5 @@ Sections (the existing two-pane Settings on Android, the Settings sheet on the w
 
 ## 7. Verification
 `./build.sh`, `tools/check.sh` (all 25 catalogues for new strings); web screenshots: intro, Who's Watching, PIN entry,
-Welly Continue Watching for Mahit and Dhruvin, Settings with Reset & Restore; motion strips: intro, wrong PIN, unlock.
+Welly Continue Watching for two people, Settings with Reset & Restore; motion strips: intro, wrong PIN, unlock.
 The Android side is build-checked here and tried on the TV when it's connected (the user does the taps).

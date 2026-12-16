@@ -452,7 +452,7 @@ Decided by you (2026-10-30): Q1, Q2, Q3, Q4, Q6, Q8, Q11. The rest keep the reco
 | Q8 | Double press on the remote's app buttons | Must stay light in the `:keys` service | **YES** (you) |
 | Q9 | Idle wallpaper drift and tile tilt | Constant motion, un-Apple | **NO** |
 | Q10 | AdGuard Private DNS in CleanYourTV | Changes a network setting | **NO** |
-| Q11 | South Brunswick coordinates: config has 40.3807, −74.5321; you gave 40.3818, −74.5404 | | **Yours** (you; local `config.properties` only) |
+| Q11 | The city’s exact coordinates | | **Yours** (you; local `config.properties` only) |
 | Q12 | After the merge: delete `wip/tvos-launcher-merge` | It holds the unsafe attempt | **YES** once Phase 3 is committed |
 
 ## Table 4 — Unified architecture, file by file
@@ -468,7 +468,7 @@ Parallel workers own disjoint files (as in the profiles phase), each building in
 | Me · integration | `NOTICE` (Apache-2.0 + MIT attributions), font licences, `config.properties` (Q11), catalogues for every new string in all 25 languages, `tools/screenshots.js` (recess, weather, recents, Control Center), `CLAUDE.md` notes | Build, `tools/check.sh`, screenshots, review |
 
 Unchanged and protected: the `TV | Home | Welly` tabs, HouseView/Kasa/`house.json`, Welly (WellyBot, brain, tools,
-memory), the intro, the lock and profiles, WatchLog, South Brunswick weather, Reset & Restore, the Original mode and
+memory), the intro, the lock and profiles, WatchLog, Lisbon weather, Reset & Restore, the Original mode and
 the watchdog.
 
 ## Verification (Phase 3)

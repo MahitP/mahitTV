@@ -424,8 +424,8 @@ final class RemoteKeys {
     private static final long[] channelHeld = new long[2];
 
     /**
-     * A channel key, anywhere while Welly is the home screen: the brightness instead of the channel (the owner never
-     * uses channels), as a second pair of volume keys. 1 % a press, 5 % a step while held. Over the home screen it
+     * A channel key while Welly is the home screen: the brightness instead of the channel, as a second pair of volume
+     * keys. Over other apps only with Settings › Channel Buttons for Brightness on: someone watching an antenna needs them. 1 % a press, 5 % a step while held. Over the home screen it
      * changes it and shows its HUD (ACTION_BRIGHTNESS); over any other app, KeysOverlay does (its dimmer and HUD).
      */
     private static boolean onChannel(Context c, KeyEvent e) {
@@ -440,6 +440,7 @@ final class RemoteKeys {
             channelDown = false;
             return false;
         }
+        if (!homeInFront && !channelDown && !Prefs.channelBrightness()) return false;
         channelDown = true;
         int steps = heldSteps(e, channelHeld);
         if (steps == 0) return true;

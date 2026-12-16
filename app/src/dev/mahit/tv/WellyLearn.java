@@ -24,27 +24,26 @@ import java.util.Set;
  */
 final class WellyLearn {
     private static final int LOOKUPS = 5;   // a visit: the rest wait for the next one
+    /** Its context is read when used: the tools make this before they have one. */
     private final WellyTools tools;
-    private final Context context;
     /** Films and shows with the people they don't like, by name: asked once while Welly runs. */
     private final Map<String, Set<Long>> with = new HashMap<>();
 
     WellyLearn(WellyTools tools) {
         this.tools = tools;
-        this.context = tools.context;
     }
 
     /** Keeps the profile's diary up to date. Off the UI thread; nothing for Guest or with learning off. */
     void learn(WellyMemory m, ProfileManager.Profile p) {
         long now = System.currentTimeMillis();
         if (p.guest() || !m.learning(now)) return;
-        List<WatchLog.Entry> log = WatchLog.all(context, p);
-        List<Recs.Pick> list = MyList.list(context);   // the current profile's
-        if (!ProfileManager.current(context).id.equals(p.id)) return;
+        List<WatchLog.Entry> log = WatchLog.all(tools.context, p);
+        List<Recs.Pick> list = MyList.list(tools.context);   // the current profile's
+        if (!ProfileManager.current(tools.context).id.equals(p.id)) return;
         m.absorb(log, list, WellyTools.streaming(), now);
-        long imported = History.when(context, p.id);
+        long imported = History.when(tools.context, p.id);
         if (imported > 0) {
-            History.Taste t = History.load(context, p.id);
+            History.Taste t = History.load(tools.context, p.id);
             m.absorb(t.shows, t.movies, imported, now);
         }
         if (Recs.key().isEmpty()) return;
@@ -220,6 +219,14 @@ final class WellyLearn {
         Set<Integer> genres = new HashSet<>();
         final List<String> titles = new ArrayList<>();
         final Set<Long> ids = new HashSet<>();
+        final Set<Integer> keywords = new HashSet<>();   // TMDB's, for what isn't a genre: only its own search can leave them out
+
+        /** For TMDB's discover: "&without_keywords=9715", or "". */
+        String without() {
+            StringBuilder s = new StringBuilder();
+            for (int w : keywords) s.append(s.length() == 0 ? "&without_keywords=" : ",").append(w);
+            return s.toString();
+        }
 
         /** `genres`: the title's, as TMDB's film ones; `asked`: the genre they asked for just now, so it may come. */
         boolean has(long id, String title, Iterable<Integer> its, int asked) {
@@ -236,7 +243,13 @@ final class WellyLearn {
         for (WellyMemory m : all) {
             if (m == null) continue;
             for (WellyMemory.Told t : m.told()) {
-                if (t.like >= 0 || t.guess && !t.kind.equals("title") && !t.kind.equals("franchise")) continue;   // a guessed genre only ranks lower (Taste.cool)
+                if (t.like >= 0) continue;
+                String subject = Taste.subject(t.kind, t.text);
+                if (!subject.isEmpty()) {
+                    n.keywords.addAll(keywords(subject));
+                    continue;
+                }
+                if (t.guess && !t.kind.equals("title") && !t.kind.equals("franchise")) continue;   // a guessed genre only ranks lower (Taste.cool)
                 int g = t.kind.equals("genre") ? Taste.genre(t.text) : 0;
                 if (g > 0) n.genres.add(g);
                 else if (t.kind.equals("title") || t.kind.equals("franchise")) {
@@ -246,6 +259,26 @@ final class WellyLearn {
         }
         n.titles.remove("");
         return n;
+    }
+
+    private final Map<String, Set<Integer>> about = new HashMap<>();
+
+    /** TMDB's keywords for a subject, one or many of it ("zombies" → zombie); none when it has no such word. */
+    synchronized Set<Integer> keywords(String subject) {
+        Set<Integer> ids = about.get(subject);
+        if (ids != null) return ids;
+        ids = new HashSet<>();
+        try {
+            JSONArray found = tools.tmdb("/search/keyword?query=" + WellyTools.enc(subject)).optJSONArray("results");
+            for (int i = 0; found != null && i < found.length(); i++) {
+                String name = found.getJSONObject(i).optString("name").toLowerCase(Locale.ROOT);
+                if (subject.equals(name) || subject.equals(name + "s") || subject.equals(name + "es")) ids.add(found.getJSONObject(i).optInt("id"));
+            }
+        } catch (IOException | JSONException e) {
+            return ids;   // not kept: asked again next time
+        }
+        about.put(subject, ids);
+        return ids;
     }
 
     private synchronized Set<Long> titlesWith(String person) {
@@ -276,12 +309,12 @@ final class WellyLearn {
         String text = about.trim();
         if (kind.equals("taste")) kind = Taste.genre(text) > 0 ? "genre" : "title";   // WellyWords' "I hate X"
         if (kind.equals("room")) {
-            for (Map.Entry<String, String> r : rooms(context).entrySet()) {
+            for (Map.Entry<String, String> r : rooms(tools.context).entrySet()) {
                 if (!text.equalsIgnoreCase(r.getKey()) && !text.equalsIgnoreCase(r.getValue())) continue;
                 m.setRoom(r.getKey());
                 return did("their_room", r.getValue(), Ui.trf("Your room is {room}.", "room", r.getValue()));
             }
-            WellyTools.Result none = WellyTools.error("no such room with lights; the rooms are " + rooms(context).values());
+            WellyTools.Result none = WellyTools.error("no such room with lights; the rooms are " + rooms(tools.context).values());
             none.say = Ui.tr("I don’t know that room.");
             return none;
         }
@@ -325,10 +358,10 @@ final class WellyLearn {
                 return did("learning", "off until the morning", Ui.tr("I won’t learn from anything until the morning."));
             }
             case "not_me": {
-                m.absorb(WatchLog.all(context, ProfileManager.current(context)), MyList.list(context), WellyTools.streaming(), now);
+                m.absorb(WatchLog.all(tools.context, ProfileManager.current(tools.context)), MyList.list(tools.context), WellyTools.streaming(), now);
                 String title = m.notMe(now);
                 if (title == null) return did("removed", JSONObject.NULL, Ui.tr("There’s nothing to forget yet."));
-                WatchLog.drop(context, title);
+                WatchLog.drop(tools.context, title);
                 return did("removed", title, Ui.trf("OK, {title} wasn’t you.", "title", title));
             }
             default: return WellyTools.error("action is on, off, tonight or not_me");
@@ -356,35 +389,19 @@ final class WellyLearn {
 
     // MARK: - Their room
 
-    /** The house's rooms with lights on this TV: id, then its name in the TV's language. */
+    /** The home's rooms with lights on this TV: id, then its name in the TV's language. */
     static Map<String, String> rooms(Context c) {
-        Map<String, String> out = new LinkedHashMap<>();
-        Set<String> lit = new HashSet<>();
-        for (SmartHome.Device d : SmartHome.get(c).devices()) lit.add(d.fixture.split("\\.", 2)[0]);
-        if (lit.isEmpty()) return out;
-        try (java.io.InputStream in = c.getAssets().open("house.json")) {
-            JSONArray rs = new JSONObject(new String(WellyTools.readAll(in), java.nio.charset.StandardCharsets.UTF_8)).optJSONArray("rooms");
-            for (int i = 0; rs != null && i < rs.length(); i++) {
-                JSONObject r = rs.getJSONObject(i);
-                String id = r.optString("id"), name = HouseView.name(r.optString("name"));
-                // house.json calls the manager's room "My Room": that's only right for them.
-                if (id.equals("mine") && !ProfileManager.current(c).manager()) name = Ui.trf("{name}’s Room", "name", manager(c));
-                if (lit.contains(id)) out.put(id, name);
-            }
-        } catch (IOException | JSONException e) {
-            AppLog.w("house.json: " + e.getMessage());
+        Map<String, String> out = SmartHome.rooms(c);
+        // The floor plan calls the manager's room "My Room": that's only right for them.
+        if (SmartHome.plan(c) && out.containsKey("mine") && !ProfileManager.current(c).manager()) {
+            for (ProfileManager.Profile p : ProfileManager.all(c)) if (p.manager()) out.put("mine", Ui.trf("{name}’s Room", "name", p.name));
         }
         return out;
     }
 
-    private static String manager(Context c) {
-        for (ProfileManager.Profile p : ProfileManager.all(c)) if (p.manager()) return p.name;
-        return "";
-    }
-
-    /** The profile's own room: the one it chose, else the manager's is "mine" in house.json; "" when not known. */
-    static String room(WellyMemory m, ProfileManager.Profile p) {
+    /** The profile's own room: the one it chose, else on the floor plan the manager's is "mine"; "" when not known. */
+    static String room(Context c, WellyMemory m, ProfileManager.Profile p) {
         String r = m == null ? "" : m.room();
-        return !r.isEmpty() ? r : p.manager() ? "mine" : "";
+        return !r.isEmpty() ? r : p.manager() && SmartHome.plan(c) ? "mine" : "";
     }
 }

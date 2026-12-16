@@ -72,7 +72,7 @@ final class KasaClient implements SmartHome.Bridge {
         return new String[] {p[1], p[2]};
     }
 
-    /** "3c:78:95:9f:10:64" or "3C78959F1064" (bulbs' mic_mac) as "3C78959F1064"; "" when it isn't 12 hex digits. */
+    /** "00:11:22:33:44:55" or "001122334455" (bulbs' mic_mac) as "001122334455"; "" when it isn't 12 hex digits. */
     static String mac(String s) {
         if (s == null) return "";
         String hex = s.replaceAll("[^0-9A-Fa-f]", "").toUpperCase(java.util.Locale.ROOT);

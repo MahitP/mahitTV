@@ -149,6 +149,7 @@ public class SettingsActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        AccessorySheet.close();
         closePreview();     // before pausing the view: closing the preview resumes it (view.resume)
         if (view != null) view.pause();
         super.onPause();
@@ -313,7 +314,8 @@ public class SettingsActivity extends Activity {
         private static final float QR_SIDE = 300;
         private static final int K_NEW = 0, K_TYPE = 1, K_REMOVE = 2, K_PHONE_TOGGLE = 3, K_PHONE_FORGET = 4;
         private KeyPage keyPage;
-        private boolean keyWatchmode;   // the screen is the Watchmode key's, else TMDB's
+        private KeyKind keyKind = KeyKind.TMDB;   // what the key screen is for
+        private int keyFrom, keyRow;   // the page and row it opened from: Back returns there
         private boolean keyPhone;       // the screen is Phone Remote's (PhoneRemote): its code is the remote's address
         private String keyUrl;          // that address, under its code
         private Bitmap keyQr;
@@ -994,7 +996,7 @@ public class SettingsActivity extends Activity {
                 case S_PROFILES: return Ui.tr("Who’s watching, their passcodes and their Dock.");
                 case S_APPEARANCE: return Ui.tr("Theme, wallpaper, screensaver and the startup.");
                 case S_LOCATION: return Ui.tr("Your city, weather and the Top Shelf’s picks.");
-                case S_SMART_HOME: return Ui.tr("The Kasa lights the Home tab turns on and off.");
+                case S_SMART_HOME: return Ui.tr("The Home tab turns them on and off.");
                 case S_WELLY: return Ui.tr("Welly’s brain and what it remembers.");
                 case S_SYSTEM: return Ui.tr("Home screen, remote buttons and the TV itself.");
                 case S_RESET: return Ui.tr("Start over, or bring back the TV’s own home screen.");
@@ -1589,7 +1591,7 @@ public class SettingsActivity extends Activity {
             for (int i = 0; i < n; i++) {
                 float accessory = cellKind[i] == KIND_SWITCH ? 84 * k : cellKind[i] == KIND_VALUE ? 0 : 42 * k;
                 float lead = screen == SECTION && rows[i] == R_PROFILE && avatar != null ? avatar.getWidth() + 18 * k : 0;
-                float labelMax = width * 0.62f - lead;
+                float labelMax = (cellValue[i].isEmpty() ? width - accessory : width * 0.62f) - lead;
                 if (rowLabel.measureText(cellText[i]) > labelMax) {
                     measure.set(rowLabel);
                     cellText[i] = TextUtils.ellipsize(cellText[i], measure, labelMax, TextUtils.TruncateAt.END).toString();
@@ -1660,7 +1662,7 @@ public class SettingsActivity extends Activity {
                             cellOn[i] = switchOn(id);
                         } else {
                             cellValue[i] = rowState(id);
-                            cellKind[i] = opens(id) || (id == R_TMDB && may("tmdb")) || (id == R_WATCHMODE && may("watchmode"))
+                            cellKind[i] = opens(id) || (keyOf(id) != null && may(keyOf(id).access))
                                     ? KIND_PUSH : KIND_VALUE;
                         }
                         cellSpin[i] = id == R_HOME && busy();
@@ -1731,7 +1733,7 @@ public class SettingsActivity extends Activity {
                             cellOn[i] = PhoneRemote.secret(getContext()) != null;
                         }
                     }
-                    pushedTitle = keyPhone ? Ui.tr("Phone Remote") : keyWatchmode ? Ui.tr("Watchmode Key") : Ui.tr("TMDB Key");
+                    pushedTitle = keyPhone ? Ui.tr("Phone Remote") : keyKind.title();
                     footerA = keyStatus;
                     footerB = keyPurpose;
                     break;
@@ -2007,7 +2009,7 @@ public class SettingsActivity extends Activity {
                                 openSection(S_SYSTEM, R_PHONE_REMOTE);
                             } else if (screen == TMDB_KEY) {
                                 stopKeyPage();
-                                openSection(S_LOCATION, keyWatchmode ? R_WATCHMODE : R_TMDB);
+                                openSection(keyFrom, keyRow);
                             } else if (screen == PICK_FROM && lockList) {
                                 lockList = false;
                                 openSection(S_PROFILES, R_LOCKED_APPS);
@@ -2121,9 +2123,11 @@ public class SettingsActivity extends Activity {
                 R_GLANCE_HOURLY = 411, R_GLANCE_WEEK = 412, R_GLANCE_DATE = 413, R_GLANCE_ANALOG = 414, R_GLANCE_REMINDERS = 415, R_GLANCE_PHOTO = 416, R_GLANCE_UPNEXT = 417, R_WIDGETS = 418, R_CLOCK_COLOR = 419, R_GLANCE_COMMUTE = 420, R_GLANCE_CUSTOM = 421, R_PERFORMANCE = 422, R_CHARACTER = 423, R_UPDATES = 424,
                 // Seasonal Picks (a page in Welly): R_SEASON + its place in Seasons.ALL.
                 R_SEASON = 500,
+                // Smart Home: Add Accessory, and the bridges (R_HUB + i); the accessories themselves are R_LIGHT + i.
+                R_CHANNEL_KEYS = 515, R_CALENDAR_LINK = 516, R_COMMUTE_SETUP = 517, R_ADD_PERSON = 518, R_ADD_ACCESSORY = 519, R_HUB = 520, HUB_MAX = 20,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300, R_MORE = 400, R_PAGE = 600;
-        /** The four Kasa lights (house.json fixtures). */
-        private static final String[] LIGHTS = {"parents.bulb", "mine.lamp", "mine.bulb", "living.bulb"};
+        private List<SmartHome.Device> lights = new ArrayList<>();      // Smart Home's rows, as they were when the list was made
+        private List<HomeStore.Hub> hubs = new ArrayList<>();
         /** How often the Top Shelf moves on: there's no setting for it yet, so the row only reads. */
         private static final int TOP_SHELF_SECONDS = (int) (HomeView.ROTATE_MS / 1000);
         /** Remote Buttons' and Clean Up's rows on screen at once (with their footers, at 1080p); a longer list scrolls. */
@@ -2141,13 +2145,6 @@ public class SettingsActivity extends Activity {
         private long updatesReadAt;
         private boolean reduceMotion, highContrast;   // the TV's own accessibility settings, read with the state
         private Bitmap avatar;                   // the current profile's, for its row
-
-        /** Profiles other than this one and Guest: Family PINs has someone to list. */
-        private static boolean otherProfiles(Context c) {
-            ProfileManager.Profile me = ProfileManager.current(c);
-            for (ProfileManager.Profile p : ProfileManager.all(c)) if (!p.id.equals(me.id) && !p.guest()) return true;
-            return false;
-        }
 
         private boolean dollar() {
             return "BRL".equals(Place.currency());
@@ -2180,7 +2177,7 @@ public class SettingsActivity extends Activity {
         private static final int G_YOU = 0, G_PINS = 1, G_LOOK = 2, G_SAVER = 3, G_STARTUP = 4, G_WEATHER = 5, G_WIDGETS = 6,
                 G_MEDIA = 7, G_SEASONS = 31, G_LIGHTS = 8, G_BRAIN = 9, G_MEMORY = 10, G_HOME = 11, G_REMOTE = 12, G_TV = 13, G_RESET = 14,
                 G_RESTORE = 15, G_TV_MENU = 16, G_APP_LOCK = 17, G_GLOW = 18, G_DEBUG = 19, G_SCREEN_TIME = 20, G_AMBIENCE = 21, G_GLANCE = 22,
-                G_PAGES = 23, G_PAGES2 = 24, G_PHOTOS = 25, G_ABOUT_TV = 26, G_TIPS = 27, G_CLAUDE = 28, G_COMPUTERS = 29, G_BRAINS = 30;
+                G_PAGES = 23, G_PAGES2 = 24, G_PHOTOS = 25, G_ABOUT_TV = 26, G_TIPS = 27, G_CLAUDE = 28, G_COMPUTERS = 29, G_BRAINS = 30, G_HUBS = 32;
         private final List<Integer> buildRows = new ArrayList<>(), buildGroups = new ArrayList<>();
 
         private void group(int kind) {
@@ -2213,7 +2210,7 @@ public class SettingsActivity extends Activity {
                     if (!me.guest()) {
                         group(G_PAGES);
                         add(R_PAGE + P_APP_LOCK, R_PAGE + P_SCREEN_TIME);
-                        if (me.manager() && otherProfiles(c)) add(R_PAGE + P_PINS);
+                        if (me.manager()) add(R_PAGE + P_PINS);
                     }
                     break;
                 }
@@ -2235,13 +2232,9 @@ public class SettingsActivity extends Activity {
                     }
                     break;
                 case P_PINS: {
-                    ProfileManager.Profile me = ProfileManager.current(c);
-                    List<ProfileManager.Profile> all = ProfileManager.all(c);
                     group(G_PINS);
-                    for (int i = 0; i < all.size(); i++) {
-                        ProfileManager.Profile p = all.get(i);
-                        if (!p.id.equals(me.id) && !p.guest()) add(R_OTHER + i);
-                    }
+                    for (int i = 0; i < ProfileManager.all(c).size(); i++) add(R_OTHER + i);
+                    if (ProfileManager.all(c).size() < People.MAX) add(R_ADD_PERSON);
                     break;
                 }
                 case S_APPEARANCE:
@@ -2259,7 +2252,11 @@ public class SettingsActivity extends Activity {
                     group(G_GLANCE);
                     add(R_WIDGETS, R_GLANCE_FORECAST, R_GLANCE_HOURLY, R_GLANCE_WEEK, R_GLANCE_DATE, R_GLANCE_ANALOG, R_GLANCE_PHOTO, R_GLANCE_UPNEXT, R_GLANCE_REMINDERS, R_GLANCE_GREETING, R_GLANCE_RAIN, R_GLANCE_UV, R_GLANCE_AIR, R_GLANCE_SUN, R_GLANCE_CLOCK1, R_GLANCE_CLOCK2, R_GLANCE_CLOCK3, R_GLANCE_WORD, R_GLANCE_QUOTE, R_GLANCE_BINS);
                     if (!"off".equals(Prefs.glanceBins())) add(R_GLANCE_RECYCLE);
-                    add(R_GLANCE_COUNTDOWN, R_GLANCE_MONTH, R_GLANCE_MOON, R_GLANCE_SHABBAT, R_GLANCE_BATTERY, R_GLANCE_CALENDAR, R_GLANCE_COMMUTE, R_GLANCE_NEWS, R_GLANCE_SCORES, R_GLANCE_CUSTOM);
+                    add(R_GLANCE_COUNTDOWN, R_GLANCE_MONTH, R_GLANCE_MOON, R_GLANCE_SHABBAT, R_GLANCE_BATTERY, R_GLANCE_CALENDAR);
+                    if (Prefs.glanceCalendar()) add(R_CALENDAR_LINK);
+                    add(R_GLANCE_COMMUTE);
+                    if (Prefs.glanceCommute()) add(R_COMMUTE_SETUP);
+                    add(R_GLANCE_NEWS, R_GLANCE_SCORES, R_GLANCE_CUSTOM);
                     break;
                 case P_SAVER:
                     group(G_SAVER);
@@ -2308,12 +2305,18 @@ public class SettingsActivity extends Activity {
                     break;
                 case S_SMART_HOME:
                     group(G_LIGHTS);
-                    for (int i = 0; i < LIGHTS.length; i++) add(R_LIGHT + i);
-                    add(R_CHECK);
+                    lights = new ArrayList<>(SmartHome.get(c).devices());
+                    hubs = SmartHome.plan(c) ? new ArrayList<>() : SmartHome.store(c).hubs();
+                    for (int i = 0; i < lights.size() && i < 100; i++) add(R_LIGHT + i);
+                    if (!SmartHome.plan(c) && ProfileManager.current(c).manager()) add(R_ADD_ACCESSORY);
+                    if (!lights.isEmpty()) add(R_CHECK);
+                    if (!hubs.isEmpty()) group(G_HUBS);
+                    for (int i = 0; i < hubs.size() && i < HUB_MAX; i++) add(R_HUB + i);
                     break;
                 case S_WELLY:
                     group(G_BRAIN);
-                    add(R_GEMINI, R_OLLAMA);
+                    add(R_GEMINI);
+                    if (!Config.OLLAMA_URL.trim().isEmpty()) add(R_OLLAMA);   // only a build can set it
                     if (may("wellyBrain")) {
                         group(G_BRAINS);
                         for (int i = 0; i < ProfileManager.all(c).size() && i < BRAIN_MAX; i++) add(R_BRAIN + i);
@@ -2353,7 +2356,7 @@ public class SettingsActivity extends Activity {
                     break;
                 case P_REMOTE:
                     group(G_REMOTE);
-                    add(R_REMOTE, R_PHONE_REMOTE, R_SLEEP, R_CLEAN);
+                    add(R_REMOTE, R_CHANNEL_KEYS, R_PHONE_REMOTE, R_SLEEP, R_CLEAN);
                     break;
                 case P_ABOUT_TV:
                     group(G_ABOUT_TV);
@@ -2402,14 +2405,15 @@ public class SettingsActivity extends Activity {
 
         private String groupTitle(int g) {
             switch (g) {
-                case G_PINS: return Ui.tr("Family Passcodes");
+                case G_PINS: return Ui.tr("People");
                 case G_LOOK: return Ui.tr("Look");
                 case G_SAVER: return Ui.tr("Screensaver");
                 case G_STARTUP: return Ui.tr("Startup & Accessibility");
                 case G_WEATHER: return Ui.tr("Weather");
                 case G_WIDGETS: return Ui.tr("Widgets");
                 case G_MEDIA: return Ui.tr("Media");
-                case G_LIGHTS: return Ui.tr("Lights");
+                case G_LIGHTS: return Ui.tr("Accessories");
+                case G_HUBS: return Ui.tr("Bridges");
                 case G_BRAIN: return Ui.tr("Brain");
                 case G_BRAINS: return Ui.tr("Where Welly Thinks");
                 case G_MEMORY: return Ui.tr("Memory");
@@ -2440,7 +2444,7 @@ public class SettingsActivity extends Activity {
                 case G_COMPUTERS: return Ui.tr("Full Access changes things; Read Only only looks. Developer Tools add screenshots and key presses.");
                 case G_YOU: return ProfileManager.current(c).guest()
                         ? Ui.tr("Guest’s Dock, theme and Welly chats are forgotten when the TV locks.") : null;
-                case G_PINS: return Ui.tr("Changing a passcode asks for the manager’s passcode.");
+                case G_PINS: return Ui.tr("Each person has their own Dock, look and picks.");
                 case G_GLOW: return Ui.tr("A light around the picture in the album art’s colours, pulsing with the beat while a music app plays.");
                 case G_AMBIENCE: return Ui.tr("On the TV tab. Fairy Lights, the greeting and the snow show while the Holiday Look does.");
                 case G_GLANCE: return Ui.tr("Glass tiles on either side of the clock on the TV tab, while Show Widgets is on. When more are on than fit, they take turns every 12 seconds.");
@@ -2458,8 +2462,9 @@ public class SettingsActivity extends Activity {
                 case G_WEATHER: return Ui.tr("Weather data by Open-Meteo.com. Location data based on GeoNames.");
                 case G_WIDGETS: return Prefs.quotes() ? null : Ui.tr("Turn on the Quotes widget to pick its coins.");
                 case G_MEDIA: return Ui.tr("Keys are kept only on this TV and are never shown.");
-                case G_LIGHTS: return Ui.tr("Read only: the Home tab turns the lights on and off.");
-                case G_BRAIN: return WellyBrain.configured() ? null : Ui.tr("Not set up yet. The README says how.");
+                case G_LIGHTS: return lights.isEmpty() ? Ui.tr("Philips Hue, LIFX, WiZ, Shelly, WLED, TP-Link Kasa and Home Assistant.") : Ui.tr("The Home tab turns them on and off.");
+                case G_HUBS: return Ui.tr("Forgetting one removes its accessories from this TV.");
+                case G_BRAIN: return WellyBrain.configured() ? null : Ui.tr("Welly does simple things by itself. A free Gemini key lets it talk about anything.");
                 case G_BRAINS: return Ui.tr("Online is Google’s Gemini, the smartest, only for people 18 and over. Your Mac keeps every question at home. On This TV understands only simple requests, in English.");
                 case G_MEMORY: return Ui.tr("Clears Welly’s chats, what it learned and this profile’s watch history.");
                 case G_REMOTE: return Ui.tr("Turns off the promo and tracking apps CleanYourTV lists for this TV. Nothing is uninstalled, and Original TV turns them back on. Asks for the manager’s passcode.");
@@ -2651,6 +2656,17 @@ public class SettingsActivity extends Activity {
             invalidate();
         }
 
+        private void forgetHub(HomeStore.Hub h) {
+            int n = 0;
+            for (HomeStore.Accessory a : SmartHome.store(getContext()).accessories()) if (a.hub.equals(h.id)) n++;
+            Sheet.confirm(activity, dark, Ui.trf("Forget {name}?", "name", h.name),
+                    Ui.plural("plural|one:{n} accessory leaves the Home tab.|other:{n} accessories leave the Home tab.", n), Ui.tr("Forget"), () -> {
+                        SmartHome.store(getContext()).removeHub(h.id);
+                        if (h.brand.equals("ha")) new Thread(() -> HomeDrivers.haForget(h), "forget").start();
+                        homeChanged();
+                    });
+        }
+
         private void checkLights() {
             SmartHome.Bridge bridge = SmartHome.get(getContext());
             checking = bridge.devices().size();
@@ -2662,16 +2678,23 @@ public class SettingsActivity extends Activity {
         }
 
         private SmartHome.Device light(int id) {
-            return SmartHome.get(getContext()).device(LIGHTS[id - R_LIGHT]);
+            return id - R_LIGHT < lights.size() ? lights.get(id - R_LIGHT) : null;
         }
 
-        private static String lightName(int i) {
-            switch (i) {
-                case 0: return Ui.tr("Parents’ Room Tube Light");
-                case 1: return Ui.tr("My Room Lamp");
-                case 2: return Ui.tr("My Room Tube Light");
-                default: return Ui.tr("Living Room Lightbulb");
-            }
+        private String lightName(int i) {
+            return i < lights.size() ? SmartHome.name(getContext(), lights.get(i).fixture)[1] : "";
+        }
+
+        /** The manager's, and not the floor plan's: that one comes with the build. */
+        private boolean mayChangeHome() {
+            return !SmartHome.plan(getContext()) && ProfileManager.current(getContext()).manager();
+        }
+
+        /** After the accessory sheet: the rows again, and what each says now. */
+        private void homeChanged() {
+            if (screen != SECTION || section != S_SMART_HOME) return;
+            openSection(S_SMART_HOME, rows.length > 0 ? rows[Math.min(focus, rows.length - 1)] : -1);
+            invalidate();
         }
 
         /** A stable wallpaper ID as the transitional Appearance row presents it. */
@@ -2691,6 +2714,7 @@ public class SettingsActivity extends Activity {
                 return id - R_TIP < tips.length ? tips[id - R_TIP][0] : "";
             }
             if (id >= R_LIGHT && id < R_MORE) return lightName(id - R_LIGHT);
+            if (id >= R_HUB && id < R_HUB + HUB_MAX) return id - R_HUB < hubs.size() ? hubs.get(id - R_HUB).name : "";
             if (id >= R_COIN && id < R_LIGHT) {
                 int i = id - R_COIN;
                 return i == 0 ? "Bitcoin" : i == 1 ? "Ethereum" : i == 2 ? "Solana" : Ui.tr("Dollar");
@@ -2709,10 +2733,12 @@ public class SettingsActivity extends Activity {
             if (id >= R_LIGHT && id < R_MORE) {
                 SmartHome.Device d = light(id);
                 if (d == null) return Ui.tr("Not set up");
-                if (!d.problem.isEmpty()) return Ui.trf("Problem: {problem}", "problem", KasaClient.says(d.problem));
-                String now = !d.reachable ? Ui.tr("Unreachable") : d.known ? onOff(d.on) : Ui.tr("Checking…");
-                return d.host + "  ·  " + now;
+                if (!d.problem.isEmpty()) return Ui.trf("Problem: {problem}", "problem", SmartHome.says(d.problem));
+                String now = !d.reachable ? Ui.tr("Not responding") : d.known ? onOff(d.on) : Ui.tr("Checking…");
+                String room = SmartHome.name(c, d.fixture)[0];
+                return room.isEmpty() ? now : room + "  ·  " + now;
             }
+            if (id >= R_HUB && id < R_HUB + HUB_MAX) return Ui.tr("Forget");
             if (id >= R_COIN && id < R_LIGHT) return onOff(Prefs.quotes() && Prefs.coin(id - R_COIN));
             if (id >= R_CLAUDE_PC && id < R_CLAUDE_PC + ClaudeLink.MAX_COMPUTERS) return Catalog.optionName(c, id, Catalog.now(c, id));
             if (id >= R_BRAIN && id < R_BRAIN + BRAIN_MAX) return Catalog.optionName(c, id, Catalog.now(c, id));
@@ -2725,7 +2751,7 @@ public class SettingsActivity extends Activity {
                 return a.isEmpty() ? Ui.tr("Nothing yet") : activityWhat(a.get(0).what);
             }
             if (id >= R_OTHER && id < R_COIN) {
-                return ProfileManager.needsPin(c, other(id)) ? Ui.tr("Set") : Ui.tr("No Passcode");
+                return Catalog.roleName(other(id).role);
             }
             if (id >= R_USAGE && id < R_USAGE + ScreenTime.TOP) {
                 int i = id - R_USAGE;
@@ -2843,7 +2869,8 @@ public class SettingsActivity extends Activity {
                     long m = android.os.SystemClock.elapsedRealtime() / 60_000;
                     return m >= 1440 ? Ui.trf("{d} d {h} h", "d", m / 1440, "h", m / 60 % 24) : Ui.trf("{h} h {m} min", "h", m / 60, "m", m % 60);
                 }
-                case R_GEMINI: return Config.GEMINI_KEY.trim().isEmpty() ? Ui.tr("Key not set")
+                case R_CALENDAR_LINK: case R_COMMUTE_SETUP: return keyOf(id).has(getContext()) ? Ui.tr("Set") : Ui.tr("Not set");
+                case R_GEMINI: return WellyBrain.geminiKey().isEmpty() ? Ui.tr("Not set")
                         : Ui.trf("Key set  ·  {model}", "model", Config.WELLY_MODEL);
                 case R_OLLAMA: {
                     String url = Config.OLLAMA_URL.trim();
@@ -2899,6 +2926,17 @@ public class SettingsActivity extends Activity {
         }
 
         /** Rows that open something (a screen, a list, a dialog, the PIN pad): they show a chevron. */
+        private static KeyKind keyOf(int id) {
+            switch (id) {
+                case R_TMDB: return KeyKind.TMDB;
+                case R_WATCHMODE: return KeyKind.WATCHMODE;
+                case R_GEMINI: return KeyKind.GEMINI;
+                case R_CALENDAR_LINK: return KeyKind.CALENDAR;
+                case R_COMMUTE_SETUP: return KeyKind.COMMUTE;
+                default: return null;
+            }
+        }
+
         private static boolean opens(int id) {
             if (id >= R_PAGE) return true;
             if (isEnum(id)) return true;
@@ -2909,10 +2947,10 @@ public class SettingsActivity extends Activity {
                 case R_CLEAN: case R_CITY: case R_TV_NAME: case R_DATE_TIME: case R_SCREENSAVER: case R_SETUP: case R_PICKS_FROM: case R_TRAKT: case R_INTRO_PREVIEW:
                 case R_TV_CHANNELS: case R_TV_DISPLAY: case R_TV_NETWORK: case R_TV_ACCOUNTS: case R_TV_PRIVACY: case R_TV_APPS:
                 case R_TV_SYSTEM: case R_TV_ACCESSIBILITY: case R_TV_REMOTES:
-                case R_CLAUDE_PAIR: case R_CLAUDE_ACTIVITY:
+                case R_CLAUDE_PAIR: case R_CLAUDE_ACTIVITY: case R_ADD_ACCESSORY: case R_ADD_PERSON:
                     return true;
                 default:
-                    return id >= R_OTHER && id < R_COIN;
+                    return id >= R_OTHER && id < R_COIN || id >= R_LIGHT && id < R_MORE || id >= R_HUB && id < R_HUB + HUB_MAX;
             }
         }
 
@@ -3140,13 +3178,62 @@ public class SettingsActivity extends Activity {
             return at >= 0 && at < pickFacesBig.length ? pickFacesBig[at] : null;
         }
 
+        private static final int NAME_TYPE = android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+        private String pendingRole = "";
+
+        private void added(String name, String role) {
+            Context c = getContext();
+            int id = R_OTHER + ProfileManager.all(c).size();
+            if (!ProfileManager.add(c, name, role)) return;
+            if (screen == SECTION && section == P_PINS) openSection(P_PINS, id);
+            say(Ui.trf("{name} is on the profile screen now.", "name", People.name(name)) + childNote(role));
+            invalidate();
+        }
+
+        /** Without the manager's passcode a child can leave Kids mode: said when there's a child and none set. */
+        private String childNote(String role) {
+            Context c = getContext();
+            return ProfileManager.KIDS.equals(role) && !ProfileManager.needsPin(c, ProfileManager.manager(c))
+                    ? " " + Ui.tr("Set your own passcode, so a child can’t leave their profile.") : "";
+        }
+
+        /** What was picked for a person in People. Who they are, their passcode and removing ask for the manager's passcode. */
+        private void pickPerson(String v, ProfileManager.Profile p, int id) {
+            Context c = getContext();
+            if (v.equals("set") || v.equals("remove")) {
+                askPin(PIN_MANAGER, v.equals("remove") ? THEN_REMOVE : THEN_SET, p, id);
+                return;
+            }
+            openSection(section, id);
+            if (v.equals("rename")) {
+                Sheet.ask(activity, dark, Ui.tr("Name"), p.name, Ui.tr("Done"), NAME_TYPE, name -> {
+                    if (ProfileManager.rename(c, p, name)) openSection(section, id);
+                    invalidate();
+                });
+            } else if (v.equals("delete")) {
+                Sheet.confirm(activity, dark, Ui.trf("Remove {name}?", "name", p.name),
+                        p.guest() ? Ui.tr("You can add Guest again here.") : Ui.tr("Their Dock, look, Welly’s memory and watch history go from this TV."),
+                        Ui.tr("Remove"), () -> askPin(PIN_MANAGER, THEN_REMOVE_PERSON, p, id));
+            } else if (!v.equals(p.role)) {
+                pendingRole = v;
+                askPin(PIN_MANAGER, THEN_ROLE, p, id);
+            }
+        }
+
         /** OK in an enum row's list: the value is set and it's back to its row (a profile's PIN goes on to the pad). */
         private void pickEnum() {
             Context c = getContext();
             String v = choices.get(pickScroll + focus)[0];
             int id = enumRow;
             if (id >= R_OTHER && id < R_COIN) {
-                askPin(PIN_MANAGER, v.equals("remove") ? THEN_REMOVE : THEN_SET, other(id), id);
+                pickPerson(v, other(id), id);
+                return;
+            }
+            if (id == R_ADD_PERSON) {
+                openSection(section, id);
+                if (v.equals(ProfileManager.GUEST)) added(Ui.tr("Guest"), v);
+                else Sheet.ask(activity, dark, Ui.tr("Name"), Ui.tr("First name"), Ui.tr("Add"), NAME_TYPE, name -> added(name, v));
                 return;
             }
             if (id == R_LOCK_WITH) {
@@ -3182,7 +3269,18 @@ public class SettingsActivity extends Activity {
                 openSection(id - R_PAGE, -1);
                 return true;
             }
-            if (id >= R_LIGHT && id < R_MORE) return false;   // read only
+            if (id >= R_LIGHT && id < R_MORE) {
+                if (mayChangeHome() && light(id) != null) AccessorySheet.open(activity, light(id).fixture, this::homeChanged);
+                return false;
+            }
+            if (id == R_ADD_ACCESSORY) {
+                AccessorySheet.add(activity, this::homeChanged);
+                return false;
+            }
+            if (id >= R_HUB && id < R_HUB + HUB_MAX) {
+                if (mayChangeHome() && id - R_HUB < hubs.size()) forgetHub(hubs.get(id - R_HUB));
+                return false;
+            }
             if (id == R_CLAUDE_PAIR) {
                 pairComputer();
                 return false;
@@ -3207,10 +3305,11 @@ public class SettingsActivity extends Activity {
             }
             if (id >= R_USAGE && id < R_USAGE + ScreenTime.TOP) return false;
             if (id >= R_OTHER && id < R_COIN) {
-                // With a PIN: a list (Set PIN, Remove PIN); without one, straight to setting it. Both ask the manager.
-                ProfileManager.Profile p = other(id);
-                if (ProfileManager.needsPin(c, p)) openEnum(id);
-                else askPin(PIN_MANAGER, THEN_SET, p, id);
+                openEnum(id);   // rename, passcode, who they are, remove
+                return true;
+            }
+            if (id == R_ADD_PERSON) {
+                openEnum(id);
                 return true;
             }
             if (id == R_PHOTO_SOURCE && ImmichPhotos.albums.isEmpty()) {
@@ -3226,9 +3325,9 @@ public class SettingsActivity extends Activity {
                 return true;
             }
             switch (id) {
-                case R_TMDB: case R_WATCHMODE:
-                    if (!may(id == R_TMDB ? "tmdb" : "watchmode")) return false;
-                    openKeyScreen(id == R_WATCHMODE);
+                case R_TMDB: case R_WATCHMODE: case R_GEMINI: case R_CALENDAR_LINK: case R_COMMUTE_SETUP:
+                    if (!may(keyOf(id).access)) return false;
+                    openKeyScreen(keyOf(id), id);
                     return true;
                 case R_PHONE_REMOTE:
                     openPhoneScreen();
@@ -3366,7 +3465,7 @@ public class SettingsActivity extends Activity {
                     Sheet.confirm(activity, dark, title, groupFooter(id == R_RESET ? G_RESET : G_RESTORE), title, go);
                     return false;
                 }
-                case R_PROFILE: case R_GUEST: case R_TOP_SHELF: case R_GEMINI:
+                case R_PROFILE: case R_GUEST: case R_TOP_SHELF:
                 case R_OLLAMA: case R_APP_COUNT: case R_SCREEN_TODAY:
                     return false;   // they only read
                 default:
@@ -3606,7 +3705,7 @@ public class SettingsActivity extends Activity {
                 PIN_LOCK = 4, PIN_APP_NEW = 5, PIN_APP_CONFIRM = 6;   // App Lock's code, and a new App Passcode
         /** What the manager's PIN was asked for. */
         private static final int THEN_SET = 1, THEN_REMOVE = 2, THEN_RESET = 3, THEN_ORIGINAL = 4, THEN_RESTORE = 5, THEN_CLEAN = 6,
-                THEN_LOCKED_APPS = 7, THEN_LOCK_WITH = 8, THEN_APP_CODE = 9;
+                THEN_LOCKED_APPS = 7, THEN_LOCK_WITH = 8, THEN_APP_CODE = 9, THEN_ROLE = 10, THEN_REMOVE_PERSON = 11;
         // The pad's keys: 72 apart on the full screen, smaller in the sidebar so the ten fit its column (constructor).
         private float PAD_KEY = 72, PAD_GAP = 11, PAD_X;
         private static final float PAD_KEYS_TOP = 560, PAD_DOTS_Y = 420, PAD_DOT_R = 13, PAD_DOT_GAP = 58;
@@ -3707,6 +3806,8 @@ public class SettingsActivity extends Activity {
             switch (pinThen) {
                 case THEN_SET: return Ui.trf("To set {name}’s passcode", "name", pinFor.name);
                 case THEN_REMOVE: return Ui.trf("To remove {name}’s passcode", "name", pinFor.name);
+                case THEN_ROLE: return Ui.trf("To change what {name} can do", "name", pinFor.name);
+                case THEN_REMOVE_PERSON: return Ui.trf("To remove {name}", "name", pinFor.name);
                 case THEN_RESET: return Ui.tr("To reset all Welly data");
                 case THEN_CLEAN: return Ui.tr("To clean up this TV");
                 default: return Ui.tr("To restore the TV’s original home screen");
@@ -3873,6 +3974,19 @@ public class SettingsActivity extends Activity {
                 case THEN_REMOVE:
                     ProfileManager.setPin(c, pinFor, "");
                     say(Ui.trf("{name} has no passcode now.", "name", pinFor.name));
+                    leavePin();
+                    return;
+                case THEN_ROLE:
+                    if (ProfileManager.setRole(c, pinFor, pendingRole)) {
+                        if (ProfileManager.KIDS.equals(pendingRole)) WellyMemory.of(c, pinFor).setLearn(false, System.currentTimeMillis());   // as a child added new
+                        say(Ui.trf("{name} is changed.", "name", pinFor.name) + childNote(pendingRole));
+                    } else {
+                        say(Ui.tr("This TV needs at least one manager."));
+                    }
+                    leavePin();
+                    return;
+                case THEN_REMOVE_PERSON:
+                    say(ProfileManager.remove(c, pinFor) ? Ui.trf("{name} is removed.", "name", pinFor.name) : Ui.tr("This TV needs at least one manager."));
                     leavePin();
                     return;
                 case THEN_RESET:
@@ -4339,7 +4453,7 @@ public class SettingsActivity extends Activity {
             }
             if (screen != SECTION) return;
             int id = rows[focus];
-            if (id >= R_LIGHT && id < R_MORE) return;   // read only
+            if (id >= R_LIGHT && id < R_MORE || id >= R_HUB && id < R_HUB + HUB_MAX) return;   // ← → change nothing here
             if (isSwitch(id)) {   // its sound as it flips: rising on, falling off
                 Click k = Click.current();
                 if (k != null) k.toggle(!switchOn(id));
@@ -4363,7 +4477,15 @@ public class SettingsActivity extends Activity {
                 case R_GLOW: case R_CLAUDE:
                     openSection(section, id);   // Glow Style, or Connect Claude's rows, come and go with it
                     break;
-                case R_GLANCE_CALENDAR: case R_GLANCE_CUSTOM: case R_GLANCE_COMMUTE:
+                case R_GLANCE_CALENDAR: case R_GLANCE_COMMUTE: {
+                    int row = id == R_GLANCE_CALENDAR ? R_CALENDAR_LINK : R_COMMUTE_SETUP;
+                    openSection(section, id);   // its row comes and goes with it
+                    if (!Catalog.switchOn(c, id) || keyOf(row).has(c)) break;
+                    if (may(keyOf(row).access)) openKeyScreen(keyOf(row), row);   // what it needs, right away
+                    else Pill.show(activity, Ui.tr("Only the manager’s profile can set this up."));
+                    break;
+                }
+                case R_GLANCE_CUSTOM:
                     if (Catalog.switchOn(c, id)) new Thread(() -> {   // what to send from a computer, if it isn't there yet
                         String hint = Catalog.hint(c, id);
                         if (hint != null) post(() -> Pill.show(activity, hint));
@@ -4461,7 +4583,7 @@ public class SettingsActivity extends Activity {
                 setKeyStatus(Ui.tr("The TV isn’t on a network: connect it, or type the key."), true);
             } else {
                 try {
-                    keyPage = new KeyPage(lan, keyWatchmode, keyListener);
+                    keyPage = new KeyPage(lan, keyKind, keyListener);
                     keyQr = qrBitmap(Qr.encode(keyPage.url));
                     // While the code waits (5 minutes at most), the TV's screensaver doesn't cover it.
                     activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -4493,32 +4615,21 @@ public class SettingsActivity extends Activity {
             return Bitmap.createBitmap(pixels, n, n, Bitmap.Config.ARGB_8888);
         }
 
-        /** Off the UI thread: checks the key with TMDB and saves it if it works. Null when it's saved, else why not. */
-        private String saveKey(String pasted) {
-            String key = Recs.cleanKey(pasted);
-            String why = key.isEmpty() ? Ui.tr("That doesn’t look like a TMDB key.") : Recs.checkKey(key);
-            if (why == null) Prefs.setTmdbKey(key);
-            keyChecked(why, false, Ui.tr("Saved. The picks arrive in a moment."));
+        /** Off the UI thread: checks what was given and keeps it if it works. Null when it's kept, else why not. */
+        private String saveKey(java.util.Map<String, String> fields, KeyKind kind) {
+            String why = kind.save(getContext(), fields);
+            keyChecked(why, kind);
             return why;
         }
 
-        /** As saveKey, for the Watchmode key. */
-        private String saveWatchmodeKey(String pasted) {
-            String key = Recs.cleanKey(pasted);
-            String why = key.isEmpty() ? Ui.tr("That doesn’t look like a Watchmode key.") : Recs.checkWatchmodeKey(key);
-            if (why == null) Prefs.setWatchmodeKey(key);
-            keyChecked(why, true, Ui.tr("Saved. The picks’ pages arrive in a moment."));
-            return why;
-        }
-
-        private void keyChecked(String why, boolean watchmode, String saved) {
+        private void keyChecked(String why, KeyKind kind) {
             handler.post(() -> {
                 keyChecking = false;
                 if (why == null) Recs.get(getContext()).refreshIfStale();
-                if (watchmode == keyWatchmode && !keyPhone) {   // not if another key's screen opened meanwhile
+                if (kind == keyKind && !keyPhone) {   // not if another key's screen opened meanwhile
                     if (why == null) {
                         stopKeyPage();   // typed: the phone's page has nothing left to do
-                        setKeyStatus(saved, false);
+                        setKeyStatus(kind.saved(), false);
                     } else {
                         setKeyStatus(why, true);
                     }
@@ -4538,7 +4649,7 @@ public class SettingsActivity extends Activity {
             } else {
                 if (keyPage == null && !keyChecking) ids[n++] = K_NEW;
                 ids[n++] = K_TYPE;
-                if (!(keyWatchmode ? Prefs.watchmodeKey() : Prefs.tmdbKey()).isEmpty()) ids[n++] = K_REMOVE;
+                if (keyKind.has(getContext())) ids[n++] = K_REMOVE;
             }
             boolean added = n > 0 && ids[0] == K_NEW && (keyRowIds.length == 0 || keyRowIds[0] != K_NEW);
             keyRowIds = java.util.Arrays.copyOf(ids, n);
@@ -4564,30 +4675,36 @@ public class SettingsActivity extends Activity {
         /** The fallback: the key typed with the remote (the on-screen keyboard), then checked as a phone's would be. */
         private void askKey() {
             if (keyChecking) return;
-            Sheet.ask(activity, dark, keyWatchmode ? Ui.tr("Watchmode Key") : Ui.tr("TMDB Key"),
-                    keyWatchmode ? Ui.tr("Watchmode Key") : Ui.tr("API Read Access Token or API Key"), Ui.tr("Save"),
-                    InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
-                    this::typedKey);
+            askField(0, new java.util.HashMap<>());
         }
 
-        private void typedKey(String text) {
-            if (text.trim().isEmpty() || keyChecking) return;
+        /** Each field in turn (the commute has three), then all checked together. */
+        private void askField(int at, java.util.Map<String, String> typed) {
+            String[][] fields = keyKind.fields();
+            boolean last = at == fields.length - 1, key = fields[at][0].equals("key");
+            Sheet.ask(activity, dark, fields.length == 1 ? keyKind.title() : fields[at][1], fields[at][1], last ? Ui.tr("Save") : Ui.tr("Continue"),
+                    key ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS : 0,
+                    text -> {
+                        if (text.trim().isEmpty() || keyChecking) return;
+                        typed.put(fields[at][0], text);
+                        if (last) typedKey(typed);
+                        else askField(at + 1, typed);
+                    });
+        }
+
+        private void typedKey(java.util.Map<String, String> typed) {
             keyChecking = true;
-            boolean watchmode = keyWatchmode;
-            setKeyStatus(watchmode ? Ui.tr("Checking the key with Watchmode…") : Ui.tr("Checking the key with TMDB…"), false);
+            KeyKind kind = keyKind;
+            setKeyStatus(kind.checking(), false);
             keyRowsChanged();
-            new Thread(() -> {
-                if (watchmode) saveWatchmodeKey(text);
-                else saveKey(text);
-            }, "Key").start();
+            new Thread(() -> saveKey(typed, kind), "Key").start();
         }
 
         /** Asks, then forgets the key given on the TV (one built in from config.properties is used again). */
         private void askRemoveKey() {
-            Sheet.confirm(activity, dark, keyWatchmode ? Ui.tr("Remove the Watchmode key?") : Ui.tr("Remove the TMDB key?"), null,
+            Sheet.confirm(activity, dark, Ui.trf("Remove {name}?", "name", keyKind.title()), null,
                     Ui.tr("Remove"), () -> {
-                        if (keyWatchmode) Prefs.setWatchmodeKey("");
-                        else Prefs.setTmdbKey("");
+                        keyKind.remove(getContext());
                         keyStatus = null;   // the row says it
                         keyRowsChanged();
                         spoken.focusMoved();
@@ -4721,13 +4838,13 @@ public class SettingsActivity extends Activity {
             @Override public void checking() {
                 handler.post(() -> {
                     keyChecking = true;
-                    setKeyStatus(keyWatchmode ? Ui.tr("Checking the key with Watchmode…") : Ui.tr("Checking the key with TMDB…"), false);
+                    setKeyStatus(keyKind.checking(), false);
                     keyRowsChanged();
                 });
             }
 
-            @Override public String accept(String key, boolean watchmode) {
-                return watchmode ? saveWatchmodeKey(key) : saveKey(key);
+            @Override public String accept(java.util.Map<String, String> fields, KeyKind kind) {
+                return saveKey(fields, kind);
             }
 
             @Override public void closed(KeyPage page, boolean expired) {
@@ -4743,7 +4860,6 @@ public class SettingsActivity extends Activity {
         /** Settings › System › Phone Remote: on or off, its code and address, and Forget Phones (a new address). */
         private void openPhoneScreen() {
             keyPhone = true;
-            keyWatchmode = false;
             screen = TMDB_KEY;
             pickScroll = 0;
             focus = 0;
@@ -4794,26 +4910,24 @@ public class SettingsActivity extends Activity {
         private int phoneTries;
         private final Runnable phonePoll = () -> { if (screen == TMDB_KEY && keyPhone) phoneShow(phoneTries); };
 
-        private void openKeyScreen(boolean watchmode) {
+        private void openKeyScreen(KeyKind kind, int row) {
             keyPhone = false;
-            keyWatchmode = watchmode;
+            keyKind = kind;
+            keyFrom = section;
+            keyRow = row;
             screen = TMDB_KEY;
             pickScroll = 0;
             focus = 0;
             keyStatus = null;
             keyRowIds = new int[0];
             // The steps, in the TV's language, beside the code; the phone's page says the same.
-            String steps = Ui.tr("Free, and it takes two minutes:") + (watchmode
-                    ? "\n1. " + Ui.tr("Create an account at api.watchmode.com.")
-                    + "\n2. " + Ui.tr("Copy the API key it gives you.")
-                    + "\n3. " + Ui.tr("Scan this code with your phone and paste the key there.")
-                    : "\n1. " + Ui.tr("Create an account at themoviedb.org.")
-                    + "\n2. " + Ui.tr("Open Settings › API and request a developer key.")
-                    + "\n3. " + Ui.tr("Scan this code with your phone and paste the API Read Access Token (or the API Key) there."));
+            StringBuilder b = new StringBuilder(kind.free());
+            int n = 0;
+            for (String step : kind.steps()) b.append('\n').append(++n).append(". ").append(step);
+            String steps = b.append('\n').append(++n).append(". ").append(kind.scanStep()).toString();
             int width = Math.round((LIST_R - LIST_X - 2 * INSET - QR_SIDE - 40) * k);
             keySteps = StaticLayout.Builder.obtain(steps, 0, steps.length(), footerPaint, width).setLineSpacing(6 * k, 1).build();
-            String purpose = watchmode ? Ui.tr("The key makes a pick open the title’s page in its app, where the app allows it.")
-                    : Ui.tr("The key brings the picks: what’s trending on your streaming apps, with their photos on the screensaver.");
+            String purpose = kind.purpose();
             keyPurpose = purpose;
             keyHelp = purpose + " " + steps.replace('\n', ' ');
             startKeyPage();
@@ -5179,6 +5293,7 @@ public class SettingsActivity extends Activity {
                     e("profiles.picture", R_CHARACTER, S_PROFILES, C, "avatar character face icon memoji"),
                     e("profiles.switch", R_SWITCH, S_PROFILES, O, "change profile who's watching log out"),
                     e("profiles.passcode", R_CHANGE_PIN, S_PROFILES, N, "pin password code"),
+                    e("profiles.add", R_ADD_PERSON, P_PINS, O, "add person profile family child kids guest people"),
                     e("profiles.dock", R_DOCK, S_PROFILES, O, "dock apps favourites favorites order shelf"),
                     e("app_lock.locked_apps", R_LOCKED_APPS, P_APP_LOCK, N, "app lock locked apps allowed apps kids parental"),
                     e("app_lock.unlock_with", R_LOCK_WITH, P_APP_LOCK, N, "app lock unlock passcode"),
@@ -5221,6 +5336,8 @@ public class SettingsActivity extends Activity {
                     e("widgets.batteries", R_GLANCE_BATTERY, P_WIDGETS, S, "battery batteries remote headphones"),
                     e("widgets.calendar", R_GLANCE_CALENDAR, P_WIDGETS, S, "calendar events ical agenda"),
                     e("widgets.commute", R_GLANCE_COMMUTE, P_WIDGETS, S, "commute traffic drive work"),
+                    e("widgets.calendar_link", R_CALENDAR_LINK, P_WIDGETS, N, "calendar link ical google"),
+                    e("widgets.commute_setup", R_COMMUTE_SETUP, P_WIDGETS, N, "commute tomtom key home work address"),
                     e("widgets.headlines", R_GLANCE_NEWS, P_WIDGETS, C, "news headlines bbc npr guardian"),
                     e("widgets.scores", R_GLANCE_SCORES, P_WIDGETS, C, "scores sports nfl nba league"),
                     e("widgets.your_cards", R_GLANCE_CUSTOM, P_WIDGETS, S, "your cards custom cards"),
@@ -5268,8 +5385,9 @@ public class SettingsActivity extends Activity {
                     e("picks.cartoons", R_CARTOONS, P_PICKS, S, "cartoons anime animation"),
                     e("picks.trakt", R_TRAKT, P_PICKS, O, "trakt sign in watchlist"),
                     e("picks.photo_source", R_PHOTO_SOURCE, P_PICKS, C, "immich photos album on this day"),
+                    e("smart_home.add", R_ADD_ACCESSORY, S_SMART_HOME, O, "add accessory light plug bulb hue lifx wiz shelly wled kasa home assistant connect device"),
                     e("smart_home.check", R_CHECK, S_SMART_HOME, O, "lights kasa check again"),
-                    e("welly.gemini", R_GEMINI, S_WELLY, RD, "gemini brain ai"),
+                    e("welly.gemini", R_GEMINI, S_WELLY, N, "gemini brain ai key"),
                     e("welly.ollama", R_OLLAMA, S_WELLY, RD, "ollama fallback"),
                     e("welly.learning", R_LEARN, S_WELLY, S, "learning learn taste what i watch"),
                     e("welly.remembers", R_TOLD, S_WELLY, N, "what welly remembers memory told facts"),
@@ -5287,6 +5405,7 @@ public class SettingsActivity extends Activity {
                     e("system.top_buttons", R_TOP_BUTTONS, S_SYSTEM, O, "top buttons control center live tv inputs"),
                     e("system.run_setup", R_SETUP, S_SYSTEM, O, "setup welcome again"),
                     e("system.power_on", R_POWER_ON, S_SYSTEM, C, "at power on startup live tv when turned on"),
+                    e("remote.channel_brightness", R_CHANNEL_KEYS, P_REMOTE, S, "channel buttons brightness dim"),
                     e("remote.buttons", R_REMOTE, P_REMOTE, O, "remote buttons netflix button youtube button keys"),
                     e("remote.phone_remote", R_PHONE_REMOTE, P_REMOTE, O, "phone remote qr iphone"),
                     e("remote.sleep_timer", R_SLEEP, P_REMOTE, O, "sleep timer turn off later"),
@@ -5340,13 +5459,19 @@ public class SettingsActivity extends Activity {
                 return i >= 0 && i < BRAIN_MAX && i < all.size() ? all.get(i) : null;
             }
 
+            static String roleName(String role) {
+                return ProfileManager.MANAGER.equals(role) ? Ui.tr("role|Manager") : ProfileManager.KIDS.equals(role) ? Ui.tr("role|Child")
+                        : ProfileManager.GUEST.equals(role) ? Ui.tr("Guest") : Ui.tr("role|Standard");
+            }
+
             /** One thing Welly was told, as What Welly Remembers lists it. */
             static String toldName(WellyMemory.Told t) {
                 if (t.guess && t.like > 0) return Ui.trf("You seem to like {thing}", "thing", t.text);
                 if (t.guess && t.like < 0) return Ui.trf("You don’t seem to like {thing}", "thing", t.text);
                 if (t.kind.equals("name")) return Ui.trf("Call me {name}", "name", t.text);
                 if (t.kind.equals("never")) return Ui.trf("Never show me {thing}", "thing", t.text);
-                return t.like > 0 ? Ui.trf("I like {thing}", "thing", t.text) : t.like < 0 ? Ui.trf("I don’t like {thing}", "thing", t.text) : t.text;
+                return t.like > 0 ? Ui.trf("I like {thing}", "thing", t.text) : t.like < 0 ? Ui.trf("I don’t like {thing}", "thing", t.text)
+                        : t.text.substring(0, 1).toUpperCase(Ui.locale()) + t.text.substring(1);
             }
 
             /** {what forgets it, the line}: what they told Welly, or what it picked up and guesses from what they watch. */
@@ -5389,7 +5514,7 @@ public class SettingsActivity extends Activity {
             /** What a row needs from the TV (Capabilities.NEED_…), or null; the screen's `need` asks this too. */
             static String need(int id) {
                 return id == R_HOME ? Capabilities.NEED_SWITCH : id == R_POWER_ON ? Capabilities.NEED_LIVE_TV
-                        : id == R_REMOTE ? Capabilities.NEED_REMOTE_BUTTONS : id == R_PHONE_REMOTE ? Capabilities.NEED_PHONE_REMOTE
+                        : id == R_REMOTE || id == R_CHANNEL_KEYS ? Capabilities.NEED_REMOTE_BUTTONS : id == R_PHONE_REMOTE ? Capabilities.NEED_PHONE_REMOTE
                         : id == R_SLEEP || id == R_CLEAN || id == R_SCREEN_TIME ? Capabilities.NEED_ADB
                         : id == R_PLAYING || id == R_UP_NEXT ? Capabilities.NEED_LISTENER : null;
             }
@@ -5412,14 +5537,14 @@ public class SettingsActivity extends Activity {
                 switch (id) {
                     case R_GLANCE_CALENDAR:
                         return Secrets.get(c, Secrets.ICAL_URL).isEmpty()
-                                ? Ui.tr("Send your calendar’s iCal link from a computer: python3 tools/send_key.py ical_url") : null;
+                                ? Ui.tr("Add your calendar’s link under Calendar Link.") : null;
                     case R_GLANCE_CUSTOM:
                         return !new java.io.File(Photos.cardsDir(c), "cards.json").isFile()
                                 ? Ui.tr("Send your cards from a computer: python3 tools/card.py cards.json") : null;
                     case R_GLANCE_COMMUTE:
                         return Secrets.get(c, Secrets.TOMTOM_KEY).isEmpty() || Secrets.get(c, Secrets.COMMUTE_FROM).isEmpty()
                                 || Secrets.get(c, Secrets.COMMUTE_TO).isEmpty()
-                                ? Ui.tr("Send a TomTom key and your two addresses from a computer: python3 tools/send_key.py tomtom_key") : null;
+                                ? Ui.tr("Add a TomTom key and your two addresses under Your Commute.") : null;
                     default:
                         return null;
                 }
@@ -5514,6 +5639,16 @@ public class SettingsActivity extends Activity {
 
             /** The best matches for words someone used ("clock color", "dark mode"), best first, at most `limit`. */
             static List<Entry> find(Context c, String query, int limit) {
+                return find(c, query, limit, true);
+            }
+
+            /** For Claude and Welly: when no row has every word ("bin night card"), the rows with the most of them. */
+            static List<Entry> findNearest(Context c, String query, int limit) {
+                List<Entry> exact = find(c, query, limit, true);
+                return exact.isEmpty() ? find(c, query, limit, false) : exact;
+            }
+
+            private static List<Entry> find(Context c, String query, int limit, boolean every) {
                 String q = norm(query);
                 List<Entry> out = new ArrayList<>();
                 if (q.isEmpty()) return out;
@@ -5521,7 +5656,7 @@ public class SettingsActivity extends Activity {
                 java.util.Set<Integer> pages = new java.util.HashSet<>();
                 for (Entry x : ALL) {
                     int s = score(q, norm(x.key.replace('.', ' ').replace('_', ' ')), norm(rowName(c, x.row)), norm(x.words),
-                            norm(path(c, x)));
+                            norm(path(c, x)), every);
                     // A page's own name ("screensaver") means its first row, not a row elsewhere with the word in its name.
                     if (pages.add(x.page) && s > 0 && isPage(x.page) && q.equals(norm(sectionName(c, x.page)))) s += 100;
                     if (s > 0) {
@@ -5535,20 +5670,23 @@ public class SettingsActivity extends Activity {
 
             /**
              * How well the query matches a row: its whole name best, then every word found (as a word, a word's start, or
-             * one letter off), weighted name > key > words > path. 0: not at all. Pure, for tests.
+             * one letter off), weighted name > key > words > path. 0: not at all. Without `every`, half the words are
+             * enough and more of them always wins. Pure, for tests.
              */
-            static int score(String q, String key, String title, String words, String path) {
+            static int score(String q, String key, String title, String words, String path, boolean every) {
                 if (q.equals(title) || q.equals(key)) return 1000;
                 String[] tokens = q.split(" ");
-                int total = 0;
+                int total = 0, real = 0, found = 0;
                 for (String t : tokens) {
                     if (STOP.contains(t)) continue;
+                    real++;
                     int best = Math.max(Math.max(word(t, title) * 4, word(t, key) * 3), Math.max(word(t, words) * 2, word(t, path)));
-                    if (best == 0) return 0;   // every real word has to be there somewhere
+                    if (best == 0 && every) return 0;   // every real word has to be there somewhere
+                    if (best > 0) found++;
                     total += best;
                 }
                 if (total > 0 && title.contains(q)) total += 20;
-                return total;
+                return every ? total : found * 2 >= real ? found * 1000 + total : 0;
             }
 
             private static final java.util.Set<String> STOP = new java.util.HashSet<>(java.util.Arrays.asList(
@@ -5598,7 +5736,7 @@ public class SettingsActivity extends Activity {
                     case S_SYSTEM: return Ui.tr("System");
                     case P_APP_LOCK: return AppLock.kids(c) ? Ui.tr("Kids Mode") : Ui.tr("App Lock");
                     case P_SCREEN_TIME: return Ui.tr("Screen Time");
-                    case P_PINS: return Ui.tr("Family Passcodes");
+                    case P_PINS: return Ui.tr("People");
                     case P_WIDGETS: case P_NOW: return Ui.tr("Widgets");
                     case P_SAVER: return Ui.tr("Screensaver");
                     case P_AMBIENCE: return Ui.tr("Holidays & Weather");
@@ -5641,6 +5779,7 @@ public class SettingsActivity extends Activity {
                     case R_GUEST: return Ui.tr("Guest Mode: nothing is saved");
                     case R_SWITCH: return Ui.tr("Switch Profile");
                     case R_CHARACTER: return Ui.tr("Picture");
+                    case R_ADD_PERSON: return Ui.tr("Add a Person");
                     case R_CHANGE_PIN: return Ui.tr("Change Passcode");
                     case R_DOCK: return Ui.tr("Dock");
                     case R_LOCKED_APPS: return AppLock.kids(c) ? Ui.tr("Allowed Apps") : Ui.tr("Locked Apps");
@@ -5721,7 +5860,10 @@ public class SettingsActivity extends Activity {
                     case R_POWER_ON: return Ui.tr("At Power-On");
                     case R_TOP_SHELF: return Ui.tr("Top Shelf Auto-Advance");
                     case R_CHECK: return Ui.tr("Check Again");
+                    case R_ADD_ACCESSORY: return Ui.tr("Add Accessory");
                     case R_GEMINI: return "Gemini";
+                    case R_CALENDAR_LINK: return Ui.tr("Calendar Link");
+                    case R_COMMUTE_SETUP: return Ui.tr("Your Commute");
                     case R_LEARN: return Ui.tr("Learn From What I Watch");
                     case R_TOLD: return Ui.tr("What Welly Remembers");
                     case R_SUGGEST: return Ui.tr("Suggestions");
@@ -5735,6 +5877,7 @@ public class SettingsActivity extends Activity {
                     case R_SCREENSAVER: return Ui.tr("Preview");
                     case R_TOP_BUTTONS: return Ui.tr("Top Buttons");
                     case R_REMOTE: return Ui.tr("Remote Buttons");
+                    case R_CHANNEL_KEYS: return Ui.tr("Channel Buttons for Brightness");
                     case R_PHONE_REMOTE: return Ui.tr("Phone Remote");
                     case R_SLEEP: return Ui.tr("Sleep Timer");
                     case R_TV_SETTINGS: return Ui.tr("TV Settings");
@@ -5782,6 +5925,7 @@ public class SettingsActivity extends Activity {
                     case R_CLAUDE: case R_LEARN: case R_SUGGEST: return true;
                     case R_PHOTOS: return !Photos.files(c).isEmpty();   // with none, it only says so
                     case R_CARTOONS: return true;
+                    case R_CHANNEL_KEYS:
                     case R_INTRO: case R_SOUNDS: case R_MOTION: case R_WEATHER: case R_PLAYING: case R_QUOTES: case R_SAVER: case R_SYSTEM_APPS:
                     case R_GLOW: case R_SAVER_LYRICS: case R_KEEP_DEBUG: case R_HOLIDAY_LIGHTS: case R_HOLIDAY_GREETING: case R_HOLIDAY_SNOW:
                     case R_SUN_TINT: case R_GLANCE_GREETING: case R_GLANCE_WORD: case R_GLANCE_QUOTE: case R_GLANCE_MOON:
@@ -5808,6 +5952,7 @@ public class SettingsActivity extends Activity {
                     case R_PHOTOS: return Prefs.photos();
                     case R_CARTOONS: return !Prefs.hideAnimation();
                     case R_INTRO: return Prefs.intro();
+                    case R_CHANNEL_KEYS: return Prefs.channelBrightness();
                     case R_SOUNDS: return Prefs.sounds();
                     case R_MOTION: return Prefs.reduceMotion();
                     case R_WEATHER: return Prefs.weather();
@@ -5985,9 +6130,23 @@ public class SettingsActivity extends Activity {
                         l.add(new String[] {AppLock.WITH_PROFILE, Ui.tr("Profile Passcode")});
                         l.add(new String[] {AppLock.WITH_APP, Ui.tr("App Passcode")});
                         break;
-                    default:   // another profile's PIN
-                        l.add(new String[] {"set", Ui.tr("Set Passcode")});
-                        l.add(new String[] {"remove", Ui.tr("Remove Passcode")});
+                    case R_ADD_PERSON:
+                        for (String role : new String[] {ProfileManager.STANDARD, ProfileManager.KIDS, ProfileManager.MANAGER}) l.add(new String[] {role, roleName(role)});
+                        if (ProfileManager.byId(c, "guest") == null) l.add(new String[] {ProfileManager.GUEST, roleName(ProfileManager.GUEST)});
+                        break;
+                    default: {   // a person
+                        ProfileManager.Profile p = ProfileManager.all(c).get(id - R_OTHER);
+                        boolean me = p.id.equals(ProfileManager.current(c).id);
+                        if (!p.guest()) {
+                            l.add(new String[] {"rename", Ui.tr("Rename")});
+                            if (!me) {   // one's own is Change Passcode, on the page above
+                                l.add(new String[] {"set", Ui.tr("Set Passcode")});
+                                if (ProfileManager.needsPin(c, p)) l.add(new String[] {"remove", Ui.tr("Remove Passcode")});
+                                for (String role : new String[] {ProfileManager.STANDARD, ProfileManager.KIDS, ProfileManager.MANAGER}) l.add(new String[] {role, roleName(role)});
+                            }
+                        }
+                        if (!me) l.add(new String[] {"delete", Ui.tr("Remove from This TV")});
+                    }
                 }
                 return l;
             }
@@ -6001,6 +6160,7 @@ public class SettingsActivity extends Activity {
                     ProfileManager.Profile p = thinker(c, id);
                     return p == null ? "" : WellyBrain.where(c, p);
                 }
+                if (id >= R_OTHER && id < R_COIN) return ProfileManager.all(c).get(id - R_OTHER).role;
                 switch (id) {
                     case R_LOCK_WITH: return AppLock.with(c);
                     case R_GLOW_STYLE: return Integer.toString(Prefs.glowStyle());
@@ -6027,7 +6187,7 @@ public class SettingsActivity extends Activity {
                     case R_TALK: return WellyMemory.of(c, ProfileManager.current(c)).talk();
                     case R_ROOM: {
                         ProfileManager.Profile me = ProfileManager.current(c);
-                        return WellyLearn.room(WellyMemory.of(c, me), me);
+                        return WellyLearn.room(c, WellyMemory.of(c, me), me);
                     }
                     case R_PERFORMANCE: return Performance.setting();
                     case R_GLASS: return Prefs.glass();
@@ -6148,6 +6308,7 @@ public class SettingsActivity extends Activity {
                         return;
                     case R_INTRO: Prefs.setIntro(!Prefs.intro()); return;
                     case R_CARTOONS: Prefs.setHideAnimation(!Prefs.hideAnimation()); return;
+                    case R_CHANNEL_KEYS: Prefs.setChannelBrightness(!Prefs.channelBrightness()); break;
                     case R_SOUNDS: Prefs.setSounds(!Prefs.sounds()); break;
                     case R_MOTION:
                         Prefs.setReduceMotion(!Prefs.reduceMotion());

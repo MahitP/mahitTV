@@ -58,6 +58,7 @@ final class ProfileManager {
     }
 
     private static List<Profile> all;
+    private static String allFrom;   // the saved list `all` was made from
     private static final Map<String, Bitmap> AVATARS = new HashMap<>();
     private static final Map<String, Integer> wrong = new HashMap<>();
     private static final Map<String, Long> waitUntil = new HashMap<>();
@@ -66,9 +67,27 @@ final class ProfileManager {
 
     // MARK: - The accounts
 
-    /** The profiles from Config.PROFILES (read once per process); without any, one manager without a PIN and Guest. */
+    /**
+     * The people on this TV: as changed in Settings > Profiles > People, else Config.PROFILES, else one manager without
+     * a passcode and Guest. Read again only when the saved list changes.
+     */
     static synchronized List<Profile> all(Context c) {
-        if (all != null) return all;
+        String saved = settings(c).getString("people", "");
+        if (all != null && saved.equals(allFrom)) return all;
+        List<Profile> built = built();
+        List<String[]> people = People.read(saved);
+        allFrom = saved;
+        if (people == null) return all = built;
+        List<Profile> out = new ArrayList<>();
+        for (String[] p : people) {
+            Profile was = null;   // the build's passcode and picture stay with the person
+            for (Profile b : built) if (b.id.equals(p[0])) was = b;
+            out.add(new Profile(p[0], p[1], p[2], was == null ? "" : was.pinHash, was == null ? "" : was.avatar));
+        }
+        return all = out;
+    }
+
+    private static List<Profile> built() {
         List<Profile> out = new ArrayList<>();
         Set<String> ids = new HashSet<>();
         for (String entry : Config.PROFILES.split(",")) {
@@ -82,7 +101,57 @@ final class ProfileManager {
             out.add(new Profile("me", Ui.tr("Me"), MANAGER, "", ""));
             out.add(new Profile("guest", Ui.tr("Guest"), GUEST, "", ""));
         }
-        return all = out;
+        return out;
+    }
+
+    // MARK: - Adding and changing people (Settings > Profiles > People)
+
+    private static List<String[]> people(Context c) {
+        List<String[]> l = new ArrayList<>();
+        for (Profile p : all(c)) l.add(new String[] {p.id, p.name, p.role});
+        return l;
+    }
+
+    private static boolean save(Context c, boolean changed, List<String[]> l) {
+        if (!changed) return false;
+        settings(c).edit().putString("people", People.write(l)).commit();
+        synchronized (ProfileManager.class) { AVATARS.clear(); }   // the default pictures go by place in the list
+        Prefs.profileChanged();
+        AppLock.profileChanged(c);
+        return true;
+    }
+
+    static synchronized boolean add(Context c, String name, String role) {
+        List<String[]> l = people(c);
+        return save(c, People.add(l, GUEST.equals(role) ? GUEST : "p" + Long.toString(System.currentTimeMillis(), 36), name, role), l);
+    }
+
+    static synchronized boolean rename(Context c, Profile p, String name) {
+        List<String[]> l = people(c);
+        return save(c, People.rename(l, p.id, name), l);
+    }
+
+    static synchronized boolean setRole(Context c, Profile p, String role) {
+        List<String[]> l = people(c);
+        return save(c, People.setRole(l, p.id, role), l);
+    }
+
+    /** `p` and everything kept for them go. Never who's using the TV now, nor the last manager. */
+    static synchronized boolean remove(Context c, Profile p) {
+        List<String[]> l = people(c);
+        if (p.id.equals(current(c).id) || !People.remove(l, p.id)) return false;
+        Context app = c.getApplicationContext();
+        if (!p.guest()) {
+            prefs(app, p).edit().clear().commit();
+            app.deleteSharedPreferences("profile_" + p.id);
+            WellyMemory.gone(p.id);
+            for (String folder : new String[] {"welly", "history"}) {
+                File[] files = new File(app.getFilesDir(), folder).listFiles();
+                if (files != null) for (File f : files) if (f.getName().matches(java.util.regex.Pattern.quote(p.id) + "[^A-Za-z0-9].*")) //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+            }
+        }
+        return save(c, true, l);
     }
 
     static Profile byId(Context c, String id) {
@@ -303,7 +372,7 @@ final class ProfileManager {
         if (files != null) for (File f : files) //noinspection ResultOfMethodCallIgnored
             f.delete();
         app.getSharedPreferences("recs", Context.MODE_PRIVATE).edit().clear().commit();
-        settings(app).edit().remove("profileId").remove("lastActive").remove("profile").remove("signedIn").commit();
+        settings(app).edit().remove("people").remove("profileId").remove("lastActive").remove("profile").remove("signedIn").commit();
         wrong.clear();
         waitUntil.clear();
         AVATARS.clear();   // the characters picked went with the profiles' files

@@ -15,6 +15,21 @@ All of these need the TV on and reachable (home Wi-Fi, or Tailscale once 10.2b i
 - [ ] **2. Tailscale** (10.2b), so the rest doesn't wait for the owner to be home.
 - [x] **3. `python3 tools/mcp_smoke.py`** again on that build (read-only; it passed 2026-12-14). Passed again 2026-12-15 (37 tools).
 - [ ] **4. The 60-task eval**: `python3 tools/mcp_evals/run.py`, goal 57 of 60 (95 %). Never run yet, only its `--check`. It really changes the TV (lights, settings, the screen off), so: nobody watching or asleep, the owner knows, and what it changed is put back after. Tried 2026-12-15 evening: the Mac's `claude` was signed out ("OAuth session expired"), so no ask reached the TV; the runner now stops with that message. The Mac's `claude` is signed in again (checked later that evening, with someone watching the TV, so it wasn't run). With the TV free and enough of the Claude plan's limit left for 57 asks: `python3 tools/mcp_evals/run.py --skip 43,54,55` (holds back the lights and the bedroom TV; run those three by day), and put back what it changed (Claude records every setting first and compares after).
+  Planned for 2026-12-16, when the owner is back (asked for on 2026-12-15 evening, but someone was watching live TV):
+  - [ ] Owner: nobody watching or asleep; press Home once (after an install over an open app, Claude can't reach Welly until then); tell Claude "TV is free". Nobody uses the TV while it runs.
+    2026-12-15, 22:40: the TV was free and everything answered (`mcp_smoke.py` passed as Guest), but the Claude plan's 5-hour limit was used up, so no ask was run; TV put back (volume, asleep). Start it right after a limit reset. Run `claude` with `--permission-mode default --strict-mcp-config --mcp-config <welly only>` from an empty folder: the Mac's own settings let it use the shell, mail and calendar too. Wake the TV before each ask: "Turn the TV off" is ask 32, and asleep it doesn't answer.
+  - [ ] Claude: `tv_status` answers; save every setting, the Dock, My List, reminders, volume and brightness; run it in the background on the Mac; put back what changed; write the score and the fails here.
+  - [ ] By day, with the owner's OK: the three held back (43 the bedroom TV, 54 and 55 the lights).
+  **Run 2026-12-15, 23:50 to 00:15, as Guest, Mac and TV put back, TV off: 37 of 57 (65 %; goal 95 %), three held back.** Claude had only Welly's tools and one added line ("The person is on the couch, talking about their TV"; without it "turn on dark mode" asked about the Mac). The 20 fails:
+  - 13 gave the right answer another way: nine settings were already as asked (clock colour, 24 h, Text Size, Sleepy Welly, lyrics, Celsius, Reduce Motion, air quality, Music Glow); clock colour read from `tv_find_setting`; Wi-Fi opened with `tv_show_setting`; widgets hidden one by one; Now Playing was off.
+  - 3 couldn't pass here: nothing was playing (who's in it, catch me up), and `tv_screen` needs Developer Tools.
+  - 4 real misses, fixed in code 2026-12-16 (`tools/check.sh` passes), **not on the TV yet: install, then run these asks again**:
+    - [ ] "NFL scores" and "Show the bitcoin price" went to the web: say scores and crypto in `tv_info`'s and the settings tools' descriptions.
+    - [ ] "bin night card" found nothing: `Catalog.find` drops everything when one word ("card") doesn't match; "clock colour match photo" too. Fall back to the rows that match most words.
+    - [ ] "Where is the screensaver setting?" was told, not shown (`tv_show_setting`): small.
+  - [ ] Counted as a pass, but broken: after a change made the home screen start again (language, and likely any setting), `tv_undo` had nothing to undo. Fixed in code 2026-12-16 (the list is static now); check on the TV: change the language, then "put that last change back".
+  - [ ] The eval itself: set each setting to something else first, start something playing, and leave room for the 30 calls a minute (429 "Slow down"), then run it again.
+  - [ ] Check: on "Who's Watching?" the tools act as whoever signed in last. Can a setting be changed there?
 - [ ] **5. The rest of 10.3**: CLAUDE-MCP-PLAN.md §9 on the TV. Done 2026-12-15 except what needs the owner (results in the plan's §9): 10 minutes of Netflix playing, Forget, the card in Claude Desktop, daylight and Reduce Motion. Fixed on the way: Undo on Claude's toast, "screensaver" finding the right row, the paused message's time, and `tv_open` of Welly starting the microphone.
 - [ ] **6. 10.4**, the Phase 7 waves A–J. The owner is needed for Kids Daily Limit, TalkBack, unplugging the Wi-Fi and Reduce Motion. Seen 2026-12-15 as Guest: Settings' pages and About This TV, the Quick Panel where Control Center is (white focus), Pill toasts. The rest still to do.
 - [ ] **7. 10.5 and 10.6**: Claude on the TV by hand, the Live TV guide check, Welly's light cards by day. Done 2026-12-15: Claude in the dynamic dot (OK pauses, OK resumes), the "Claude changed …" notice, and the guide check (no programs: the guide item is closed). Left: Welly's light cards by day, Activity in another language.
@@ -54,7 +69,20 @@ All of these need the TV on and reachable (home Wi-Fi, or Tailscale once 10.2b i
   - "Call me Max", "I hate horror", "what do you remember about me?", "forget that", "stop learning": answered at once, and Settings › Welly › What Welly Remembers lists the lines (OK forgets one).
   - Settings › Welly › Where Welly Thinks: On This TV for one profile; "open Netflix", "weather", "NBA scores", "lights off" still work, "pause" says it's Google TV only; Guest has no Online.
   - With Gemini: a question naming another profile; the answer shows the real name back (the request carries only marks).
-- [ ] **13. Welly AI, step 6: learns from context, talks like a person** (built 2026-12-15, never seen on the TV), on the latest build:
+- [ ] **13. Welly AI, step 6: learns from context, talks like a person** (built 2026-12-15, installed and first tried on the TV that evening):
+  - **The owner's quick test, on their own profile** (run by Claude 2026-12-15, 23:27, on the build with PR 209):
+    - [x] Welly tab: "ugh, not another superhero movie" gets an answer like a person's, without "I'll remember that". "Fair point. Let's try Steps instead." in under 8 s.
+    - [x] "I have an exam on Friday": "Good luck with that. Want me to set a reminder or just let you suffer in peace?" in about 4 s.
+    - [x] Settings › Welly › What Welly Noticed lists both; OK on one forgets it.
+    - [ ] "My team is the Lakers" (or their own team): on a day they play, the game time shows under Welly's hello. Not tried: needs their team. The line itself works (it showed the rain).
+    - Fixed 2026-12-15, on `next-up`, installed 23:42; the first two still to check on the owner's profile:
+      - [ ] "ugh, not another superhero movie" again: no superhero film on the cards (the first one was Deadpool & Wolverine: a dislike that isn't a TMDB genre changed nothing). Asking for a superhero film still finds them.
+        The test's superhero line was taken back in What Welly Noticed, so say "I don't like superhero movies" first; take it back after if it isn't true.
+      - [ ] What Welly Noticed shows its lines whole, with a capital ("Has an exam on Friday").
+      - [x] "Ask Welly…": the field slides up above the keyboard and the words can be read while typing; Back closes the keyboard, Back again brings it down (seen as Guest).
+    - The main Gemini model answered 503 (overloaded) both times; the lite one answered. Try again another day.
+    - Fixed that evening: Welly never learned from the watch diary (WellyLearn's context was null since step 2).
+  - Then the rest:
   - Just chat as the manager: "ugh, not another superhero movie", "I've got an exam on Friday", "we quote The Office every night". The answers sound like a person and don't say "I'll remember that"; Settings › Welly › What Welly Noticed lists them.
   - OK on one of those lines forgets it, and saying the same thing again doesn't bring it back. "I hate horror" goes to What Welly Remembers instead, with a natural reply.
   - "My doctor says I should sleep more" leaves nothing behind. Learn From What I Watch off: nothing new is noticed. Guest and Kids: nothing at all, and Kids have no What Welly Noticed row.
@@ -67,6 +95,8 @@ All of these need the TV on and reachable (home Wi-Fi, or Tailscale once 10.2b i
   - "What should I watch?" starts with the Christmas one and says why; "not for me" brings a different one.
   - In a kids profile (there is none yet): nothing above PG on the TV tab or the screensaver.
   - Moving along the Dock stays as smooth as before.
+  - Checked 2026-12-15 on the TV, with the start-up crash of #209 fixed (#210): Prime Video and Netflix each have a Christmas title with its reason, the trailer plays, Guest loses the other profile's titles at once, Seasonal Picks is 4 of 4, "what should I watch" in Guest starts with a Christmas one, the Dock runs at full rate (a short measurement; the snow alone draws at 20 a second).
+  - Left: a title by taste (the owner's profile had no favourite genre yet: tell Welly "I love horror", then look for "Christmas Horror"), Christmas switched off, "not for me", a kids profile.
 - [ ] **15. 10.7**: fix what was found, then the TV back to its input and asleep.
 
 Done without the TV on 2026-12-15, all passing: `tools/check.sh`, DuoRemote's tests, the eval list's `--check`, Samsung signing, and Search's capsule in the web preview in all 27 languages and in the lite look. Not for now: section 11's certificate and social preview, and section 12.
@@ -94,13 +124,13 @@ Done without the TV on 2026-12-15, all passing: `tools/check.sh`, DuoRemote's te
     4. **Active Screensaver as Live Background** (Option to let the active Apple Aerial / Aurora screensaver run softly behind the UI).
 
 ### 3. Phase 2 — Subtle 3D Home Atmospheric Realism (`HouseView.java` & `web/rooms.js`)
-- [x] **Solar-Synced Ambient Lighting** (done 2026-12-13: `HouseView.setSun`, web `House.sun`; by the forecast's sunrise and sunset): Modulate exterior directional light warmth and angle on the 3D clay diorama based on real-time South Brunswick, NJ time-of-day (cool morning, bright midday, warm golden-hour sunset through the South entrance, calm moonlight at night)—zero particles or clutter.
+- [x] **Solar-Synced Ambient Lighting** (done 2026-12-13: `HouseView.setSun`, web `House.sun`; by the forecast's sunrise and sunset): Modulate exterior directional light warmth and angle on the 3D clay diorama based on real-time Lisbon, NJ time-of-day (cool morning, bright midday, warm golden-hour sunset through the South entrance, calm moonlight at night)—zero particles or clutter.
 - [ ] ~~**Living Room 3D Mini-TV Screen Sync**~~ (tried in PR 115 and reverted 2026-12-13: the owner found the lit colour odd; out of scope unless asked again): Tint the black glass screen of the miniature non-interactive 3D TV inside the Living Room with the dominant color / artwork of the current Top Shelf pick or `NowPlaying` media session.
 
 ### 4. Phase 3 — Apple "StandBy" & Official tvOS Screensaver Modes (`Screensaver.java` & `web/`)
 - [x] **Left/Right Mode Switching in Screensaver** (done 2026-12-13 on ↑ instead, the owner's choice: ← → keep changing the place; `DreamView.nextLook`, web `Saver.key('up')`. Lyrics stays automatic while a song plays): Allow pressing Left/Right during idle screensaver to cycle between official Apple TV-inspired idle modes:
   1. **Apple 4K Aerials Showcase** (Landscape, Earth, Underwater, Cityscape with tap-to-show location captions).
-  2. **StandBy / Portraits Giant Typographic Clock** (massive SF/Inter Display depth clock + minimal South Brunswick weather).
+  2. **StandBy / Portraits Giant Typographic Clock** (massive SF/Inter Display depth clock + minimal Lisbon weather).
   3. **Apple Music "Sound Glow" & Live Synced Lyrics** (liquid mesh backdrop derived from `NowPlaying` album art + free no-key `LRCLIB` time-synced lyrics).
   4. **Snoozing Welly Portrait** (`WellyBot` `#2fbfa0` pebble in `sleep`/`endormi` state with white eyes, gently breathing in the corner—our custom take on Apple TV's Snoopy screensaver).
 
@@ -108,7 +138,7 @@ Done without the TV on 2026-12-15, all passing: `tools/check.sh`, DuoRemote's te
 - [x] **Global Peek-A-Boo Voice Summon** (done 2026-12-13: `WellyPeek`, Google TV only; the web app has no Mic to start it): Holding the remote Mic button (or shortcut key) while on the `TV` or `Home` tab makes `WellyBot` peek up from the bottom edge of the screen with `curieux` white eyes, listen, run the tool (e.g., toggle Kasa lights or launch a title), deliver a 1-line quip, and duck back down without leaving the current tab.
 - [x] **"InSight" Cast & Soundtrack Tool** (done 2026-12-13: Welly's `insight` tool, Google TV only; TMDB has no song lists, so the music is the composer and music supervisor): Query live cast, character names, and soundtrack info for whatever is currently in `NowPlaying` / `WatchLog`.
 - [x] **"Catch Me Up" Spoiler-Free Recaps** (done 2026-12-13: Welly's `catch_up` tool, Google TV only; where they are comes from Android TV's Watch Next): Summarize the last watched episode/season of a show in the active profile's `WatchLog` before resuming.
-- [x] **"Family Pick" Multi-Profile Matcher** (done 2026-12-13: Welly's `family_pick` tool, Google TV only; it says only the shared genres, never what another profile watched): Compare `WatchLog` and genre tastes across two or more selected family profiles (e.g., `Mahit + Dhruvin` or `All Family`) to recommend 3 movies nobody has watched yet.
+- [x] **"Family Pick" Multi-Profile Matcher** (done 2026-12-13: Welly's `family_pick` tool, Google TV only; it says only the shared genres, never what another profile watched): Compare `WatchLog` and genre tastes across two or more selected family profiles (e.g., `Mahit + Alex` or `All Family`) to recommend 3 movies nobody has watched yet.
 
 ### 6. Phase 5 — Built-In QR-Code Web Companion Remote (`RemoteServer.java`)
 - [x] **Zero-Dependency Local HTTP/WebSocket Server on the TV** (already there as Phone Remote, couch-tv import: plain HTTP from the APK on port 7070, paired by QR code in Settings > System > Phone Remote; no WebSocket needed, no Control Center tile, 2026-12-13): Host a mobile-optimized Liquid Glass web remote directly from the Android TV APK on the local LAN (`http://<TV-IP>:8080`), paired via a QR code in Settings / Control Center.
@@ -191,6 +221,14 @@ Nothing from PRs 137–156 has been on the TCL yet: Phase 7 (waves A–J, For Yo
 - [x] **Phase 7 of WELLY-PLAN.md (the TV moves to `dev.mahit.tv`)** (done 2026-12-14 on the TCL): the `freemytv-last` build's export (13 files: settings, four profiles, Kasa, App Lock, remote buttons, glow, brightness, Welly's memory), Original, `io.freemytv` uninstalled, Welly 2.0 (own build, `welly.keystore`) installed, the export sent, Welly mode on: Who's Watching shows the four profiles. The first switch crashed at start (the intro still counted mahitTV's 7 letters, PR 178) and the watchdog took the TV back to Original, as it should. Left for the owner: the keys again with `send_key.py`, Keep Debugging, Up Next and Screen Time, the Fire TV Stick (step 6) if wanted.
 - [x] **Welly v2.0.1** (released 2026-12-14, owner's yes): the intro crash fix (PR 178), versionName 2.0.1 / versionCode 6 (PR 181); Welly.apk signed with the release key (50ad2a3f…), Welly-webos.ipk and Welly-tizen.wgt (signed `welly`), none holding profiles or Memoji; Homebrew listing PR 182.
 - [x] **Welly v2.0.2** (released 2026-12-14, owner's yes): the two bugs found on the TV visit, Sheet's missing text box (PR 186) and the TV tab left raised after All Apps (PR 187); versionName 2.0.2 / versionCode 7 (PR 191), the same checks as 2.0.1; Homebrew listing PR 193 (the site's workflow started by hand: GitHub skipped the push). The last public release until section 12.
+
+### 11b. A Home for everyone (PUBLIC-PLAN.md, the evidence in PUBLIC-REPORT.md; built 2026-12-16, not on a TV yet)
+- [x] The Home tab from your own rooms and accessories, Add Accessory, people and keys without a computer, the personal parts out of the repository, on Google TV, LG and Samsung.
+- [ ] **On the TCL, the personal build**: the floor plan and its four lights still work, the channel buttons still change the brightness, every profile is still there after the update.
+- [ ] **On a TV, the `--generic` build** (another TV, or after an export: it can't go over the personal one): setup, Add Accessory, hold OK, 60 fps with 12 accessories, TalkBack, Arabic once.
+- [ ] **A real device from each maker**: Hue, LIFX, WiZ, Shelly, WLED, newer Kasa, Home Assistant. Only pretend ones so far.
+- [ ] **Someone new sets it up** with nobody helping; what they ask is a bug.
+- [ ] **The owner decides**: Android developer verification (before 2027), Apple's aerials in the public build, the scene pictures whose source isn't known, a new Samsung certificate (ends 2027-01-01).
 
 ### 12. The public build (keep this section last: new items go above it; owner's rule, 2026-12-14)
 

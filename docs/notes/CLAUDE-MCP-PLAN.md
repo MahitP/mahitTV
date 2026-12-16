@@ -204,7 +204,7 @@ read tool, `tv_info(kind, …)`. Separate read and write tools stay separate.
 | Tool | Tier | What it covers |
 |---|---|---|
 | `tv_profiles` | Read / Act | Lists profiles (name, character, kids or not, which is current). Switches profile. Leaving a kids profile, or entering a profile with a passcode, shows the PasscodePad **on the TV** and answers "waiting for the passcode on the TV" |
-| `tv_say` | Act | Shows a message on the TV as a glass pop-up over any app (the Reminders window), with an optional chime and `Spoken.say`. Examples: "Dinner's ready", "Bedtime in 10 minutes". At most 140 characters, plain text, signed "From Claude · Mahit's MacBook". Kept in Notifications |
+| `tv_say` | Act | Shows a message on the TV as a glass pop-up over any app (the Reminders window), with an optional chime and `Spoken.say`. Examples: "Dinner's ready", "Bedtime in 10 minutes". At most 140 characters, plain text, signed "From Claude · Robin's MacBook". Kept in Notifications |
 | `tv_notifications` | Read / Act | The Notifications inbox (reminders, doorbell, updates, battery, Claude): list and mark read |
 | `tv_screen_time` | Read | Today's and this week's time per app and per profile (`ScreenTime`), plus the Kids Daily Limit and how much is left. Reading only: limits are Never |
 | `tv_recents` | Read / Act | The profile's recent apps (`WatchLog`); opens the Recent Apps deck; closes a card only where `HomeMode.mayForceStop` allows (Careful) |
@@ -327,12 +327,12 @@ terminal, and the bridge refuses any tool call that names a `Secrets` key.
 - **Pair a Computer** shows a 6-digit code, big, for 2 minutes.
 - **Computers:** each with its name, "Full access" or "Read only", last used, and **Forget**.
 - **Developer Tools** (off by default) unlocks `tv_screen` pictures, `tv_press`, `tv_type`, `tv_logs` and `tv_perf`.
-- **Activity:** the last 100 actions, for example "Mahit's MacBook · set Clock Colour to White · 9:41 PM".
+- **Activity:** the last 100 actions, for example "Robin's MacBook · set Clock Colour to White · 9:41 PM".
 
 **Pairing flow:**
 1. On the Mac: `python3 tools/tv_mcp.py pair`.
 2. The bridge finds TVs with a UDP broadcast on the home network. `_mahittv` answers with its name and port. This is stdlib, as PR 100 already does for Kasa; mDNS would need a library.
-3. The bridge sends `POST /mcp/pair {computer: "<hostname>"}`. The TV shows a sheet: "Pair Mahit's MacBook with Claude? Code 482 913".
+3. The bridge sends `POST /mcp/pair {computer: "<hostname>"}`. The TV shows a sheet: "Pair Robin's MacBook with Claude? Code 482 913".
 4. The person types the code in the terminal. Three wrong codes close it.
 5. The TV answers with a 256-bit token and its hardware address. The bridge stores both in the macOS Keychain (`security add-generic-password -s mahittv-<tv id>`). Nothing is printed.
 6. The bridge prints the one command to add it:
@@ -361,7 +361,7 @@ for what needs it.
 ### 6.1 On the TV: the Claude activity
 
 A new dynamic-dot activity (DESIGN-DYNAMIC-DOT.md `lives`, after the sleep timer):
-- a white `sparkles` symbol; opened, it reads "Claude · Mahit's MacBook" and the last action ("Set Clock Colour");
+- a white `sparkles` symbol; opened, it reads "Claude · Robin's MacBook" and the last action ("Set Clock Colour");
 - its one control is **Pause**;
 - it comes with the first call and leaves 60 s after the last, on the dot's own springs.
 

@@ -158,7 +158,7 @@ the band, too small to see; 1100 px/s gives the 6–10 px tug the brief asks for
   - **Listening (`listen`):** attentive wide-eyed posture with voice-level reactive ring (`SpeechRecognizer`
     `onRmsChanged` on Android; simulated cadence on the web).
   - **Thinking (`comet` / `orbit` + `concentre` / `curieux`):** orbiting arc / comet trail and a witty status line per
-    tool ("Checking South Brunswick skies…", "Judging your watchlist…").
+    tool ("Checking Lisbon skies…", "Judging your watchlist…").
   - **Speaking (`speak` / `burst` / `wink`):** expressive eye shapes and speaking bounce in step with the reply.
   When a reply arrives `WellyBot` shrinks and glides up beside "Welly · mood".
 - **Reply:** its block grows to its height; words appear at a reading pace (OK shows it all).
