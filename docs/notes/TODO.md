@@ -266,6 +266,9 @@ Taken from every merged PR's "not seen on the TV", the plans and the notes. No n
 - [ ] **Send the Mac's commits to GitHub** with the next PR: the blur fix and the test that puts settings back are only on the Mac (branch `after-home`).
 - Waiting on purpose, not to do now: the volume keys on this TCL need root (docs/notes/ROOTING.md, "not yet").
 
+### 11d. Ideas from what people hate about TV systems (TV-COMPLAINTS.md, 2026-12-16; after "Finish first")
+- [ ] **The owner picks** from eight, best first: Where's the Game, Simple Mode for a parent, a Privacy & Health report, Pick for Me, Tonight, Are You Using It?, a limit per app for kids, start on an HDMI input. None is built.
+
 ### 12. The public build (keep this section last: new items go above it; owner's rule, 2026-12-14)
 
 Until the owner says the personal build is **finished**, every change goes only into their personal build: the code still goes to GitHub (a PR for big or important changes; small ones are committed on the Mac and go up with the next PR), and the build installed on their TCL is their own (`./build.sh` with `config.properties`, signed with `welly.keystore`). No public releases, version bumps or LG and Samsung listings until then; v2.0.2 stays the public version. When the owner says they're finished, the public build is made from that finished build:
