@@ -134,22 +134,24 @@ async function shootProfiles(browser, theme) {
     files.push(file);
   };
   const key = async (k, wait) => { await page.keyboard.press(k); await page.waitForTimeout(wait === undefined ? 350 : wait); };
+  // The household's own four-digit PINs, from the private config.properties: never typed in here.
+  const pins = fs.readFileSync(path.join(ROOT, 'config.properties'), 'utf8').match(/^profiles=(.*)$/m)[1].split(',').map((p) => p.split(':')[3]);
   const type = async (digits, wait) => { for (const d of digits) await key(d, wait === undefined ? 150 : wait); };
   await page.goto(BASE);
   await page.waitForTimeout(2950); await shot('intro');                 // the Liquid Glass wordmark at the caustic peak
   await page.waitForTimeout(3200); await shot('whos-watching');         // the manager's card focused
   await key('ArrowRight', 500); await shot('whos-watching-dhruvin');
   await key('ArrowLeft', 500);
-  await key('Enter', 700); await type('21', 200); await page.waitForTimeout(250); await shot('pin-entry');
-  await key('9', 80); await key('9', 170); await shot('pin-wrong');      // mid head-shake
+  await key('Enter', 700); await type(pins[0].slice(0, 2), 200); await page.waitForTimeout(250); await shot('pin-entry');
+  for (const w of [80, 170]) await key(pins[0].slice(2) === '99' ? '8' : '9', w); await shot('pin-wrong');      // mid head-shake
   await page.waitForTimeout(700);
-  await type('212'); await key('3', 640); await shot('unlock');          // the avatar on its way to the pill
+  await type(pins[0].slice(0, 3)); await key(pins[0][3], 640); await shot('unlock');          // the avatar on its way to the pill
   await page.waitForTimeout(1500); await shot('home-mahit');
   await page.evaluate('WellyHooks.lock()'); await page.waitForTimeout(900);
-  await key('ArrowRight', 400); await key('Enter', 700); await type('2013'); await page.waitForTimeout(2200);
+  await key('ArrowRight', 400); await key('Enter', 700); await type(pins[1]); await page.waitForTimeout(2200);
   await shot('home-dhruvin');                                             // Dhruvin's own Dock
   await page.evaluate('WellyHooks.lock()'); await page.waitForTimeout(900);
-  await key('ArrowLeft', 400); await key('Enter', 700); await type('2123'); await page.waitForTimeout(2000);
+  await key('ArrowLeft', 400); await key('Enter', 700); await type(pins[0]); await page.waitForTimeout(2000);
   await page.evaluate('WellyHooks.openSettings()'); await page.waitForTimeout(900); await shot('settings');
   await key('Enter', 700); await shot('settings-profiles');
   await key('Escape', 500);
