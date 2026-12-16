@@ -559,6 +559,16 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   Welly › Where Welly Thinks; Guest never Online) in its own profile store; memory phrases are done on the TV first (a taste then
   goes on to the brain for its reply, step 6); everything a brain is sent goes through the veil; On This TV, or no brain answering,
   runs the plain requests, and what only Google TV does is said to be so.
+  Seasonal and personal titles (docs/superpowers/specs/2026-12-15-welly-brain-design.md, owner's OK 2026-12-15; step 1 of 3 is
+  built, Google TV only): `Seasons` (pure) has the season of a day, the order choices are tried in (the season with each of
+  their top three genres, the season alone, then each genre alone) and whose turn it is this hour. `ForYou` finds the films on
+  TMDB for each Dock app and for "any app", on its own thread, kept in memory for the profile in use only (12 hours, or until a
+  like or dislike changes), never one they've seen; TMDB is asked only for a season, a genre, the services and the region, plus the
+  name of an actor or director they said no to (`WellyLearn.never`, as Welly's search does), never who they are or what they watched. They
+  come right after the title last opened there on the Top Shelf (`Seasons.join`), and lead Welly's answer to an open "what
+  should I watch?" (`WellyPicks.lead`). Guest and Kids get the season only, by no taste. Settings › Welly › Seasonal Picks turns
+  each season off, per profile. Every list of titles the home screen or the screensaver shows goes through `Recs.sees` (a
+  child's age limit, `Kids.sees`): a new one does too.
   The same tools serve Claude on a computer (`ToolServer`, owner's wish, 2026-12-10): in `:home` with `WellyView`'s own
   `WellyTools`, from port 7080, `GET /<secret>/tools` and `POST /<secret>/tool/<name>`, behind Phone Remote's secret and
   only while it's on, only private addresses; `tools/tv_mcp.py` (stdlib, `WELLY_URL` = the Phone Remote address) is the

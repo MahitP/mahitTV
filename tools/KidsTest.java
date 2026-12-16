@@ -13,7 +13,23 @@ public final class KidsTest {
         if (!value) throw new AssertionError(message);
     }
 
+    private static void ageLimit() {
+        // The Top Shelf and the screensaver keep to a child's age limit.
+        Recs.Pick r = new Recs.Pick(), pg = new Recs.Pick(), none = new Recs.Pick(), tube = new Recs.Pick();
+        r.kind = pg.kind = none.kind = "movie";
+        tube.kind = "youtube";
+        r.cert = "R";
+        pg.cert = "PG";
+        none.cert = null;
+        tube.cert = null;
+        check(Kids.sees(r, false, false) && Kids.sees(none, false, false), "everyone else sees all");
+        check(!Kids.sees(r, true, false) && Kids.sees(pg, true, false), "a child: PG, not R");
+        check(!Kids.sees(pg, true, true), "Youngest Kids: not PG");
+        check(!Kids.sees(none, true, false) && !Kids.sees(tube, true, false), "no rating stays out");
+    }
+
     public static void main(String[] args) {
+        ageLimit();
         String[] plain = {"com.netflix.ninja"}, kids = {"!kids", "com.google.android.youtube.tvkids"};
         check(AppLock.lockedIn(plain, "com.netflix.ninja", "dev.mahit.tv"), "App Lock: a listed app is locked");
         check(!AppLock.lockedIn(plain, "com.disney", "dev.mahit.tv"), "App Lock: others open");

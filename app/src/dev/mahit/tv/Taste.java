@@ -141,6 +141,20 @@ final class Taste {
         return out;
     }
 
+    /** Their genres, best first: what they said, then what Welly picked up, then what they watch; never one they said no to. */
+    List<Integer> ranked(List<WellyMemory.Told> told) {
+        List<Integer> out = new ArrayList<>();
+        for (boolean guess : new boolean[] {false, true}) {
+            for (WellyMemory.Told x : told) {
+                int g = x.guess == guess && x.kind.equals("genre") && x.like > 0 ? genre(x.text) : 0;
+                if (g > 0 && !out.contains(g)) out.add(g);
+            }
+        }
+        for (int g : genres) if (!out.contains(g)) out.add(g);
+        out.removeAll(never);
+        return out;
+    }
+
     /** Left out of suggestions: one of its genres is one they said no to, unless that's what they asked for now. */
     boolean out(Iterable<Integer> its, int asked) {
         for (int g : its) if (g != asked && never.contains(g)) return true;

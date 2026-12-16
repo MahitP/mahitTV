@@ -36,6 +36,11 @@ final class Kids {
         return r.equals("TV-Y") || r.equals("TV-G") || !little && (r.equals("TV-Y7") || r.equals("TV-Y7-FV") || r.equals("TV-PG"));
     }
 
+    /** Whether a profile (`kids`, `little`) sees this title on the home screen and the screensaver. Pure, for the test. */
+    static boolean sees(Recs.Pick p, boolean kids, boolean little) {
+        return !kids || fits(p.kind, p.cert, little);
+    }
+
     /** "Youngest Kids" in Settings › Welly: only G, TV-Y and TV-G. */
     static boolean little(Context c) {
         return little(c, ProfileManager.current(c));

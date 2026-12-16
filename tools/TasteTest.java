@@ -27,7 +27,27 @@ public final class TasteTest {
         return s;
     }
 
+    private static WellyMemory.Told told(String text, boolean guess) {
+        WellyMemory.Told x = new WellyMemory.Told();
+        x.kind = "genre";
+        x.text = text;
+        x.like = 1;
+        x.guess = guess;
+        return x;
+    }
+
+    private static void ranked() {
+        Taste t = new Taste();
+        t.genres.addAll(Arrays.asList(80, 35));
+        List<WellyMemory.Told> said = Arrays.asList(told("comedy", true), told("horror", false));
+        check(t.ranked(said).equals(Arrays.asList(27, 35, 80)), "said, picked up, watched: " + t.ranked(said));
+        t.never.add(80);
+        t.never.add(35);
+        check(t.ranked(said).equals(Arrays.asList(27)), "a genre they said no to never leads: " + t.ranked(said));
+    }
+
     public static void main(String[] args) {
+        ranked();
         check(Taste.genre("scary movies") == 27 && Taste.genre("a rom-com") == 10749 && Taste.genre("Tom Hanks") == 0, "words to genres");
         check(Taste.name(35).equals("comedy"), "named");
         long now = 1_800_000_000_000L, day = WellyMemory.DAY;

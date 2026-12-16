@@ -2012,8 +2012,15 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         List<Recs.Pick> list = recs.shelf();
         if (!samePicks(list, picks)) picks = list;
         // Their photos ready ahead only when the Top Shelf shows them; otherwise each app has its own titles.
-        if (Prefs.topShelf().equals("picks")) for (Recs.Pick p : list) recs.backdrop(p);
-        for (HomeApps.Item it : shelf) if (Wallpaper.videoApp(it.pkg)) recs.forApp(it.pkg);   // old or missing lists come in the background
+        boolean onlyPicks = Prefs.topShelf().equals("picks");
+        // Only the ones it pages through: one photo more than Recs keeps, and they'd push each other out for ever.
+        List<Recs.Pick> mine = welly.tools.forYou.of(null);   // in every mode: Welly's answers use them too
+        if (onlyPicks) for (Recs.Pick p : Seasons.join(null, mine, list, new ArrayList<Recs.Pick>(), Recs.SHELF_PAGES)) recs.backdrop(p);
+        for (HomeApps.Item it : shelf) {   // old or missing lists come in the background
+            if (!Wallpaper.videoApp(it.pkg)) continue;
+            recs.forApp(it.pkg);
+            if (!onlyPicks) welly.tools.forYou.of(it.pkg);
+        }
         syncBackgroundFocus(false);
         preloadShelf();
         Recs.Pick shown = currentPick();
@@ -2075,7 +2082,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         backgroundMode = BACKGROUND_MEDIA;
         heroVisibility.media();
         if (PICKS_KEY.equals(pkg)) {   // Recommendations & News: this hour's picks, whatever app is focused
-            appPicks = new ArrayList<>(picks);
+            appPicks = Seasons.join(null, welly.tools.forYou.of(null), picks, new ArrayList<Recs.Pick>(), Recs.SHELF_PAGES);
             refreshHero(animate);
             updateBackground();
             handler.removeCallbacks(rotate);
@@ -2088,14 +2095,11 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             if (!backgroundFocus.current(callbackGeneration, profileId)
                     || !Wallpaper.current(callbackGeneration, backgroundGeneration)
                     || backgroundMode != BACKGROUND_MEDIA || !watchPkg.equals(backgroundPackage)) return;
-            // What they last opened there, this hour's picks on it, then the app's own titles.
-            List<Recs.Pick> mediaPicks = new ArrayList<>();
-            java.util.Set<String> seenPicks = new java.util.HashSet<>();
-            if (watched != null && seenPicks.add(Recs.key(watched))) mediaPicks.add(watched);
-            for (Recs.Pick p : picks) if (watchPkg.equals(p.pkg) && seenPicks.add(Recs.key(p))) mediaPicks.add(p);
-            for (Recs.Pick p : recs.forApp(watchPkg)) {
-                if (mediaPicks.size() < Recs.APP_PAGES && seenPicks.add(Recs.key(p))) mediaPicks.add(p);
-            }
+            // What they last opened there, the season's and their taste's, this hour's picks on it, then the app's own titles.
+            List<Recs.Pick> hour = new ArrayList<>();
+            for (Recs.Pick p : picks) if (watchPkg.equals(p.pkg)) hour.add(p);
+            List<Recs.Pick> mediaPicks = Seasons.join(watched != null && recs.sees(watched) ? watched : null,
+                    welly.tools.forYou.of(watchPkg), hour, recs.forApp(watchPkg), Recs.APP_PAGES);
             if (mediaPicks.isEmpty()) {
                 backgroundMode = BACKGROUND_PROFILE;
                 backgroundPackage = null;
@@ -2117,6 +2121,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** The next page's photo and the neighbouring Dock apps' first ones, decoded ahead: moving along the Dock is instant. */
     private void preloadShelf() {
         if (appPicks.size() > 1) recs.backdrop(appPicks.get((pickIndex + 1) % appPicks.size()));
+        if (Prefs.topShelf().equals("picks")) return;   // the Dock's apps don't change what's shown
         for (int d = -1; d <= 1; d += 2) {
             int i = shelfIndex + d;
             if (i < 0 || i >= shelf.size() || !Wallpaper.videoApp(shelf.get(i).pkg)) continue;

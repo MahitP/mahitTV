@@ -15,7 +15,7 @@ import java.util.Random;
 final class WellyPicks {
     private WellyPicks() {}
 
-    /** One title a search found. `why` is filled in here: "asked:35", "taste:80", "today:35", "rated:8.1", "different", "popular". */
+    /** One title a search found. `why` is filled in here: "asked:35", "taste:80", "today:35", "rated:8.1", "different", "popular", "season:christmas". */
     static final class Pick {
         final long id;
         final String title;
@@ -117,6 +117,17 @@ final class WellyPicks {
         return !p.genres.isEmpty();
     }
 
+    /** `front` (the season's and their taste's, ForYou) before the rest; each title once. */
+    static List<Pick> lead(List<Pick> front, List<Pick> ranked) {
+        List<Pick> out = new ArrayList<>(front);
+        for (Pick p : ranked) {
+            boolean there = false;
+            for (Pick f : front) there |= f.id == p.id;
+            if (!there) out.add(p);
+        }
+        return out;
+    }
+
     /** Why, as the model reads it: "you asked for comedy; you watch a lot of crime; rated 8.1". */
     static String english(List<String> why) {
         List<String> out = new ArrayList<>();
@@ -128,6 +139,7 @@ final class WellyPicks {
                 case "taste": out.add("you watch a lot of " + g); break;
                 case "today": out.add(g + " is what you often watch on this kind of day"); break;
                 case "rated": out.add("rated " + k[1] + " on TMDB"); break;
+                case "season": out.add("it's for " + Seasons.english(k[1])); break;
                 case "different": out.add("a bit different from your usual"); break;
                 default: out.add("popular on your apps now"); break;
             }

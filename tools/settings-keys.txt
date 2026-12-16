@@ -99,6 +99,10 @@ welly.learning
 welly.remembers
 welly.noticed
 welly.suggestions
+welly.season_halloween
+welly.season_christmas
+welly.season_new_year
+welly.season_valentine
 welly.routines
 welly.voice
 welly.my_room

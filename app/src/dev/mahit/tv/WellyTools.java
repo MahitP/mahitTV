@@ -276,6 +276,7 @@ final class WellyTools {
 
     private final WellyUndo undo = new WellyUndo();
     final WellyLearn learn = new WellyLearn(this);
+    final ForYou forYou = new ForYou(this);
 
     /** Their own words now, so a genre the brain picked by itself isn't counted as one they asked for. */
     private volatile String words = "";
@@ -475,6 +476,12 @@ final class WellyTools {
             k.cards = a.optInt("cards", 3);
             return k;
         }
+
+        /** Nothing asked for but something to watch. */
+        boolean open() {
+            return (query + genre + theme + when).isEmpty() && !kind.equals("tv") && maxRuntime <= 0 && yearFrom <= 0 && yearTo <= 0
+                    && similarTo <= 0 && minRating <= 0;
+        }
     }
 
     /** Where a title can be rented or bought when no app on this TV streams it, by TMDB id. */
@@ -524,18 +531,21 @@ final class WellyTools {
         } else {
             long now = System.currentTimeMillis();
             Taste t = Taste.of(memory, now);
-            List<Integer> taste = new ArrayList<>();
-            for (boolean guess : new boolean[] {false, true}) {   // what they said, then what Welly picked up, then what they watch
-                for (WellyMemory.Told x : memory == null ? new ArrayList<WellyMemory.Told>() : memory.told()) {
-                    int g = x.guess == guess && x.kind.equals("genre") && x.like > 0 ? Taste.genre(x.text) : 0;
-                    if (g > 0 && !taste.contains(g)) taste.add(g);
-                }
-            }
-            for (int g : t.genres) if (!taste.contains(g)) taste.add(g);
+            List<Integer> taste = t.ranked(memory == null ? new ArrayList<WellyMemory.Told>() : memory.told());
             java.util.Calendar c = java.util.Calendar.getInstance();
             int d = c.get(java.util.Calendar.DAY_OF_WEEK);
             int today = d == java.util.Calendar.SATURDAY || d == java.util.Calendar.SUNDAY ? t.weekend : t.weekday;
             ranked = WellyPicks.order(all, asked, taste, today, t.cool, now / WellyMemory.DAY);
+            if (k.open()) {   // "what should I watch?": the season's and their taste's, as on the Top Shelf
+                List<WellyPicks.Pick> front = new ArrayList<>();
+                for (Recs.Pick p : forYou.now(null)) {
+                    WellyPicks.Pick w = new WellyPicks.Pick(p.id, p.title, null, p.rating, 0);
+                    w.item = p;
+                    w.why.addAll(p.why);
+                    front.add(w);
+                }
+                ranked = WellyPicks.lead(front, ranked);
+            }
         }
         List<Recs.Pick> withApp = new ArrayList<>(), without = new ArrayList<>();
         Map<Integer, WellyPicks.Pick> why = new HashMap<>();
@@ -610,7 +620,7 @@ final class WellyTools {
     }
 
     /** A search result's genres, as TMDB's film ones. */
-    private static List<Integer> genres(JSONObject o, boolean tv) {
+    static List<Integer> genres(JSONObject o, boolean tv) {
         List<Integer> out = new ArrayList<>();
         JSONArray ids = o.optJSONArray("genre_ids");
         for (int i = 0; ids != null && i < ids.length(); i++) out.add(movieGenre(ids.optInt(i), tv));
@@ -624,7 +634,7 @@ final class WellyTools {
         return out;
     }
 
-    private Recs.Pick pick(JSONObject o, String kind) {
+    Recs.Pick pick(JSONObject o, String kind) {
         Recs.Pick p = new Recs.Pick();
         p.id = o.optInt("id");
         p.kind = kind;
@@ -674,7 +684,8 @@ final class WellyTools {
         if (!AppLock.kids(context)) return true;
         if (p.pkg == null || !AppLock.shown(context, p.pkg)) return false;
         try {
-            return Kids.fits(p.kind, usRating(tmdb("/" + p.kind + "/" + p.id + ("movie".equals(p.kind) ? "/release_dates" : "/content_ratings"))), Kids.little(context));
+            p.cert = usRating(tmdb("/" + p.kind + "/" + p.id + ("movie".equals(p.kind) ? "/release_dates" : "/content_ratings")));   // My List keeps it
+            return Kids.fits(p.kind, p.cert, Kids.little(context));
         } catch (Exception e) {
             return false;   // its rating isn't known, so it stays out
         }

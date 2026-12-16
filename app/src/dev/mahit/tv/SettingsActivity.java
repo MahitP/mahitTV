@@ -973,6 +973,7 @@ public class SettingsActivity extends Activity {
                 case P_ABOUT_TV: return "info";
                 case P_TIPS: return "lightbulb";
                 case P_CLAUDE: return "sparkles";
+                case P_SEASONS: return "snowflake";
                 default: return "settings";
             }
         }
@@ -2058,13 +2059,14 @@ public class SettingsActivity extends Activity {
         // A page is a section number past SECTIONS; its row in the parent is R_PAGE + page.
         private static final int P_APP_LOCK = 10, P_SCREEN_TIME = 11, P_PINS = 12, P_WIDGETS = 13, P_SAVER = 14,
                 P_AMBIENCE = 15, P_GLOW = 16, P_PHOTOS = 17, P_STARTUP = 18, P_NOW = 19, P_PICKS = 20, P_REMOTE = 21,
-                P_TV_MENU = 22, P_ABOUT_TV = 23, P_TIPS = 24, P_CLAUDE = 25, P_FIRST = 10, P_LAST = 25;
+                P_TV_MENU = 22, P_ABOUT_TV = 23, P_TIPS = 24, P_CLAUDE = 25, P_SEASONS = 26, P_FIRST = 10, P_LAST = 26;
 
         private static int pageParent(int p) {
             switch (p) {
                 case P_APP_LOCK: case P_SCREEN_TIME: case P_PINS: return S_PROFILES;
                 case P_NOW: case P_PICKS: return S_LOCATION;
                 case P_REMOTE: case P_TV_MENU: case P_ABOUT_TV: case P_TIPS: case P_CLAUDE: return S_SYSTEM;
+                case P_SEASONS: return S_WELLY;
                 default: return S_APPEARANCE;
             }
         }
@@ -2117,7 +2119,9 @@ public class SettingsActivity extends Activity {
                 // Where each profile's Welly thinks (WellyBrain.where): R_BRAIN + its place in ProfileManager.all.
                 R_BRAIN = 480, BRAIN_MAX = 20,
                 R_GLANCE_HOURLY = 411, R_GLANCE_WEEK = 412, R_GLANCE_DATE = 413, R_GLANCE_ANALOG = 414, R_GLANCE_REMINDERS = 415, R_GLANCE_PHOTO = 416, R_GLANCE_UPNEXT = 417, R_WIDGETS = 418, R_CLOCK_COLOR = 419, R_GLANCE_COMMUTE = 420, R_GLANCE_CUSTOM = 421, R_PERFORMANCE = 422, R_CHARACTER = 423, R_UPDATES = 424,
-                R_OTHER = 100, R_COIN = 200, R_LIGHT = 300, R_MORE = 400, R_PAGE = 500;
+                // Seasonal Picks (a page in Welly): R_SEASON + its place in Seasons.ALL.
+                R_SEASON = 500,
+                R_OTHER = 100, R_COIN = 200, R_LIGHT = 300, R_MORE = 400, R_PAGE = 600;
         /** The four Kasa lights (house.json fixtures). */
         private static final String[] LIGHTS = {"parents.bulb", "mine.lamp", "mine.bulb", "living.bulb"};
         /** How often the Top Shelf moves on: there's no setting for it yet, so the row only reads. */
@@ -2174,7 +2178,7 @@ public class SettingsActivity extends Activity {
 
         // A section's groups (tvOS: grouped inset containers): each one's header above and footer under it.
         private static final int G_YOU = 0, G_PINS = 1, G_LOOK = 2, G_SAVER = 3, G_STARTUP = 4, G_WEATHER = 5, G_WIDGETS = 6,
-                G_MEDIA = 7, G_LIGHTS = 8, G_BRAIN = 9, G_MEMORY = 10, G_HOME = 11, G_REMOTE = 12, G_TV = 13, G_RESET = 14,
+                G_MEDIA = 7, G_SEASONS = 31, G_LIGHTS = 8, G_BRAIN = 9, G_MEMORY = 10, G_HOME = 11, G_REMOTE = 12, G_TV = 13, G_RESET = 14,
                 G_RESTORE = 15, G_TV_MENU = 16, G_APP_LOCK = 17, G_GLOW = 18, G_DEBUG = 19, G_SCREEN_TIME = 20, G_AMBIENCE = 21, G_GLANCE = 22,
                 G_PAGES = 23, G_PAGES2 = 24, G_PHOTOS = 25, G_ABOUT_TV = 26, G_TIPS = 27, G_CLAUDE = 28, G_COMPUTERS = 29, G_BRAINS = 30;
         private final List<Integer> buildRows = new ArrayList<>(), buildGroups = new ArrayList<>();
@@ -2321,11 +2325,15 @@ public class SettingsActivity extends Activity {
                         if (!me.kids()) add(R_LEARN);   // a child's stays off (WellyMemory)
                         add(R_TOLD);
                         if (!me.kids()) add(R_NOTICED);
-                        add(R_TALK, R_SUGGEST, R_ROUTINES);
+                        add(R_TALK, R_SUGGEST, R_PAGE + P_SEASONS, R_ROUTINES);
                         // A child choosing their parents' room would get its lights (WellyRules): not theirs to set.
                         if (!me.kids() && !WellyLearn.rooms(c).isEmpty()) add(R_ROOM);
                     }
                     add(R_FORGET);
+                    break;
+                case P_SEASONS:
+                    group(G_SEASONS);
+                    for (int i = 0; i < Seasons.ALL.length; i++) add(R_SEASON + i);
                     break;
                 case S_SYSTEM:
                     group(G_HOME);
@@ -2405,6 +2413,7 @@ public class SettingsActivity extends Activity {
                 case G_BRAIN: return Ui.tr("Brain");
                 case G_BRAINS: return Ui.tr("Where Welly Thinks");
                 case G_MEMORY: return Ui.tr("Memory");
+                case G_SEASONS: return Ui.tr("Seasonal Picks");
                 case G_HOME: return Ui.tr("Home Screen");
                 case G_REMOTE: return Ui.tr("Remote & Power");
                 case G_TV: return Ui.tr("TV");
@@ -2873,6 +2882,11 @@ public class SettingsActivity extends Activity {
             Context c = getContext();
             switch (p) {
                 case P_CLAUDE: return onOff(ClaudeLink.at(c.getFilesDir()).allowed());
+                case P_SEASONS: {
+                    int on = 0;
+                    for (String s : Seasons.ALL) if (ForYou.seasonOn(c, s)) on++;
+                    return Ui.trf("{i} of {n}", "i", on, "n", Seasons.ALL.length);
+                }
                 case P_APP_LOCK: return rowState(R_LOCKED_APPS);
                 case P_SCREEN_TIME: return ScreenTime.allowed(c) ? rowState(R_SCREEN_TODAY) : onOff(false);
                 case P_WIDGETS: return onOff(Prefs.widgets());
@@ -5261,6 +5275,10 @@ public class SettingsActivity extends Activity {
                     e("welly.remembers", R_TOLD, S_WELLY, N, "what welly remembers memory told facts"),
                     e("welly.noticed", R_NOTICED, S_WELLY, N, "what welly noticed picked up guesses taste"),
                     e("welly.suggestions", R_SUGGEST, S_WELLY, S, "suggestions line hello welly speaks first"),
+                    e("welly.season_halloween", R_SEASON, P_SEASONS, S, "halloween horror seasonal picks october"),
+                    e("welly.season_christmas", R_SEASON + 1, P_SEASONS, S, "christmas holiday seasonal picks december"),
+                    e("welly.season_new_year", R_SEASON + 2, P_SEASONS, S, "new year seasonal picks"),
+                    e("welly.season_valentine", R_SEASON + 3, P_SEASONS, S, "valentine love romance seasonal picks february"),
                     e("welly.routines", R_ROUTINES, S_WELLY, N, "routines movie night several steps"),
                     e("welly.voice", R_TALK, S_WELLY, C, "voice how welly talks tone warm witty brief calm"),
                     e("welly.my_room", R_ROOM, S_WELLY, C, "my room bedroom lights"),
@@ -5571,6 +5589,7 @@ public class SettingsActivity extends Activity {
             static String sectionName(Context c, int s) {
                 switch (s) {
                     case P_CLAUDE: return Ui.tr("Connect Claude");
+                    case P_SEASONS: return Ui.tr("Seasonal Picks");
                     case S_PROFILES: return Ui.tr("Profiles & Passcodes");
                     case S_APPEARANCE: return Ui.tr("Appearance & Startup");
                     case S_LOCATION: return Ui.tr("Location & Media");
@@ -5597,6 +5616,7 @@ public class SettingsActivity extends Activity {
 
             static String rowName(Context c, int id) {
                 if (id >= R_PAGE) return sectionName(c, id - R_PAGE);
+                if (season(id)) return ForYou.name(Seasons.ALL[id - R_SEASON]);
                 if (id >= R_CLAUDE_PC && id < R_CLAUDE_PC + ClaudeLink.MAX_COMPUTERS) {
                     ClaudeLink.Computer pc = computer(c, id);
                     return pc == null ? "" : pc.name;
@@ -5751,7 +5771,12 @@ public class SettingsActivity extends Activity {
                 }
             }
 
+            private static boolean season(int id) {
+                return id >= R_SEASON && id < R_SEASON + Seasons.ALL.length;
+            }
+
             static boolean isSwitch(Context c, int id) {
+                if (season(id)) return true;
                 if (id >= R_COIN && id < R_LIGHT || id >= R_LITTLE && id < R_LITTLE + LITTLE_MAX) return true;
                 switch (id) {
                     case R_CLAUDE: case R_LEARN: case R_SUGGEST: return true;
@@ -5772,6 +5797,7 @@ public class SettingsActivity extends Activity {
             }
 
             static boolean switchOn(Context c, int id) {
+                if (season(id)) return ForYou.seasonOn(c, Seasons.ALL[id - R_SEASON]);
                 if (id >= R_LITTLE && id < R_LITTLE + LITTLE_MAX) {
                     ProfileManager.Profile p = thinker(c, id - R_LITTLE + R_BRAIN);
                     return p != null && Kids.little(c, p);
@@ -6093,6 +6119,11 @@ public class SettingsActivity extends Activity {
 
             /** A switch row (or a coin) flipped, as OK flips it; the screen's own redraws and hints stay with the screen. */
             static void flip(Context c, int id) {
+                if (season(id)) {
+                    String s = Seasons.ALL[id - R_SEASON];
+                    ForYou.setSeason(c, s, !ForYou.seasonOn(c, s));
+                    return;
+                }
                 if (id == R_CLAUDE) {   // ToolServer and the discovery open or close with it
                     ClaudeLink link = ClaudeLink.at(c.getFilesDir());
                     link.setAllowed(!link.allowed());

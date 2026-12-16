@@ -48,6 +48,11 @@ public final class WellyMemoryTest {
         // What they say about the same thing replaces it
         check(m.tell("genre", "musicals", -1, now).isEmpty(), "kept");
         check(m.tell("genre", "musicals", 1, now + 1).isEmpty() && m.told().size() == 1 && m.told().get(0).like == 1, "that's wrong, I like musicals now");
+        WellyMemory fresh = new WellyMemory(null, true);
+        fresh.tell("other", "has a dog", 0, now);
+        check(fresh.tastes() == 0, "a plain fact changes no suggestion");
+        fresh.tell("genre", "horror", -1, now);
+        check(fresh.tastes() != 0, "a dislike does");
         m.tell("genre", "scary movies", -1, now);
         m.tell("genre", "horror", 1, now);
         check(m.told().size() == 2, "horror is scary movies: one line, not two");

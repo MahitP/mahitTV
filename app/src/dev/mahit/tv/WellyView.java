@@ -79,7 +79,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService loader = Executors.newSingleThreadExecutor();
     private final WellyCards cardArt;
-    private final WellyTools tools;
+    final WellyTools tools;
     private final ToolServer toolServer;   // Welly's tools for Claude on a computer (tools/tv_mcp.py)
     private final WellyBrain brain;
     private final boolean preview = Config.PREVIEW;

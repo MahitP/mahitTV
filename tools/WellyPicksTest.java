@@ -66,6 +66,9 @@ public final class WellyPicksTest {
         check(WellyPicks.order(new ArrayList<WellyPicks.Pick>(), 0, none, 0, COOL, 1).isEmpty(), "nothing in, nothing out");
         out = WellyPicks.order(new ArrayList<>(Arrays.asList(p(1, 7, 0, 28), p(2, 7, 1, 99))), 0, none, 0, Collections.singleton(28), 1);
         check(ids(out).equals(Arrays.asList(2L, 1L)), "one they seem not to like comes last");
+        List<WellyPicks.Pick> front = Arrays.asList(p(9, 7, 0, 27)), rest = Arrays.asList(p(1, 7, 0, 18), p(9, 7, 1, 27));
+        check(ids(WellyPicks.lead(front, rest)).equals(Arrays.asList(9L, 1L)), "the seasonal one first, once");
+        check(WellyPicks.english(Arrays.asList("season:christmas", "taste:27")).equals("it's for Christmas; you watch a lot of horror"), "why");
         System.out.println("WellyPicksTest: " + checks + " checks passed");
     }
 

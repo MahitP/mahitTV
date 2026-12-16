@@ -60,7 +60,14 @@ All of these need the TV on and reachable (home Wi-Fi, or Tailscale once 10.2b i
   - "My doctor says I should sleep more" leaves nothing behind. Learn From What I Watch off: nothing new is noticed. Guest and Kids: nothing at all, and Kids have no What Welly Noticed row.
   - The line under the hello on a day one of your shows has a new episode, and on a day your team plays (tell it your team first).
   - How long an answer takes when it notices something without answering in the same message (one more round).
-- [ ] **14. 10.7**: fix what was found, then the TV back to its input and asleep.
+- [ ] **14. Welly's brain, step 1: seasonal and personal titles** (built 2026-12-15, never seen on the TV), on the latest build:
+  - Rest on Prime Video for 5 seconds: the list has a Christmas title with its reason ("Christmas … You Haven’t Seen"), then one by taste.
+  - Switch to another profile while resting there: the title goes at once.
+  - Settings › Welly › Seasonal Picks says 4 of 4; turn Christmas off: it's gone the next time you rest on the app.
+  - "What should I watch?" starts with the Christmas one and says why; "not for me" brings a different one.
+  - In a kids profile (there is none yet): nothing above PG on the TV tab or the screensaver.
+  - Moving along the Dock stays as smooth as before.
+- [ ] **15. 10.7**: fix what was found, then the TV back to its input and asleep.
 
 Done without the TV on 2026-12-15, all passing: `tools/check.sh`, DuoRemote's tests, the eval list's `--check`, Samsung signing, and Search's capsule in the web preview in all 27 languages and in the lite look. Not for now: section 11's certificate and social preview, and section 12.
 
