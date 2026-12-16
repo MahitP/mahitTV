@@ -1259,6 +1259,6 @@
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: เหลืออีก {n} นาที อีกนิดเดียวเอง ดูให้จบเลย",
  "{url}, code {code}": "{url}, รหัส {code}",
  "{version} is out: build it again": "{version} ออกแล้ว: บิลด์ใหม่อีกครั้ง",
- "{who} changed {what}": "{who} เปลี่ยน {what}",
+ "{who} changed {what}.": "{who} เปลี่ยน {what}",
  "“{words}” in Movies and Shows": "“{words}” ในภาพยนตร์และรายการ"
 }

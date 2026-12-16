@@ -25,6 +25,8 @@ public class HomeActivity extends Activity {
     static final String EXTRA_ALL_APPS = "dev.mahit.tv.ALL_APPS";
     /** The remote's microphone button (RemoteKeys.onMic): Welly's tab, listening, instead of Google's assistant. */
     static final String EXTRA_WELLY = "dev.mahit.tv.WELLY";
+    /** The Welly tab only, never the microphone (a computer's tv_open). */
+    static final String EXTRA_WELLY_TAB = "dev.mahit.tv.WELLY_TAB";
     /** Kids mode's Daily Limit was reached (KeysOverlay.checkLimit). */
     static final String EXTRA_TIMES_UP = "dev.mahit.tv.TIMES_UP";
     /** A locked app opened from outside the home screen (the remote's button, the screensaver): its passcode here. */
@@ -109,6 +111,7 @@ public class HomeActivity extends Activity {
         getWindow().setBackgroundDrawable(null);
         if (getIntent().getBooleanExtra(EXTRA_ALL_APPS, false)) home.showAllApps();
         if (getIntent().getBooleanExtra(EXTRA_WELLY, false)) home.listenWelly();
+        if (getIntent().getBooleanExtra(EXTRA_WELLY_TAB, false)) home.showWelly();
         if (getIntent().getBooleanExtra(EXTRA_TIMES_UP, false)) home.timesUp();
         if (getIntent().hasExtra(EXTRA_UNLOCK)) home.askUnlock(getIntent().getStringExtra(EXTRA_UNLOCK), getIntent().getStringExtra(EXTRA_UNLOCK_URI));
         if (getIntent().getBooleanExtra(EXTRA_RECENTS, false)) home.showRecents();
@@ -149,6 +152,12 @@ public class HomeActivity extends Activity {
     }
 
     /** A notice in the pill when the home screen is in front; false when another app is. UI thread. */
+    /** A computer's settings change, with OK as Undo for a few seconds (HomeView.offerUndo). */
+    static void undoIfFront(String done, Runnable back) {
+        HomeActivity a = front;
+        if (a != null && a.home != null) a.home.offerUndo(done, back);
+    }
+
     static boolean toastIfFront(String text) {
         HomeActivity a = front;
         if (a == null || a.home == null) return false;
@@ -215,6 +224,10 @@ public class HomeActivity extends Activity {
         }
         if (intent.getBooleanExtra(EXTRA_WELLY, false)) {
             home.listenWelly();
+            return;
+        }
+        if (intent.getBooleanExtra(EXTRA_WELLY_TAB, false)) {
+            home.showWelly();
             return;
         }
         if (intent.getBooleanExtra(EXTRA_TIMES_UP, false)) {

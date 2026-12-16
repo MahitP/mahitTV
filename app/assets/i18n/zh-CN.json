@@ -1259,6 +1259,6 @@
  "{title}: {n} minutes left. You’re so close, finish it.": "《{title}》：还剩 {n} 分钟。快看完了，一口气看完吧。",
  "{url}, code {code}": "{url},代码 {code}",
  "{version} is out: build it again": "{version} 已发布：请重新构建",
- "{who} changed {what}": "{who} 更改了{what}",
+ "{who} changed {what}.": "{who} 更改了{what}。",
  "“{words}” in Movies and Shows": "在电影和节目中搜索“{words}”"
 }

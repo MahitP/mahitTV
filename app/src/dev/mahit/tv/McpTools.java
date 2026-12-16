@@ -519,8 +519,10 @@ final class McpTools implements Mcp.Host {
             if (!"Welly".equals(who.computer)) {   // the person at the TV sees what a computer changed
                 String what = entries.size() == 1 ? SettingsActivity.SettingsView.Catalog.rowName(context, entries.get(0).row)
                         : Ui.plural("plural|one:{n} setting|other:{n} settings", entries.size());
-                String said = Ui.trf("{who} changed {what}", "who", Ui.tr("Claude"), "what", what);
-                main.postDelayed(() -> HomeActivity.toastIfFront(said), 400);   // after refreshIfFront's recreate
+                String said = Ui.trf("{who} changed {what}.", "who", Ui.tr("Claude"), "what", what);
+                String mine = who.computer + "\n" + who.person;
+                // after refreshIfFront's recreate; OK on the TV within a few seconds puts this batch back (plan §6.2)
+                main.postDelayed(() -> HomeActivity.undoIfFront(said, () -> putBack(mine, before)), 400);
             }
             text.append("tv_undo puts it back.");
         }
@@ -545,6 +547,19 @@ final class McpTools implements Mcp.Host {
         List<String[]> options = SettingsActivity.SettingsView.Catalog.options(context, x);
         for (int i = 0; i < options.size() && i < 20; i++) s.append(i == 0 ? " " : ", ").append(options.get(i)[0]);
         return s.toString();
+    }
+
+    /** Undo on the TV's toast (main thread): this batch back, and out of the computer's tv_undo list. */
+    private void putBack(String mine, List<String[]> batch) {
+        synchronized (undo) {
+            Deque<List<String[]>> list = undo.get(mine);
+            if (list == null || !list.remove(batch)) return;   // tv_undo already put it back
+        }
+        for (int i = batch.size() - 1; i >= 0; i--) {
+            SettingsActivity.SettingsView.Catalog.Entry x = SettingsActivity.SettingsView.Catalog.entry(batch.get(i)[0]);
+            if (x != null) SettingsActivity.SettingsView.Catalog.set(context, x, batch.get(i)[1]);
+        }
+        HomeActivity.refreshIfFront();
     }
 
     private JSONObject undo(Mcp.Caller who) throws JSONException {
@@ -619,7 +634,7 @@ final class McpTools implements Mcp.Host {
                 i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(context.getPackageName());
                 if (screen.equals("all_apps")) i.putExtra(HomeActivity.EXTRA_ALL_APPS, true);
                 if (screen.equals("recents")) i.putExtra(HomeActivity.EXTRA_RECENTS, true);
-                if (screen.equals("welly")) i.putExtra(HomeActivity.EXTRA_WELLY, true);
+                if (screen.equals("welly")) i.putExtra(HomeActivity.EXTRA_WELLY_TAB, true);   // never the microphone
         }
         if (screen.equals("settings") && AppLock.kids(context)) return Mcp.failure("A Kids profile is on: Settings takes the manager's passcode on the TV.");
         Intent go = i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

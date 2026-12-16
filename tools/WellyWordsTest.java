@@ -63,7 +63,8 @@ public final class WellyWordsTest {
             {"show me the trailer for Dune", "title_info what=trailer title=dune"}, {"when's the next episode?", "title_info what=next_episode"},
             {"when is the next episode of Severance out", "title_info what=next_episode title=severance"},
             {"show me the rest of that series in order", "title_info what=series"}, {"the harry potter movies in order", "title_info what=series title=harry potter"},
-            {"what did I watch in October?", "know topic=watched"}, {"what have I been watching lately", "know topic=watched"},
+            {"what did I watch in October?", "know topic=watched"}, {"what have I been watching lately", "know topic=watched"}, {"what did I watch last week", "know topic=watched"},
+            {"what did I watch yesterday", "know topic=watched"},
             {"have I seen Inception", "search_titles query=inception"},
             // routines
             {"when I say movie night turn the lights off and open Netflix", "routine action=save name=movie night steps=turn the lights off and open netflix"},

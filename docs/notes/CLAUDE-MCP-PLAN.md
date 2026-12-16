@@ -564,6 +564,23 @@ The TV toasts "Claude set Clock Colour to White · Undo".
 7. The card in Claude Desktop: the mirror updates and the d-pad works.
 8. The dot, the toast and the beacon look right in daylight and at night, and with Reduce Motion.
 
+Results on the TCL, 2026-12-15 evening (as Guest, Welly 2.0.2 own build):
+
+1. Done (paired 2026-12-14). The token isn't in `~/.claude.json` (searched for the token itself), and the TV's log has no 64-hex string at all.
+2. With Netflix in front, `tv_status` answers (`playing_app` is the last media session, Spotify, not the app in front).
+   `tv_screen` is a Developer Tools tool, so this Full Access computer doesn't have it; adb's screencap of Netflix comes back
+   empty (the app blocks screenshots). The 10 minutes of playback is still to do with the owner.
+3. 10 of 10 after one fix: "screensaver" found the Scene row first; a page's own name now gives its first row (Type).
+4. A switch (Moon Phase) and a screensaver look (Sleepy Welly) changed and stayed after `:home` restarted (an install).
+   A choice (24-hour clock) is the manager's: refused for Guest, as it should be. The toast had no Undo: it now says
+   "Claude changed Moon Phase. Press OK to undo.", and OK on the TV put it back.
+5. Reset, Restore Original TV, Passcode, App Lock, Allow Claude and Home Screen are all "only at the TV" and refused.
+6. Pause from the dot: OK on the capsule pauses (calls get "paused until 8:38 PM", the time was missing before) and OK
+   again resumes. Forget wasn't tried: it would unpair this Mac, and pairing again needs the manager on the TV.
+7. Not done: needs Claude Desktop open with the card.
+8. At night only: dot, capsule and toast look right. Daylight and Reduce Motion are left.
+Also found: `tv_open` of Welly started the microphone (and asked for it); now it only shows the tab.
+
 ---
 
 ## 10. Risks and what I'd do about them

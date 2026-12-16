@@ -1259,6 +1259,6 @@
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: {n} मिनट बचे हैं। आप बहुत क़रीब हैं, इसे पूरा देखें।",
  "{url}, code {code}": "{url}, कोड {code}",
  "{version} is out: build it again": "{version} आ गया है: इसे फिर से बनाएँ",
- "{who} changed {what}": "{who} ने {what} बदला",
+ "{who} changed {what}.": "{who} ने {what} बदला।",
  "“{words}” in Movies and Shows": "फ़िल्मों और शो में “{words}”"
 }

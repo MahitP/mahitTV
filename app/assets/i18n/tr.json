@@ -1259,6 +1259,6 @@
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: {n} dakika kaldı. Çok yaklaştınız, bitirin gitsin.",
  "{url}, code {code}": "{url}, kod {code}",
  "{version} is out: build it again": "{version} çıktı: yeniden derleyin",
- "{who} changed {what}": "{who} şunu değiştirdi: {what}",
+ "{who} changed {what}.": "{who} şunu değiştirdi: {what}.",
  "“{words}” in Movies and Shows": "Film ve dizilerde “{words}”"
 }

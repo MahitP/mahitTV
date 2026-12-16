@@ -1259,6 +1259,6 @@
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: {n} minutter tilbage. Du er så tæt på, se det færdigt.",
  "{url}, code {code}": "{url}, kode {code}",
  "{version} is out: build it again": "{version} er ude: byg den igen",
- "{who} changed {what}": "{who} ændrede {what}",
+ "{who} changed {what}.": "{who} ændrede {what}.",
  "“{words}” in Movies and Shows": "“{words}” i film og serier"
 }

@@ -58,7 +58,7 @@
  "Apps": "التطبيقات",
  "Apps Found": "التطبيقات التي عُثر عليها",
  "Around {time}": "حوالي {time}",
- "Ask Welly “{words}”": "اسأل Welly: “{words}”",
+ "Ask Welly “{words}”": "اسأل Welly: ⁦“{words}”⁩",
  "Ask Welly…": "اسأل Welly…",
  "Ask me anything, or pick one below.": "اسألني أي شيء، أو اختر واحدًا مما يلي.",
  "At Power-On": "عند التشغيل",
@@ -1259,6 +1259,6 @@
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: متبقٍ {n} دقيقة. أنت قريب جدًا، أكمله.",
  "{url}, code {code}": "{url}، الرمز {code}",
  "{version} is out: build it again": "صدر {version}: ابنِه من جديد",
- "{who} changed {what}": "غيّر {who} {what}",
+ "{who} changed {what}.": "غيّر {who} {what}.",
  "“{words}” in Movies and Shows": "“{words}” في الأفلام والمسلسلات"
 }

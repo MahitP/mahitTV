@@ -3,6 +3,7 @@
 
     python3 tools/mcp_evals/run.py --check            # every task names tools that exist and keys the catalog has
     python3 tools/mcp_evals/run.py                     # runs each ask through Claude Code against the paired TV
+    python3 tools/mcp_evals/run.py --skip 43,54,55     # holds those tasks back (by number, from 0): lights at night, another TV
 
 The full run changes things on the TV (it's meant to): do it with the TV in front of you, then undo what you don't
 want. It needs `claude` (Claude Code) with welly added (`claude mcp add welly -- python3 tools/tv_mcp.py`).
@@ -39,34 +40,41 @@ def check():
 def called(ask):
     """The welly tool calls Claude Code makes for one ask: [(name, input)]."""
     out = subprocess.run(['claude', '-p', ask, '--output-format', 'stream-json', '--verbose',
-                          '--allowedTools', 'mcp__welly'], capture_output=True, text=True, timeout=300).stdout
+                          '--allowedTools', 'mcp__welly'], capture_output=True, text=True, timeout=300, stdin=subprocess.DEVNULL).stdout
     calls = []
     for line in out.splitlines():
         try:
             event = json.loads(line)
         except ValueError:
             continue
+        if event.get('type') == 'result' and event.get('is_error') and not calls:   # signed out, no credit…: not Welly's fail
+            sys.exit('mcp_evals: Claude Code itself failed (%s); nothing was asked' % str(event.get('result'))[:200])
         for block in (event.get('message') or {}).get('content') or []:
             if isinstance(block, dict) and block.get('type') == 'tool_use' and block.get('name', '').startswith('mcp__welly__'):
                 calls.append((block['name'][len('mcp__welly__'):], block.get('input') or {}))
     return calls
 
 
-def run():
+def run(skip):
     passed = 0
-    for t in tasks():
+    todo = [t for i, t in enumerate(tasks()) if i not in skip]
+    for t in todo:
         calls = called(t['ask'])
         names = {n for n, _ in calls}
         ok = all(e in names for e in t['expect'])
         if ok and 'key' in t:
-            used = [i.get('key') for n, i in calls if n in KEYED] + [k for n, i in calls if n == 'tv_set_setting' for k in (i.get('changes') or {})]
+            used = [i.get('key') for n, i in calls if n in KEYED] + [c.get('key') for n, i in calls if n == 'tv_set_setting' for c in (i.get('changes') or []) if isinstance(c, dict)]
             ok = t['key'] in used
         passed += ok
         print('%s %s  →  %s' % ('PASS' if ok else 'FAIL', t['ask'], ', '.join(n for n, _ in calls) or 'no tools'))
-    rate = 100.0 * passed / len(tasks())
-    print('mcp_evals: %d/%d (%.0f %%), goal 95 %%' % (passed, len(tasks()), rate))
+    rate = 100.0 * passed / len(todo)
+    print('mcp_evals: %d/%d (%.0f %%), goal 95 %%%s' % (passed, len(todo), rate, ', %d held back' % len(skip) if skip else ''))
     sys.exit(0 if rate >= 95 else 1)
 
 
 if __name__ == '__main__':
-    check() if '--check' in sys.argv else run()
+    if '--check' in sys.argv:
+        check()
+    else:
+        held = sys.argv[sys.argv.index('--skip') + 1] if '--skip' in sys.argv else ''
+        run({int(n) for n in held.split(',') if n.strip()})

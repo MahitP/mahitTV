@@ -1259,6 +1259,6 @@
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: {n} నిమిషాలు మిగిలాయి. చాలా దగ్గరలో ఉన్నారు, పూర్తి చేయండి.",
  "{url}, code {code}": "{url}, కోడ్ {code}",
  "{version} is out: build it again": "{version} వచ్చింది: మళ్లీ బిల్డ్ చేయండి",
- "{who} changed {what}": "{who} {what}ను మార్చింది",
+ "{who} changed {what}.": "{who} {what}ను మార్చింది.",
  "“{words}” in Movies and Shows": "సినిమాలు, షోలలో “{words}”"
 }

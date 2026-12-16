@@ -1259,6 +1259,6 @@
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: {n} minuuttia jäljellä. Olet niin lähellä, katso loppuun.",
  "{url}, code {code}": "{url}, koodi {code}",
  "{version} is out: build it again": "{version} on julkaistu: rakenna se uudelleen",
- "{who} changed {what}": "{who} muutti: {what}",
+ "{who} changed {what}.": "{who} muutti: {what}.",
  "“{words}” in Movies and Shows": "”{words}” elokuvissa ja sarjoissa"
 }

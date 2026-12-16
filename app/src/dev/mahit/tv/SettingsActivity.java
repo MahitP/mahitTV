@@ -5482,9 +5482,12 @@ public class SettingsActivity extends Activity {
                 List<Entry> out = new ArrayList<>();
                 if (q.isEmpty()) return out;
                 final java.util.Map<Entry, Integer> score = new java.util.HashMap<>();
+                java.util.Set<Integer> pages = new java.util.HashSet<>();
                 for (Entry x : ALL) {
                     int s = score(q, norm(x.key.replace('.', ' ').replace('_', ' ')), norm(rowName(c, x.row)), norm(x.words),
                             norm(path(c, x)));
+                    // A page's own name ("screensaver") means its first row, not a row elsewhere with the word in its name.
+                    if (pages.add(x.page) && s > 0 && isPage(x.page) && q.equals(norm(sectionName(c, x.page)))) s += 100;
                     if (s > 0) {
                         score.put(x, s);
                         out.add(x);

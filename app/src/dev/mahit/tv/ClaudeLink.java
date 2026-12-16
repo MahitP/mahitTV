@@ -205,6 +205,9 @@ final class ClaudeLink {
         if (c.home) who.sets.add(Mcp.HOME);
         if (c.developer) who.sets.add(Mcp.DEVELOPER);
         who.pausedUntil = pausedUntil();
+        if (who.pausedUntil > now) {
+            who.pausedText = "until " + new java.text.SimpleDateFormat("h:mm a", java.util.Locale.US).format(new java.util.Date(who.pausedUntil));
+        }
         return who;
     }
 

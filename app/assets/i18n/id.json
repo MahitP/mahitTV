@@ -1259,6 +1259,6 @@
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: sisa {n} menit. Anda sudah begitu dekat, selesaikan.",
  "{url}, code {code}": "{url}, kode {code}",
  "{version} is out: build it again": "{version} sudah rilis: build ulang",
- "{who} changed {what}": "{who} mengubah {what}",
+ "{who} changed {what}.": "{who} mengubah {what}.",
  "“{words}” in Movies and Shows": "“{words}” di Film dan Acara"
 }

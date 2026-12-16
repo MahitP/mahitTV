@@ -1259,6 +1259,6 @@
  "{title}: {n} minutes left. You’re so close, finish it.": "「{title}」: 残り{n}分。あと少しです、最後まで観ましょう。",
  "{url}, code {code}": "{url}、コード {code}",
  "{version} is out: build it again": "{version} が出ました：もう一度ビルドしてください",
- "{who} changed {what}": "{who}が{what}を変更しました",
+ "{who} changed {what}.": "{who}が{what}を変更しました。",
  "“{words}” in Movies and Shows": "映画と番組で「{words}」"
 }
