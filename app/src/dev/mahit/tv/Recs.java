@@ -394,9 +394,10 @@ final class Recs {
         if (!hasKey(context)) return out;    // no TMDB key: no recommendations
         if (Config.PREVIEW) return Preview.picks(kind);
         List<Pick> progress = new ArrayList<>(), liked = new ArrayList<>(), list = new ArrayList<>();
+        boolean kids = AppLock.kids(context), little = kids && Kids.little(context);
         // My List (this profile's, MyList) beside Trakt's watchlist: only what's on one of the TV's apps
         for (Pick m : MyList.list(context)) {
-            if (m.pkg == null || !installed(m.pkg) || (kind != null && !kind.equals(m.kind))) continue;
+            if (m.pkg == null || !installed(m.pkg) || (kind != null && !kind.equals(m.kind)) || !Kids.sees(m, kids, little)) continue;
             m.tag = Ui.tr("On My List");
             m.mine = LIKED;
             liked.add(m);
@@ -404,6 +405,7 @@ final class Recs {
         Map<String, Boolean> have = new HashMap<>();   // one look per app, not per title (this runs every 15 s)
         java.util.Set<String> watched = watched();
         for (Pick p : picks) {
+            if (!Kids.sees(p, kids, little)) continue;
             if (p.mine != PROGRESS && p.title != null && (watched.contains(franchise(p.title))
                     || watched.contains(p.title.toLowerCase(Locale.ROOT)))) continue;   // seen on Netflix (History)
             if ((kind == null || kind.equals(p.kind))
@@ -745,7 +747,7 @@ final class Recs {
         for (Pick p : wanted()) if (hasImage(p) && seen.add(franchise(p.title))) out.add(p);
         Map<String, Boolean> have = new HashMap<>();
         for (Pick p : picks) {
-            if (p.detailed && p.pkg != null && have.computeIfAbsent(p.pkg, this::installed) && hasImage(p)
+            if (p.detailed && sees(p) && p.pkg != null && have.computeIfAbsent(p.pkg, this::installed) && hasImage(p)
                     && (p.servicePkg == null || have.computeIfAbsent(p.servicePkg, this::installed))
                     && seen.add(franchise(p.title))) out.add(p);
         }
@@ -835,7 +837,14 @@ final class Recs {
             fetch = (at == null || now < at || now - at > (list.isEmpty() ? APP_LIST_RETRY : APP_LIST_EVERY)) && appFetching.add(pkg);
         }
         if (fetch) io.execute(() -> fetchAppList(pkg));
-        return list;
+        List<Pick> out = new ArrayList<>();
+        for (Pick p : list) if (sees(p)) out.add(p);
+        return out;
+    }
+
+    /** Whether the current profile may see this title: a child's only within their age limit. */
+    boolean sees(Pick p) {
+        return Kids.sees(p, AppLock.kids(context), Kids.little(context));
     }
 
     /** What makes a saved list stale whatever its age: the key, the country, the language, the saved format. */

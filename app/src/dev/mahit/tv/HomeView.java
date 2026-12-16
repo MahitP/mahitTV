@@ -2091,7 +2091,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             // What they last opened there, this hour's picks on it, then the app's own titles.
             List<Recs.Pick> mediaPicks = new ArrayList<>();
             java.util.Set<String> seenPicks = new java.util.HashSet<>();
-            if (watched != null && seenPicks.add(Recs.key(watched))) mediaPicks.add(watched);
+            if (watched != null && recs.sees(watched) && seenPicks.add(Recs.key(watched))) mediaPicks.add(watched);
             for (Recs.Pick p : picks) if (watchPkg.equals(p.pkg) && seenPicks.add(Recs.key(p))) mediaPicks.add(p);
             for (Recs.Pick p : recs.forApp(watchPkg)) {
                 if (mediaPicks.size() < Recs.APP_PAGES && seenPicks.add(Recs.key(p))) mediaPicks.add(p);
