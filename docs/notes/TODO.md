@@ -10,6 +10,16 @@
 
 ### Finish first (owner's rule, 2026-12-15: every pending test is done before anything new starts)
 All of these need the TV on and reachable (home Wi-Fi, or Tailscale once 10.2b is done). In this order:
+- [ ] **0. After the slow-and-no-blur fix of 2026-12-16** (the fixed personal build is on the TCL, installed 16:31; the installed APK was read back and has the fix). First, as soon as the TV is free:
+  - [ ] Owner: press Home once, which starts the new build and lets Claude reach Welly; tell Claude "check it now".
+  - [ ] Claude, about 2 minutes: the seven settings are still as they were before the test (Reduce Motion off, Theme, Clock and Temperature Automatic, Text Size Large, Nature Clock, Air Quality off).
+  - [ ] Claude: the wallpaper is blurred, without its clock, behind Home, Welly and All Apps, and sharp again on the TV tab; then once with Reduce Motion on, and off again after.
+  - [ ] Claude: smoothness from the gaps between frames (`framestats`, not the percentiles): the Dock, All Apps opening and scrolling, changing tabs, the floor plan. Goal 60 fps, as measured before on this TV.
+  - [ ] The clock on the wallpaper moves on with the minute (it read the same in five photos, which may only mean one minute).
+  - [ ] Claude, with the owner's OK: a light switched on and off from the floor plan, and its state shown right.
+  - [ ] Owner: the channel buttons still change the brightness (presses sent from a computer can't test that).
+  - [ ] Owner: one of the four smart plugs answered neither the TV nor the Mac on 2026-12-16; see that it's plugged in and on the Wi-Fi, then switch it from the TV.
+  - [ ] If it still feels slow after this: put the build from before 2026-12-16 back (saved on the Mac, same signature) and measure both.
 - [x] **1. Install the latest personal build** (PRs 197 and 198 aren't on the TCL yet), then look at Search there: the small capsule on All Apps' last row, ↓ lights it, OK and ↓ held stretch it without a blink, the blur with the keyboard up, 60 fps, Arabic or Hebrew once (Google TV only).
   Done 2026-12-15 evening as Guest: installed; the capsule, ↓, OK's stretch, the blur and Back's shrink all work; "net" finds Netflix, Network & Internet, Movies & Shows and Ask Welly. Not 60 fps while it stretches (90th percentile 44 ms) and the keyboard draws over the bar for a moment mid-stretch: small, left as they are. Arabic: fixed two bugs found there (the focused tile's shadow drew dark blocks on LEGACY TVs; the Ask Welly line's quotes were scrambled). **Left for the owner:** ↓ held (adb can't hold a key).
 - [ ] **2. Tailscale** (10.2b), so the rest doesn't wait for the owner to be home.
@@ -23,13 +33,12 @@ All of these need the TV on and reachable (home Wi-Fi, or Tailscale once 10.2b i
   **Run 2026-12-15, 23:50 to 00:15, as Guest, Mac and TV put back, TV off: 37 of 57 (65 %; goal 95 %), three held back.** Claude had only Welly's tools and one added line ("The person is on the couch, talking about their TV"; without it "turn on dark mode" asked about the Mac). The 20 fails:
   - 13 gave the right answer another way: nine settings were already as asked (clock colour, 24 h, Text Size, Sleepy Welly, lyrics, Celsius, Reduce Motion, air quality, Music Glow); clock colour read from `tv_find_setting`; Wi-Fi opened with `tv_show_setting`; widgets hidden one by one; Now Playing was off.
   - 3 couldn't pass here: nothing was playing (who's in it, catch me up), and `tv_screen` needs Developer Tools.
-  - 4 real misses, fixed in code 2026-12-16 (`tools/check.sh` passes), **not on the TV yet: install, then run these asks again**:
+  - 4 real misses, fixed in code 2026-12-16 (`tools/check.sh` passes), **in the build on the TV since 2026-12-16: run these asks again**:
     - [ ] "NFL scores" and "Show the bitcoin price" went to the web: say scores and crypto in `tv_info`'s and the settings tools' descriptions.
     - [ ] "bin night card" found nothing: `Catalog.find` drops everything when one word ("card") doesn't match; "clock colour match photo" too. Fall back to the rows that match most words.
     - [ ] "Where is the screensaver setting?" was told, not shown (`tv_show_setting`): small.
   - [ ] Counted as a pass, but broken: after a change made the home screen start again (language, and likely any setting), `tv_undo` had nothing to undo. Fixed in code 2026-12-16 (the list is static now); check on the TV: change the language, then "put that last change back".
   - [x] 2026-12-16: the first try that evening (stopped part way) had left seven settings changed on the TV: Reduce Motion on (no glides, and the wallpaper never blurred), dark theme, 24-hour clock, Extra Large text, Sleepy Welly, °C, Air Quality. All put back. `run.py` now saves every setting first and puts them back itself, also when stopped. The blur bug is fixed (`Spring.step` reports a jump, `SpringTest`) and installed.
-  - [ ] On the TV: the blur behind Home, Welly and All Apps and the frame gaps, with Reduce Motion off; then the blur once with it on.
   - [ ] The eval itself: set each setting to something else first, start something playing, and leave room for the 30 calls a minute (429 "Slow down"), then run it again.
   - [ ] Check: on "Who's Watching?" the tools act as whoever signed in last. Can a setting be changed there?
 - [ ] **5. The rest of 10.3**: CLAUDE-MCP-PLAN.md §9 on the TV. Done 2026-12-15 except what needs the owner (results in the plan's §9): 10 minutes of Netflix playing, Forget, the card in Claude Desktop, daylight and Reduce Motion. Fixed on the way: Undo on Claude's toast, "screensaver" finding the right row, the paused message's time, and `tv_open` of Welly starting the microphone.
@@ -226,7 +235,7 @@ Nothing from PRs 137–156 has been on the TCL yet: Phase 7 (waves A–J, For Yo
 
 ### 11b. A Home for everyone (PUBLIC-PLAN.md, the evidence in PUBLIC-REPORT.md; built 2026-12-16, not on a TV yet)
 - [x] The Home tab from your own rooms and accessories, Add Accessory, people and keys without a computer, the personal parts out of the repository, on Google TV, LG and Samsung.
-- [ ] **On the TCL, the personal build**: the floor plan and its four lights still work, the channel buttons still change the brightness, every profile is still there after the update. Installed 2026-12-16 as an update: every profile and photo kept, back by itself after a restart, no crash. Still to look at: the floor plan with the new build, a light switched from it, the channel buttons, smoothness.
+- [ ] **On the TCL, the personal build**: the floor plan and its four lights still work, the channel buttons still change the brightness, every profile is still there after the update. Installed 2026-12-16 as an update: every profile and photo kept, back by itself after a restart, no crash. Still to look at: "Finish first" 0.
 - [ ] **On a TV, the `--generic` build** (another TV, or after an export: it can't go over the personal one): setup, Add Accessory, hold OK, 60 fps with 12 accessories, TalkBack, Arabic once.
 - [ ] **A real device from each maker**: Hue, LIFX, WiZ, Shelly, WLED, newer Kasa, Home Assistant. Only pretend ones so far.
 - [ ] **Someone new sets it up** with nobody helping; what they ask is a bug.
