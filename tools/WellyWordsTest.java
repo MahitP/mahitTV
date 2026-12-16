@@ -97,6 +97,11 @@ public final class WellyWordsTest {
             {"dim my room and find a movie", "scene name=movie | search_titles kind=movie"},   // the Welly tab's button
             {"dim my room, find a comedy under two hours and play it", "scene name=movie | search_titles kind=movie genre=comedy max_runtime=120 | play"},
             {"mute, then turn off in an hour and a half", "volume action=mute | sleep_timer minutes=90"},
+            // a taste said in passing
+            {"My favourite movie is Dune", "remember kind=title about=dune like=true"}, {"my favorite actor is Tom Hanks", "remember kind=person about=tom hanks like=true"},
+            {"The Office is my comfort show", "remember kind=taste about=the office like=true"}, {"I'm a huge fan of heist movies", "remember kind=taste about=heist movies like=true"},
+            {"I'm obsessed with Severance", "remember kind=taste about=severance like=true"}, {"I'm so tired of horror", "remember kind=taste about=horror like=false"},
+            {"I'm tired of waiting", ""}, {"I'm into it", ""},
             // not for here
             {"why is the sky blue?", ""}, {"tell me a joke", ""}, {"", ""}, {"   ", ""}, {"welly", ""},
             {"turn the lights off and tell me a joke", ""}, {"set the volume to loud", ""}, {"set a timer for 500 hours", ""},
@@ -108,6 +113,9 @@ public final class WellyWordsTest {
         if (!WellyWords.personal(WellyWords.parse("I hate horror")) || WellyWords.personal(WellyWords.parse("lights off"))
                 || WellyWords.personal(WellyWords.parse("forget my reminders")) || !WellyWords.personal(WellyWords.parse("not for me")) || !WellyWords.personal(WellyWords.parse("delete movie night"))
                 || !WellyWords.routineName("Start the Movie Night routine!").equals("movie night")) throw new AssertionError("personal: only what they say about themselves");
+        checks++;
+        if (!WellyWords.chat(WellyWords.parse("I hate horror")) || !WellyWords.chat(WellyWords.parse("I loved that")) || WellyWords.chat(WellyWords.parse("forget that"))
+                || WellyWords.chat(WellyWords.parse("not for me"))) throw new AssertionError("chat: what a brain may react to");
         for (String y : new String[] {"yes", "Yes!", "yeah", "ok", "do it", "Yes, do it", "Ja"}) {
             checks++;
             if (!WellyWords.yes(y, "Ja")) throw new AssertionError("a yes: " + y);

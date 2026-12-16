@@ -44,9 +44,15 @@ final class WellyMemory {
         int id, like;
         String kind = "", text = "";
         long at;
+        /** Picked up from how they talk (notice), not said outright: a guess, and what they say always wins. */
+        boolean guess;
 
         /** As the model reads it. */
         String line() {
+            if (guess) {
+                if (kind.equals("moment")) return text + " (heard on " + new java.text.SimpleDateFormat("EEEE d MMMM", Locale.US).format(new java.util.Date(at)) + ")";
+                return like > 0 ? "Seems to like " + text : like < 0 ? "Seems not to like " + text : text;
+            }
             return kind.equals("name") ? "Call them " + text : kind.equals("talk") ? "How they want you to talk: " + text
                     : kind.equals("never") ? "Never show them: " + text : like > 0 ? "Likes " + text : like < 0 ? "Doesn't like " + text : text;
         }
@@ -75,7 +81,14 @@ final class WellyMemory {
     /** Routines, by name ("movie night") → their steps in plain words ("lights off and open netflix"), at most ROUTINES. */
     private final Map<String, String> routines = new java.util.LinkedHashMap<>();
     static final int ROUTINES = 10;
-    private long from, notMeAt, guessedAt, importedAt;
+    private long from, notMeAt, guessedAt, importedAt, talkedAt;
+    /** The genres they asked to see, {genre, when}: asking for comedies every week says something too. */
+    private final List<long[]> asked = new ArrayList<>();
+    /** Guesses they took back ("genre:27", "person:tom hanks"): never guessed again, unless they say it themselves. */
+    private final Set<String> wrong = new java.util.LinkedHashSet<>();
+    static final int NOTICED = 60, ASKED = 100, WRONG = 200;
+    /** Something going on in their life now ("an exam on Friday") is kept this long. */
+    private static final long MOMENT = 14 * DAY;
     private int nextId = 1;
     /** True once, on the first open after Welly learned to remember: it says so. */
     private boolean hello;
@@ -109,7 +122,9 @@ final class WellyMemory {
         diary.clear();
         talk = "auto";
         room = notMe = "";
-        from = notMeAt = guessedAt = importedAt = 0;
+        asked.clear();
+        wrong.clear();
+        from = notMeAt = guessedAt = importedAt = talkedAt = 0;
         learn = starts;
         hello = false;
         suggest = true;
@@ -133,6 +148,8 @@ final class WellyMemory {
         turns.clear();
         told.clear();
         diary.clear();
+        asked.clear();
+        wrong.clear();
         importedAt = 0;
         save();
     }
@@ -147,7 +164,17 @@ final class WellyMemory {
         if (text == null || text.trim().isEmpty()) return;
         turns.add(new String[] {role, secret(text) ? "(something private, not kept)" : text.trim()});
         while (turns.size() > TURNS) turns.remove(0);
+        talkedAt = System.currentTimeMillis();
+        for (Iterator<Told> i = told.iterator(); i.hasNext(); ) {
+            Told t = i.next();
+            if (t.kind.equals("moment") && talkedAt - t.at > MOMENT) i.remove();
+        }
         save();
+    }
+
+    /** When they last talked, 0 for never: a chat from yesterday isn't carried on as if it were now. */
+    synchronized long talkedAt() {
+        return talkedAt;
     }
 
     // MARK: - What they told it
@@ -158,9 +185,7 @@ final class WellyMemory {
 
     /** What they told it, as the model reads it. */
     synchronized List<String> facts() {
-        List<String> out = new ArrayList<>();
-        for (Told t : told) out.add(t.line());
-        return out;
+        return lines(false, TOLD);
     }
 
     /** Keeps it, in place of what they said about the same thing before. "" when kept, else SECRET or FULL. */
@@ -176,34 +201,137 @@ final class WellyMemory {
             return "";
         }
         drop(k, t);
+        if (told.size() >= TOLD) dropGuess();   // what they say comes before what was guessed
         if (told.size() >= TOLD) return FULL;
-        Told n = new Told();
-        n.id = nextId++;
-        n.kind = k;
-        n.text = t;
-        n.like = k.equals("never") ? -1 : Integer.signum(like);
-        n.at = now;
-        told.add(n);
+        wrong.remove(key(k, t));
+        add(k, t, k.equals("never") ? -1 : Integer.signum(like), now);
         save();
         return "";
+    }
+
+    private Told add(String kind, String text, int like, long now) {
+        Told n = new Told();
+        n.id = nextId++;
+        n.kind = kind;
+        n.text = text;
+        n.like = like;
+        n.at = now;
+        told.add(n);
+        return n;
+    }
+
+    // MARK: - What it noticed
+
+    private static final List<String> NOTICES = Arrays.asList("genre", "title", "franchise", "person", "team", "birthday", "bedtime", "length", "moment");
+
+    private static final String THINGS = "genre|title|franchise|person|team";
+
+    /** A guess's name, for telling two apart: "genre:27" whatever the word for it. What's about them is kept only as a hash: forgotten is forgotten. */
+    static String key(String kind, String text) {
+        if (!kind.matches(THINGS)) return kind + ":" + Integer.toHexString(text.toLowerCase(Locale.ROOT).hashCode());
+        int g = kind.equals("genre") ? Taste.genre(text) : 0;
+        return kind + ":" + (g > 0 ? String.valueOf(g) : text.toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * Keeps something picked up from how they talk. False when it isn't: learning is off, they said something about the same
+     * thing themselves, they took it back before, or it's nobody's business (secret, delicate).
+     */
+    synchronized boolean notice(String kind, String text, int like, long now) {
+        String t = text == null ? "" : text.trim(), k = NOTICES.contains(kind) ? kind : "other";
+        if (like == 0 && k.matches(THINGS)) k = "other";   // "quotes The Office at dinner": a habit, not a title
+        boolean thing = k.matches(THINGS);   // a name ("Doctor Who") isn't about them
+        if (t.isEmpty() || t.length() > 120 || !learning(now) || secret(t) || !thing && delicate(t) || wrong.contains(key(k, t))) return false;
+        int guesses = 0;
+        for (Told x : told) {
+            if (!x.guess && same(x, k, t)) return false;
+            if (x.guess) guesses++;
+        }
+        drop(k, t);
+        if (guesses >= NOTICED) dropGuess();
+        if (told.size() >= TOLD) return false;
+        add(k, t, Integer.signum(like), now).guess = true;
+        save();
+        return true;
+    }
+
+    /** The oldest guess goes. */
+    private void dropGuess() {
+        for (Iterator<Told> i = told.iterator(); i.hasNext(); ) {
+            if (!i.next().guess) continue;
+            i.remove();
+            return;
+        }
+    }
+
+    /** The newest `max` guesses, as the model reads them. */
+    synchronized List<String> noticed(int max) {
+        return lines(true, max);
+    }
+
+    /** "That's wrong": a guess (key) that isn't made again. */
+    synchronized void notThat(String key) {
+        wrong.add(key);
+        if (wrong.size() > WRONG) wrong.remove(wrong.iterator().next());
+        save();
+    }
+
+    synchronized Set<String> wrong() {
+        return new java.util.HashSet<>(wrong);
+    }
+
+    /** They asked for this genre; once a day at most, so "another one" doesn't count again. */
+    synchronized void ask(int genre, long now) {
+        if (genre <= 0 || !learning(now)) return;
+        for (long[] a : asked) if (a[0] == genre && now - a[1] < AGAIN) return;
+        asked.add(new long[] {genre, now});
+        while (asked.size() > ASKED) asked.remove(0);
+        save();
+    }
+
+    synchronized List<long[]> asked() {
+        return new ArrayList<>(asked);
+    }
+
+    private static final Pattern DELICATE = Pattern.compile("(?i)\\b(?:insomnia|sleep(?:s|ing)? (?:poorly|badly|issues?|problems?|troubles?)|(?:can'?t|trouble|hard time) sleep(?:ing)?|sick|ill|pains?|injur\\w*|headaches?|migraines?|diet\\w*|weight|calories|allerg\\w*|period|"
+            + "depress\\w*|anxiety|anxious|diagnos\\w*|medicat\\w*|medicine|illness|disease|cancer|diabet\\w*|adhd|autis\\w*|"
+            + "therap\\w*|pregnan\\w*|surgery|hospital|doctor|suicid\\w*|drunk|alcohol\\w*|drugs?|salary|debts?|loans?|mortgage|broke|bankrupt\\w*|"
+            + "christian\\w*|catholic\\w*|muslim\\w*|islam\\w*|hindu\\w*|jew(?:s|ish)?|buddhis\\w*|atheis\\w*|religio\\w*|church|mosque|temple|"
+            + "republicans?|democrats?|liberals?|conservatives?|politic\\w*|vot(?:e|es|ed|ing)|trump|biden|"
+            + "girlfriend|boyfriend|crush|dating|divorc\\w*|break ?up|broke up|affair|gay|lesbian|bisexual|trans(?:gender)?)\\b");
+
+    /**
+     * Health, money, religion, politics and relationships are never picked up quietly; a person may still tell Welly. Pure.
+     * shortcut: English words, behind the prompt's own rule; add a language if a brain is seen noticing these in one.
+     */
+    static boolean delicate(String text) {
+        return DELICATE.matcher(text).find();
+    }
+
+    private List<String> lines(boolean guess, int max) {
+        List<String> out = new ArrayList<>();
+        for (int i = told.size() - 1; i >= 0 && out.size() < max; i--) if (told.get(i).guess == guess) out.add(0, told.get(i).line());
+        return out;
     }
 
     /** What was said before about the same thing: one of ONE, the same genre, or the same words. `text` null: all of the kind. */
     private void drop(String kind, String text) {
         for (Iterator<Told> i = told.iterator(); i.hasNext(); ) {
-            Told t = i.next();
-            boolean same = t.kind.equals(kind) && (text == null || ONE.contains(kind)) || text != null && t.text.equalsIgnoreCase(text)
-                    || text != null && kind.equals("genre") && t.kind.equals("genre") && Taste.genre(text) > 0 && Taste.genre(text) == Taste.genre(t.text);
-            if (same) i.remove();
+            if (same(i.next(), kind, text)) i.remove();
         }
+    }
+
+    private static boolean same(Told t, String kind, String text) {
+        return t.kind.equals(kind) && (text == null || ONE.contains(kind)) || text != null && t.text.equalsIgnoreCase(text)
+                || text != null && kind.equals("genre") && t.kind.equals("genre") && Taste.genre(text) > 0 && Taste.genre(text) == Taste.genre(t.text);
     }
 
     /** "Welly, forget that": the newest goes. Returns it, or null when there was none. */
     synchronized String forgetLast() {
         if (told.isEmpty()) return null;
-        String f = told.remove(told.size() - 1).line();
-        save();
-        return f;
+        Told t = told.remove(told.size() - 1);
+        notThat(key(t.kind, t.text));   // nor picked up again from this same chat
+        return t.line();
     }
 
     /** "Forget that I like football": every line with all of those words (the small ones aside). Returns them. */
@@ -216,14 +344,18 @@ final class WellyMemory {
             if (!words(t.line()).containsAll(words)) continue;
             gone.add(t.line());
             i.remove();
+            notThat(key(t.kind, t.text));
         }
-        if (!gone.isEmpty()) save();
         return gone;
     }
 
     synchronized void forget(int id) {
-        for (Iterator<Told> i = told.iterator(); i.hasNext(); ) if (i.next().id == id) i.remove();
-        save();
+        for (Iterator<Told> i = told.iterator(); i.hasNext(); ) {
+            Told t = i.next();
+            if (t.id != id) continue;
+            i.remove();
+            notThat(key(t.kind, t.text));
+        }
     }
 
     private static final List<String> SMALL = Arrays.asList("i", "i'm", "that", "the", "a", "an", "my", "is", "am", "to", "of", "about", "me", "like",
@@ -339,9 +471,7 @@ final class WellyMemory {
 
     /** What they told it, as the model reads it: the newest `max`. */
     synchronized List<String> facts(int max) {
-        List<String> out = new ArrayList<>();
-        for (int i = Math.max(0, told.size() - max); i < told.size(); i++) out.add(told.get(i).line());
-        return out;
+        return lines(false, max);
     }
 
     /** A guess may be asked about once a day ("You seem to like heist films. Right?"). */
@@ -523,6 +653,7 @@ final class WellyMemory {
             n.text = e.optString("text");
             n.like = e.optInt("like");
             n.at = e.optLong("at");
+            n.guess = e.optInt("guess") == 1;
             nextId = Math.max(nextId, n.id + 1);
             told.add(n);
         }
@@ -560,7 +691,15 @@ final class WellyMemory {
         notMeAt = o.optLong("notMeAt");
         guessedAt = o.optLong("guessedAt");
         importedAt = o.optLong("importedAt");
-        hello = o.optBoolean("hello");
+        talkedAt = o.optLong("talkedAt");
+        a = o.optJSONArray("asked");
+        for (int i = 0; a != null && i < a.length(); i++) {
+            JSONArray e = a.optJSONArray(i);
+            if (e != null) asked.add(new long[] {e.optLong(0), e.optLong(1)});
+        }
+        a = o.optJSONArray("wrong");
+        for (int i = 0; a != null && i < a.length(); i++) wrong.add(a.optString(i));
+        hello = o.optBoolean("hello") || o.optInt("v") < 3;   // 3: it picks things up as they talk, so it says so once
         suggest = o.optBoolean("suggest", true);
         JSONArray rs = o.optJSONArray("routines");
         for (int i = 0; rs != null && i < rs.length() && routines.size() < ROUTINES; i++) {
@@ -570,14 +709,20 @@ final class WellyMemory {
     }
 
     private JSONObject json() throws JSONException {
-        JSONObject o = new JSONObject().put("v", 2).put("talk", talk).put("room", room).put("learn", learn).put("from", from)
+        JSONObject o = new JSONObject().put("v", 3).put("talkedAt", talkedAt).put("wrong", new JSONArray(wrong)).put("talk", talk).put("room", room).put("learn", learn).put("from", from)
                 .put("notMe", notMe).put("notMeAt", notMeAt).put("guessedAt", guessedAt).put("importedAt", importedAt).put("hello", hello).put("suggest", suggest);
         JSONArray rs = new JSONArray();
         for (Map.Entry<String, String> e : routines.entrySet()) rs.put(new JSONObject().put("n", e.getKey()).put("s", e.getValue()));
         o.put("routines", rs);
         JSONArray t = new JSONArray(), a = new JSONArray(), d = new JSONArray();
         for (String[] e : turns) t.put(new JSONObject().put("role", e[0]).put("text", e[1]));
-        for (Told n : told) a.put(new JSONObject().put("id", n.id).put("kind", n.kind).put("text", n.text).put("like", n.like).put("at", n.at));
+        for (Told n : told) {
+            JSONObject e = new JSONObject().put("id", n.id).put("kind", n.kind).put("text", n.text).put("like", n.like).put("at", n.at);
+            a.put(n.guess ? e.put("guess", 1) : e);
+        }
+        JSONArray as = new JSONArray();
+        for (long[] e : asked) as.put(new JSONArray().put(e[0]).put(e[1]));
+        o.put("asked", as);
         for (Seen s : diary) {
             JSONObject e = new JSONObject().put("at", s.at).put("k", s.kind).put("t", s.title).put("a", s.app);   // what's empty is left out
             if (s.tmdb > 0) e.put("id", s.tmdb);

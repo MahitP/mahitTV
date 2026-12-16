@@ -54,7 +54,13 @@ All of these need the TV on and reachable (home Wi-Fi, or Tailscale once 10.2b i
   - "Call me Max", "I hate horror", "what do you remember about me?", "forget that", "stop learning": answered at once, and Settings › Welly › What Welly Remembers lists the lines (OK forgets one).
   - Settings › Welly › Where Welly Thinks: On This TV for one profile; "open Netflix", "weather", "NBA scores", "lights off" still work, "pause" says it's Google TV only; Guest has no Online.
   - With Gemini: a question naming another profile; the answer shows the real name back (the request carries only marks).
-- [ ] **13. 10.7**: fix what was found, then the TV back to its input and asleep.
+- [ ] **13. Welly AI, step 6: learns from context, talks like a person** (built 2026-12-15, never seen on the TV), on the latest build:
+  - Just chat as the manager: "ugh, not another superhero movie", "I've got an exam on Friday", "we quote The Office every night". The answers sound like a person and don't say "I'll remember that"; Settings › Welly › What Welly Noticed lists them.
+  - OK on one of those lines forgets it, and saying the same thing again doesn't bring it back. "I hate horror" goes to What Welly Remembers instead, with a natural reply.
+  - "My doctor says I should sleep more" leaves nothing behind. Learn From What I Watch off: nothing new is noticed. Guest and Kids: nothing at all, and Kids have no What Welly Noticed row.
+  - The line under the hello on a day one of your shows has a new episode, and on a day your team plays (tell it your team first).
+  - How long an answer takes when it notices something without answering in the same message (one more round).
+- [ ] **14. 10.7**: fix what was found, then the TV back to its input and asleep.
 
 Done without the TV on 2026-12-15, all passing: `tools/check.sh`, DuoRemote's tests, the eval list's `--check`, Samsung signing, and Search's capsule in the web preview in all 27 languages and in the lite look. Not for now: section 11's certificate and social preview, and section 12.
 

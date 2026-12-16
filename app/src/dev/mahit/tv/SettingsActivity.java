@@ -2109,7 +2109,7 @@ public class SettingsActivity extends Activity {
                 R_TV_NAME = 425, R_TV_MODEL = 426, R_TV_ANDROID = 427, R_TV_VERSION = 428, R_TV_IP = 429, R_TV_STORAGE = 430,
                 R_TV_UPTIME = 431, R_KIDS_LIMIT = 432, R_TIP = 440, TIP_MAX = 20,
                 // What Welly keeps for the profile using Settings (WellyMemory): learning, what it was told, its voice and their room.
-                R_LEARN = 433, R_TOLD = 434, R_TALK = 435, R_ROOM = 436, R_SUGGEST = 437, R_ROUTINES = 438,
+                R_LEARN = 433, R_TOLD = 434, R_TALK = 435, R_ROOM = 436, R_SUGGEST = 437, R_ROUTINES = 438, R_NOTICED = 439,
                 // Youngest Kids for each kids profile (Kids.little): R_LITTLE + its place in ProfileManager.all.
                 R_LITTLE = 472, LITTLE_MAX = 8,
                 // Connect Claude (ClaudeLink): Allow Claude, Pair a Computer, the activity, Pause, and each computer (R_CLAUDE_PC + i).
@@ -2319,7 +2319,9 @@ public class SettingsActivity extends Activity {
                     ProfileManager.Profile me = ProfileManager.current(c);
                     if (!me.guest()) {   // Guest's Welly keeps nothing
                         if (!me.kids()) add(R_LEARN);   // a child's stays off (WellyMemory)
-                        add(R_TOLD, R_TALK, R_SUGGEST, R_ROUTINES);
+                        add(R_TOLD);
+                        if (!me.kids()) add(R_NOTICED);
+                        add(R_TALK, R_SUGGEST, R_ROUTINES);
                         // A child choosing their parents' room would get its lights (WellyRules): not theirs to set.
                         if (!me.kids() && !WellyLearn.rooms(c).isEmpty()) add(R_ROOM);
                     }
@@ -2722,7 +2724,11 @@ public class SettingsActivity extends Activity {
             }
             switch (id) {
                 case R_TOLD: {
-                    int n = WellyMemory.of(c, ProfileManager.current(c)).told().size();
+                    int n = Catalog.told(c, false).size();
+                    return n == 0 ? Ui.tr("Nothing yet") : String.valueOf(n);
+                }
+                case R_NOTICED: {
+                    int n = Catalog.told(c, true).size();
                     return n == 0 ? Ui.tr("Nothing yet") : String.valueOf(n);
                 }
                 case R_ROUTINES: {
@@ -2933,7 +2939,7 @@ public class SettingsActivity extends Activity {
                 case R_THEME: case R_TEMPERATURE: case R_FORECAST: case R_SAVER_STYLE: case R_SAVER_SCENE: case R_SAVER_CLOCK: case R_CLOCK_COLOR:
                 case R_PERFORMANCE: case R_CHARACTER:
                 case R_GLASS: case R_SETTINGS_STYLE: case R_SHELF_MODE: case R_TEXT_SIZE: case R_CLOCK: case R_POWER_ON: case R_PHOTO_SOURCE:
-                case R_LOCK_WITH: case R_GLOW_STYLE: case R_HOLIDAY: case R_WEATHER_FX: case R_BEDTIME: case R_TOLD: case R_ROUTINES: case R_TALK: case R_ROOM:
+                case R_LOCK_WITH: case R_GLOW_STYLE: case R_HOLIDAY: case R_WEATHER_FX: case R_BEDTIME: case R_TOLD: case R_NOTICED: case R_ROUTINES: case R_TALK: case R_ROOM:
                 case R_GLANCE_COUNTDOWN: case R_GLANCE_NEWS: case R_GLANCE_SCORES: case R_GLANCE_BINS: case R_GLANCE_CLOCK1: case R_GLANCE_CLOCK2: case R_GLANCE_CLOCK3:
                     return true;
                 default:
@@ -5253,6 +5259,7 @@ public class SettingsActivity extends Activity {
                     e("welly.ollama", R_OLLAMA, S_WELLY, RD, "ollama fallback"),
                     e("welly.learning", R_LEARN, S_WELLY, S, "learning learn taste what i watch"),
                     e("welly.remembers", R_TOLD, S_WELLY, N, "what welly remembers memory told facts"),
+                    e("welly.noticed", R_NOTICED, S_WELLY, N, "what welly noticed picked up guesses taste"),
                     e("welly.suggestions", R_SUGGEST, S_WELLY, S, "suggestions line hello welly speaks first"),
                     e("welly.routines", R_ROUTINES, S_WELLY, N, "routines movie night several steps"),
                     e("welly.voice", R_TALK, S_WELLY, C, "voice how welly talks tone warm witty brief calm"),
@@ -5317,9 +5324,20 @@ public class SettingsActivity extends Activity {
 
             /** One thing Welly was told, as What Welly Remembers lists it. */
             static String toldName(WellyMemory.Told t) {
+                if (t.guess && t.like > 0) return Ui.trf("You seem to like {thing}", "thing", t.text);
+                if (t.guess && t.like < 0) return Ui.trf("You don’t seem to like {thing}", "thing", t.text);
                 if (t.kind.equals("name")) return Ui.trf("Call me {name}", "name", t.text);
                 if (t.kind.equals("never")) return Ui.trf("Never show me {thing}", "thing", t.text);
                 return t.like > 0 ? Ui.trf("I like {thing}", "thing", t.text) : t.like < 0 ? Ui.trf("I don’t like {thing}", "thing", t.text) : t.text;
+            }
+
+            /** {what forgets it, the line}: what they told Welly, or what it picked up and guesses from what they watch. */
+            static List<String[]> told(Context c, boolean guess) {
+                WellyMemory m = WellyMemory.of(c, ProfileManager.current(c));
+                List<String[]> l = new ArrayList<>();
+                for (WellyMemory.Told t : m.told()) if (t.guess == guess) l.add(new String[] {String.valueOf(t.id), toldName(t)});
+                if (guess) l.addAll(WellyLearn.guesses(m));
+                return l;
             }
 
             /** A choice row's value as its name (or the value). */
@@ -5687,6 +5705,7 @@ public class SettingsActivity extends Activity {
                     case R_LEARN: return Ui.tr("Learn From What I Watch");
                     case R_TOLD: return Ui.tr("What Welly Remembers");
                     case R_SUGGEST: return Ui.tr("Suggestions");
+                    case R_NOTICED: return Ui.tr("What Welly Noticed");
                     case R_ROUTINES: return Ui.tr("Routines");
                     case R_TALK: return Ui.tr("How Welly Talks");
                     case R_ROOM: return Ui.tr("My Room");
@@ -5828,7 +5847,8 @@ public class SettingsActivity extends Activity {
                 }
                 switch (id) {
                     case R_TOLD:   // OK on one forgets it
-                        for (WellyMemory.Told t : WellyMemory.of(c, ProfileManager.current(c)).told()) l.add(new String[] {String.valueOf(t.id), toldName(t)});
+                    case R_NOTICED:
+                        l.addAll(told(c, id == R_NOTICED));
                         if (l.isEmpty()) l.add(new String[] {"", Ui.tr("Nothing yet")});
                         break;
                     case R_ROUTINES:   // OK on one deletes it
@@ -6012,8 +6032,12 @@ public class SettingsActivity extends Activity {
                 switch (id) {
                     case R_CLOCK: Prefs.setClockFormat(v); break;
                     case R_TOLD:
-                        if (!v.isEmpty()) WellyMemory.of(c, ProfileManager.current(c)).forget(Integer.parseInt(v));
+                    case R_NOTICED: {
+                        WellyMemory m = WellyMemory.of(c, ProfileManager.current(c));
+                        if (v.matches("\\d+")) m.forget(Integer.parseInt(v));
+                        else if (!v.isEmpty()) m.notThat(v);   // a guess from what they watch: not made again
                         break;
+                    }
                     case R_ROUTINES:
                         if (!v.isEmpty()) WellyMemory.of(c, ProfileManager.current(c)).dropRoutine(v);
                         break;

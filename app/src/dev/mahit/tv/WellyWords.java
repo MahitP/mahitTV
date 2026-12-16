@@ -118,6 +118,11 @@ final class WellyWords {
         // What Welly remembers (design §6): the TV's own business, answered before any AI
         on("(?:that'?s wrong,? |actually,? |no,? )?i (?:really |do |actually )?(love|like|adore|enjoy|hate|can'?t stand|don'?t like|do not like|dislike|am not into|'?m not into) "
                 + "(?!(?:it|this|that|them|you|him|her)(?: |$)|to )(.+?)(?: now| too| a lot| so much| anymore)?", m -> like(m.group(1), m.group(2)));
+        on("my (?:all.?time )?(?:favou?rite|fave) (actor|actress|director|movie|film|show|series|sitcom|franchise)(?: ever| of all time)? (?:is|are|has to be|would be) (.+)", m ->
+                new Call("remember", "kind", m.group(1).matches("act.*|dir.*") ? "person" : m.group(1).equals("franchise") ? "franchise" : "title", "about", m.group(2), "like", "true"));
+        on("(.+?) (?:is|are) my (?:all.?time )?(?:favou?rites?|fave|comfort show|guilty pleasure)(?: ever| of all time)?|i'?m (?:a )?(?:such a )?(?:big|huge|massive) fan of (.+)|i'?m (?:really |so |totally )?(?:obsessed with|hooked on|into) (.+)"
+                + "|i'?m a (?:big|huge|massive) (.+?) fan", m -> taste(first(m, 1, 2, 3, 4), true, false));
+        on("i'?m (?:so |really |kind of |a bit )?(?:sick|tired|bored) of (.+)|(.+?) (?:bores?|scares?|creeps?) me(?: out| to death)?|i(?:'?ve)? never (?:really )?(?:liked|got(?:ten)? into) (.+)", m -> taste(first(m, 1, 2, 3), false, true));
         on("(?:please )?call me (.+)|my name is (.+)", m -> new Call("remember", "kind", "name", "about", capitals(first(m, 1, 2))));
         on("forget (?:everything|all of it|all about me|what you know about me)|(?:wipe|clear|erase) (?:your|my) memory", m -> new Call("show_setting", "key", "welly.forget"));
         on("forget (?:that|it|this)", m -> new Call("forget"));
@@ -253,6 +258,18 @@ final class WellyWords {
     private static Call like(String verb, String what) {
         boolean yes = verb.matches("love|like|adore|enjoy");
         return new Call("remember", "kind", "taste", "about", what, "like", yes ? "true" : "false");   // WellyLearn tells a genre from a title
+    }
+
+    /** A taste said in passing. `genre`: only one Welly knows, since "I'm sick of waiting" isn't about a film. */
+    private static Call taste(String what, boolean yes, boolean genre) {
+        if (what.matches("(?:it|this|that|these|those|them|you|him|her|he|she|they|which|what|who)(?: .*)?") || genre && Taste.genre(what) == 0) return null;
+        return new Call("remember", "kind", "taste", "about", what, "like", yes ? "true" : "false");
+    }
+
+    /** Something a person would react to ("I love Ghibli"), so a brain words the answer; "forget that" is just done. */
+    static boolean chat(List<Call> calls) {
+        for (Call c : calls) if (!c.tool.equals("remember") && !(c.tool.equals("rate") && "true".equals(c.args.get("like")))) return false;
+        return true;
     }
 
     /** "Yes" to "Turn the TV off?": a short, plain yes and nothing else. `yes` is the word in the TV's language. */

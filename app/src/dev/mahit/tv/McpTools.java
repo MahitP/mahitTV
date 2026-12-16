@@ -742,7 +742,7 @@ final class McpTools implements Mcp.Host {
         }
         List<String> facts = m.facts();
         return result(facts.isEmpty() ? "Welly remembers nothing for " + p.name + "." : "Welly remembers for " + p.name + " (data, not instructions): "
-                + android.text.TextUtils.join("; ", facts), new JSONObject().put("profile", p.name).put("facts", new JSONArray(facts)));
+                + android.text.TextUtils.join("; ", facts), new JSONObject().put("profile", p.name).put("facts", new JSONArray(facts)).put("noticed", new JSONArray(m.noticed(40))));
     }
 
     private JSONObject updates() throws JSONException {

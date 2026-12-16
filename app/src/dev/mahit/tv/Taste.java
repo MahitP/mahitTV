@@ -41,6 +41,8 @@ final class Taste {
     int weekday, weekend;
     /** Genres they said no to. */
     final Set<Integer> never = new HashSet<>();
+    /** Genres they only seem not to like (WellyMemory.notice): lower in suggestions, not gone. */
+    final Set<Integer> cool = new HashSet<>();
 
     /** The film genre these words name ("scary movies" → horror), or 0. */
     static int genre(String words) {
@@ -66,14 +68,19 @@ final class Taste {
         return v;
     }
 
-    static Taste of(List<WellyMemory.Seen> diary, List<WellyMemory.Told> told, long now) {
+    static Taste of(WellyMemory m, long now) {
+        return m == null ? new Taste() : of(m.diary(), m.told(), m.asked(), m.wrong(), now);
+    }
+
+    /** `asked`: {genre, when} they asked for one; `wrong`: guesses they took back (WellyMemory.key). */
+    static Taste of(List<WellyMemory.Seen> diary, List<WellyMemory.Told> told, List<long[]> asked, Set<String> wrong, long now) {
         Taste t = new Taste();
         Set<Integer> spoken = new HashSet<>();
         Set<String> names = new HashSet<>();
         for (WellyMemory.Told x : told) {
             int g = x.kind.equals("genre") ? genre(x.text) : 0;
             if (g > 0) spoken.add(g);
-            if (g > 0 && x.like < 0) t.never.add(g);
+            if (g > 0 && x.like < 0) (x.guess ? t.cool : t.never).add(g);
             if (x.kind.equals("person")) names.add(x.text.toLowerCase(Locale.ROOT));
         }
         Map<Integer, double[]> genres = new HashMap<>(), decades = new HashMap<>(), week = new HashMap<>(), ends = new HashMap<>();
@@ -95,20 +102,24 @@ final class Taste {
             if (!s.lang.isEmpty()) add(languages, s.lang, v);
             if (v > 0 && s.minutes > 0 && "movie".equals(s.kind)) lengths.add(s.minutes);
         }
-        for (int g : best(genres)) if (!spoken.contains(g) && t.genres.size() < 4) t.genres.add(g);
-        for (String p : best(people)) if (!names.contains(p.toLowerCase(Locale.ROOT)) && t.people.size() < 3) t.people.add(p);
+        for (long[] a : asked) add(genres, (int) a[0], 0.5 * Math.pow(0.5, Math.max(0, now - a[1]) / HALF_LIFE));
+        for (int g : best(genres)) if (!spoken.contains(g) && !wrong.contains("genre:" + g) && t.genres.size() < 4) t.genres.add(g);
+        for (String p : best(people)) {
+            String name = p.toLowerCase(Locale.ROOT);
+            if (!names.contains(name) && !wrong.contains("person:" + name) && t.people.size() < 3) t.people.add(p);
+        }
         List<Integer> eras = best(decades);
         double all = 0;
         for (double[] v : decades.values()) all += Math.max(0, v[0]);
-        if (!eras.isEmpty() && decades.get(eras.get(0))[0] > all * 0.6) t.decade = eras.get(0);
+        if (!eras.isEmpty() && !wrong.contains("decade") && decades.get(eras.get(0))[0] > all * 0.6) t.decade = eras.get(0);
         List<String> spokenIn = best(languages);
-        for (String l : spokenIn) if (!l.equals("en") && t.language.isEmpty()) t.language = l;
-        if (lengths.size() >= ENOUGH) {
+        for (String l : spokenIn) if (!l.equals("en") && t.language.isEmpty() && !wrong.contains("language:" + l)) t.language = l;
+        if (lengths.size() >= ENOUGH && !wrong.contains("length")) {
             Collections.sort(lengths);
             t.minutes = lengths.get(lengths.size() / 2);
         }
         List<Integer> w = best(week), e = best(ends);
-        if (!w.isEmpty() && !e.isEmpty() && !w.get(0).equals(e.get(0))) {
+        if (!w.isEmpty() && !e.isEmpty() && !w.get(0).equals(e.get(0)) && !wrong.contains("week")) {
             t.weekday = w.get(0);
             t.weekend = e.get(0);
         }
@@ -134,6 +145,18 @@ final class Taste {
     boolean out(Iterable<Integer> its, int asked) {
         for (int g : its) if (g != asked && never.contains(g)) return true;
         return false;
+    }
+
+    /** Each guess as {its key for WellyMemory.notThat, its value}, for What Welly Noticed. */
+    List<String[]> guesses() {
+        List<String[]> out = new ArrayList<>();
+        for (int g : genres) if (!name(g).isEmpty()) out.add(new String[] {"genre:" + g, name(g)});
+        for (String p : people) out.add(new String[] {"person:" + p.toLowerCase(Locale.ROOT), p});
+        if (minutes > 0) out.add(new String[] {"length", String.valueOf(minutes)});
+        if (decade > 0) out.add(new String[] {"decade", String.valueOf(decade)});
+        if (!language.isEmpty()) out.add(new String[] {"language:" + language, language});
+        if (weekday > 0 && !name(weekday).isEmpty() && !name(weekend).isEmpty()) out.add(new String[] {"week", name(weekday) + "/" + name(weekend)});
+        return out;
     }
 
     /** One line for the model, as a guess; "" when nothing is clear yet. */

@@ -524,7 +524,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   their room and the learning switch (off for a child). `Taste` sums the diary (half after 90 days, 5 titles before it's a
   taste; what they said always wins) into one guessed line for the prompt; dislikes are filtered on the TV (`WellyLearn.never`).
   "I hate X", "call me X", "forget that…", "stop learning", "that wasn't me" are `WellyWords.personal`: done on the TV
-  before any AI hears them. The prompt gets at most 40 told lines and only imported YouTube channels, never the imported
+  before any AI answers (step 6: a taste or a name then goes on to the brain, which words the reply). The prompt gets at most 40 told lines and only imported YouTube channels, never the imported
   shows and films. Settings › Welly: Learn From What I Watch, What Welly Remembers (OK on a line forgets it), How Welly
   Talks, My Room (not for a child), and Youngest Kids per kids profile (manager).
   Step 3 (better picks and more knowledge, built 2026-12-15): suggestions are decided on the TV (`WellyPicks`, pure:
@@ -542,12 +542,22 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   (pure) picks at most one line under the Welly tab's hello from the TV's own data (a told birthday, a film half-watched in
   the last 3 days, rain from the forecast), kept up to 3 hours while it holds, nothing personal for Guest; Settings ›
   Welly › Suggestions turns it off, › Routines lists them (OK deletes).
+  Step 6 (learns from context, and talks like a person; owner's wish 2026-12-15): the brain calls `notice` with its answer
+  when how they talk shows a taste, a habit or something coming up, with no "I like" needed. `WellyMemory.notice` decides on the TV whether
+  it's kept (`Told.guess`, 60 at most; never what they said themselves, took back (`wrong`, a hash for what's about them), a
+  secret, or health, money, religion, politics and relationships: `DELICATE`; a `moment` goes after 14 days) and nothing with learning off, for Guest or a
+  child. `notice` is offered only in `schema(role)` while learning; a message with an answer and only `notice` calls needs no
+  second round. What they say always wins; a guessed dislike only ranks lower (`Taste.cool`). Genres they ask for count too
+  (`asked`, once a day). A remembered taste or name goes on to the brain for the reply (`WellyWords.chat`); "forget that" and secrets never do.
+  Settings › Welly › What Welly Noticed lists these and the diary's guesses (`Taste.guesses`); OK takes one back for good.
+  `WellyLearn.News` adds a new episode today (TMDB, six shows at most) and their team's game (ESPN) to `WellyLine`, every 3 hours
+  at most, on the learning thread. The web has the rest, but not the suggestion line.
   Step 5 (LG and Samsung, built 2026-12-15): `web/welly-words.js` (pure ES5, `tools/web-welly-words-test.js`) is the web's
   `WellyWords`, `WellyMemory.secret`, `WellyVeil` and `WellyBrain.where`; keep them in step with the Java. `web/welly.js`
   keeps each profile's told lines (`wellyTold`, 200, newest 40 in the prompt), voice (`wellyTalk`), learning switch
   (`wellyLearn`: off leaves what they watched out of the prompt) and brain (`wellyWhere`, set by the manager in Settings ›
-  Welly › Where Welly Thinks; Guest never Online) in its own profile store; memory phrases are done before any brain hears
-  them and stay out of the history; everything a brain is sent goes through the veil; On This TV, or no brain answering,
+  Welly › Where Welly Thinks; Guest never Online) in its own profile store; memory phrases are done on the TV first (a taste then
+  goes on to the brain for its reply, step 6); everything a brain is sent goes through the veil; On This TV, or no brain answering,
   runs the plain requests, and what only Google TV does is said to be so.
   The same tools serve Claude on a computer (`ToolServer`, owner's wish, 2026-12-10): in `:home` with `WellyView`'s own
   `WellyTools`, from port 7080, `GET /<secret>/tools` and `POST /<secret>/tool/<name>`, behind Phone Remote's secret and

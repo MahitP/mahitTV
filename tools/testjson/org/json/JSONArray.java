@@ -9,6 +9,8 @@ public class JSONArray {
 
     public JSONArray() {}
 
+    public JSONArray(java.util.Collection<?> all) { values.addAll(all); }
+
     public JSONArray(String json) throws JSONException {
         Object v = new JSONObject.Parser(json).value();
         if (!(v instanceof JSONArray)) throw new JSONException("not an array");
@@ -21,6 +23,8 @@ public class JSONArray {
         Object v = opt(i);
         return v == null || v == JSONObject.NULL ? fallback : String.valueOf(v);
     }
+
+    public long optLong(int i) { return opt(i) instanceof Number ? ((Number) opt(i)).longValue() : 0; }
 
     public boolean optBoolean(int i) { return Boolean.TRUE.equals(opt(i)); }
 

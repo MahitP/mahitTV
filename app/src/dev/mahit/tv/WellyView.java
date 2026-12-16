@@ -839,7 +839,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
                 texts();
                 updateLines();
             }
-            brain.learn();
+            brain.learn(() -> main.post(this::aside));
             aside();
             return;
         }
@@ -848,7 +848,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         memory = WellyMemory.of(activity, p);   // Guest: a new, empty one every time
         person = memory.name().isEmpty() ? p.name : memory.name();   // "call me Max"
         brain.setPerson(memory, p);
-        brain.learn();
+        brain.learn(() -> main.post(this::aside));   // today's news may have a better line
         aside = "";
         aside();
         if (changed) fresh();
@@ -894,6 +894,11 @@ final class WellyView extends View implements Choreographer.FrameCallback {
                 break;   // only the newest film
             }
         }
+        WellyLearn.News news = p.guest() ? null : tools.learn.news(p);
+        if (news != null) {
+            f.show = news.show;
+            f.gameAt = news.gameAt;
+        }
         HomeData.Weather w = HomeData.get(activity).weather;
         f.rainAt = WellyLine.rainAt(w.hours24, w.hour24Code, now);
         String kind = WellyLine.pick(f, asideKind, asideAt, now, p.guest());
@@ -904,10 +909,15 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         switch (kind) {
             case "birthday": return Ui.tr("Happy birthday!");
             case "film": return Ui.trf("{n} min left of {title}.", "n", f.filmLeft, "title", f.film);
-            case "rain": return Ui.trf("Rain from {time}.", "time",
-                    java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, Ui.locale()).format(new java.util.Date(f.rainAt)));
+            case "game": return Ui.trf("{team} vs {other}, today at {time}.", "team", news.team, "other", news.against, "time", clock(news.gameAt));
+            case "episode": return Ui.trf("New episode of {title} today.", "title", f.show);
+            case "rain": return Ui.trf("Rain from {time}.", "time", clock(f.rainAt));
             default: return "";
         }
+    }
+
+    private static String clock(long at) {
+        return java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, Ui.locale()).format(new java.util.Date(at));
     }
 
     /** Back to the greeting: no reply, no cards, no question; an answer still on its way is dropped. */

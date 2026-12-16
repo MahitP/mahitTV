@@ -30,6 +30,12 @@ is('turn on all the lights', 'lights on=true room=all');
 is('lights on', 'lights on=true room=');
 is('pick up where I left off', 'continue_watching');
 is('tell me a joke', '');
+is('My favourite movie is Dune', 'remember kind=taste about=dune like=1');
+is("I'm obsessed with Severance", 'remember kind=taste about=severance like=1');
+is("I'm so sick of superhero origin stories", '');
+is("I'm tired of horror", 'remember kind=taste about=horror like=-1');
+is("I'm into it", '');
+ok(W.chat(W.parse('I love Dune')) && !W.chat(W.parse('forget that')), 'what a brain may react to');
 ok(W.personal(W.parse('call me Max')) && !W.personal(W.parse('open netflix')), 'personal');
 ok(W.googleTvOnly('pause') && W.googleTvOnly('turn the volume up') && W.googleTvOnly('When I say movie night, lights off') &&
   W.googleTvOnly('find me a heist movie') && !W.googleTvOnly('tell me a joke'), 'Google TV only');
@@ -42,6 +48,11 @@ ok(W.tell(list, 'name', 'Max', 0, 1) === '' && W.tell(list, 'name', 'Maxi', 0, 2
 ok(W.tell(list, 'taste', 'horror', -1, 3) === '' && W.line(list[1]) === "Doesn't like horror", 'a dislike');
 ok(W.tell(list, 'other', 'my pin is 1234', 0, 4) === 'secret' && list.length === 2, 'no secrets kept');
 ok(W.forget(list, 'horr').length === 1 && list.length === 1 && W.forget(list).length === 1 && list.length === 0, 'forget');
+ok(W.notice(list, [], 'genre', 'heist films', 1, 5) && W.line(list[0]) === 'Seems to like heist films', 'picked up');
+ok(!W.notice(list, [W.mark('cats')], 'title', 'Cats', 1, 6) && !W.notice(list, [], 'other', 'has a doctor appointment', 0, 6) &&
+  W.notice(list, [], 'title', 'Doctor Who', 1, 6), 'not what they took back, nor their health');
+ok(W.tell(list, 'taste', 'heist films', -1, 7) === '' && !W.notice(list, [], 'genre', 'heist films', 1, 8) && list.length === 2, 'what they say wins');
+list.length = 0;
 for (var i = 0; i < W.TOLD; i++) W.tell(list, 'other', 'fact ' + i, 0, i);
 ok(W.tell(list, 'other', 'one more', 0, 999) === 'full', '200 at most');
 

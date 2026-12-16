@@ -62,7 +62,7 @@ if [ "$what" = all ] || [ "$what" = android ]; then
     exit 1
   fi
   wallpaper_classes="$(mktemp -d)"
-  javac -d "$wallpaper_classes" app/src/dev/mahit/tv/Wallpaper.java app/src/dev/mahit/tv/WallpaperPicker.java app/src/dev/mahit/tv/AerialCache.java app/src/dev/mahit/tv/AerialRequest.java tools/WallpaperTest.java tools/WallpaperPickerTest.java tools/AerialCacheTest.java tools/AerialRequestTest.java tools/DockRecessTest.java app/src/dev/mahit/tv/RowAccess.java tools/RowAccessTest.java app/src/dev/mahit/tv/TraktOauth.java tools/TraktOauthTest.java app/src/dev/mahit/tv/TimeCheck.java tools/TimeCheckTest.java app/src/dev/mahit/tv/Transport.java tools/TransportTest.java app/src/dev/mahit/tv/TclAppBoot.java tools/TclAppBootTest.java app/src/dev/mahit/tv/AppGrid.java app/src/dev/mahit/tv/YouTubeFeed.java tools/FolderSortTest.java tools/YouTubeFeedTest.java app/src/dev/mahit/tv/AppLayout.java app/src/dev/mahit/tv/FolderNames.java tools/AppLayoutTest.java tools/FolderNamesTest.java app/src/dev/mahit/tv/WellyMove.java tools/WellyMoveTest.java app/src/dev/mahit/tv/WellyRules.java tools/WellyRulesTest.java app/src/dev/mahit/tv/WellyVeil.java tools/WellyVeilTest.java app/src/dev/mahit/tv/WellyTurn.java tools/WellyTurnTest.java app/src/dev/mahit/tv/WellyWords.java tools/WellyWordsTest.java app/src/dev/mahit/tv/WellyLine.java tools/WellyLineTest.java app/src/dev/mahit/tv/WellyUndo.java tools/WellyUndoTest.java
+  javac -d "$wallpaper_classes" app/src/dev/mahit/tv/Wallpaper.java app/src/dev/mahit/tv/WallpaperPicker.java app/src/dev/mahit/tv/AerialCache.java app/src/dev/mahit/tv/AerialRequest.java tools/WallpaperTest.java tools/WallpaperPickerTest.java tools/AerialCacheTest.java tools/AerialRequestTest.java tools/DockRecessTest.java app/src/dev/mahit/tv/RowAccess.java tools/RowAccessTest.java app/src/dev/mahit/tv/TraktOauth.java tools/TraktOauthTest.java app/src/dev/mahit/tv/TimeCheck.java tools/TimeCheckTest.java app/src/dev/mahit/tv/Transport.java tools/TransportTest.java app/src/dev/mahit/tv/TclAppBoot.java tools/TclAppBootTest.java app/src/dev/mahit/tv/AppGrid.java app/src/dev/mahit/tv/YouTubeFeed.java tools/FolderSortTest.java tools/YouTubeFeedTest.java app/src/dev/mahit/tv/AppLayout.java app/src/dev/mahit/tv/FolderNames.java tools/AppLayoutTest.java tools/FolderNamesTest.java app/src/dev/mahit/tv/WellyMove.java tools/WellyMoveTest.java app/src/dev/mahit/tv/WellyRules.java tools/WellyRulesTest.java app/src/dev/mahit/tv/WellyVeil.java tools/WellyVeilTest.java app/src/dev/mahit/tv/WellyTurn.java tools/WellyTurnTest.java app/src/dev/mahit/tv/WellyLine.java tools/WellyLineTest.java app/src/dev/mahit/tv/WellyUndo.java tools/WellyUndoTest.java
   java -cp "$wallpaper_classes" dev.mahit.tv.WallpaperTest
   java -cp "$wallpaper_classes" dev.mahit.tv.WallpaperPickerTest
   java -cp "$wallpaper_classes" dev.mahit.tv.AerialCacheTest
@@ -81,7 +81,6 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   java -cp "$wallpaper_classes" dev.mahit.tv.WellyRulesTest   # what Welly may do for each profile, every tool and setting listed
   java -cp "$wallpaper_classes" dev.mahit.tv.WellyVeilTest   # no names or addresses go to a brain
   java -cp "$wallpaper_classes" dev.mahit.tv.WellyTurnTest   # one request: its time, nothing done twice
-  java -cp "$wallpaper_classes" dev.mahit.tv.WellyWordsTest   # plain requests understood without an AI
   java -cp "$wallpaper_classes" dev.mahit.tv.WellyLineTest   # the one line Welly says first
   java -cp "$wallpaper_classes" dev.mahit.tv.WellyUndoTest   # what can be put back, each profile's own
   ./build.sh
@@ -120,9 +119,10 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.HomeAssistantTest   # Home Assistant: what's offered, names, the AC, the doorbell
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.HistoryTest   # imported watch history
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.InsightTest   # InSight: the music credits
-  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/McpTest.java tools/WellyBrainTest.java tools/WellyMemoryTest.java tools/TasteTest.java tools/WellyPicksTest.java
+  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/McpTest.java tools/WellyBrainTest.java tools/WellyMemoryTest.java tools/TasteTest.java tools/WellyPicksTest.java tools/WellyWordsTest.java
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.WellyMemoryTest   # what Welly keeps, refuses and learns
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.TasteTest   # what the diary adds up to
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.WellyWordsTest   # plain requests understood without an AI
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.WellyPicksTest   # which picks come first, and why
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.WellyBrainTest   # who thinks online, what leaves the TV
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.McpTest   # Claude's MCP: eras, tiers, pairing, finding settings

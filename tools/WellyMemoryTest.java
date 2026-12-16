@@ -81,6 +81,34 @@ public final class WellyMemoryTest {
         m.absorb(log, new ArrayList<Recs.Pick>(), apps, now);
         check(m.diary().size() == 1, "and isn't learned again tonight");
 
+        // What it picks up: weaker than what they say, never twice once taken back, nothing delicate, nothing with learning off
+        WellyMemory g = new WellyMemory(new File(dir, "guess.json"), true);
+        check(g.notice("genre", "heist films", 1, now) && g.facts().isEmpty() && g.noticed(9).get(0).equals("Seems to like heist films"), "picked up, apart from what they said");
+        check(g.tell("genre", "crime", -1, now).isEmpty() && g.told().size() == 1 && !g.notice("genre", "heist", 1, now) && g.told().get(0).like == -1, "what they say wins");
+        check(g.notice("title", "Doctor Who", 1, now) && !g.notice("other", "has a doctor appointment", 0, now) && !g.notice("moment", "broke up last week", 0, now) && !g.notice("bedtime", "sleeps poorly", 0, now)
+                && g.notice("bedtime", "asleep by 10", 0, now) && g.forget("asleep by 10").size() == 1
+                && !g.notice("other", "pin is 1234 for my password", 0, now), "a title, but never their health, relationships or codes");
+        g.forget("doctor who");
+        check(!g.notice("title", "doctor who", 1, now) && g.tell("title", "Doctor Who", 1, now).isEmpty(), "taken back: not guessed again, but they may say it");
+        check(g.notice("title", "quotes The Office at dinner", 0, now) && g.told().get(g.told().size() - 1).kind.equals("other"), "no like, so no title");
+        g.forget("quotes The Office at dinner");
+        g.tell("other", "naps at noon", 0, now);
+        g.forget("naps at noon");
+        check(!g.notice("other", "Naps at noon", 0, now) && !g.wrong().toString().contains("naps"), "forgotten words aren't kept, even to not guess them again");
+        g.notice("moment", "has an exam on Friday", 0, System.currentTimeMillis() - 15 * day);
+        check(g.noticed(9).size() == 1 && g.noticed(9).get(0).contains("heard on"), "something coming up, with its day");
+        g.addTurn("user", "hi");
+        check(g.noticed(9).isEmpty() && g.talkedAt() > 0, "gone two weeks later");
+        for (int i = 0; i < WellyMemory.NOTICED + 5; i++) g.notice("other", "guess " + i, 0, now);
+        check(g.noticed(999).size() == WellyMemory.NOTICED && g.noticed(999).get(0).equals("guess 5"), "the oldest guess makes room");
+        g.ask(35, now);
+        g.ask(35, now + 1);
+        WellyMemory g2 = new WellyMemory(new File(dir, "guess.json"), true);
+        check(g2.noticed(999).size() == WellyMemory.NOTICED && g2.asked().size() == 1 && !g2.notice("title", "doctor who", 1, now) && g2.wrong().equals(g.wrong()), "read back as saved");
+        g2.setLearn(false, now);
+        check(!g2.notice("other", "naps at noon", 0, now), "learning off: nothing picked up");
+        check(!new WellyMemory(null, true).notice("other", "naps at noon", 0, now), "nor for Guest");
+
         // Learning
         m.setLearn(false, now);
         log.add(0, seen("Heat", 949, now, 9_000, 10_000));

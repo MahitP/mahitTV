@@ -9,7 +9,7 @@ Written 2026-12-15 from the 25 commits after v2.0.2; add whatever lands before t
 - Ask for several things at once ("dim the lights, find a comedy and play it"), and "undo that" puts it all back.
 - Each profile has its own Welly: what it may do, where it thinks (online, your Mac, or only on the TV), and what it
   remembers about you ("I hate horror", "call me Max"). Settings › Welly › What Welly Remembers shows it all, and OK
-  forgets a line. Kids and Guest never use the online brain.
+  forgets a line. It also picks up on how you talk ("ugh, not another superhero movie"), under What Welly Noticed. Kids and Guest never use the online brain.
 - Better picks: they follow your taste, mix things up, and say why each one was chosen. "Not for me" swaps one out.
 - More answers: a film series in order, a show's next episode, trailers, your team's scores, what you watched in
   October, and short facts from Wikipedia.

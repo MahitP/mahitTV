@@ -38,14 +38,15 @@ final class WellyPicks {
 
     /**
      * `asked`: the genre they asked for (0: none); `taste`: theirs, best first (Taste.genres); `today`: what they watch on
-     * this kind of day (Taste.weekday or weekend, 0: no pattern); `seed`: the same all day. Returns them all, best first,
-     * mixed, without the seen ones.
+     * this kind of day (Taste.weekday or weekend, 0: no pattern); `cool`: genres they seem not to like (Taste.cool); `seed`:
+     * the same all day. Returns them all, best first, mixed, without the seen ones.
      */
-    static List<Pick> order(List<Pick> all, int asked, List<Integer> taste, int today, long seed) {
+    static List<Pick> order(List<Pick> all, int asked, List<Integer> taste, int today, java.util.Set<Integer> cool, long seed) {
         List<Pick> out = new ArrayList<>();
         for (Pick p : all) {
             if (p.seen) continue;
             score(p, asked, taste, today, new Random(seed * 31 + p.id).nextDouble() * 0.6);
+            for (int g : p.genres) if (g != asked && cool.contains(g)) p.score -= 2;
             out.add(p);
         }
         Collections.sort(out, (a, b) -> Double.compare(b.score, a.score));

@@ -21,6 +21,13 @@ var WellyWords = (function () {
     return name.replace(/(^| )(\S)/g, function (m, sp, ch) { return sp + ch.toUpperCase(); });
   }
 
+  var GENRES = /\b(?:action|adventure|animat|anime|cartoon|comed(?:y|ies)|sitcom|crime|heist|gangster|documentar|drama|fantasy|horror|scary|slasher|myster|whodunit|detective|romance|romantic|rom-?com|sci-?fi|science fiction|thriller|war|western)/;
+
+  /** A taste said in passing; null for "I'm into it". */
+  function taste(what, like) {
+    return /^(?:it|this|that|these|those|them|you|him|her|he|she|they|which|what|who)(?: |$)/.test(what) ? null : call('remember', {kind: 'taste', about: what, like: like});
+  }
+
   var LEAGUES = {nfl: 'nfl', football: 'nfl', nba: 'nba', basketball: 'nba', mlb: 'mlb', baseball: 'mlb', nhl: 'nhl', hockey: 'nhl',
     mls: 'mls', soccer: 'mls', ncaaf: 'ncaaf', ncaab: 'ncaab', wnba: 'wnba'};
 
@@ -34,6 +41,11 @@ var WellyWords = (function () {
       function (m) { return call('remember', {kind: 'taste', about: m[2], like: /^(?:love|like|adore|enjoy)$/.test(m[1]) ? 1 : -1}); }],
     [/^(?:call me|my name is) (.+)$/, function (m) { return call('remember', {kind: 'name', about: capitals(m[1])}); }],
     [/^my (?:favou?rite )?team is (?:the )?(.+)$/, function (m) { return call('remember', {kind: 'team', about: capitals(m[1]), like: 1}); }],
+    [/^my (?:all.?time )?(?:favou?rite|fave) (?:actor|actress|director|movie|film|show|series|sitcom|franchise)(?: ever| of all time)? (?:is|are|has to be|would be) (.+)$/, function (m) { return taste(m[1], 1); }],
+    [/^(.+?) (?:is|are) my (?:all.?time )?(?:favou?rites?|fave|comfort show|guilty pleasure)(?: ever| of all time)?$|^i'?m (?:a )?(?:such a )?(?:big|huge|massive) fan of (.+)$|^i'?m (?:really |so |totally )?(?:obsessed with|hooked on|into) (.+)$|^i'?m a (?:big|huge|massive) (.+?) fan$/,
+      function (m) { return taste(m[1] || m[2] || m[3] || m[4], 1); }],
+    [/^i'?m (?:so |really |kind of |a bit )?(?:sick|tired|bored) of (.+)$|^(.+?) (?:bores?|scares?|creeps?) me(?: out| to death)?$|^i(?:'?ve)? never (?:really )?(?:liked|got(?:ten)? into) (.+)$/,
+      function (m) { var what = m[1] || m[2] || m[3]; return GENRES.test(what) ? taste(what, -1) : null; }],
     [/^remember (?:that )?(.+)$/, function (m) { return call('remember', {kind: 'other', about: m[1]}); }],
     [/^forget (?:everything|all of it|all about me|what you know about me)$|^(?:wipe|clear|erase) (?:your|my) memory$/, function () { return call('forget', {all: true}); }],
     [/^forget (?:that|it|this)$/, function () { return call('forget', {}); }],
@@ -63,10 +75,14 @@ var WellyWords = (function () {
     if (!w) return null;
     for (var i = 0; i < RULES.length; i++) {
       var m = RULES[i][0].exec(w);
-      if (m) return RULES[i][1](m);
+      var c = m && RULES[i][1](m);
+      if (c) return c;
     }
     return null;
   }
+
+  /** Something a person would react to ("I love Ghibli"), so a brain words the answer; "forget that" is just done. */
+  function chat(c) { return !!c && c.tool === 'remember'; }
 
   /** What they say about themselves: done on the TV, never sent to a brain. */
   function personal(c) {
@@ -93,11 +109,50 @@ var WellyWords = (function () {
     for (var i = list.length - 1; i >= 0; i--) {
       if (list[i].kind === k && ONE.indexOf(k) >= 0 || list[i].text.toLowerCase() === t.toLowerCase()) list.splice(i, 1);
     }
+    if (list.length >= TOLD) dropGuess(list);   // what they say comes before what was guessed
     if (list.length >= TOLD) return 'full';
-    var id = 1;
-    for (i = 0; i < list.length; i++) if (list[i].id >= id) id = list[i].id + 1;
-    list.push({id: id, kind: k, text: t, like: like > 0 ? 1 : like < 0 ? -1 : 0, at: now});
+    add(list, k, t, like, now);
     return '';
+  }
+
+  function add(list, kind, text, like, now) {
+    var id = 1;
+    for (var i = 0; i < list.length; i++) if (list[i].id >= id) id = list[i].id + 1;
+    var t = {id: id, kind: kind, text: text, like: like > 0 ? 1 : like < 0 ? -1 : 0, at: now};
+    list.push(t);
+    return t;
+  }
+
+  function dropGuess(list) {
+    for (var i = 0; i < list.length; i++) if (list[i].guess) { list.splice(i, 1); return; }
+  }
+
+  // Health, money, religion, politics and relationships are never picked up quietly (WellyMemory.DELICATE).
+  var DELICATE = /\b(?:insomnia|sleep(?:s|ing)? (?:poorly|badly|issues?|problems?|troubles?)|(?:can'?t|trouble|hard time) sleep(?:ing)?|sick|ill|pains?|injur\w*|headaches?|migraines?|diet\w*|weight|calories|allerg\w*|period|depress\w*|anxiety|anxious|diagnos\w*|medicat\w*|medicine|illness|disease|cancer|diabet\w*|adhd|autis\w*|therap\w*|pregnan\w*|surgery|hospital|doctor|suicid\w*|drunk|alcohol\w*|drugs?|salary|debts?|loans?|mortgage|broke|bankrupt\w*|christian\w*|catholic\w*|muslim\w*|islam\w*|hindu\w*|jew(?:s|ish)?|buddhis\w*|atheis\w*|religio\w*|church|mosque|temple|republicans?|democrats?|liberals?|conservatives?|politic\w*|vot(?:e|es|ed|ing)|trump|biden|girlfriend|boyfriend|crush|dating|divorc\w*|break ?up|broke up|affair|gay|lesbian|bisexual|trans(?:gender)?)\b/i;
+  /** What's forgotten is remembered only as a number: enough not to pick it up again. */
+  function mark(text) {
+    for (var h = 0, t = text.toLowerCase(), i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
+    return h;
+  }
+
+  var NOTICED = 60, MOMENT = 14 * 86400000;
+
+  /** Picked up from how they talk (WellyMemory.notice): false when not kept. `wrong`: the marks of what they took back. */
+  function notice(list, wrong, kind, text, like, now) {
+    var t = String(text || '').replace(/^\s+|\s+$/g, ''), k = kind || 'other', n = 0, i;
+    if (!like && ['genre', 'title', 'franchise', 'person', 'team'].indexOf(k) >= 0) k = 'other';   // a habit, not a title
+    var plain = ['genre', 'title', 'franchise', 'person', 'team'].indexOf(k) < 0;
+    if (!t || t.length > 120 || secret(t) || plain && DELICATE.test(t) || wrong.indexOf(mark(t)) >= 0) return false;
+    for (i = list.length - 1; i >= 0; i--) {
+      var same = list[i].text.toLowerCase() === t.toLowerCase() || list[i].kind === k && ONE.indexOf(k) >= 0;
+      if (same && !list[i].guess) return false;
+      if (same || list[i].kind === 'moment' && now - list[i].at > MOMENT) list.splice(i, 1);
+    }
+    for (i = 0; i < list.length; i++) if (list[i].guess) n++;
+    if (n >= NOTICED) dropGuess(list);
+    if (list.length >= TOLD) return false;
+    add(list, k, t, like, now).guess = true;
+    return true;
   }
 
   /** Forgets the newest line (no `what`), or every line that mentions `what`; returns what went. */
@@ -110,6 +165,7 @@ var WellyWords = (function () {
 
   /** As the model reads it (WellyMemory.Told.line). */
   function line(t) {
+    if (t.guess) return t.like > 0 ? 'Seems to like ' + t.text : t.like < 0 ? 'Seems not to like ' + t.text : t.text + (t.kind === 'moment' ? ' (heard on ' + new Date(t.at).toDateString() + ')' : '');
     return t.kind === 'name' ? 'Call them ' + t.text : t.kind === 'team' ? 'Their team: ' + t.text
       : t.like > 0 ? 'Likes ' + t.text : t.like < 0 ? "Doesn't like " + t.text : t.text;
   }
@@ -171,6 +227,6 @@ var WellyWords = (function () {
     return adults && online && chosen !== 'mac' ? 'online' : mac ? 'mac' : 'tv';
   }
 
-  return {tidy: tidy, parse: parse, personal: personal, googleTvOnly: googleTvOnly, secret: secret, tell: tell, forget: forget,
+  return {tidy: tidy, parse: parse, personal: personal, chat: chat, notice: notice, mark: mark, googleTvOnly: googleTvOnly, secret: secret, tell: tell, forget: forget,
     line: line, name: name, Veil: Veil, where: where, TOLD: TOLD};
 })();
