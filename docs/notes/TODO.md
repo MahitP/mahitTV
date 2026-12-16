@@ -48,7 +48,11 @@ All of these need the TV on and reachable (home Wi-Fi, or Tailscale once 10.2b i
   - A routine with a step that asks ("turn off the TV"): it still asks; on a Kids profile, a step they may not do is refused.
   - "What routines do I have?", "delete movie night"; an 11th routine is refused; Settings › Welly › Routines lists them and OK deletes one.
   - The line under the hello: tell Welly today's date as your birthday, stop a film half-way, a forecast with rain: one line at a time, the same for a while; none on Guest for the personal ones; Settings › Welly › Suggestions off hides it.
-- [ ] **12. 10.7**: fix what was found, then the TV back to its input and asleep.
+- [ ] **12. Welly AI, step 5: LG and Samsung** (built 2026-12-15, seen only in the browser preview), on an LG or Samsung (or the demo with a Gemini key):
+  - "Call me Max", "I hate horror", "what do you remember about me?", "forget that", "stop learning": answered at once, and Settings › Welly › What Welly Remembers lists the lines (OK forgets one).
+  - Settings › Welly › Where Welly Thinks: On This TV for one profile; "open Netflix", "weather", "NBA scores", "lights off" still work, "pause" says it's Google TV only; Guest has no Online.
+  - With Gemini: a question naming another profile; the answer shows the real name back (the request carries only marks).
+- [ ] **13. 10.7**: fix what was found, then the TV back to its input and asleep.
 
 Done without the TV on 2026-12-15, all passing: `tools/check.sh`, DuoRemote's tests, the eval list's `--check`, Samsung signing, and Search's capsule in the web preview in all 27 languages and in the lite look. Not for now: section 11's certificate and social preview, and section 12.
 

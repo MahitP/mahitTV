@@ -108,6 +108,73 @@
 
   function minutes(ms) { return Math.max(1, Math.round(ms / 60000)); }
 
+  // MARK: - What Welly remembers, per profile (design §6, as Android's WellyMemory; Guest's store lives in memory only)
+
+  function told() { var st = store(); return st ? st.get('wellyTold', []) || [] : []; }
+  function saveTold(list) { var st = store(); if (st) st.set('wellyTold', list); }
+  function setting(key, fallback) { var st = store(); var v = st ? st.get(key, fallback) : fallback; return v === undefined || v === null ? fallback : v; }
+  function learning() { return !isGuest() && setting('wellyLearn', true) !== false; }
+  function calledName() { return WellyWords.name(told()) || profile().name || (opts ? opts.name() : ''); }
+
+  /** Where this profile's Welly thinks: what the manager chose, never Online for Guest (WellyWords.where). */
+  function brainKind() {
+    return WellyWords.where(setting('wellyWhere', ''), profile().role, !!CONFIG.ollamaUrl, !!CONFIG.geminiKey);
+  }
+
+  var VOICES = {warm: 'be warm and kind', witty: 'be witty and playful', brief: 'be as brief as you can: a few words', calm: 'be calm and gentle, no jokes'};
+
+  /** A line they told Welly, as Settings and "what do you remember" show it. */
+  function toldName(t) {
+    if (t.kind === 'name') return trf('Call me {name}', {name: t.text});
+    return t.like > 0 ? trf('I like {thing}', {thing: t.text}) : t.like < 0 ? trf('I don’t like {thing}', {thing: t.text}) : t.text;
+  }
+
+  /** "I hate horror", "call me Max", "forget that", "stop learning": done here, before any brain hears it. */
+  function personalReply(c) {
+    var list = told(), a = c.args, i, names = [];
+    if (c.tool === 'remember') {
+      var no = WellyWords.tell(list, a.kind, a.about, a.like || 0, Date.now());
+      if (no === 'secret') return tr('I don’t keep things like that. It’s safer.');
+      if (no === 'full') return tr('My memory is full. Ask me to forget something first.');
+      saveTold(list);
+      return tr('I’ll remember that.');
+    }
+    if (c.tool === 'forget') {
+      if (a.all) return tr('To forget everything, use Settings › Welly › Clear Welly’s Memory.');
+      var gone = WellyWords.forget(list, a.what);
+      saveTold(list);
+      return gone.length ? tr('Forgotten. It never happened.') : tr('There’s nothing to forget yet.');
+    }
+    if (c.tool === 'learning') {
+      var st = store();
+      if (st && !isGuest()) st.set('wellyLearn', !!a.on);
+      return a.on ? tr('I’m learning from what you watch again.') : tr('I’ve stopped learning from what you watch.');
+    }
+    for (i = 0; i < list.length; i++) names.push(toldName(list[i]));
+    return names.length ? trf('Here’s what I remember: {things}.', {things: names.join('; ')}) : tr('Nothing yet. Tell me what you like.');
+  }
+
+  /** Without a brain (On This TV, or none answered): the plain requests this version can do, else what it can't. */
+  function plain(text, c, list, done) {
+    if (!c) {
+      done(WellyWords.googleTvOnly(text) ? tr('That’s only on Google TV for now.') : tr('I didn’t catch that. Try “open Netflix”, “weather” or “NBA scores”.'), false);
+      return;
+    }
+    var a = c.args;
+    if (c.tool === 'launch_app') { done(opts.launch(a.name || '') ? tr('Done.') : tr('That app isn’t on this TV.'), true); return; }
+    if (c.tool === 'weather') {
+      var w = weatherNow(list);
+      done(w.error ? tr('That didn’t work.') : trf('{temp}, {sky}.', {temp: w.now, sky: w.condition}), !w.error);
+      return;
+    }
+    if (c.tool === 'scores') { scores(a.league, list, function (r) { done(r.error ? tr('That didn’t work.') : tr('Here are the scores.'), !r.error); }); return; }
+    if (c.tool === 'whats_on') { whatsOn(list, function (r) { done(r.error ? tr('That didn’t work.') : tr('Here’s what’s on tonight.'), !r.error); }); return; }
+    if (c.tool === 'lights') { lights({room: a.room || (isGuest() ? 'living' : 'mine'), on: a.on}, list); done(tr('Done.'), true); return; }
+    var cw = continueWatching();
+    for (var k = 0; k < cw.cards.length; k++) list.push(cw.cards[k]);
+    done(cw.reply, cw.cards.length > 0);
+  }
+
   /** When it was opened, for the card: "12 min ago", "3 h ago", else the weekday. */
   function since(at) {
     var d = Date.now() - at;
@@ -257,7 +324,7 @@
     if (listening) c = (els.field.value || '') || tr('Listening…');
     else if (thinkingNow) { c = userWords; b = els.status || STATUS.other; }
     else if (!userWords) {
-      c = trf('Hey {name}.', {name: profile().name || opts.name()});
+      c = trf('Hey {name}.', {name: calledName()});
       big = true;
       b = isGuest() ? tr('Guest Mode · nothing is saved') : tr('Ask me anything, or pick one below.');
     }
@@ -539,17 +606,37 @@
       }, Motion.instant ? 0 : 700);
       return;
     }
+    var said = WellyWords.parse(text);
+    if (WellyWords.personal(said)) {   // kept on the TV and out of the history any brain is sent
+      els.status = STATUS.other;
+      thinking(text);
+      setTimeout(function () {
+        busy = false;
+        say(text, personalReply(said), 'Smug', []);
+      }, Motion.instant ? 0 : 500);
+      return;
+    }
     var guess = preview() ? previewAnswer(text) : null;
     cityWords();
     els.status = STATUS[TOOL_STATUS[guess ? PILL_TOOL[guess.id] : ''] || 'other'];
     thinking(text);
-    if (preview() || (!CONFIG.geminiKey && !CONFIG.ollamaUrl)) {
+    if (!preview() && !brains().length) {   // On This TV, or nothing set up: the plain requests
+      var cardsNow = [];
+      plain(text, said, cardsNow, function (reply, ok) {
+        setTimeout(function () {
+          busy = false;
+          remember(text, reply);
+          say(text, reply, ok ? (cardsNow.length ? 'Smug' : 'Curious') : 'Embarrassed', cardsNow);
+        }, Motion.instant ? 0 : 500);
+      });
+      return;
+    }
+    if (preview()) {
       setTimeout(function () {
         busy = false;
         var p = guess;
         if (!p) {
-          say(text, preview() ? tr('In Preview I can only answer the questions below.')
-            : tr('I’m not set up to answer yet. The README says how.'), 'Embarrassed');
+          say(text, tr('In Preview I can only answer the questions below.'), 'Embarrassed');
           return;
         }
         // The preview acts out what it says: the lights it names change on the Home tab too.
@@ -559,6 +646,16 @@
       return;
     }
     converse(text, function (reply, list, ok) {
+      if (reply === null) {   // no brain answered: what this TV can do alone
+        var cardsNow = [];
+        plain(text, said, cardsNow, function (r, done) {
+          busy = false;
+          if (!said && !WellyWords.googleTvOnly(text)) r = tr('I can’t reach my brain right now. Check the TV’s internet and try again.');
+          remember(text, r);
+          say(text, r, done ? 'Curious' : 'Embarrassed', cardsNow);
+        });
+        return;
+      }
       busy = false;
       say(text, reply, ok ? (list.length ? 'Smug' : 'Curious') : 'Embarrassed', list);
     });
@@ -802,8 +899,9 @@
   // MARK: - The brains (OpenAI Chat Completions with tools: Gemini, its lite model, then Ollama)
 
   function brains() {
-    var out = [];
-    if (CONFIG.geminiKey) {
+    var out = [], kind = brainKind();
+    if (kind === 'tv') return out;
+    if (kind === 'online' && CONFIG.geminiKey) {
       out.push({id: 'gemini', url: GEMINI, key: CONFIG.geminiKey, model: CONFIG.wellyModel || 'gemini-3.8-flash'});
       out.push({id: 'lite', url: GEMINI, key: CONFIG.geminiKey, model: CONFIG.wellyLiteModel || 'gemini-3.5-flash-lite'});
     }
@@ -825,16 +923,23 @@
     function top(o) { var k = [], n; for (n in o) if (o.hasOwnProperty(n)) k.push(n); k.sort(function (a, b) { return o[b] - o[a]; }); return k.slice(0, 3).join(', '); }
     var dock = window.Prefs && Prefs.shelf ? (Prefs.shelf() || []) : [];
     var persona = p.role === 'manager'
-      ? p.name + ' built Welly and runs it: treat him as the creator and admin. Be his best-friend roommate: fun, sharp, ' +
+      ? p.name + ' runs Welly on this TV: treat them as its admin. Be their best-friend roommate: fun, sharp, ' +
         'witty, a little sarcastic. You know you live on Welly.'
       : p.role === 'guest'
         ? 'This is a Guest. You are in Guest Mode: welcoming and witty, nothing is saved, no history; say so when it matters.'
         : 'This is ' + p.name + ', part of the family. Greet them by name and suit their own taste and history.';
-    return ' Profile: id ' + p.id + ', name ' + p.name + ', role ' + p.role + '. ' + persona +
-      (recent.length ? ' Their recent watches, newest first: ' + recent.join('; ') + '.' : '') +
-      (top(apps) ? ' Favourite apps: ' + top(apps) + '.' : '') + (top(kinds) ? ' They mostly watch: ' + top(kinds) + '.' : '') +
+    var lines = [], list = told(), voice = VOICES[setting('wellyTalk', 'auto')], learn = learning();
+    for (i = Math.max(0, list.length - 40); i < list.length; i++) lines.push(WellyWords.line(list[i]));   // the newest 40
+    return ' Profile: name ' + p.name + ', role ' + p.role + '. ' + persona +
+      (lines.length ? ' What they told you: ' + lines.join('; ') + '.' : '') +
+      (voice ? ' They asked you to ' + voice + ': that comes before the tone above.' : '') +
+      (learn && recent.length ? ' Their recent watches, newest first: ' + recent.join('; ') + '.' : '') +
+      (learn && top(apps) ? ' Favourite apps: ' + top(apps) + '.' : '') + (learn && top(kinds) ? ' They mostly watch: ' + top(kinds) + '.' : '') +
       (dock.length ? ' Their Dock: ' + dock.join(', ') + '.' : '') +
-      ' For "what am I watching", "continue watching" or "pick up where I left off", call continue_watching.';
+      ' For "what am I watching", "continue watching" or "pick up where I left off", call continue_watching.' +
+      ' This TV app can open apps and tell the weather, scores, what\'s on and Continue Watching, and switch the Home tab\'s lights.' +
+      ' Playback, volume, closing apps, reminders, routines, finding films and shows, recaps, who\'s in it, Family Pick,' +
+      ' changing the Dock or settings by asking, undo and Kids mode are only on Google TV: say so plainly.';
   }
 
   function system() {
@@ -842,8 +947,8 @@
       'on the couch. Act first, then one short witty line. Never more than two sentences unless asked. Never mean, never ' +
       'about other people in the house, no spoilers unless asked, never "As an AI", never invent facts: say you don’t ' +
       'know, with a quip. If a tool fails, say so plainly with no joke. Answer in the language of the TV: ' +
-      (window.I18N && I18N.language ? I18N.language() : 'en') + '. The person is ' + opts.name() + '. Now: ' +
-      new Date().toString() + '. Home: ' + (Data.city || 'South Brunswick, NJ') + '. Apps on this TV: ' + opts.appNames().join(', ') + '.' +
+      (window.I18N && I18N.language ? I18N.language() : 'en') + '. The person is ' + calledName() + '. Now: ' +
+      new Date().toString() + '.' + (Data.city ? ' Home: ' + Data.city + '.' : '') + ' Apps on this TV: ' + opts.appNames().join(', ') + '.' +
       profileContext();
   }
 
@@ -889,10 +994,15 @@
     history.push({role: 'user', content: text});
     if (history.length > 20) history = history.slice(history.length - 20);
     saveHistory();
-    var messages = [{role: 'system', content: system()}].concat(history), list = [], rounds = 0, chain = brains();
+    var everyone = [], all = window.Profiles ? Profiles.all() : [], h;
+    for (h = 0; h < all.length; h++) everyone.push(all[h].name);
+    // The household's names and network addresses go out as marks ({name}, {p2}, {ip1}) and come back as themselves.
+    var veil = new WellyWords.Veil(profile().name, everyone, WellyWords.name(told()));
+    var messages = [{role: 'system', content: veil.hide(system())}], list = [], rounds = 0, chain = brains();
+    for (h = 0; h < history.length; h++) messages.push({role: history[h].role, content: veil.hide(history[h].content)});
 
     function attempt(i) {
-      if (i >= chain.length) { done(tr('I can’t reach my brain right now. Check the TV’s internet and try again.'), [], false); return; }
+      if (i >= chain.length) { done(null, list, false); return; }
       var b = chain[i];
       post(b, {model: b.model, messages: messages, tools: TOOLS}, function (status, json) {
         if (status === 429) skipUntil[b.id] = Date.now() + STICKY;
@@ -901,13 +1011,13 @@
         if (m.tool_calls && m.tool_calls.length && rounds < 4) {
           rounds++;
           messages.push(m);
-          runTools(m.tool_calls, list, function (results) {
+          runTools(m.tool_calls, list, veil, function (results) {
             for (var k = 0; k < results.length; k++) messages.push(results[k]);
             attempt(i);
           });
           return;
         }
-        var reply = (m.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^\s+|\s+$/g, '');
+        var reply = veil.show((m.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^\s+|\s+$/g, ''));
         history.push({role: 'assistant', content: reply});
         saveHistory();
         done(reply || tr('Done.'), list, true);
@@ -916,15 +1026,15 @@
     attempt(0);
   }
 
-  function runTools(calls, list, done) {
+  function runTools(calls, list, veil, done) {
     var out = [], left = calls.length;
     function finish(call, result) {
-      out.push({role: 'tool', tool_call_id: call.id, content: JSON.stringify(result)});
+      out.push({role: 'tool', tool_call_id: call.id, content: veil.hide(JSON.stringify(result))});
       if (--left === 0) done(out);
     }
     for (var i = 0; i < calls.length; i++) (function (call) {
       var args = {};
-      try { args = JSON.parse(call['function'].arguments || '{}'); } catch (e) {}
+      try { args = JSON.parse(veil.show(call['function'].arguments || '{}')); } catch (e) {}
       var name = call['function'].name;
       status(name);
       if (name === 'launch_app') finish(call, {opened: opts.launch(args.name || '')});
@@ -1145,7 +1255,7 @@
     clearMemory: function () {
       history = [];
       var st = store();
-      if (st && st.remove) st.remove('wellyHistory');
+      if (st && st.remove) { st.remove('wellyHistory'); st.remove('wellyTold'); }
     },
     /** For the browser preview and screenshots (no mic there): the listening look on or off. */
     simulateListening: function (on) { if (on) startListening(); else stopListening(); }
