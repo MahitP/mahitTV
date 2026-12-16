@@ -1,6 +1,6 @@
 # Welly's brain: picks that know you and the season
 
-Written 2026-12-15. Nothing here is built yet. It waits for the owner's OK.
+Written 2026-12-15. The owner approved it the same day. Nothing here is built yet.
 
 Builds on `2026-12-15-welly-ai-design.md` (memory, taste, ranking, privacy rules), which is already merged.
 
