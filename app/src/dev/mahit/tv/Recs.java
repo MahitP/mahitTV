@@ -109,7 +109,7 @@ final class Recs {
     /** The backdrops: on a 720p UI, TMDB's 1280-wide copy shows the same and is lighter to download and decode. */
     private static final String IMAGES = "https://image.tmdb.org/t/p/" + (Backdrop.W <= 1280 ? "w1280" : "original");
     /** TMDB's Animation genre (movies and shows: cartoons and anime), left out with Picks > Cartoons and anime off. */
-    private static final int ANIMATION = 16;
+    static final int ANIMATION = 16;
     private static final long LIST_EVERY = 6 * 3600_000L;
     /** How often Trakt is asked whether the account changed (marked watched, the watchlist): one small request. */
     private static final long TRAKT_EVERY = 10 * 60_000L;
@@ -404,10 +404,12 @@ final class Recs {
         }
         Map<String, Boolean> have = new HashMap<>();   // one look per app, not per title (this runs every 15 s)
         java.util.Set<String> watched = watched();
+        WellyMemory memory = WellyMemory.of(context, ProfileManager.current(context));
         for (Pick p : picks) {
             if (!Kids.sees(p, kids, little)) continue;
             if (p.mine != PROGRESS && p.title != null && (watched.contains(franchise(p.title))
                     || watched.contains(p.title.toLowerCase(Locale.ROOT)))) continue;   // seen on Netflix (History)
+            if (p.mine == 0 && p.title != null && memory.watched(p.id, p.title)) continue;   // or on this TV
             if ((kind == null || kind.equals(p.kind))
                     && (!p.detailed || (p.pkg != null && have.computeIfAbsent(p.pkg, this::installed)
                     && (p.servicePkg == null || have.computeIfAbsent(p.servicePkg, this::installed))))) {   // app missing or switched off: skip
@@ -500,7 +502,7 @@ final class Recs {
     private java.util.Set<String> watchedTitles = java.util.Collections.emptySet();
 
     /** The profile's imported history (History), read again only when files/history or the profile changes. */
-    private java.util.Set<String> watched() {
+    private synchronized java.util.Set<String> watched() {
         String id = ProfileManager.current(context).id;
         String key = id + "@" + History.dir(context).lastModified();
         if (!key.equals(watchedKey)) {
@@ -508,6 +510,14 @@ final class Recs {
             watchedKey = key;
         }
         return watchedTitles;
+    }
+
+    /** Whether the profile in use has watched this title: its imported history, or what Welly kept of it. */
+    boolean seen(Pick p) {
+        if (p.title == null) return false;
+        java.util.Set<String> imported = watched();
+        return imported.contains(franchise(p.title)) || imported.contains(p.title.toLowerCase(Locale.ROOT))
+                || WellyMemory.of(context, ProfileManager.current(context)).watched(p.id, p.title);
     }
 
     /** Up to `max` in `out`, starting `start` into `from` (wrapping around), one per franchise. */
@@ -809,7 +819,8 @@ final class Recs {
     private static final int APP_TITLES = 5;   // SHELF_PAGES
     /** The Top Shelf's most pages on one Dock app: its titles, and what they opened or this hour's picks on it; or a channel list. */
     static final int APP_PAGES = 8;
-    private static final long APP_LIST_EVERY = 12 * 3600_000L, APP_LIST_RETRY = 15 * 60_000L;
+    private static final int APP_SPARE = 3;   // for the ones this profile has seen (forApp)
+    static final long APP_LIST_EVERY = 12 * 3600_000L, APP_LIST_RETRY = 15 * 60_000L;
     /** Lists by package, what's being fetched, and when each was last tried: read on the main thread, written on `io`. */
     private final Map<String, List<Pick>> appLists = new HashMap<>();
     private final Map<String, Long> appListAt = new HashMap<>();
@@ -838,7 +849,8 @@ final class Recs {
         }
         if (fetch) io.execute(() -> fetchAppList(pkg));
         List<Pick> out = new ArrayList<>();
-        for (Pick p : list) if (sees(p)) out.add(p);
+        int most = youTube ? APP_PAGES : APP_TITLES;
+        for (Pick p : list) if (out.size() < most && sees(p) && !seen(p)) out.add(p);
         return out;
     }
 
@@ -888,27 +900,58 @@ final class Recs {
         if (list != null && !list.isEmpty()) notifyListeners();
     }
 
-    /** What's popular on the app's service, movies and shows in turn, one per franchise. */
-    private List<Pick> serviceTitles(String pkg) throws Exception {
-        String key = serviceKey(pkg);
-        List<Pick> out = new ArrayList<>();
-        if (key == null || Prefs.serviceOff(key)) return out;
+    /** The services behind a Dock app, or (null) behind every app on the TV; none when it's switched off in Picks. */
+    Set<String> services(String pkg) {
+        Set<String> out = new java.util.TreeSet<>();
+        for (String[] s : SERVICES) if ((pkg == null || s[2].equals(pkg)) && installed(s[2])) out.add(s[1]);
+        return out;
+    }
+
+    /** TMDB's numbers for these services in the region, joined by "|", or "". */
+    String providers(Set<String> keys) throws IOException, org.json.JSONException {
         Set<Integer> ids = new HashSet<>();
         for (String kind : new String[] {"movie", "tv"}) {
             JSONArray providers = get("/watch/providers/" + kind + "?language=" + lang() + "&watch_region=" + REGION).getJSONArray("results");
             for (int i = 0; i < providers.length(); i++) {
                 JSONObject o = providers.getJSONObject(i);
                 String[] s = service(o.optString("provider_name"), o.optInt("provider_id"));
-                if (s != null && key.equals(s[1])) ids.add(o.optInt("provider_id"));
+                if (s != null && keys.contains(s[1])) ids.add(o.optInt("provider_id"));
             }
         }
-        if (ids.isEmpty()) return out;
         StringBuilder joined = new StringBuilder();
         for (int id : ids) joined.append(joined.length() == 0 ? "" : "|").append(id);
+        return joined.toString();
+    }
+
+    /** A title found elsewhere (ForYou), with its details and photo; `pkg`: the Dock app it's shown for, or null. */
+    void complete(Pick p, String pkg) throws Exception {
+        fetchDetails(p);
+        if (pkg != null) showOn(p, pkg, serviceKey(pkg));
+        if (p.backdrop != null) download(p);
+    }
+
+    /** The title as this app's, whatever other service has it too. */
+    private static void showOn(Pick p, String pkg, String key) {
+        String prior = p.service;
+        p.pkg = pkg;
+        p.app = key;
+        p.service = name(key);
+        p.servicePkg = null;
+        p.link = null;
+        p.meta = WatchArtworkPolicy.rebindMeta(p.meta, prior, p.service);
+    }
+
+    /** What's popular on the app's service, movies and shows in turn, one per franchise. */
+    private List<Pick> serviceTitles(String pkg) throws Exception {
+        String key = serviceKey(pkg);
+        List<Pick> out = new ArrayList<>();
+        if (key == null || Prefs.serviceOff(key)) return out;
+        String ids = providers(java.util.Collections.singleton(key));
+        if (ids.isEmpty()) return out;
         boolean anime = key.equals("crunchyroll");   // the service is the anime: Picks > Cartoons and anime doesn't empty it
         String common = "&language=" + lang() + "&watch_region=" + REGION + "&include_adult=false&vote_count.gte=20&sort_by=popularity.desc"
                 + "&with_watch_monetization_types=" + URLEncoder.encode("flatrate|free|ads", "UTF-8")
-                + "&with_watch_providers=" + URLEncoder.encode(joined.toString(), "UTF-8")
+                + "&with_watch_providers=" + URLEncoder.encode(ids, "UTF-8")
                 + (Prefs.hideAnimation() && !anime ? "&without_genres=" + ANIMATION : "");
         List<Pick> movies = new ArrayList<>(), shows = new ArrayList<>(), both = new ArrayList<>();
         JSONArray found = get("/discover/movie?" + common.substring(1)).getJSONArray("results");
@@ -918,7 +961,7 @@ final class Recs {
         alternate(both, new HashSet<>(), movies, shows, Integer.MAX_VALUE);
         Set<String> seen = new HashSet<>();
         for (Pick p : both) {
-            if (out.size() >= APP_TITLES) break;
+            if (out.size() >= APP_TITLES + APP_SPARE) break;
             if (!seen.add(franchise(p.title))) continue;
             try {
                 fetchDetails(p);
@@ -926,13 +969,7 @@ final class Recs {
                 continue;
             }
             if (p.backdrop == null) continue;
-            String prior = p.service;
-            p.pkg = pkg;
-            p.app = key;
-            p.service = name(key);
-            p.servicePkg = null;
-            p.link = null;
-            p.meta = WatchArtworkPolicy.rebindMeta(p.meta, prior, p.service);
+            showOn(p, pkg, key);
             out.add(p);
         }
         return out;
@@ -1023,7 +1060,7 @@ final class Recs {
         return p.kind + ":" + p.id;
     }
 
-    private void notifyListeners() {
+    void notifyListeners() {
         main.post(() -> { for (Listener l : new ArrayList<>(listeners)) l.onRecs(); });
     }
 
@@ -1313,12 +1350,14 @@ final class Recs {
         if (length != null) parts.add(length);
         JSONObject wp = o.optJSONObject("watch/providers");
         JSONObject br = wp == null ? null : wp.optJSONObject("results") == null ? null : wp.optJSONObject("results").optJSONObject(REGION);
-        JSONArray flat = br == null ? null : br.optJSONArray("flatrate");
-        for (int i = 0; flat != null && i < flat.length() && p.app == null; i++) {
-            String[] s = service(flat.getJSONObject(i).optString("provider_name"), flat.getJSONObject(i).optInt("provider_id"));
-            if (s != null && installed(s[2])) {
-                p.app = s[1];
-                p.pkg = s[2];
+        for (String way : new String[] {"flatrate", "free", "ads"}) {
+            JSONArray on = br == null ? null : br.optJSONArray(way);
+            for (int i = 0; on != null && i < on.length() && p.app == null; i++) {
+                String[] s = service(on.getJSONObject(i).optString("provider_name"), on.getJSONObject(i).optInt("provider_id"));
+                if (s != null && installed(s[2])) {
+                    p.app = s[1];
+                    p.pkg = s[2];
+                }
             }
         }
         if (p.app != null) {

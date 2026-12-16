@@ -119,7 +119,7 @@ final class WellyLearn {
         return out;
     }
 
-    private static String genreName(String english) {
+    static String genreName(String english) {
         switch (english) {
             case "action": return Ui.tr("genre|Action");
             case "adventure": return Ui.tr("genre|Adventure");

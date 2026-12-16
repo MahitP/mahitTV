@@ -119,10 +119,11 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.HomeAssistantTest   # Home Assistant: what's offered, names, the AC, the doorbell
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.HistoryTest   # imported watch history
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.InsightTest   # InSight: the music credits
-  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/McpTest.java tools/WellyBrainTest.java tools/WellyMemoryTest.java tools/TasteTest.java tools/SeasonsTest.java tools/WellyPicksTest.java tools/WellyWordsTest.java
+  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/McpTest.java tools/WellyBrainTest.java tools/WellyMemoryTest.java tools/TasteTest.java tools/SeasonsTest.java tools/ForYouTest.java tools/WellyPicksTest.java tools/WellyWordsTest.java
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.WellyMemoryTest   # what Welly keeps, refuses and learns
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.TasteTest   # what the diary adds up to
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.SeasonsTest   # the season, the order of preference, whose turn
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.ForYouTest   # what TMDB is asked for titles by season and taste
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.WellyWordsTest   # plain requests understood without an AI
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.WellyPicksTest   # which picks come first, and why
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.WellyBrainTest   # who thinks online, what leaves the TV

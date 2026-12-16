@@ -276,6 +276,7 @@ final class WellyTools {
 
     private final WellyUndo undo = new WellyUndo();
     final WellyLearn learn = new WellyLearn(this);
+    final ForYou forYou = new ForYou(this);
 
     /** Their own words now, so a genre the brain picked by itself isn't counted as one they asked for. */
     private volatile String words = "";
@@ -603,7 +604,7 @@ final class WellyTools {
     }
 
     /** A search result's genres, as TMDB's film ones. */
-    private static List<Integer> genres(JSONObject o, boolean tv) {
+    static List<Integer> genres(JSONObject o, boolean tv) {
         List<Integer> out = new ArrayList<>();
         JSONArray ids = o.optJSONArray("genre_ids");
         for (int i = 0; ids != null && i < ids.length(); i++) out.add(movieGenre(ids.optInt(i), tv));
@@ -617,7 +618,7 @@ final class WellyTools {
         return out;
     }
 
-    private Recs.Pick pick(JSONObject o, String kind) {
+    Recs.Pick pick(JSONObject o, String kind) {
         Recs.Pick p = new Recs.Pick();
         p.id = o.optInt("id");
         p.kind = kind;
