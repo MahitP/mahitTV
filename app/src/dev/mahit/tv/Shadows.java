@@ -45,7 +45,9 @@ final class Shadows {
                 if (sx[j + 1] == sx[j]) continue;
                 src.set(sx[j], sy[i], sx[j + 1], sy[i + 1]);
                 dst.set(xs[j], ys[i], xs[j + 1], ys[i + 1]);
-                Rtl.bitmap(c, mask, src, dst, tint);
+                // Not Rtl.bitmap: the mask is the same both ways round, and turning back each slice about its own centre
+                // put the corners' fade on the wrong side of a mirrored screen (Arabic, Hebrew: hard dark blocks at the ends).
+                c.drawBitmap(mask, src, dst, tint);
             }
         }
     }
