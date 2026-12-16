@@ -53,6 +53,16 @@ final class Taste {
         return 0;
     }
 
+    /**
+     * The subject a taste is about when TMDB has no genre for it ("superhero films" → "superhero"), or "" when it names a
+     * genre or one title. Outside "genre" only words that can't be a title count: "Friends" is a show.
+     */
+    static String subject(String kind, String text) {
+        String w = text.toLowerCase(Locale.ROOT).trim();
+        if (genre(w) > 0 || !kind.equals("genre") && !w.matches(".+ (?:films|movies|shows)|superhero(?:es)?|zombies?|vampires?|musicals?")) return "";
+        return w.replaceAll("(?:^| )(?:films?|movies?|shows?|series|stories)$", "").trim();
+    }
+
     static String name(int genre) {
         for (int i = 0; i < NAMES.length; i++) if (NAMES[i][0].equals(String.valueOf(genre))) return SHOWN[i];
         return "";

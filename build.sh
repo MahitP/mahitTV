@@ -222,6 +222,8 @@ mkdir -p $OUT/res-gen/xml
 "$BT/aapt2" compile --dir app/res -o $OUT/res.zip
 "$BT/aapt2" compile --dir $OUT/res-gen -o $OUT/res-gen.zip
 ASSETS=(-A app/assets)
+# personal/ (git-ignored) holds what's only right for your own home: assets/house.json, the Home tab as a floor plan.
+if ! $GENERIC && [ -d personal/assets ]; then ASSETS+=(-A personal/assets); fi
 if $GENERIC; then
   # A release never carries the owner's Memoji or family photos (git-ignored, but on this disk).
   rm -rf $OUT/generic-assets && mkdir -p $OUT/generic-assets

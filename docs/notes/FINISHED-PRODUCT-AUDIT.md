@@ -129,7 +129,7 @@ Playing widget", "At power-on") sits next to Title Case ("Text Size", "Show Widg
 Title Case for rows and headers, as tvOS does. Use one apostrophe (’). Write headers such as "COMPARISON" in normal
 case in the source and draw them in capitals.
 
-**4.7 Hard-coded place and names.** Welly says "South Brunswick weather" and "Checking South Brunswick skies…"
+**4.7 Hard-coded place and names.** Welly says "Lisbon weather" and "Checking Lisbon skies…"
 whatever the City is set to (`WellyView.java:795, 804`; `welly.js:22, 29`; seen on the tour, where the chip was cut
 to "South Brun…"). Settings' light names are fixed (`SettingsActivity.java:2470`). → Use `Place.city`.
 

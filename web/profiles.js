@@ -8,7 +8,7 @@ var Profiles = (function () {
   'use strict';
 
   var TRIES = 5, WAIT_MS = 30000, LOG_MAX = 30;
-  var STATE = 'mahittv.state';
+  var STATE = 'mahittv.state', PEOPLE = 'mahittv.people', MAX = 8;
   var list = null, unlocked = false, guest = {}, wrong = {}, waitUntil = {};
   var probe = null, probeCtx = null;
 
@@ -145,7 +145,36 @@ var Profiles = (function () {
       list.push({id: 'me', name: tr('Me'), role: 'manager', pin: '', avatar: ''});
       list.push({id: 'guest', name: tr('Guest'), role: 'guest', pin: '', avatar: ''});
     }
+    // As changed in Settings > Profiles > People (Android's People): the build's passcodes and pictures stay.
+    var saved = read(PEOPLE, null), built = list, out = [], managers = 0;
+    if (saved && saved.length) {
+      for (i = 0; i < saved.length && i < MAX; i++) {
+        var q = saved[i], was = null;
+        if (!q || !/^[A-Za-z0-9_-]{1,40}$/.test(q.id) || !cleanName(q.name)) continue;
+        for (var j = 0; j < built.length; j++) if (built[j].id === q.id) was = built[j];
+        if (q.role === 'manager') managers++;
+        out.push({id: q.id, name: cleanName(q.name), role: q.role || 'standard', pin: was ? was.pin : '', avatar: was ? was.avatar : ''});
+      }
+      if (managers) list = out;
+    }
     return list;
+  }
+
+  function cleanName(s) { return String(s || '').replace(/\s+/g, ' ').replace(/^ | $/g, '').slice(0, 20); }
+
+  function savePeople(l) {
+    var out = [];
+    for (var i = 0; i < l.length; i++) out.push({id: l[i].id, name: l[i].name, role: l[i].role});
+    write(PEOPLE, out);
+    list = null;
+    if (window.Prefs) Prefs.version++;
+    return true;
+  }
+
+  function lastManager(p) {
+    var n = 0, l = all();
+    for (var i = 0; i < l.length; i++) if (l[i].role === 'manager') n++;
+    return p.role === 'manager' && n === 1;
   }
 
   function byId(id) {
@@ -225,6 +254,29 @@ var Profiles = (function () {
   var api = {
     sha256: sha256,
     all: all,
+    full: function () { return all().length >= MAX; },
+    /** Adding and changing people: false where it can't be (no name, the list full, the last manager, who's in now). */
+    add: function (name, role) {
+      var l = all().slice(), n = cleanName(name);
+      if (!n || l.length >= MAX || role === 'guest' && byId('guest')) return false;
+      l.push({id: role === 'guest' ? 'guest' : 'p' + Date.now().toString(36), name: n, role: role});
+      return savePeople(l);
+    },
+    rename: function (p, name) {
+      if (!cleanName(name)) return false;
+      p.name = cleanName(name);
+      return savePeople(all());
+    },
+    setRole: function (p, role) {
+      if (p.role === 'guest' || lastManager(p) && role !== 'manager') return false;
+      p.role = role;
+      return savePeople(all());
+    },
+    drop: function (p) {
+      if (p.id === current().id || lastManager(p)) return false;
+      remove('mahittv.profile.' + p.id);
+      return savePeople(all().filter(function (x) { return x.id !== p.id; }));
+    },
     byId: byId,
     current: current,
     index: function () { return Math.max(0, all().indexOf(current())); },
@@ -337,6 +389,8 @@ var Profiles = (function () {
       var l = all();
       for (var i = 0; i < l.length; i++) remove('mahittv.profile.' + l[i].id);
       remove(STATE);
+      remove(PEOPLE);
+      list = null;
       remove('fmtv.recs');
       guest = {};
       unlocked = false;

@@ -17,7 +17,7 @@
   // The pills' words, as literal tr() calls so tools/translate.py finds them (shared with the Android app).
   var PROMPTS = {
     'watching': tr('What am I watching?'),
-    'movie-mode': tr('Dim my room & pick a movie'),
+    'movie-mode': tr('Pick a movie for tonight'),
     'scores': tr('Live sports scores'),
     'weather': tr('Weather'),   // cityWords() puts the City in
     'tonight': tr('What’s on tonight?'),
@@ -35,7 +35,7 @@
   };
   var TOOL_STATUS = {continue_watching: 'titles', weather: 'weather', search_titles: 'titles', open_title: 'titles', recap: 'titles', cast_crossref: 'titles',
     scores: 'scores', lights: 'lights', scene: 'lights', whats_on: 'on'};
-  var PILL_TOOL = {'watching': 'whats_playing', 'movie-mode': 'lights', 'scores': 'scores', 'weather': 'weather', 'tonight': 'whats_on', 'roast': 'search_titles'};
+  var PILL_TOOL = {'watching': 'whats_playing', 'movie-mode': 'search_titles', 'scores': 'scores', 'weather': 'weather', 'tonight': 'whats_on', 'roast': 'search_titles'};
 
   // Layout (stage px): the orb centre stage, the lines under it, and the docked orb beside "Welly · mood".
   var MID = 960, ORB_Y = 296, ORB_R = 104, DOCK_X = 391, DOCK_Y = 232, DOCK_R = 21;
@@ -82,7 +82,7 @@
     return s;
   }
 
-  function preview() { return !!window.PREVIEW_PICKS && !CONFIG.geminiKey && !CONFIG.ollamaUrl; }
+  function preview() { return !!window.PREVIEW_PICKS && !Prefs.geminiKey() && !CONFIG.ollamaUrl; }
 
   // MARK: - Who's watching (docs/notes/MAHITTV-PROFILES-SPEC.md §4): Welly knows the profile in use and only its own history.
 
@@ -118,7 +118,7 @@
 
   /** Where this profile's Welly thinks: what the manager chose, never Online for Guest (WellyWords.where). */
   function brainKind() {
-    return WellyWords.where(setting('wellyWhere', ''), profile().role, !!CONFIG.ollamaUrl, !!CONFIG.geminiKey);
+    return WellyWords.where(setting('wellyWhere', ''), profile().role, !!CONFIG.ollamaUrl, !!Prefs.geminiKey());
   }
 
   var VOICES = {warm: 'be warm and kind', witty: 'be witty and playful', brief: 'be as brief as you can: a few words', calm: 'be calm and gentle, no jokes'};
@@ -173,7 +173,7 @@
     }
     if (c.tool === 'scores') { scores(a.league, list, function (r) { done(r.error ? tr('That didn’t work.') : tr('Here are the scores.'), !r.error); }); return; }
     if (c.tool === 'whats_on') { whatsOn(list, function (r) { done(r.error ? tr('That didn’t work.') : tr('Here’s what’s on tonight.'), !r.error); }); return; }
-    if (c.tool === 'lights') { lights({room: a.room || (isGuest() ? 'living' : 'mine'), on: a.on}, list); done(tr('Done.'), true); return; }
+    if (c.tool === 'lights') { var l = lights({room: a.room, fixture: a.fixture, on: a.on, said: true}, list); done(l.say || (l.error ? tr('That didn’t work.') : tr('Done.')), !l.error); return; }
     var cw = continueWatching();
     for (var k = 0; k < cw.cards.length; k++) list.push(cw.cards[k]);
     done(cw.reply, cw.cards.length > 0);
@@ -487,7 +487,7 @@
       var on = window.House ? House.state(c.fixture) : c.on;
       box.className += on ? ' lit' : '';
       el('div', 'bulb', box);
-      el('div', 'room', box, window.House ? House.roomName(House.roomOf(c.fixture)) : c.fixture);
+      el('div', 'room', box, window.House ? House.roomOf(c.fixture) : c.fixture);
       el('div', 'fix', box, window.House ? House.fixtureName(c.fixture) : '');
       el('div', 'state', box, on ? tr('On') : tr('Off'));
     }
@@ -577,7 +577,7 @@
       if ((PROMPTS[p.id] || '').toLowerCase() === t || p.prompt.toLowerCase() === t) best = p;
     }
     if (!best) {
-      var words2 = {watching: /watch(ing)?\b|playing/, 'movie-mode': /dim|movie|lights?/, scores: /score|game|knicks|jets/,
+      var words2 = {watching: /watch(ing)?\b|playing/, 'movie-mode': /movie/, scores: /score|game|knicks|jets/,
         weather: /weather|cold|rain|warm/, tonight: /tonight|on tv|schedule/, roast: /roast|watchlist/};
       for (i = 0; i < P.pills.length; i++) if (words2[P.pills[i].id] && words2[P.pills[i].id].test(t)) best = P.pills[i];
     }
@@ -644,8 +644,6 @@
           say(text, tr('In Preview I can only answer the questions below.'), 'Embarrassed');
           return;
         }
-        // The preview acts out what it says: the lights it names change on the Home tab too.
-        for (var i = 0; i < p.cards.length; i++) if (p.cards[i].type === 'home' && window.House) House.set(p.cards[i].fixture, p.cards[i].on);
         say(text, p.reply, p.mood, p.cards.slice());
       }, 1300);
       return;
@@ -911,9 +909,9 @@
   function brains() {
     var out = [], kind = brainKind();
     if (kind === 'tv') return out;
-    if (kind === 'online' && CONFIG.geminiKey) {
-      out.push({id: 'gemini', url: GEMINI, key: CONFIG.geminiKey, model: CONFIG.wellyModel || 'gemini-3.8-flash'});
-      out.push({id: 'lite', url: GEMINI, key: CONFIG.geminiKey, model: CONFIG.wellyLiteModel || 'gemini-3.5-flash-lite'});
+    if (kind === 'online' && Prefs.geminiKey()) {
+      out.push({id: 'gemini', url: GEMINI, key: Prefs.geminiKey(), model: CONFIG.wellyModel || 'gemini-3.8-flash'});
+      out.push({id: 'lite', url: GEMINI, key: Prefs.geminiKey(), model: CONFIG.wellyLiteModel || 'gemini-3.5-flash-lite'});
     }
     if (CONFIG.ollamaUrl) out.push({id: 'ollama', url: CONFIG.ollamaUrl.replace(/\/+$/, '') + '/v1/chat/completions', key: '', model: CONFIG.ollamaModel || 'qwen3:8b'});
     return out.filter(function (b) { return !(skipUntil[b.id] > Date.now()); });
@@ -966,6 +964,7 @@
       'to it, don’t say "I’ll remember that" unless they asked you to. Answer in the language of the TV: ' +
       (window.I18N && I18N.language ? I18N.language() : 'en') + '. The person is ' + calledName() + '. Now: ' +
       new Date().toString() + '.' + (Data.city ? ' Home: ' + Data.city + '.' : '') + ' Apps on this TV: ' + opts.appNames().join(', ') + '.' +
+      (window.Devices && Devices.items().length ? ' Lights and plugs: ' + Devices.items().map(function (it) { return it.name + (it.room ? ' (' + it.room + ')' : ''); }).join(', ') + '.' : '') +
       profileContext();
   }
 
@@ -975,7 +974,7 @@
     tool('scores', 'Live or latest scores for a league.', {league: {type: 'string', 'enum': ['nfl', 'nba', 'mlb', 'nhl', 'mls', 'ncaaf', 'ncaab', 'wnba']}}, ['league']),
     tool('whats_on', 'Tonight’s US TV schedule.', {}, []),
     tool('continue_watching', 'What this profile was watching, newest first, with progress (Continue Watching).', {}, []),
-    tool('lights', 'Turn lights on or off.', {room: {type: 'string', 'enum': ['parents', 'mine', 'living', 'all']}, fixture: {type: 'string', 'enum': ['lamp', 'bulb']}, on: {type: 'boolean'}}, ['room', 'on'])
+    tool('lights', 'Turn the Home tab’s lights or plugs on or off.', {room: {type: 'string', description: 'the room’s name, or "all"'}, fixture: {type: 'string', description: 'one thing’s own name, only if they said it'}, on: {type: 'boolean'}}, ['room', 'on'])
   ];
 
   var NOTICE = tool('notice', 'Quietly keep something you picked up about this person from how they talk, without them asking: a taste in how they react ' +
@@ -1140,19 +1139,25 @@
     });
   }
 
+  /** The Home tab's lights, by room or by name (Devices.named). With no room said and more than one, which is asked. */
   function lights(args, list) {
-    if (!window.House) return {error: 'no house'};
-    var ids = ['parents.bulb', 'mine.lamp', 'mine.bulb', 'living.bulb'], changed = [];
-    for (var i = 0; i < ids.length; i++) {
-      var parts = ids[i].split('.');
-      if ((args.room === 'all' || parts[0] === args.room) && (!args.fixture || parts[1] === args.fixture)) {
-        House.set(ids[i], !!args.on);
-        changed.push(ids[i]);
-        list.push({type: 'home', fixture: ids[i], on: !!args.on});
-      }
+    if (!window.House) return {error: 'no lights'};
+    if (!Devices.items().length) return {error: 'no lights are added on this TV yet: the Home tab’s Add Accessory adds them', say: tr('There are no lights yet. Add one on the Home tab.')};
+    var room = String(args.room || ''), rooms = Devices.rooms(), changed = [], pick;
+    if (isGuest()) {   // a guest switches the living room's, as on Google TV (WellyRules)
+      if (room && !/^living/i.test(room) || !Devices.named('living', '').length) return {error: 'a guest may only switch the living room’s lights', say: tr('Guests can only change the living room’s lights.')};
+      room = 'living';
     }
-    // The truth: the web app shows the switch, the real lights are the Android app's to switch.
-    return {changed: changed, note: 'Shown on the Home tab only: this TV app cannot reach Kasa plugs.'};
+    if (room === 'mine') room = Devices.named('bedroom', '').length && args.said ? 'bedroom' : '';
+    if (!room && !args.fixture && rooms.length > 1) return {error: 'ask which room: ' + rooms.join(', '), say: tr('Which room?')};
+    pick = Devices.named(room, args.fixture);
+    if (!pick.length) return {error: 'no light matches; the rooms are ' + rooms.join(', '), say: trf('I can’t find a light called “{name}”.', {name: room || args.fixture})};
+    pick.forEach(function (it) {
+      House.set(it.id, !!args.on);
+      changed.push(it.name);
+      if (list.length < 4) list.push({type: 'home', fixture: it.id, on: !!args.on});
+    });
+    return {changed: changed};
   }
 
   // MARK: - Voice (the Web Speech API, where the TV's browser has it)

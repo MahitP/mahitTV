@@ -167,9 +167,14 @@ final class WellyBrain {
         });
     }
 
+    static String geminiKey() {
+        String given = Prefs.geminiKey();
+        return given.isEmpty() ? Config.GEMINI_KEY.trim() : given;
+    }
+
     /** A brain is set up: a Gemini key or an Ollama address. */
     static boolean configured() {
-        return !Config.GEMINI_KEY.trim().isEmpty() || !Config.OLLAMA_URL.trim().isEmpty();
+        return !geminiKey().isEmpty() || !Config.OLLAMA_URL.trim().isEmpty();
     }
 
     static final String ONLINE = "online", MAC = "mac", TV = "tv";
@@ -320,7 +325,7 @@ final class WellyBrain {
             r.mood = mood(r);
             return keep(m, words, r);
         }
-        if (where.equals(ONLINE) && !configured()) return failed(Ui.tr("I’m not set up to answer yet. The README says how."));
+        if (where.equals(ONLINE) && !configured()) return failed(Ui.tr("I can do simple things, like “open Netflix” or “find a comedy”. To talk about anything, add a free key in Settings › Welly › Gemini."));
         if (chain.isEmpty()) return failed(Ui.tr("I only know simple requests here, like “pause”, “open Netflix” or “find a comedy”."));
         return failed(quota ? Ui.tr("I’ve used up my free questions for now. Try again later.")
                 : Ui.tr("I can’t reach my brain right now. Check the TV’s internet and try again."));
@@ -329,7 +334,8 @@ final class WellyBrain {
     /** The Welly tab's buttons, in the TV's language, as the English ones WellyWords knows. */
     private static String plainWords(String words) {
         if (words.equalsIgnoreCase(Ui.trf("{city} weather", "city", Prefs.city().split(",")[0].trim())) || words.equalsIgnoreCase(Ui.tr("Weather"))) return "weather";
-        if (words.equalsIgnoreCase(Ui.tr("Dim my room & pick a movie"))) return "dim my room and find a movie";
+        if (words.equalsIgnoreCase(Ui.tr("Dim the lights & pick a movie"))) return "dim my room and find a movie";
+        if (words.equalsIgnoreCase(Ui.tr("Pick a movie for tonight"))) return "find a movie";
         if (words.equalsIgnoreCase(Ui.tr("Live sports scores"))) return "nba scores";
         if (words.equalsIgnoreCase(Ui.tr("What’s on tonight?"))) return "what's on tonight";
         return words;
@@ -431,7 +437,7 @@ final class WellyBrain {
     private static List<Brain> chain(String where) {
         List<Brain> out = new ArrayList<>();
         if (where.equals(TV)) return out;
-        String key = where.equals(ONLINE) ? Config.GEMINI_KEY.trim() : "";
+        String key = where.equals(ONLINE) ? geminiKey() : "";
         if (!key.isEmpty()) {
             out.add(new Brain("gemini:" + Config.WELLY_MODEL, GEMINI, key, Config.WELLY_MODEL, TIMEOUT));
             if (!Config.WELLY_LITE_MODEL.equals(Config.WELLY_MODEL)) {
@@ -614,12 +620,15 @@ final class WellyBrain {
             msgs.put(msg);   // as it came (Gemini's thought signatures ride along inside the tool calls)
             String answered = clean(msg.optString("content", ""));
             boolean quiet = !answered.isEmpty();   // it answered, and only noticed something on the side: no second round
-            for (int i = 0; i < calls.length(); i++) {
+            JSONObject[] results = new JSONObject[calls.length()];
+            for (int n = 0; n < 2 * calls.length(); n++) {   // what it noticed first, so a search beside it already knows
+                int i = n % calls.length();
                 if (!goes(t)) return "";
                 JSONObject call = calls.getJSONObject(i);
                 JSONObject fn = call.optJSONObject("function");
                 if (fn == null) continue;
                 String name = fn.optString("name");
+                if (name.equals("notice") != n < calls.length()) continue;
                 quiet &= name.equals("notice");
                 Object raw = fn.opt("arguments");
                 JSONObject args;
@@ -629,9 +638,10 @@ final class WellyBrain {
                     args = new JSONObject();
                 }
                 WellyTools.Result res = step(name, unveiled(args, veil), r, p, t, false);
-                msgs.put(new JSONObject().put("role", "tool").put("tool_call_id", call.optString("id", name))
-                        .put("name", name).put("content", veil.hide(res.json)));
+                results[i] = new JSONObject().put("role", "tool").put("tool_call_id", call.optString("id", name))
+                        .put("name", name).put("content", veil.hide(res.json));
             }
+            for (JSONObject o : results) if (o != null) msgs.put(o);
             if (quiet) return answered;
             if (r.asks) return said(r);   // the TV's own question, word for word: what's done so far, then "…?"
         }

@@ -27,7 +27,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * The page a phone opens from the QR code in Home Settings > TMDB key or Watchmode key, to send the key instead of typing it with the
+ * The page a phone opens from a QR code in Settings (KeyKind: a TMDB, Watchmode or Gemini key, a calendar link, the commute), to send it instead of typing it with the
  * remote: http://<the TV's address on the home network>:<a port the system picks>/<a one-time random token>. It takes
  * one key (one POST), has the TV check it with its service, answers with the result and stops; after 5 minutes it stops
  * anyway. Plain HTTP, since a phone can't check a certificate for a LAN address; it listens only on that address. The
@@ -38,8 +38,8 @@ final class KeyPage {
     interface Listener {
         /** A phone sent a key: the TV checks it now. */
         void checking();
-        /** Checks the key and saves it: null when it's saved, else why not (the phone shows it too). */
-        String accept(String key, boolean watchmode);
+        /** Checks what came and saves it: null when it's saved, else why not (the phone shows it too). */
+        String accept(java.util.Map<String, String> fields, KeyKind kind);
         /** The page stopped: after the key, after 5 minutes (expired) or close(). Called once. */
         void closed(KeyPage page, boolean expired);
     }
@@ -53,14 +53,14 @@ final class KeyPage {
     private final ServerSocket server;
     private final String path;
     private final Listener listener;
-    private final boolean watchmode;   // the Watchmode key's page, else TMDB's
+    private final KeyKind kind;
     private final AtomicBoolean taken = new AtomicBoolean();      // a key came: the one this page takes
     private final AtomicInteger answering = new AtomicInteger();   // connections being answered
     private volatile boolean closed;
 
-    KeyPage(InetAddress lan, boolean watchmode, Listener listener) throws IOException {
+    KeyPage(InetAddress lan, KeyKind kind, Listener listener) throws IOException {
         this.listener = listener;
-        this.watchmode = watchmode;
+        this.kind = kind;
         byte[] random = new byte[12];
         new SecureRandom().nextBytes(random);
         path = "/" + Base64.getUrlEncoder().withoutPadding().encodeToString(random);
@@ -198,13 +198,16 @@ final class KeyPage {
             return false;
         }
         listener.checking();
-        String why = listener.accept(field(new String(body, StandardCharsets.US_ASCII), "key"), watchmode);
+        String form = new String(body, StandardCharsets.US_ASCII);
+        java.util.Map<String, String> fields = new java.util.HashMap<>();
+        for (String[] f : kind.fields()) fields.put(f[0], field(form, f[0]));
+        String why = listener.accept(fields, kind);
         respond(out, "200 OK", "text/html; charset=utf-8", result(why));
         return true;
     }
 
     /** The request line and headers, up to the blank line; null if there are none, too many, or they come too slowly. */
-    private static String readHead(InputStream in, long deadline) throws IOException {
+    static String readHead(InputStream in, long deadline) throws IOException {
         ByteArrayOutputStream head = new ByteArrayOutputStream();
         int matched = 0, b;
         while (matched < 4 && (b = in.read()) >= 0) {
@@ -231,7 +234,7 @@ final class KeyPage {
     }
 
     /** One field of a form (application/x-www-form-urlencoded), or "". */
-    private static String field(String form, String name) {
+    static String field(String form, String name) {
         for (String pair : form.split("&")) {
             int eq = pair.indexOf('=');
             if (eq > 0 && pair.substring(0, eq).equals(name)) {
@@ -245,7 +248,7 @@ final class KeyPage {
         return "";
     }
 
-    private static void respond(OutputStream out, String status, String type, byte[] body) throws IOException {
+    static void respond(OutputStream out, String status, String type, byte[] body) throws IOException {
         String head = "HTTP/1.1 " + status + "\r\nContent-Type: " + type + "\r\nContent-Length: " + body.length
                 + "\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff"
                 + "\r\nConnection: close\r\n\r\n";
@@ -259,31 +262,23 @@ final class KeyPage {
     /** How to get a key, then the field to paste it in. */
     private byte[] form() {
         StringBuilder b = top();
-        if (watchmode) {
-            b.append("<p>").append(esc(Ui.tr("The key makes a pick open the title’s page in its app, where the app allows it.")))
-                    .append("</p><p>").append(esc(Ui.tr("Free, and it takes two minutes:"))).append("</p><ol><li>")
-                    .append(esc(Ui.tr("Create an account at api.watchmode.com."))).append("</li><li>")
-                    .append(esc(Ui.tr("Copy the API key it gives you."))).append("</li><li>")
-                    .append(esc(Ui.tr("Paste the key here:"))).append("</li></ol>")
-                    .append("<p><a class=b href=\"https://api.watchmode.com/requestApiKey/\" target=_blank rel=noreferrer>")
-                    .append(esc(Ui.tr("Open Watchmode’s API page"))).append("</a></p>");
-            return bottom(keyField(b, Ui.tr("Watchmode Key")));
+        b.append("<p>").append(esc(kind.purpose())).append("</p><p>").append(esc(kind.free())).append("</p><ol>");
+        for (String step : kind.steps()) b.append("<li>").append(esc(step)).append("</li>");
+        b.append("<li>").append(esc(kind.pasteStep())).append("</li></ol><p><a class=b href=\"").append(kind.link())
+                .append("\" target=_blank rel=noreferrer>").append(esc(kind.linkLabel())).append("</a></p>")
+                .append("<form method=post action=\"").append(path).append("\">");
+        for (String[] f : kind.fields()) {
+            boolean key = f[0].equals("key");
+            if (kind.fields().length > 1) b.append("<label for=").append(f[0]).append(">").append(esc(f[1])).append("</label>");
+            b.append("<textarea id=").append(f[0]).append(" name=").append(f[0]).append(" aria-label=\"").append(esc(f[1])).append("\" rows=")
+                    .append(key && kind.fields().length == 1 ? 4 : 2)
+                    .append(key ? " required autocomplete=off autocapitalize=off autocorrect=off spellcheck=false></textarea>"
+                            : " required autocomplete=street-address></textarea>");
         }
-        b.append("<p>").append(esc(Ui.tr("The key brings the picks: what’s trending on your streaming apps, with their photos on the screensaver.")))
-                .append("</p><p>").append(esc(Ui.tr("Free, and it takes two minutes:"))).append("</p><ol><li>")
-                .append(esc(Ui.tr("Create an account at themoviedb.org."))).append("</li><li>")
-                .append(esc(Ui.tr("Open Settings › API and request a developer key."))).append("</li><li>")
-                .append(esc(Ui.tr("Paste the API Read Access Token (or the API Key) here:"))).append("</li></ol>")
-                .append("<p><a class=b href=\"https://www.themoviedb.org/settings/api\" target=_blank rel=noreferrer>")
-                .append(esc(Ui.tr("Open TMDB’s API page"))).append("</a></p>");
-        return bottom(keyField(b, Ui.tr("TMDB Key")));
-    }
-
-    private StringBuilder keyField(StringBuilder b, String name) {
-        return b.append("<form method=post action=\"").append(path).append("\">")
-                .append("<textarea name=key aria-label=\"").append(esc(name)).append("\" rows=4 required autocomplete=off autocapitalize=off autocorrect=off spellcheck=false></textarea>")
-                .append("<button>").append(esc(Ui.tr("Send to the TV"))).append("</button></form><p class=s>")
-                .append(esc(Ui.tr("The key stays on your TV. This page works once, for 5 minutes."))).append("</p>");
+        b.append("<button>").append(esc(Ui.tr("Send to the TV"))).append("</button></form><p class=s>")
+                .append(esc(kind == KeyKind.TMDB || kind == KeyKind.WATCHMODE || kind == KeyKind.GEMINI ? Ui.tr("The key stays on your TV. This page works once, for 5 minutes.")
+                        : Ui.tr("It stays on your TV. This page works once, for 5 minutes."))).append("</p>");
+        return bottom(b);
     }
 
     private byte[] result(String why) {
@@ -303,19 +298,19 @@ final class KeyPage {
                 .append("<title>Welly</title><style>")
                 .append("body{margin:0 auto;max-width:34em;padding:24px;font:17px/1.5 system-ui,-apple-system,sans-serif;")
                 .append("background:#1c1c1e;color:#f5f5f7}h1{font-size:24px}li{margin:.3em 0}a{color:#9fd3ff}")
-                .append("textarea{box-sizing:border-box;width:100%;font:15px monospace;padding:10px;border-radius:10px;border:0}")
+                .append("label{display:block;margin:14px 0 6px;font-weight:600}").append("textarea{box-sizing:border-box;width:100%;font:15px monospace;padding:10px;border-radius:10px;border:0}")
                 .append("button,.b{display:block;box-sizing:border-box;width:100%;margin:14px 0;padding:14px;border:0;")
                 .append("border-radius:12px;background:#f5f5f7;color:#1c1c1e;font:600 17px system-ui,sans-serif;text-align:center;")
                 .append("text-decoration:none}.b{background:#3a3a3c;color:#f5f5f7}.s{color:#98989d;font-size:15px}")
                 .append(".ok{color:#7ee08a;font-size:20px}.no{color:#ffc266;font-size:20px}</style>")
-                .append("<h1>").append(esc(watchmode ? Ui.tr("Watchmode Key") : Ui.tr("TMDB Key"))).append(" · Welly</h1>");
+                .append("<h1>").append(esc(kind.title())).append(" · Welly</h1>");
     }
 
     private static byte[] bottom(StringBuilder b) {
         return b.append("</html>").toString().getBytes(StandardCharsets.UTF_8);
     }
 
-    private static String esc(String s) {
+    static String esc(String s) {
         StringBuilder b = new StringBuilder(s.length() + 16);
         for (int i = 0; i < s.length(); i++) {
             char ch = s.charAt(i);

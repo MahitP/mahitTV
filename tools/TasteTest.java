@@ -78,6 +78,10 @@ public final class TasteTest {
         for (int i = 0; i < 5; i++) asked.add(new long[] {878, now - i * day});
         Taste asks = Taste.of(new ArrayList<WellyMemory.Seen>(), new ArrayList<WellyMemory.Told>(), asked, new HashSet<String>(), now);
         check(asks.genres.equals(Arrays.asList(878)) && asks.guesses().get(0)[0].equals("genre:878"), "asking for it five times says something");
+        check(Taste.subject("genre", "superhero films").equals("superhero") && Taste.subject("title", "Superhero movies").equals("superhero")
+                && Taste.subject("title", "zombies").equals("zombies"), "a subject TMDB has no genre for");
+        check(Taste.subject("genre", "scary movies").isEmpty() && Taste.subject("title", "Friends").isEmpty() && Taste.subject("title", "The Truman Show").isEmpty()
+                && Taste.subject("person", "Adam Sandler").isEmpty(), "a genre, a title or a person isn't one");
         System.out.println("TasteTest: " + checks + " checks passed");
     }
 }

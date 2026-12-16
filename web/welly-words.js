@@ -31,8 +31,19 @@ var WellyWords = (function () {
   var LEAGUES = {nfl: 'nfl', football: 'nfl', nba: 'nba', basketball: 'nba', mlb: 'mlb', baseball: 'mlb', nhl: 'nhl', hockey: 'nhl',
     mls: 'mls', soccer: 'mls', ncaaf: 'ncaaf', ncaab: 'ncaab', wnba: 'wnba'};
 
-  var ROOMS = {'living room': 'living', 'lounge': 'living', 'my room': 'mine', 'bedroom': 'mine', "parents' room": 'parents',
-    'parents room': 'parents', "my parents' room": 'parents', 'everywhere': 'all', 'the house': 'all', 'the whole house': 'all'};
+  /** "the kitchen", "my room" ('mine'), "the whole house" ('all'): the rest is the room's or the light's own name. */
+  function place(words) {
+    var w = String(words || '').replace(/^(?:all )?(?:the |my )?/, '').replace(/^(?:whole |entire )/, '').replace(/^\s+|\s+$/g, '');
+    if (/^my (?:bed)?room$/.test(words)) return 'mine';
+    return /^(?:house|home|everywhere|everything|all)$/.test(w) ? 'all' : w === 'lounge' ? 'living room' : w;
+  }
+
+  /** kind: "lamp" narrows it to what's called that; "light" doesn't. all: the whole sentence, for "all the lights". */
+  function light(on, where, kind, all) {
+    var out = {on: on === 'on', room: where ? place(where) : /\ball\b/.test(all) ? 'all' : ''};
+    if (kind !== 'light') out.fixture = kind;
+    return call('lights', out);
+  }
 
   // What they say about themselves, kept on the TV before any AI hears it; then what the web app can do alone.
   var RULES = [
@@ -58,12 +69,12 @@ var WellyWords = (function () {
     [/\b(nfl|nba|mlb|nhl|mls|ncaaf|ncaab|wnba|football|basketball|baseball|hockey|soccer)\b.*\bscores?\b|\bscores?\b.*\b(nfl|nba|mlb|nhl|mls|ncaaf|ncaab|wnba|football|basketball|baseball|hockey|soccer)\b|^(?:live )?(?:sports )?scores$/,
       function (m) { return call('scores', {league: LEAGUES[m[1] || m[2]] || 'nfl'}); }],
     [/^what'?s on(?: tv)?(?: tonight)?$|^what is on(?: tv)?(?: tonight)?$|^tv (?:schedule|listings)(?: tonight)?$/, function () { return call('whats_on'); }],
-    [/^(?:turn|switch) (?:all )?(?:the )?lights? (on|off)(?: in (?:the )?(.+))?$|^(?:turn|switch) (on|off) (?:all )?(?:the )?lights?(?: in (?:the )?(.+))?$|^lights? (on|off)$/,
-      function (m) {
-        var on = (m[1] || m[3] || m[5]) === 'on', where = m[2] || m[4] || '';
-        var room = where ? ROOMS[where] || ROOMS[where.replace(/^the /, '')] || '' : '';
-        return call('lights', {on: on, room: /\ball\b/.test(m[0]) ? 'all' : room});
-      }]
+    [/^(?:turn|switch|put) (on|off) (?:all )?(?:the )?(light|lamp|bulb)s?(?: in (.+))?$/, function (m) { return light(m[1], m[3], m[2], m[0]); }],
+    [/^(?:turn|switch|put) (?:all )?(?:the )?(light|lamp|bulb)s? (on|off)(?: in (.+))?$|^(?:all )?(?:the )?(light|lamp|bulb)s? (on|off|out)$/,
+      function (m) { return light(m[2] || m[5], m[3], m[1] || m[4], m[0]); }],
+    [/^(?:turn|switch|put) (on|off) ((?!.*\b(?:turn|switch|and|then|open|play)\b).{2,34}) (light|lamp|bulb)s?$/, function (m) { return light(m[1], m[2], m[3], ''); }],
+    [/^(?:(?:turn|switch|put) )?((?!.*\b(?:turn|switch|and|then|open|play)\b).{2,34}) (light|lamp|bulb)s? (on|off|out)$/, function (m) { return light(m[3], m[1], m[2], ''); }],
+    [/^(?:turn|switch|put) (on|off) (?:the |my )?(fan|heater|coffee (?:maker|machine)|kettle|humidifier|christmas tree|plug)$/, function (m) { return light(m[1], m[2], 'light', ''); }]
   ];
 
   // What only the Google TV app can do (§15): said so plainly when no brain is answering.

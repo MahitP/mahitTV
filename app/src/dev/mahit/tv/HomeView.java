@@ -173,7 +173,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     });
     private final RectF a11yRect = new RectF();
     private final Layer sky, heroLayer, status, platter, tiles, drawerLayer, sheetLayer, toastLayer, tabBar, moveLayer, launchLayer;
-    private final HouseView house;
+    private final HomeTab house;
     private final WellyPeek peek;
     private final WellyView welly;
     /** "Who's Watching?" over everything, and the golden intro over that (docs/notes/MAHITTV-PROFILES-SPEC.md §2–3). */
@@ -831,7 +831,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         launchLayer.setVisibility(INVISIBLE);
         tabBar = new Layer(a, TABBAR);
         chevronLayer = new Layer(a, CHEVRON);
-        house = new HouseView(a);
+        house = HomeTab.make(a);
         welly = new WellyView(a, scene);
         peek = new WellyPeek(a, new WellyPeek.Host() {
             @Override public void ask(String words, WellyBrain.Listener listener) { welly.askAside(words, listener); }
@@ -934,7 +934,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             welly.setVisibility(INVISIBLE);
         }
         setContentDescription("Welly");
-        WatchLog.seedPreview(a);   // preview builds: Mahit's and Dhruvin's sample Docks and histories (once)
+        WatchLog.seedPreview(a);   // preview builds: sample Docks and histories (once)
         drawerLayer.setVisibility(INVISIBLE);
         for (int i = 0; i < topFocus.length; i++) {
             topFocus[i] = new Spring(Spring.SNAPPY_FOCUS, 0);
@@ -6006,7 +6006,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                         okDown = true;
                         okHeld = false;
                         handler.removeCallbacks(holdStart);
-                        holdArmed = canMove() || canOpenFromIsland();
+                        holdArmed = canMove() || canOpenFromIsland() || canHoldHome();
                         if (holdArmed) {
                             handler.postDelayed(holdStart, HOLD_MS);
                             click.holdStart();   // the tension builds toward the hold, from the frame OK goes down
@@ -6766,12 +6766,22 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             openFromIsland();
             return;
         }
+        if (canHoldHome()) {
+            okHeld = true;
+            house.hold();
+            return;
+        }
         openAppMenu();
     }
 
     /** OK held on what's playing in the dynamic dot: its app opens (as a tap on the Dynamic Island does). */
     private boolean canOpenFromIsland() {
         return zone == Z_STATUS && onIsland && islandAt == LIVE_MUSIC && playing.mediaPkg != null && !sheetOpen && !drawerOpen;
+    }
+
+    /** OK held on an accessory of the Home tab: its own sheet. */
+    private boolean canHoldHome() {
+        return zone == Z_HOUSE && !sheetOpen && !drawerOpen && house.holdable();
     }
 
     private void openFromIsland() {
@@ -6786,6 +6796,11 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** TalkBack's long click: the focused item lifts (once per press, if the remote's hold also arrives). */
     private void a11yHold() {
         if (okDown) okHeld = true;     // the remote's release must not open it
+        if (board == null && canHoldHome()) {
+            click.holdCommit();
+            house.hold();
+            return;
+        }
         if (board != null || !canMove()) return;
         click.holdCommit();
         openAppMenu();

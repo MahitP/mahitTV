@@ -106,9 +106,15 @@ final class WellyMemory {
         File file = new File(dir, safe(p.id) + ".json");
         // Before profiles had ids, the memory was named after the person: it becomes theirs once.
         File old = new File(dir, safe(p.name) + ".json");
-        if (!file.exists() && !old.equals(file) && old.exists() && !old.renameTo(file)) AppLog.w("Welly memory: couldn't move an old one");
+        if (!file.exists() && !old.equals(file) && ProfileManager.byId(c, safe(p.name)) == null && old.exists() && !old.renameTo(file)) AppLog.w("Welly memory: couldn't move an old one");
         OPEN.put(p.id, m = new WellyMemory(file, !p.kids()));
         return m;
+    }
+
+    /** Someone left this TV (ProfileManager.remove deletes the file): what's still open of theirs goes, unsaved. */
+    static synchronized void gone(String id) {
+        WellyMemory m = OPEN.remove(id);
+        if (m != null) m.empty();
     }
 
     /** Every profile's as new (Settings › Reset Welly Data deletes the files). */

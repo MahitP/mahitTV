@@ -71,7 +71,7 @@ public final class RecsWatchTest {
         check("Drama · Netflix".equals(WatchArtworkPolicy.rebindMeta("Drama", "", "Netflix")),
                 "missing prior service appends focus");
 
-        final String[] activeProfile = {"mahit"};
+        final String[] activeProfile = {"robin"};
         final List<Runnable> queued = new ArrayList<>(), posted = new ArrayList<>();
         final String[] readProfile = {null}, delivered = {null};
         final long[] deliveredGeneration = {-1};
@@ -85,19 +85,19 @@ public final class RecsWatchTest {
             deliveredGeneration[0] = generation;
             delivered[0] = result;
         });
-        activeProfile[0] = "dhruvin";
+        activeProfile[0] = "alex";
         check(queued.size() == 1 && callbackCount[0] == 0, "resolution queues without delivering on the worker");
         queued.get(0).run();
-        check("mahit".equals(readProfile[0]), "coordinator reads the synchronously captured requester");
+        check("robin".equals(readProfile[0]), "coordinator reads the synchronously captured requester");
         check(posted.size() == 1 && callbackCount[0] == 0, "worker completion is posted to main");
         posted.get(0).run();
-        check(callbackCount[0] == 1 && deliveredGeneration[0] == 73 && "mahit-log-result".equals(delivered[0]),
+        check(callbackCount[0] == 1 && deliveredGeneration[0] == 73 && "robin-log-result".equals(delivered[0]),
                 "main delivery is exactly once with unchanged generation");
 
         final List<Runnable> failedQueue = new ArrayList<>(), failedPosts = new ArrayList<>();
         final int[] failedCount = {0};
         WatchResolveCoordinator<String, String, String> failing = new WatchResolveCoordinator<>(
-                () -> "mahit", failedQueue::add, failedPosts::add, profile -> profile + "-log",
+                () -> "robin", failedQueue::add, failedPosts::add, profile -> profile + "-log",
                 log -> { throw new Exception("details failed"); });
         failing.start(74, (generation, result) -> {
             failedCount[0]++;
@@ -111,7 +111,7 @@ public final class RecsWatchTest {
         final List<Runnable> rejectedPosts = new ArrayList<>();
         final int[] rejectedCount = {0};
         WatchResolveCoordinator<String, String, String> rejected = new WatchResolveCoordinator<>(
-                () -> "mahit", command -> { throw new IllegalStateException("rejected"); }, rejectedPosts::add,
+                () -> "robin", command -> { throw new IllegalStateException("rejected"); }, rejectedPosts::add,
                 profile -> profile + "-log", log -> log + "-result");
         rejected.start(75, (generation, result) -> {
             rejectedCount[0]++;

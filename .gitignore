@@ -32,3 +32,6 @@ app/assets/profiles/
 
 # DuoRemote (Xcode): per-user state
 xcuserdata/
+
+# What only your own build packs (a floor plan for the Home tab…): build.sh copies personal/assets in, never with --generic
+personal/

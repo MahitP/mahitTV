@@ -28,10 +28,12 @@ lights, catches you up on a show and reminds you of things. It answers in a sent
 
 ## Your home
 
-A little 3D house of your rooms and lamps. Turn the lights on and off from the couch. Home Assistant brings the AC,
-scenes and the doorbell camera, which pops up over whatever is playing.
+Your rooms, with every light and plug in them. Add Accessory finds Philips Hue, LIFX, WiZ, Shelly, WLED and TP-Link
+Kasa on your Wi-Fi, asks which room, and you're done. No account. Home Assistant brings the rest, with the AC,
+scenes and the doorbell camera, which pops up over whatever is playing. On LG and Samsung it finds Shelly, WLED and
+Hue by their address.
 
-<img src="docs/assets/screens/house.webp" width="880" alt="The Home tab: a 3D floor plan with two lamps lit in one bedroom">
+<img src="docs/assets/screens/rooms.webp" width="880" alt="The Home tab: lights and plugs in three rooms, two lamps and a fan on, and an Add Accessory tile">
 
 ## Everyone's TV
 
@@ -86,7 +88,7 @@ No accounts, no analytics, no tracking. Welly talks to TMDB for the picks and Op
 services only when you turn on what needs them (your own Plex, Immich or Home Assistant, Trakt, headlines, scores).
 What's playing, your history and your profiles stay on the TV, with one exception: with your own Gemini key, asking
 Welly sends Google the question, what you told Welly, a few recent titles and a one-line guess at your taste, without names. Each profile can think on your Mac or on the
-TV instead. [Everything it talks to](docs/guide/how-it-works.md#privacy).
+TV instead. [The short version](https://tv.mahit.dev/privacy.html), and [everything it talks to](docs/guide/how-it-works.md#privacy).
 
 ## More
 

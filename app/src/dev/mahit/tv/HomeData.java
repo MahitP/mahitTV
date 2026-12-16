@@ -655,6 +655,31 @@ final class HomeData {
         return out;
     }
 
+    /** A calendar link or the commute was given or removed in Settings: both cards are read again now. */
+    void secretsChanged() {
+        eventsAt = commuteAt = eventsFailedAt = commuteFailedAt = 0;
+        placesFor = "";
+        notifyListeners();
+    }
+
+    /** Null when the link answers with a calendar, else why not. Never logged: the link opens the calendar. */
+    static String checkCalendar(String link) {
+        try {
+            return get(link).contains("BEGIN:VCALENDAR") ? null : Ui.tr("That link doesn’t open a calendar.");
+        } catch (Exception e) {
+            return Ui.tr("That link doesn’t open a calendar.");
+        }
+    }
+
+    /** Null when TomTom takes the key and finds both addresses, else why not. */
+    static String checkCommute(String key, String from, String to) {
+        try {
+            return geocode(from, key) == null ? Ui.trf("TomTom didn’t find “{address}”.", "address", from) : geocode(to, key) == null ? Ui.trf("TomTom didn’t find “{address}”.", "address", to) : null;
+        } catch (Exception e) {
+            return String.valueOf(e.getMessage()).matches("HTTP 40[13]") ? Ui.trf("{name} refused this key.", "name", "TomTom") : Ui.trf("Couldn’t reach {name}: {error}", "name", "TomTom", "error", Ui.why(e));
+        }
+    }
+
     private static String get(String url) throws IOException {
         return get(url, true);
     }

@@ -40,9 +40,7 @@ const SCENARIOS = {
   'tab-swap': { setup: BAR, action: ['ArrowRight'], frames: 12, step: 40, crop: null },
   'tab-indicator': { setup: BAR, action: ['ArrowRight', 'ArrowRight'], frames: 10, step: 33, crop: [700, 30, 520, 100] },
   'control-center': { setup: [...BAR, 'ArrowRight', 'ArrowRight', 'ArrowRight'], action: ['Enter'], frames: 12, step: 40, crop: null },
-  'home-orbit': { setup: [...BAR, 'ArrowRight', 'ArrowDown', { js: 'House.select("mine.lamp")' }, { wait: 1500 }],
-    action: [{ js: 'House.select("living.bulb")' }], frames: 14, step: 60, crop: null },
-  'light-on': { setup: [...BAR, 'ArrowRight', 'ArrowDown', { js: 'House.select("mine.lamp")' }, { wait: 1500 }],
+  'light-on': { setup: [...BAR, 'ArrowRight', 'ArrowDown'],
     action: ['Enter'], frames: 10, step: 50, crop: [560, 220, 900, 620] },
   'welly-reply': { setup: [...BAR, 'ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowRight'], action: ['Enter'], frames: 16, step: 120, crop: null },
 };
@@ -65,7 +63,7 @@ async function context(browser, theme) {
       localStorage.setItem('fmtv.prefs', JSON.stringify({ theme }));
       localStorage.setItem('fmtv.night', theme === 'dark' ? 'true' : 'false');
       // The theme is each profile's own: set it for every profile, or the frames follow the clock.
-      ['mahit', 'dhruvin', 'subbu', 'lucky'].forEach((id) => localStorage.setItem('mahittv.profile.' + id, JSON.stringify({ theme })));
+      ['me', 'guest'].forEach((id) => localStorage.setItem('mahittv.profile.' + id, JSON.stringify({ theme })));
     } catch (e) {}
   }, theme || 'dark');
   return ctx;

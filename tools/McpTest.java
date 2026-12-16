@@ -192,11 +192,11 @@ public final class McpTest {
         check(code.matches("\\d{6}"), "six digits");
         String wrong = code.equals("000000") ? "000001" : "000000";
         check(link.finishPairing(wrong, "Mac", now) == null && link.finishPairing(wrong, "Mac", now) == null, "wrong codes");
-        String token = link.finishPairing(code, "Mahit’s MacBook <script>", now + 1000);
+        String token = link.finishPairing(code, "Robin’s MacBook <script>", now + 1000);
         check(token != null && token.matches("[0-9a-f]{64}"), "a 256-bit token");
         check(link.finishPairing(code, "Again", now) == null, "a code works once");
         ClaudeLink.Computer c = link.find(token, now);
-        check(c != null && c.name.equals("Mahit’s MacBook script"), "the token finds its computer, the name cleaned");
+        check(c != null && c.name.equals("Robin’s MacBook script"), "the token finds its computer, the name cleaned");
         check(!new String(Files.readAllBytes(new File(dir, "computers.json").toPath())).contains(token), "the token itself is never kept");
         check(link.find(token.substring(1) + "0", now) == null, "another token");
         code = link.startPairing(now);
@@ -256,7 +256,7 @@ public final class McpTest {
             int top = 0;
             for (SettingsActivity.SettingsView.Catalog.Entry x : SettingsActivity.SettingsView.Catalog.ALL) {
                 int sc = SettingsActivity.SettingsView.Catalog.score(q, SettingsActivity.SettingsView.Catalog.norm(x.key.replace('.', ' ').replace('_', ' ')),
-                        "", SettingsActivity.SettingsView.Catalog.norm(x.words), "");
+                        "", SettingsActivity.SettingsView.Catalog.norm(x.words), "", true);
                 if (sc > top) {
                     top = sc;
                     best = x;
@@ -268,6 +268,10 @@ public final class McpTest {
         check(hits >= golden.length * 95 / 100, "find: " + hits + "/" + golden.length + ", missed" + misses);
         check(SettingsActivity.SettingsView.Catalog.word("colr", "clock color") == 0 && SettingsActivity.SettingsView.Catalog.word("colour", "color") == 3,
                 "one letter off only for longer words");
+        check(SettingsActivity.SettingsView.Catalog.score("bin night card", "widgets bin night", "", "trash day", "", true) == 0
+                && SettingsActivity.SettingsView.Catalog.score("bin night card", "widgets bin night", "", "trash day", "", false)
+                > SettingsActivity.SettingsView.Catalog.score("bin night card", "widgets your cards", "card", "card", "", false),
+                "nearest: the row with most of the words wins, only when not every word is needed");
         System.out.println("McpTest: " + checks + " checks passed (find " + hits + "/" + golden.length + (misses.length() > 0 ? ", missed" + misses : "") + ")");
     }
 }

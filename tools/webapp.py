@@ -169,9 +169,9 @@ def files(config, made_by):
             if name.lower().endswith(('.jpg', '.png')):
                 with open(os.path.join(src, name), 'rb') as f:
                     out[folder + '/' + name] = f.read()
-    # The Home tab's house and Welly's prompt pills, shared with the Android app, as scripts (TVs can't always read
+    # Welly's prompt pills, shared with the Android app, as a script (TVs can't always read
     # a JSON file from file://).
-    for name, var in (('house', 'HOUSE'), ('welly-preview', 'WELLY_PREVIEW')):
+    for name, var in (('welly-preview', 'WELLY_PREVIEW'),):
         with open(os.path.join(ROOT, 'app', 'assets', name + '.json'), encoding='utf-8') as f:
             data = json.load(f)
         out[name + '-data.js'] = ('window.%s = %s;\n' % (var, json.dumps(data, ensure_ascii=False, separators=(',', ':')))).encode('utf-8')

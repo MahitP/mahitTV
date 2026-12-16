@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Welly: privacy</title>
+  <meta name="description" content="What Welly keeps on your TV, and what each service it talks to receives.">
+  <link rel="canonical" href="https://tv.mahit.dev/privacy.html">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="assets/favicon-64.png">
+  <link rel="stylesheet" href="site.css">
+  <style>
+    .doc { max-width: 720px; margin: 0 auto; padding: 72px 22px 96px; }
+    .doc h1 { font-size: 48px; line-height: 1.08; font-weight: 700; margin: 24px 0 12px; }
+    .doc h2 { font-size: 24px; line-height: 1.2; letter-spacing: -0.02em; margin: 44px 0 10px; }
+    .doc p, .doc li { margin: 0 0 12px; }
+    .doc ul { padding-left: 20px; margin: 0; }
+    .doc .dim { color: var(--dim); }
+  </style>
+</head>
+<body>
+<main class="doc">
+  <a href="./">‹ Welly</a>
+  <h1>Privacy</h1>
+  <p>Welly has no accounts, no analytics and no server of its own. What it knows about you stays on your TV.</p>
+  <p class="dim">16 December 2026</p>
+
+  <h2>Kept on the TV</h2>
+  <ul>
+    <li>Profiles, passcodes (only as a hash), settings, the Dock and what you watched.</li>
+    <li>What Welly remembers about each person. Settings › Welly lists it, and OK forgets a line.</li>
+    <li>Your rooms, lights and plugs, and the keys of your Hue Bridge and Home Assistant.</li>
+    <li>Keys and links you send from your phone. The TV never shows them again.</li>
+  </ul>
+  <p>Removing Welly deletes all of it. Removing a person deletes theirs.</p>
+
+  <h2>Your home</h2>
+  <p>Welly looks for lights and plugs only when you open Add Accessory, and only on your own network. It switches them
+    directly, without the maker's cloud. It never offers locks, alarms or garage doors.</p>
+
+  <h2>Asked as you use it</h2>
+  <ul>
+    <li><b>TMDB</b>, for films and shows, once you add its key: the searches and genres, not who you are.</li>
+    <li><b>Open-Meteo</b>, for the weather: your city's position.</li>
+    <li><b>Apple</b>, for the aerial videos, while one is your wallpaper or screensaver.</li>
+    <li><b>YouTube</b>, for the YouTube tile's videos and for trailers.</li>
+    <li><b>GitHub</b>, once a week, for a newer Welly (Google TV).</li>
+  </ul>
+  <p>Like every website, each of them sees your internet address.</p>
+
+  <h2>Only if you turn it on</h2>
+  <ul>
+    <li><b>Google Gemini</b>, with your own key: what you ask Welly, the last few messages, what you told it, your last
+      five titles and a one-line guess at your taste. Names and network addresses are taken out first. With a free key,
+      Google may read it to improve its products. Kids and Guest never use it, and each profile can stay on the TV instead.</li>
+    <li><b>TomTom</b>: your two addresses, for the commute. <b>Your calendar</b>: its own link.</li>
+    <li><b>Watchmode</b>, <b>Trakt</b>, <b>Plex</b>, <b>Immich</b>: what each needs, with your own key or account.</li>
+    <li><b>Headlines, scores, crypto, lyrics, Wikipedia, Bing photos</b>: only what you look at. For lyrics, the song's title,
+      artist and length.</li>
+  </ul>
+
+  <h2>Permissions on Google TV</h2>
+  <p>The accessibility service reads the remote's buttons and which app is in front, never what is on the screen. The
+    microphone is used only while Welly listens, and the TV's own speech recognition (often Google's) turns it into words. Notification access, needed for the Now Playing widget, reads what is playing and never a notification.</p>
+
+  <h2>Questions</h2>
+  <p>Ask on <a href="https://github.com/MahitP/wellyTV/issues">GitHub</a>. The code is open, and
+    <a href="https://github.com/MahitP/wellyTV/blob/main/docs/guide/how-it-works.md#privacy">this page</a> has every detail.</p>
+</main>
+</body>
+</html>

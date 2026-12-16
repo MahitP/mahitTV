@@ -6,7 +6,7 @@
  *  - a glass pill with the time and the weather and icon-only glass buttons at the top right (Live TV, HDMI Inputs,
  *    which opens the drawer with the inputs and the weather, and Settings);
  *  - the glass Dock with the apps; ↓ brings up the other apps as a grid; ↑ or Back goes back;
- *  - a glass tab bar at the top centre, TV · Home · Welly: Home is the house and its lights (rooms.js), Welly the
+ *  - a glass tab bar at the top centre, TV · Home · Welly: Home is the lights and plugs by room (accessories.js), Welly the
  *    assistant (welly.js); both draw over the background, frosted and dimmed, and TV stays the plain Apple TV screen;
  *  - a night look from sunset to sunrise; a screensaver after a few idle minutes.
  * The remote's arrows, OK and Back move the focus; a pointer (LG's Magic Remote) focuses what it points at.
@@ -3491,6 +3491,9 @@
     return st.zone === Z.SHELF && !!shelf[st.shelf];
   }
 
+  /** A light or plug on the Home tab: its sheet. */
+  function canHoldHouse() { return st.zone === Z.HOUSE && House.holdable(); }
+
   function dockable(x) { return !x.folder && !x.guide; }
 
   /** Where a Dock tile and a grid cell are, on the page (the grid sits GRID_LIFT under the Dock and scrolls with it). */
@@ -4270,7 +4273,7 @@
 
   function profileRows() {
     var me = person(), guest = me.role === 'guest', groups = [{rows: [
-      {label: me.name, value: me.role === 'manager' ? tr('Manager') : guest ? tr('Guest') : tr('Family'), fixed: true},
+      {label: me.name, value: roleName(me.role), fixed: true},
       {label: tr('Switch Profile'), opens: true, step: function () { showLock({from: 'switch', cancel: true}); }},
       {label: tr('Dock'), opens: true, shelf: true, step: function () { openShelfEdit(); }}
     ], footer: guest ? tr('Guest’s Dock, theme and Welly chats are forgotten when the TV locks.') : tr('App Lock is on Google TV and Android TV.')}];
@@ -4283,17 +4286,32 @@
     // The manager sets or removes everyone else's PIN (each asks for the manager's PIN first).
     var more = [];
     if (me.role === 'manager') {
-      var pins = [];
-      people().forEach(function (p) {
-        if (p.id === me.id || p.role === 'guest') return;
-        var set = Profiles.needsPin(p), options = [['set', tr('Set Passcode')]];
-        if (set) options.push(['remove', tr('Remove Passcode')]);
-        pins.push({label: trf("{name}’s Passcode", {name: p.name}), value: status(set),
-          choice: {title: trf("{name}’s Passcode", {name: p.name}), options: options, current: null,
-            set: function (v) { if (v === 'remove') removePin(p); else setPinFor(p); }}});
-      });
-      if (pins.length) more.push(pageRow(tr('Family Passcodes'), 'lock', function () {
-        return [{rows: pins, footer: tr("Changing someone else’s passcode asks for the manager’s passcode.")}];
+      more.push(pageRow(tr('People'), 'info', function () {
+        var rows = people().map(function (p) {
+          var mine = p.id === me.id, options = [];
+          if (p.role !== 'guest') {
+            options.push(['rename', tr('Rename')]);
+            if (!mine) {
+              options.push(['set', tr('Set Passcode')]);
+              if (Profiles.needsPin(p)) options.push(['remove', tr('Remove Passcode')]);
+              options.push(['standard', roleName('standard')], ['manager', roleName('manager')]);
+            }
+          }
+          if (!mine) options.push(['delete', tr('Remove from This TV')]);
+          return {label: p.name, value: roleName(p.role), choice: {title: p.name, options: options, current: p.role, set: function (v) { changePerson(p, v); }}};
+        });
+        if (!Profiles.full()) {
+          rows.push({label: tr('Add a Person'), opens: true, choice: {title: tr('Add a Person'), current: null,
+            options: [['standard', roleName('standard')], ['manager', roleName('manager')]].concat(Profiles.byId('guest') ? [] : [['guest', tr('Guest')]]),
+            set: function (v) {
+              function made(name) {
+                if (Profiles.add(name, v)) toast(trf('{name} is on the profile screen now.', {name: name}));
+                renderSettings(true);
+              }
+              if (v === 'guest') made(tr('Guest')); else House.ask(tr('First name'), '', made);
+            }}});
+        }
+        return [{rows: rows, footer: tr('Each person has their own Dock, look and picks.') + ' ' + tr('Kids mode is on Google TV and Android TV.')}];
       }));
     }
     // No Screen Time row: it reads Android's usage records (ScreenTime.java), which a web app doesn't have.
@@ -4462,7 +4480,6 @@
     Ambient.set({kind: k, soft: hs && Ambient.kind(fx, code, false) === Ambient.NONE, lights: holiday && Prefs.flag('holidayLights'),
       greeting: holiday && Prefs.flag('holidayGreeting') ? Holiday.line() : null,
       sun: Prefs.flag('sunTint') && w ? Ambient.sunPhase(Date.now(), w.sunrise, w.sunset) : 0});
-    if (window.House && w) House.sun(Date.now(), w.sunrise, w.sunset);
   }
 
   function wallpaperName(id) {
@@ -4564,7 +4581,9 @@
           set: function (v) { Prefs.set('forecast', v); renderPanels(); }}}
       ], footer: tr('Weather data by Open-Meteo.com. Location data based on GeoNames.')},
       {rows: [
-        pageRow(tr('Top Shelf'), 'live_tv', function () { return [{rows: pickRows()}]; }),
+        pageRow(tr('Top Shelf'), 'live_tv', function () {
+          return [{rows: pickRows(), footer: tr('This product uses the TMDB API but is not endorsed or certified by TMDB.')}];
+        }),
         pageRow(tr('Widgets'), 'apps', function () { return [{rows: widgets}]; })
       ]}
     ];
@@ -4598,13 +4617,38 @@
     return rows;
   }
 
+  /** Gemini's key, typed: Google says whether it takes it before it's kept. Set already: OK asks to remove it. */
+  function geminiKey() {
+    if (Prefs.geminiKeyOnTV()) {
+      confirmChoice(trf('Remove {name}?', {name: tr('Gemini Key')}), tr('Remove'), function () { Prefs.set('geminiKey', undefined); renderSettings(true); });
+      return;
+    }
+    House.ask(tr('Gemini Key'), '', function (typed) {
+      var key = cleanKey(typed), x = new XMLHttpRequest();
+      if (!key) { toast(tr('That doesn’t look like the right key.')); return; }
+      toast(tr('Checking…'));
+      x.open('GET', 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1');
+      x.setRequestHeader('x-goog-api-key', key);
+      x.timeout = 8000;
+      x.onload = function () {
+        if (x.status !== 200) { toast(x.status === 400 || x.status === 401 || x.status === 403 ? trf('{name} refused this key.', {name: 'Google'}) : trf('Couldn’t reach {name}: {error}', {name: 'Google', error: 'HTTP ' + x.status})); return; }
+        Prefs.set('geminiKey', key);
+        toast(tr('Saved. Ask Welly anything.'));
+        if (st.zone === Z.SETTINGS) renderSettings(true);
+      };
+      x.onerror = x.ontimeout = function () { toast(trf('Couldn’t reach {name}: {error}', {name: 'Google', error: tr('No Internet')})); };
+      x.send();
+    }, tr('Gemini Key'), tr('The key lets Welly talk about anything, with Google’s Gemini, for people 18 and over. With a free key, Google may read what’s asked to improve its products.') + ' ' + tr('Sign in at aistudio.google.com with a Google account.'));
+  }
+
   function wellyRows() {
     var me = person(), host = (CONFIG.ollamaUrl || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
     return [
       {rows: [
-        {label: tr('Gemini Key'), value: status(!!CONFIG.geminiKey), fixed: true},
-        {label: tr('Ollama'), value: host || tr('status|Not set'), fixed: true}
-      ], footer: CONFIG.geminiKey || CONFIG.ollamaUrl ? '' : tr('Not set up yet. The README says how.')},
+        me.role === 'manager' ? {label: tr('Gemini Key'), value: status(!!Prefs.geminiKey()), opens: true, step: geminiKey}
+          : {label: tr('Gemini Key'), value: status(!!Prefs.geminiKey()), fixed: true}
+      ].concat(host ? [{label: tr('Ollama'), value: host, fixed: true}] : []),
+        footer: Prefs.geminiKey() || host ? '' : tr('Welly does simple things by itself. A free Gemini key lets it talk about anything.')},
       {rows: wellyMemoryRows(me)},
       {rows: [
         {label: trf("Clear Welly’s memory for {name}", {name: me.name}), dim: me.role === 'guest',
@@ -4624,7 +4668,7 @@
 
   /** Where Welly Thinks (the manager's, per profile), How Welly Talks, Learn From What I Watch, What Welly Remembers. */
   function wellyMemoryRows(me) {
-    var rows = [], st = Profiles.store(me), mac = !!CONFIG.ollamaUrl, online = !!CONFIG.geminiKey;
+    var rows = [], st = Profiles.store(me), mac = !!CONFIG.ollamaUrl, online = !!Prefs.geminiKey();
     if (me.role === 'manager') {
       rows.push(pageRow(tr('Where Welly Thinks'), 'sparkles', function () {
         var list = [];
@@ -4762,6 +4806,21 @@
     function next() { askNewPin(me, function () { toast(tr('Your passcode is changed.')); renderSettings(); }); }
     if (!Profiles.needsPin(me)) { next(); return; }
     Lock.ask({title: tr('Enter Passcode'), profile: me, verify: function (d) { return Profiles.checkPin(me, d); }, done: next});
+  }
+
+  function roleName(role) { return role === 'manager' ? tr('role|Manager') : role === 'guest' ? tr('Guest') : role === 'kids' ? tr('role|Child') : tr('role|Standard'); }
+
+  /** What was picked for someone in People; who they are and removing them ask for the manager's passcode. */
+  function changePerson(p, v) {
+    function done(ok, said) { Lock.close(); toast(ok ? said : tr('This TV needs at least one manager.')); renderPill(); renderSettings(true); }
+    if (v === 'set') setPinFor(p);
+    else if (v === 'remove') removePin(p);
+    else if (v === 'rename') House.ask(tr('Name'), p.name, function (name) { Profiles.rename(p, name); renderPill(); renderSettings(true); });
+    else if (v === 'delete') {
+      confirmChoice(trf('Remove {name}?', {name: p.name}), tr('Remove'), function () {
+        withManager(function () { done(Profiles.drop(p), trf('{name} is removed.', {name: p.name})); });
+      }, p.role === 'guest' ? tr('You can add Guest again here.') : tr('Their Dock, look, Welly’s memory and watch history go from this TV.'));
+    } else if (v !== p.role) withManager(function () { done(Profiles.setRole(p, v), trf('{name} is changed.', {name: p.name})); });
   }
 
   function setPinFor(p) {
@@ -6045,6 +6104,8 @@
 
   // MARK: - The welcome setup (setup.js): on a new TV, and Settings → System → Run Setup Again
 
+  function theManager() { return people().filter(function (p) { return p.role === 'manager'; })[0] || people()[0]; }
+
   /** What the setup applies as it's picked, and `done` after its last step. */
   function setupOptions(done) {
     return {
@@ -6072,6 +6133,15 @@
         });
       },
       people: function () { return people().map(function (p) { return {name: p.name, avatar: avatarUrl(p), profile: p}; }); },
+      addAccessory: function () { House.add(); },
+      /** Names are the manager's to change: on a new TV, or with their own profile on. */
+      mayAdd: function () { return !Prefs.setupDone() || person().role === 'manager'; },
+      myName: function () { var p = theManager(); return p.name === 'Me' || p.name === tr('Me') ? '' : p.name; },
+      rename: function (then) { var p = theManager(); House.ask(tr('Your name'), '', function (name) { Profiles.rename(p, name); renderPill(); then(); }, tr('First name')); },
+      addPerson: function (then) {
+        if (Profiles.full()) return;
+        House.ask(tr('First name'), '', function (name) { Profiles.add(name, 'standard'); then(); }, tr('First name'));
+      },
       city: function () { return Data.city; },
       done: function () { Prefs.set('setupDone', true); Prefs.set('whatsNewSeen', WHATS_NEW); done(); }
     };
@@ -6249,7 +6319,7 @@
       if (pressed) pressed.p.set(1);
       // Held (~0.5 s) on something that can move: it lifts to be moved; the release after a hold opens nothing.
       // On what's playing in the dynamic dot: its app opens.
-      if (canMove() || canOpenFromIsland()) {
+      if (canMove() || canOpenFromIsland() || canHoldHouse()) {
         Sound.holdStart();
         holdTimer = setTimeout(function () {
           holdTimer = 0;
@@ -6258,7 +6328,7 @@
           if (pressed) pressed.p.set(0);
           pressed = null;
           Sound.holdCommit();
-          if (canOpenFromIsland()) openFromIsland(); else openAppMenu();
+          if (canHoldHouse()) House.hold(); else if (canOpenFromIsland()) openFromIsland(); else openAppMenu();
         }, HOLD_MS);
       }
       return;
@@ -6397,7 +6467,7 @@
   renderTop();
   renderTabs();
   applyBrightness();
-  if (window.House) House.init($('house'));
+  if (window.House) House.init($('house'), toast);
   if (window.Welly) {
     Welly.init($('welly'), {
       name: function () { return person().name; },

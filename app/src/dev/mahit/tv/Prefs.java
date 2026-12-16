@@ -391,6 +391,25 @@ final class Prefs {
         return brightnessCached;
     }
 
+    /**
+     * The channel keys change the brightness over other apps too. A file, as the key service (:keys) reads it: there =
+     * changed on the TV, else off in the release (people watch channels) and on in a build of one's own.
+     */
+    static boolean channelBrightness() {
+        File f = new File(app.getFilesDir(), "channel-keys.txt");
+        long length = f.length();   // one character = on, two = off: nothing to read on the key's thread
+        return length == 0 ? !Config.GENERIC : length == 1;
+    }
+
+    static void setChannelBrightness(boolean on) {
+        try (java.io.FileWriter w = new java.io.FileWriter(new File(app.getFilesDir(), "channel-keys.txt"))) {
+            w.write(on ? "1" : "00");
+        } catch (IOException e) {
+            AppLog.w("channel keys: " + e.getMessage());
+        }
+        version++;
+    }
+
     static void setBrightness(int v) {
         int b = Math.max(0, Math.min(100, v));
         File f = new File(app.getFilesDir(), "brightness.txt"), tmp = new File(app.getFilesDir(), "brightness.tmp");
@@ -720,6 +739,16 @@ final class Prefs {
 
     static void setWatchmodeKey(String key) {
         sp().edit().putString("watchmodeKey", key).commit();
+        version++;
+    }
+
+    /** The Gemini key given on the TV; WellyBrain.geminiKey() falls back to the build's. */
+    static String geminiKey() {
+        return sp().getString("geminiKey", "");
+    }
+
+    static void setGeminiKey(String key) {
+        sp().edit().putString("geminiKey", key).commit();
         version++;
     }
 

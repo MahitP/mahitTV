@@ -5,6 +5,15 @@ Written 2026-12-15 from the 25 commits after v2.0.2; add whatever lands before t
 
 ## Release notes (plain words)
 
+**A Home tab for your home**
+- Your rooms, with every light and plug in them. Add Accessory finds Philips Hue, LIFX, WiZ, Shelly, WLED, TP-Link Kasa and
+  Home Assistant on your Wi-Fi, asks which room, and the light blinks so you know which it is. Hold OK for brightness,
+  a new name, another room. On LG and Samsung: Hue, Shelly and WLED, by address.
+- Everyone gets a profile: add, rename and remove people in Settings › Profiles. Setup asks who watches.
+- Keys come from your phone: scan a code to send a Gemini key, your calendar's link or your commute. No computer.
+- Channel buttons change channels again. Settings can turn them into brightness buttons.
+- Going from 2.0.2: the sample 3D house is gone; add your lights once.
+
 **Welly gets smarter**
 - Ask for several things at once ("dim the lights, find a comedy and play it"), and "undo that" puts it all back.
 - Each profile has its own Welly: what it may do, where it thinks (online, your Mac, or only on the TV), and what it
@@ -30,12 +39,7 @@ Written 2026-12-15 from the 25 commits after v2.0.2; add whatever lands before t
 **Fixes**
 - Arabic and Hebrew: the focused tile's shadow no longer shows dark blocks; the Ask Welly search line reads correctly.
 
-## Before building it (found 2026-12-15, the owner decides)
+## Before building it
 
-`--generic` already leaves out profiles, Memoji and keys. Two of the owner's own things still ship in it:
-- `app/assets/house.json`: the Home tab's house is the owner's floor plan ("Parents' Room", "My Room"…). A stranger
-  gets that house. Options: keep it as the sample house, or ship a plain one and keep this one in `config.properties`
-  builds only.
-- `app/assets/welly-preview.json`: only used by preview builds (`Config.PREVIEW`), but packed into every APK, with
-  "South Brunswick weather" in it. The public demo at tv.mahit.dev/demo shows it too. Options: leave it, or rename the
-  town to a neutral one.
+`python3 tools/test_public_build.py <each package>` finds nothing personal (it needs your `config.properties`, or
+`WELLY_CONFIG=<path>`). Then PUBLIC-REPORT.md's "What is left before a release".

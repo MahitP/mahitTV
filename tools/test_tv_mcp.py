@@ -42,7 +42,7 @@ def main():
             raise AssertionError('accepted ' + bad)
         except ValueError:
             pass
-    assert tv_mcp.parse('http://192.168.1.160:7070/' + SECRET) == ('192.168.1.160', SECRET)
+    assert tv_mcp.parse('http://192.168.1.50:7070/' + SECRET) == ('192.168.1.50', SECRET)
 
     server = HTTPServer(('127.0.0.1', 0), FakeTV)
     threading.Thread(target=server.serve_forever, daemon=True).start()

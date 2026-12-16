@@ -59,7 +59,7 @@ sources).
 | Open a title in its app | Watchmode (already used; optional key) | deep links per service [documented] |
 | What's on tonight | **TVmaze** `/schedule?country=US&date=` and `/schedule/web?country=US&date=` | no key; global streamers (Netflix) are not in the country schedule [documented — tvmaze.com/api] |
 | Live scores | **ESPN** `site.api.espn.com/apis/site/v2/sports/{sport}/{league}/scoreboard` | **unofficial**, no key, may change without notice [observed — pseudo-r/Public-ESPN-API] |
-| Weather | Open-Meteo (already used) | South Brunswick, NJ ≈ 40.38 N, 74.53 W |
+| Weather | Open-Meteo (already used) | the city in `config.properties` |
 | Continue Watching | Trakt | OAuth device flow; **specified, not built** (§5.1) |
 | What's playing | Android media sessions (`NowPlaying`, already used) | needs the Now Playing widget's listener on |
 | Music | media session transport controls | Apple Music: **no official Android TV app** on most devices [observed — several guides; megarohas/apple-music-android-tv]; Welly controls whatever player has the session |
@@ -170,7 +170,7 @@ user (voice / pill / typing)
 | `whats_playing` | — | the media session's title/app |
 | `whats_on` | `date?`, `streaming?` | TVmaze schedule (US) |
 | `scores` | `league` (nfl, nba, mlb, nhl, mls, ncaaf…) | ESPN scoreboard |
-| `weather` | `place?` | Open-Meteo (default South Brunswick) |
+| `weather` | `place?` | Open-Meteo (default: your city) |
 | `cast_crossref` | `title_id`, `kind` | cast of the title × your history ("why do I know that actor?") |
 | `recap` | `title_id`, `season` | spoiler-free season summary from TMDB overviews (stops before the next season) |
 | `lights` | `room` (parents, mine, living, all), `fixture?` (lamp, bulb), `on` | SmartHomeBridge |
@@ -212,7 +212,7 @@ the user's words above that, right-aligned, dimmer.
 - Centre column 1180 wide: **"Hey Mahit."** (Title2 57 semibold) on first open, the mood word under Welly's name; the
   last exchange; cards in a row.
 - Bottom: **prompt pills** (glass on the background, the one glass layer here) in a scrolling row — *What am I
-  watching?* · *Dim my room & pick a movie* · *Live sports scores* · *South Brunswick weather* · *What's on tonight?* ·
+  watching?* · *Dim my room & pick a movie* · *Live sports scores* · *Lisbon weather* · *What's on tonight?* ·
   *Roast my watchlist*; under them the **input capsule** "Ask Welly…" with the **mic** at its left.
 - While listening: the input capsule's rim carries the Apple Intelligence-style moving colour edge — the one moment
   of colour. **[inferred]** restraint: only while the mic is open.
@@ -230,14 +230,12 @@ the user's words above that, right-aligned, dimmer.
   furniture built from several pieces (legs, cushions, pillows, a folded duvet, a floating console under a black glass
   TV); closets are wall-coloured masses with white doors. Soft contact shadows, darker bands where walls meet floors,
   a light top edge on every piece.
-- **Rooms:** living room (L sectional with chaise, rug, oak-and-glass coffee table, the TV and console with a metre
-  of floor in front, keyboard, floor plant, the corner floor lamp), balcony, dining room, galley kitchen, laundry
-  closet, hallway, half bath, bathroom, the **foyer** (front door, coat closet and hooks, shoe bench, plant), my room
-  and the parents' room (as in the photos).
+- **Rooms:** whatever `house.json` describes (git-ignored, in `personal/assets`; everyone else gets rooms and
+  accessories, PUBLIC-PLAN.md).
 - **Lights:** off, the house is cool; a lit light warms what's near it (falling off with distance), pools on its
   room's floor, a lamp casts a cone, a tube washes its wall; switching on gives a short bloom.
 - **Camera:** the overview keeps the blueprint's orientation. Focusing a light swings the camera to that room on the
-  large-move spring (0.7 s, 0.9): bedrooms get a closer angle, the living room turns ~150° so the TV faces you. Outside
+  large-move spring (0.7 s, 0.9): Outside
   walls lower themselves when they face the camera; the other rooms fade back. A slow idle drift (±1.5°) after 8 s
   without keys, never with animations off or on Android 8–11. The model fades out under the tab bar.
 - **Focus:** the D-pad moves between the four lights by their place in the **overview** (stable while the camera
@@ -299,7 +297,7 @@ the phone app, never in chat), AES-CBC session; per-device protocol detection (9
 | `ollama_url` | empty | e.g. `http://192.168.1.10:11434` |
 | `ollama_model` | `qwen3:8b` | |
 | `kasa` | empty | fixture → IP:type map (§4.2) |
-| `latitude` / `longitude` / `city` | South Brunswick, NJ (40.3807, −74.5321) | |
+| `latitude` / `longitude` / `city` | your city | |
 
 ## Sources
 

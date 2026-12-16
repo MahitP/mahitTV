@@ -2,8 +2,7 @@
 /*
  * 1920×1080 screenshots of the web home screen (the LG/Samsung build, which follows HomeView) into previews/:
  * light and dark, the Dock focused, the Top Shelf focused, the app grid open, the clock without picks, and the Home and
- * Welly tabs (a light on, an answered prompt), and Welly's profiles: the Liquid Glass intro, "Who's Watching?", the PIN pad
- * (mid-entry, a wrong PIN, the unlock), each profile's Dock and Welly's Continue Watching, and Settings' resets; and the
+ * Welly tabs (a light on, an answered prompt); Welly's Continue Watching; and the
  * startup's six-frame motion strips (`node tools/screenshots.js startup` for only those).
  * The home screen shots open index.html?nolock (preview builds only), which skips the intro and the lock.
  * Needs Playwright (npm i playwright; its Chromium). Builds the preview first:
@@ -51,19 +50,12 @@ const SHOTS = [
   ['control-center', [...UP2, 'ArrowLeft', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Enter', 'ArrowDown']],
   ['clock', [], true],
 ];
-// The Home tab, one theme (it's dimmed the same in both): web-home-<name>.png. `lights` are switched on; `focus` moves
-// the remote's focus to a light (the camera swings to its room) or, null, leaves it on the tab bar (the overview);
-// `from` starts the focus elsewhere and `after` shoots that many ms into the swing; `back` presses Back once at the end
-// (the focus goes to the tab bar on Home and the camera back to the overview).
+// The Home tab: web-home-<name>.png. `keys` are pressed from the tab bar on Home.
 const BAR = [UP2, 'ArrowRight'].flat();
 const HOME_SHOTS = [
-  { name: 'home-all-off', lights: [], focus: null },
-  { name: 'home-all-on', lights: ['parents.bulb', 'mine.lamp', 'mine.bulb', 'living.bulb'], focus: null },
-  { name: 'home-my-room', lights: ['mine.lamp', 'mine.bulb'], focus: 'mine.lamp' },
-  { name: 'home-parents', lights: ['parents.bulb'], focus: 'parents.bulb' },
-  { name: 'home-living', lights: ['living.bulb'], focus: 'living.bulb' },
-  { name: 'home-swing', lights: ['living.bulb'], focus: 'living.bulb', from: 'mine.bulb', after: 300 },
-  { name: 'home-back', lights: ['living.bulb'], focus: 'living.bulb', back: true },
+  { name: 'home', keys: [] },
+  { name: 'home-focus', keys: ['ArrowDown'] },
+  { name: 'home-light', keys: ['ArrowDown', 'Enter'] },
 ];
 
 async function shootHome(browser, shot) {
@@ -78,23 +70,11 @@ async function shootHome(browser, shot) {
   const page = await context.newPage();
   await page.goto(PAGE);
   await page.waitForTimeout(2200);
-  for (const key of shot.focus ? [...BAR, 'ArrowDown'] : BAR) {
+  for (const key of [...BAR, ...shot.keys]) {
     await page.keyboard.press(key);
     await page.waitForTimeout(450);
   }
-  await page.evaluate((s) => {
-    s.lights.forEach((id) => window.House.set(id, true));
-    if (s.from || s.focus) window.House.select(s.from || s.focus);
-  }, shot);
-  await page.waitForTimeout(1600);   // the camera, the lights' glow and the pill settle
-  if (shot.from) {
-    await page.evaluate((id) => window.House.select(id), shot.focus);
-    await page.waitForTimeout(shot.after);
-  }
-  if (shot.back) {
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(1600);
-  }
+  await page.waitForTimeout(600);
   const file = path.join(OUT, `web-${shot.name}.png`);
   await page.screenshot({ path: file });
   await context.close();
@@ -102,7 +82,7 @@ async function shootHome(browser, shot) {
 }
 
 /** Each profile's own theme (light: the day Frosted Horizon, dark: its twilight), set before the page starts. */
-const PROFILE_IDS = ['mahit', 'dhruvin', 'subbu', 'lucky'];
+const PROFILE_IDS = ['me', 'guest'];
 function themed(theme) {
   return ({ theme, ids }) => {
     try {
@@ -111,54 +91,6 @@ function themed(theme) {
       ids.forEach((id) => localStorage.setItem('mahittv.profile.' + id, JSON.stringify({ theme })));
     } catch (e) {}
   };
-}
-
-/** Welly's profiles in one session, from power-on: web-mahittv-<name>.png by day, web-mahittv-night-<name>.png. */
-async function shootProfiles(browser, theme) {
-  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
-  await context.addInitScript(({ theme, ids }) => {
-    if (sessionStorage.getItem('shot')) return;
-    try {
-      localStorage.clear();
-      localStorage.setItem('fmtv.night', theme === 'dark' ? 'true' : 'false');
-      ids.forEach((id) => localStorage.setItem('mahittv.profile.' + id, JSON.stringify({ theme })));
-    } catch (e) {}
-    sessionStorage.setItem('shot', '1');
-  }, { theme, ids: PROFILE_IDS });
-  const prefix = theme === 'dark' ? 'web-mahittv-night-' : 'web-mahittv-';
-  const page = await context.newPage();
-  const files = [];
-  const shot = async (name) => {
-    const file = path.join(OUT, `${prefix}${name}.png`);
-    await page.screenshot({ path: file });
-    files.push(file);
-  };
-  const key = async (k, wait) => { await page.keyboard.press(k); await page.waitForTimeout(wait === undefined ? 350 : wait); };
-  // The household's own four-digit PINs, from the private config.properties: never typed in here.
-  const pins = fs.readFileSync(path.join(ROOT, 'config.properties'), 'utf8').match(/^profiles=(.*)$/m)[1].split(',').map((p) => p.split(':')[3]);
-  const type = async (digits, wait) => { for (const d of digits) await key(d, wait === undefined ? 150 : wait); };
-  await page.goto(BASE);
-  await page.waitForTimeout(2950); await shot('intro');                 // the Liquid Glass wordmark at the caustic peak
-  await page.waitForTimeout(3200); await shot('whos-watching');         // the manager's card focused
-  await key('ArrowRight', 500); await shot('whos-watching-dhruvin');
-  await key('ArrowLeft', 500);
-  await key('Enter', 700); await type(pins[0].slice(0, 2), 200); await page.waitForTimeout(250); await shot('pin-entry');
-  for (const w of [80, 170]) await key(pins[0].slice(2) === '99' ? '8' : '9', w); await shot('pin-wrong');      // mid head-shake
-  await page.waitForTimeout(700);
-  await type(pins[0].slice(0, 3)); await key(pins[0][3], 640); await shot('unlock');          // the avatar on its way to the pill
-  await page.waitForTimeout(1500); await shot('home-mahit');
-  await page.evaluate('WellyHooks.lock()'); await page.waitForTimeout(900);
-  await key('ArrowRight', 400); await key('Enter', 700); await type(pins[1]); await page.waitForTimeout(2200);
-  await shot('home-dhruvin');                                             // Dhruvin's own Dock
-  await page.evaluate('WellyHooks.lock()'); await page.waitForTimeout(900);
-  await key('ArrowLeft', 400); await key('Enter', 700); await type(pins[0]); await page.waitForTimeout(2000);
-  await page.evaluate('WellyHooks.openSettings()'); await page.waitForTimeout(900); await shot('settings');
-  await key('Enter', 700); await shot('settings-profiles');
-  await key('Escape', 500);
-  for (let i = 0; i < 5; i++) await key('ArrowDown', 200);
-  await key('Enter', 700); await shot('settings-reset');
-  await context.close();
-  return files;
 }
 
 /**
@@ -273,7 +205,7 @@ async function shootWellyBloub(browser) {
 const MERGE_SHOTS = [
   { name: 'topshelf-recess', keys: ['ArrowUp'], wait: 1200 },     // the Dock stays, 36 px lower
   { name: 'forecast', js: 'WellyHooks.forecast()', wait: 1200 },
-  { name: 'recents', js: 'Profiles.unlock(Profiles.byId("mahit")); WellyHooks.recents()', wait: 1400 },
+  { name: 'recents', js: 'Profiles.unlock(Profiles.byId("me")); WellyHooks.recents()', wait: 1400 },
   { name: 'saver-nature', saver: 'nature', js: 'WellyHooks.showSaver()', wait: 3500 },
 ];
 
@@ -422,8 +354,8 @@ async function appleContext(browser, wallpaper) {
       // springs advance, so sheets and crossfades actually settle.
       Date.now = function () { return now + Math.floor(performance.now()); };
       localStorage.setItem('fmtv.night', 'false');
-      localStorage.setItem('mahittv.state', JSON.stringify({current: 'mahit', lastActive: now}));
-      localStorage.setItem('mahittv.profile.mahit', JSON.stringify({
+      localStorage.setItem('mahittv.state', JSON.stringify({current: 'me', lastActive: now}));
+      localStorage.setItem('mahittv.profile.me', JSON.stringify({
         theme: 'light', wallpaper: wallpaper, shelf: dock, watchLog: history,
         previewSeeded: true, previewMediaSeeded: true
       }));
@@ -545,11 +477,12 @@ async function shootAppleWallpapers(browser) {
     for (const f of await shootWellyBloub(browser)) console.log('wrote', path.relative(ROOT, f));
     await browser.close(); server.close(); return;
   }
+  if (only === 'home') {
+    for (const shot of HOME_SHOTS) console.log('wrote', path.relative(ROOT, await shootHome(browser, shot)));
+    await browser.close(); server.close(); return;
+  }
   if (only === 'profiles') {
-    for (const theme of ['light', 'dark']) {
-      for (const f of await shootProfiles(browser, theme)) console.log('wrote', path.relative(ROOT, f));
-    }
-    for (const id of ['mahit', 'dhruvin']) console.log('wrote', path.relative(ROOT, await shootWelly(browser, id)));
+    for (const id of ['me']) console.log('wrote', path.relative(ROOT, await shootWelly(browser, id)));
     await browser.close();
     server.close();
     return;
@@ -565,10 +498,7 @@ async function shootAppleWallpapers(browser) {
   }
   for (const shot of HOME_SHOTS) console.log('wrote', path.relative(ROOT, await shootHome(browser, shot)));
   for (const theme of ['light', 'dark']) console.log('wrote', path.relative(ROOT, await shootStartupStrip(browser, theme)));
-  for (const theme of ['light', 'dark']) {
-    for (const f of await shootProfiles(browser, theme)) console.log('wrote', path.relative(ROOT, f));
-  }
-  for (const id of ['mahit', 'dhruvin']) console.log('wrote', path.relative(ROOT, await shootWelly(browser, id)));
+  for (const id of ['me']) console.log('wrote', path.relative(ROOT, await shootWelly(browser, id)));
   for (const f of await shootWellyBloub(browser)) console.log('wrote', path.relative(ROOT, f));
   for (const f of await shootAppleWallpapers(browser)) console.log('wrote', path.relative(ROOT, f));
   for (const theme of ['light', 'dark']) {

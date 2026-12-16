@@ -46,6 +46,8 @@ final class WellyWords {
     }
 
     private static final String ROOM = "(?:(?:in )?(?:the |my )?(my (?:bed)?room|bedroom|living room|lounge|parents'? (?:bed)?room|parents'?s? room|house|home|everything|all)?)";
+    private static final String ANY = "(?:all )?(?:the |my )?((?!.*\\b(?:turn|switch|put|and|then|open|play|do|not|don't)\\b)(?!all\\b|the\\b|my\\b|on\\b|off\\b)[\\p{L}\\p{N}'& -]{0,30}?)";
+    private static final String PLUG = "(fan|heater|coffee (?:maker|machine)|kettle|humidifier|christmas tree|plug)";
     private static final String NUMBER = "(\\d+|a|an|one|two|three|four|five|ten|fifteen|twenty|thirty|forty|forty five|sixty|ninety|half an?)";
     private static final String UNIT = "(seconds?|secs?|minutes?|mins?|hours? and a half|hours?|hrs?)?";
     private static final String IT = "(?: (?:it|this|that|the (?:tv|movie|film|show|video|song|music|playback)))?";
@@ -75,6 +77,15 @@ final class WellyWords {
         on("(?:turn|switch|put) (?:the |my |all the )?" + ROOM + " ?(?:light|lamp|bulb)s? (on|off)(?: " + ROOM + ")?", m -> lights(m.group(2), m.group(1), m.group(3), m.group()));
         on("(?:all |the )?" + ROOM + " ?(?:light|lamp|bulb)s? (on|off|out)", m -> lights(m.group(2), m.group(1), null, m.group()));
         on("(?:movie (?:lights|mode|time)|dim (?:my|the) (?:room|lights?))", m -> new Call("scene", "name", "movie"));
+        // Any room or light by its own name; SmartHome knows which there are
+        on("(?:set |turn |dim )?" + ANY + " ?(light|lamp|bulb)s?(?: down| up)? (?:to |at )?(\\d{1,3}) ?(?:%|percent)", m -> dim(m.group(1), m.group(2), m.group(3)));
+        on("(?:turn|switch|put) (on|off) " + ANY + " (light|lamp|bulb)s?", m -> named(m.group(1), m.group(2), m.group(3)));
+        on("(?:turn|switch|put) " + ANY + " (light|lamp|bulb)s? (on|off)", m -> named(m.group(3), m.group(1), m.group(2)));
+        on(ANY + " (light|lamp|bulb)s? (on|off|out)", m -> named(m.group(3), m.group(1), m.group(2)));
+        on("(?:turn|switch|put) (on|off) (?:all )?(?:the )?(light|lamp|bulb)s? in " + ANY, m -> named(m.group(1), m.group(3), m.group(2)));
+        on("(?:turn|switch|put) (?:all )?(?:the )?(light|lamp|bulb)s? (on|off) in " + ANY, m -> named(m.group(2), m.group(3), m.group(1)));
+        on("(?:turn|switch|put) (on|off) (?:the |my )?" + PLUG, m -> named(m.group(1), m.group(2), ""));
+        on("(?:turn|switch|put) (?:the |my )?" + PLUG + " (on|off)", m -> named(m.group(2), m.group(1), ""));
         // The AC
         on("(?:make it |turn the (?:ac|heat|temperature) )?(warmer|cooler|colder)|turn the (?:ac|temperature) (up|down)", m ->
                 new Call("home", "action", "warmer".equals(m.group(1)) || "up".equals(m.group(2)) ? "warmer" : "cooler"));
@@ -325,11 +336,27 @@ final class WellyWords {
         return new Call("lights", "room", room(r), "fixture", fixture, "on", "on".equals(on) ? "true" : "false");
     }
 
+    /** "the kitchen lights", "the reading lamp": a room, or the thing's own name. */
+    private static Call named(String on, String name, String kind) {
+        String n = name.trim();
+        if (n.isEmpty()) return null;
+        return new Call("lights", "room", n, "fixture", kind.equals("light") ? "" : kind, "on", "on".equals(on) ? "true" : "false");
+    }
+
+    private static Call dim(String name, String kind, String level) {
+        int l = Integer.parseInt(level);
+        if (l > 100) return null;
+        String n = name.trim();
+        return new Call("lights", "room", n.isEmpty() ? "" : n.startsWith("room") ? "mine" : n, "fixture", kind.equals("light") ? "" : kind,
+                "on", l > 0 ? "true" : "false", "brightness", l > 0 ? String.valueOf(l) : null);
+    }
+
     /** "" when no room was said: the profile's own, or every room, is for the caller to know. */
     private static String room(String r) {
         if (r == null) return "";
         if (r.contains("living") || r.equals("lounge")) return "living";
         if (r.contains("parent")) return "parents";
+        if (r.contains("bedroom")) return "bedroom";   // a room of that name, else their own (WellyTools.runFor)
         return r.contains("room") ? "mine" : "all";
     }
 

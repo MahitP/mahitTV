@@ -216,19 +216,19 @@ final class WatchLog {
     }
 
     /**
-     * Preview builds: Mahit and Dhruvin get different sample histories and Docks (their own files, once), so switching
+     * Preview builds: the first two sample profiles get different sample histories and Docks (their own files, once), so switching
      * profile visibly changes the Dock and Welly's "What am I watching?". Uses the preview's sample pick titles.
      */
     static void seedPreview(Context c) {
         if (!Config.PREVIEW) return;
         long now = System.currentTimeMillis(), h = 60 * 60 * 1000L;
-        seed(c, "mahit", now, h, new Object[][] {
+        seed(c, "alex", now, h, new Object[][] {
             {"The Long Dunes", 9001L, "tv", "Netflix", "com.netflix.ninja", 12 * 60_000L, 48 * 60_000L},
             {"Orbital", 9003L, "tv", "Disney+", "com.disney.disneyplus", 41 * 60_000L, 52 * 60_000L},
             {"Neon Meridian", 9000L, "movie", "Apple TV", "com.apple.atve.androidtv.appletv", 63 * 60_000L, 124 * 60_000L},
         }, "com.netflix.ninja,com.google.android.youtube.tv,com.apple.atve.androidtv.appletv,com.disney.disneyplus,"
                 + "com.amazon.amazonvideo.livingroom,com.apple.android.music");
-        seed(c, "dhruvin", now, h, new Object[][] {
+        seed(c, "robin", now, h, new Object[][] {
             {"Quiet Peak", 9002L, "movie", "Prime Video", "com.amazon.amazonvideo.livingroom", 28 * 60_000L, 112 * 60_000L},
             {"Tidebreak", 9004L, "movie", "Max", "com.wbd.stream", 95 * 60_000L, 107 * 60_000L},
         }, "com.google.android.youtube.tv,com.amazon.amazonvideo.livingroom,com.wbd.stream,com.netflix.ninja,"
