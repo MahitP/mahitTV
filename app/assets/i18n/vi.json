@@ -697,6 +697,7 @@
  "Search in All Apps, Undo right after a move, About This TV and Tips in Settings › System, and a note when the remote’s battery runs low.": "Tìm kiếm trong Tất cả ứng dụng, Hoàn tác ngay sau khi di chuyển, Giới thiệu về TV này và Mẹo trong Cài đặt › Hệ thống, cùng thông báo khi pin điều khiển sắp hết.",
  "Search needs a TMDB key: add one in Settings › Location & Media.": "Tìm kiếm cần khóa TMDB: hãy thêm trong Cài đặt › Vị trí & Phương tiện.",
  "Searching…": "Đang tìm…",
+ "Seasonal Picks": "Gợi ý theo mùa",
  "Select your name at the top right to switch to another profile.": "Chọn tên bạn ở góc trên bên phải để chuyển sang hồ sơ khác.",
  "Send": "Gửi",
  "Send a TomTom key and your two addresses from a computer: python3 tools/send_key.py tomtom_key": "Gửi khóa TomTom và hai địa chỉ của bạn từ máy tính: python3 tools/send_key.py tomtom_key",

@@ -697,6 +697,7 @@
  "Search in All Apps, Undo right after a move, About This TV and Tips in Settings › System, and a note when the remote’s battery runs low.": "Tüm Uygulamalar içinde Arama, taşımadan hemen sonra Geri Al, Ayarlar › Sistem içinde Bu TV hakkında ve İpuçları, ve kumandanın pili azaldığında bir uyarı.",
  "Search needs a TMDB key: add one in Settings › Location & Media.": "Arama için bir TMDB anahtarı gerekir: Ayarlar › Konum ve Medya bölümünden ekleyin.",
  "Searching…": "Aranıyor…",
+ "Seasonal Picks": "Mevsim Seçimleri",
  "Select your name at the top right to switch to another profile.": "Başka bir profile geçmek için sağ üstte adınızı seçin.",
  "Send": "Gönder",
  "Send a TomTom key and your two addresses from a computer: python3 tools/send_key.py tomtom_key": "Bilgisayardan bir TomTom anahtarı ve iki adresini gönder: python3 tools/send_key.py tomtom_key",

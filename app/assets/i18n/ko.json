@@ -697,6 +697,7 @@
  "Search in All Apps, Undo right after a move, About This TV and Tips in Settings › System, and a note when the remote’s battery runs low.": "모든 앱의 검색, 이동 직후 실행 취소, 설정 › 시스템의 이 TV 정보 및 팁, 리모컨 배터리가 부족할 때 알림.",
  "Search needs a TMDB key: add one in Settings › Location & Media.": "검색하려면 TMDB 키가 필요합니다: 설정 › 위치 및 미디어에서 추가하세요.",
  "Searching…": "검색 중…",
+ "Seasonal Picks": "시즌 추천",
  "Select your name at the top right to switch to another profile.": "오른쪽 위의 이름을 선택해 다른 프로필로 전환하세요.",
  "Send": "보내기",
  "Send a TomTom key and your two addresses from a computer: python3 tools/send_key.py tomtom_key": "컴퓨터에서 TomTom 키와 두 주소를 보내세요: python3 tools/send_key.py tomtom_key",

@@ -697,6 +697,7 @@
  "Search in All Apps, Undo right after a move, About This TV and Tips in Settings › System, and a note when the remote’s battery runs low.": "所有应用中的搜索、移动后立即撤销、设置 › 系统中的关于此电视和提示，以及遥控器电量不足时的提醒。",
  "Search needs a TMDB key: add one in Settings › Location & Media.": "搜索需要 TMDB 密钥：请在设置 › 位置与媒体中添加。",
  "Searching…": "正在搜索…",
+ "Seasonal Picks": "节日精选",
  "Select your name at the top right to switch to another profile.": "选择右上角的名字即可切换到其他个人资料。",
  "Send": "发送",
  "Send a TomTom key and your two addresses from a computer: python3 tools/send_key.py tomtom_key": "请从电脑发送 TomTom 密钥和你的两个地址：python3 tools/send_key.py tomtom_key",

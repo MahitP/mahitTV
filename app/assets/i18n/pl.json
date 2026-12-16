@@ -697,6 +697,7 @@
  "Search in All Apps, Undo right after a move, About This TV and Tips in Settings › System, and a note when the remote’s battery runs low.": "Wyszukiwanie w Wszystkie aplikacje, cofanie zaraz po przeniesieniu, Informacje o telewizorze i Porady w Ustawienia › System oraz powiadomienie, gdy bateria pilota jest słaba.",
  "Search needs a TMDB key: add one in Settings › Location & Media.": "Wyszukiwanie wymaga klucza TMDB: dodaj go w Ustawienia › Lokalizacja i multimedia.",
  "Searching…": "Szukam…",
+ "Seasonal Picks": "Propozycje sezonowe",
  "Select your name at the top right to switch to another profile.": "Wybierz swoje imię w prawym górnym rogu, aby przełączyć się na inny profil.",
  "Send": "Wyślij",
  "Send a TomTom key and your two addresses from a computer: python3 tools/send_key.py tomtom_key": "Wyślij klucz TomTom i swoje dwa adresy z komputera: python3 tools/send_key.py tomtom_key",

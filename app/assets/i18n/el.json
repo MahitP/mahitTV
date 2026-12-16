@@ -697,6 +697,7 @@
  "Search in All Apps, Undo right after a move, About This TV and Tips in Settings › System, and a note when the remote’s battery runs low.": "Αναζήτηση στις Όλες οι εφαρμογές, Αναίρεση αμέσως μετά από μετακίνηση, Σχετικά με την τηλεόραση και Συμβουλές στο Ρυθμίσεις › Σύστημα, και ειδοποίηση όταν η μπαταρία του τηλεχειριστηρίου πέφτει.",
  "Search needs a TMDB key: add one in Settings › Location & Media.": "Η αναζήτηση χρειάζεται κλειδί TMDB: προσθέστε ένα στο Ρυθμίσεις › Τοποθεσία & Πολυμέσα.",
  "Searching…": "Αναζήτηση…",
+ "Seasonal Picks": "Εποχικές επιλογές",
  "Select your name at the top right to switch to another profile.": "Επιλέξτε το όνομά σας πάνω δεξιά για να αλλάξετε σε άλλο προφίλ.",
  "Send": "Αποστολή",
  "Send a TomTom key and your two addresses from a computer: python3 tools/send_key.py tomtom_key": "Στείλε ένα κλειδί TomTom και τις δύο διευθύνσεις σου από υπολογιστή: python3 tools/send_key.py tomtom_key",

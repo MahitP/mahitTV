@@ -697,6 +697,7 @@
  "Search in All Apps, Undo right after a move, About This TV and Tips in Settings › System, and a note when the remote’s battery runs low.": "Søgning i Alle apps, Fortryd lige efter en flytning, Om dette TV og Tips i Indstillinger › System og en besked, når fjernbetjeningens batteri er lavt.",
  "Search needs a TMDB key: add one in Settings › Location & Media.": "Søgning kræver en TMDB-nøgle: tilføj en i Indstillinger › Placering og medier.",
  "Searching…": "Søger…",
+ "Seasonal Picks": "Sæsonens udvalg",
  "Select your name at the top right to switch to another profile.": "Vælg dit navn øverst til højre for at skifte til en anden profil.",
  "Send": "Send",
  "Send a TomTom key and your two addresses from a computer: python3 tools/send_key.py tomtom_key": "Send en TomTom-nøgle og dine to adresser fra en computer: python3 tools/send_key.py tomtom_key",

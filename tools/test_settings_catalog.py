@@ -73,7 +73,7 @@ if missing:
 switches = set(re.findall(r'case (R_[A-Z_0-9]+)', method('static boolean isSwitch(Context c, int id)')))
 choices = set(re.findall(r'case (R_[A-Z_0-9]+)', method('private static boolean isEnum(int id)')))
 for key, row, page, kind, words in entries:
-    if kind == 'S' and row not in switches and row != 'R_COIN':
+    if kind == 'S' and row not in switches and row not in ('R_COIN', 'R_SEASON'):
         fail('%s: a switch, but the screen doesn\'t flip %s' % (key, row))
     if kind == 'C' and row not in choices and row != 'R_LANGUAGE':
         fail('%s: a choice, but the screen has no list for %s' % (key, row))

@@ -697,6 +697,7 @@
  "Search in All Apps, Undo right after a move, About This TV and Tips in Settings › System, and a note when the remote’s battery runs low.": "すべてのアプリの検索、移動直後の取り消し、設定 › システムのこのテレビについてとヒント、リモコンの電池が少なくなったときのお知らせ。",
  "Search needs a TMDB key: add one in Settings › Location & Media.": "検索にはTMDBキーが必要です：設定 › 位置情報とメディアで追加してください。",
  "Searching…": "検索中…",
+ "Seasonal Picks": "季節のおすすめ",
  "Select your name at the top right to switch to another profile.": "右上の名前を選ぶと、別のプロフィールに切り替えられます。",
  "Send": "送信",
  "Send a TomTom key and your two addresses from a computer: python3 tools/send_key.py tomtom_key": "パソコンからTomTomのキーと2つの住所を送ってください: python3 tools/send_key.py tomtom_key",

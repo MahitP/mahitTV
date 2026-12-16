@@ -697,6 +697,7 @@
  "Search in All Apps, Undo right after a move, About This TV and Tips in Settings › System, and a note when the remote’s battery runs low.": "Zoeken in Alle apps, Ongedaan maken direct na verplaatsen, Over deze tv en Tips in Instellingen › Systeem, en een melding als de batterij van de afstandsbediening bijna leeg is.",
  "Search needs a TMDB key: add one in Settings › Location & Media.": "Zoeken heeft een TMDB-sleutel nodig: voeg er een toe in Instellingen › Locatie en media.",
  "Searching…": "Zoeken…",
+ "Seasonal Picks": "Tips van het seizoen",
  "Select your name at the top right to switch to another profile.": "Kies je naam rechtsboven om naar een ander profiel te gaan.",
  "Send": "Versturen",
  "Send a TomTom key and your two addresses from a computer: python3 tools/send_key.py tomtom_key": "Stuur een TomTom-sleutel en je twee adressen vanaf een computer: python3 tools/send_key.py tomtom_key",

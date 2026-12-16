@@ -697,6 +697,7 @@
  "Search in All Apps, Undo right after a move, About This TV and Tips in Settings › System, and a note when the remote’s battery runs low.": "חיפוש בכל האפליקציות, ביטול מיד אחרי הזזה, אודות הטלוויזיה וטיפים בהגדרות › מערכת, והודעה כשהסוללה של השלט חלשה.",
  "Search needs a TMDB key: add one in Settings › Location & Media.": "החיפוש צריך מפתח TMDB: הוסיפו אחד בהגדרות › מיקום ומדיה.",
  "Searching…": "מחפש…",
+ "Seasonal Picks": "בחירות לעונה",
  "Select your name at the top right to switch to another profile.": "בחרו את השם שלכם למעלה משמאל כדי לעבור לפרופיל אחר.",
  "Send": "שליחה",
  "Send a TomTom key and your two addresses from a computer: python3 tools/send_key.py tomtom_key": "שלחו מפתח TomTom ואת שתי הכתובות שלכם ממחשב: python3 tools/send_key.py tomtom_key",
