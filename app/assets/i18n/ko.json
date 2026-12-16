@@ -1259,6 +1259,6 @@
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: {n}분 남았습니다. 거의 다 보셨어요, 끝까지 확인해보세요.",
  "{url}, code {code}": "{url}, 코드 {code}",
  "{version} is out: build it again": "{version} 출시: 다시 빌드하세요",
- "{who} changed {what}": "{who}이(가) {what}을(를) 바꿨습니다",
+ "{who} changed {what}.": "{who}이(가) {what}을(를) 바꿨습니다.",
  "“{words}” in Movies and Shows": "영화 및 프로그램에서 “{words}”"
 }

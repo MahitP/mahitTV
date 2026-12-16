@@ -1259,6 +1259,6 @@
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: осталось {n} мин. Уже почти конец, досмотрите!",
  "{url}, code {code}": "{url}, код {code}",
  "{version} is out: build it again": "Вышла {version}: соберите заново",
- "{who} changed {what}": "{who} изменил: {what}",
+ "{who} changed {what}.": "{who} изменил: {what}.",
  "“{words}” in Movies and Shows": "«{words}» в фильмах и сериалах"
 }

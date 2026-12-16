@@ -1259,6 +1259,6 @@
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: נותרו {n} דקות. את/ה כל כך קרוב/ה, תסיים/י.",
  "{url}, code {code}": "{url}, קוד {code}",
  "{version} is out: build it again": "{version} יצא: בנו אותו שוב",
- "{who} changed {what}": "{who} שינה: {what}",
+ "{who} changed {what}.": "{who} שינה: {what}.",
  "“{words}” in Movies and Shows": "“{words}” בסרטים ובסדרות"
 }

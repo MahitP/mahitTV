@@ -6890,7 +6890,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private long undoAt;
     private boolean undoPressed;   // OK went down inside the window (its release undoes)
 
-    private void offerUndo(String done, Runnable back) {
+    void offerUndo(String done, Runnable back) {
         undo = back;
         undoAt = SystemClock.uptimeMillis();
         undoPressed = false;

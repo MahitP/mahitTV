@@ -1259,6 +1259,6 @@
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: nog {n} minuten over. Je bent er bijna, kijk hem af.",
  "{url}, code {code}": "{url}, code {code}",
  "{version} is out: build it again": "{version} is uit: bouw hem opnieuw",
- "{who} changed {what}": "{who} heeft {what} gewijzigd",
+ "{who} changed {what}.": "{who} heeft {what} gewijzigd.",
  "“{words}” in Movies and Shows": "‘{words}’ in films en series"
 }

@@ -1259,6 +1259,6 @@
  "{title}: {n} minutes left. You’re so close, finish it.": "{title} : {n} minutes restantes. Vous y êtes presque, terminez-le.",
  "{url}, code {code}": "{url}, code {code}",
  "{version} is out: build it again": "La {version} est sortie : recompilez-la",
- "{who} changed {what}": "{who} a modifié : {what}",
+ "{who} changed {what}.": "{who} a modifié : {what}.",
  "“{words}” in Movies and Shows": "« {words} » dans les films et séries"
 }

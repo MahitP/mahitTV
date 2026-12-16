@@ -1259,6 +1259,6 @@
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: متبقٍ {n} دقيقة. أنت قريب جدًا، أكمله.",
  "{url}, code {code}": "{url}، الرمز {code}",
  "{version} is out: build it again": "صدر {version}: ابنِه من جديد",
- "{who} changed {what}": "غيّر {who} {what}",
+ "{who} changed {what}.": "غيّر {who} {what}.",
  "“{words}” in Movies and Shows": "“{words}” في الأفلام والمسلسلات"
 }

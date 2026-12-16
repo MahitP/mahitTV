@@ -1259,6 +1259,6 @@
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: απομένουν {n} λεπτά. Είστε τόσο κοντά, ολοκληρώστε το.",
  "{url}, code {code}": "{url}, κωδικός {code}",
  "{version} is out: build it again": "Βγήκε η {version}: φτιάξτε το ξανά",
- "{who} changed {what}": "Το {who} άλλαξε: {what}",
+ "{who} changed {what}.": "Το {who} άλλαξε: {what}.",
  "“{words}” in Movies and Shows": "«{words}» σε ταινίες και σειρές"
 }

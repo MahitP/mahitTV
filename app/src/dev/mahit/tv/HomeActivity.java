@@ -149,6 +149,12 @@ public class HomeActivity extends Activity {
     }
 
     /** A notice in the pill when the home screen is in front; false when another app is. UI thread. */
+    /** A computer's settings change, with OK as Undo for a few seconds (HomeView.offerUndo). */
+    static void undoIfFront(String done, Runnable back) {
+        HomeActivity a = front;
+        if (a != null && a.home != null) a.home.offerUndo(done, back);
+    }
+
     static boolean toastIfFront(String text) {
         HomeActivity a = front;
         if (a == null || a.home == null) return false;

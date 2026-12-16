@@ -1259,6 +1259,6 @@
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: còn {n} phút. Bạn đã gần xem xong rồi, xem hết luôn đi.",
  "{url}, code {code}": "{url}, mã {code}",
  "{version} is out: build it again": "Đã có {version}: hãy build lại",
- "{who} changed {what}": "{who} đã đổi {what}",
+ "{who} changed {what}.": "{who} đã đổi {what}.",
  "“{words}” in Movies and Shows": "“{words}” trong phim và chương trình"
 }

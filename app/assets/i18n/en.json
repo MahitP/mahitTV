@@ -1259,6 +1259,6 @@
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: {n} minutes left. You’re so close, finish it.",
  "{url}, code {code}": "{url}, code {code}",
  "{version} is out: build it again": "{version} is out: build it again",
- "{who} changed {what}": "{who} changed {what}",
+ "{who} changed {what}.": "{who} changed {what}.",
  "“{words}” in Movies and Shows": "“{words}” in Movies and Shows"
 }

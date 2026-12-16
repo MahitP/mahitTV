@@ -1259,6 +1259,6 @@
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: mai sunt {n} minute. Ești atât de aproape, termină-l.",
  "{url}, code {code}": "{url}, cod {code}",
  "{version} is out: build it again": "A apărut {version}: compilează din nou",
- "{who} changed {what}": "{who} a schimbat {what}",
+ "{who} changed {what}.": "{who} a schimbat {what}.",
  "“{words}” in Movies and Shows": "„{words}” în filme și seriale"
 }

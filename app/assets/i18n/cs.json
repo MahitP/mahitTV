@@ -1259,6 +1259,6 @@
  "{title}: {n} minutes left. You’re so close, finish it.": "{title}: zbývá {n} minut. Jste tak blízko, dokoukejte to.",
  "{url}, code {code}": "{url}, kód {code}",
  "{version} is out: build it again": "Vyšla verze {version}: sestavte ji znovu",
- "{who} changed {what}": "{who} změnil: {what}",
+ "{who} changed {what}.": "{who} změnil: {what}.",
  "“{words}” in Movies and Shows": "„{words}“ ve filmech a seriálech"
 }
