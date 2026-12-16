@@ -10,12 +10,13 @@
 
 ### Finish first (owner's rule, 2026-12-15: every pending test is done before anything new starts)
 All of these need the TV on and reachable (home Wi-Fi, or Tailscale once 10.2b is done). In this order:
-- [ ] **0. After the slow-and-no-blur fix of 2026-12-16** (the fixed personal build is on the TCL, installed 16:31; the installed APK was read back and has the fix). First, as soon as the TV is free:
+- [ ] **0. After the slow-and-no-blur fix of 2026-12-16** (the personal build on the TCL is from 2026-12-16, 18:58; the installed APK was read back). Started 2026-12-16, 18:32, and stopped at 18:53 when someone turned the TV off with the remote. First, as soon as the TV is free:
   - [ ] Owner: press Home once, which starts the new build and lets Claude reach Welly; tell Claude "check it now".
-  - [ ] Claude, about 2 minutes: the seven settings are still as they were before the test (Reduce Motion off, Theme, Clock and Temperature Automatic, Text Size Large, Nature Clock, Air Quality off).
-  - [ ] Claude: the wallpaper is blurred, without its clock, behind Home, Welly and All Apps, and sharp again on the TV tab; then once with Reduce Motion on, and off again after.
+  - [x] (2026-12-16, 18:32: all seven right, and `mcp_smoke.py` passes) Claude, about 2 minutes: the seven settings are still as they were before the test (Reduce Motion off, Theme, Clock and Temperature Automatic, Text Size Large, Nature Clock, Air Quality off).
+  - [ ] (2026-12-16, 18:33, as Guest: blurred without its clock behind All Apps, and sharp on the TV tab. Left: the Home and Welly tabs, and Reduce Motion) Claude: the wallpaper is blurred, without its clock, behind Home, Welly and All Apps, and sharp again on the TV tab; then once with Reduce Motion on, and off again after.
   - [ ] Claude: smoothness from the gaps between frames (`framestats`, not the percentiles): the Dock, All Apps opening and scrolling, changing tabs, the floor plan. Goal 60 fps, as measured before on this TV.
-  - [ ] The clock on the wallpaper moves on with the minute (it read the same in five photos, which may only mean one minute).
+  - [x] The clock on the wallpaper keeps the right time (2026-12-16: 6:32 at 18:32, in a home screen that had been running a while).
+  - [ ] Found 2026-12-16, fixed and installed 18:58, still to see on the TV: after the screensaver the wallpaper was missing for a few seconds (a plain dark sky), because the home screen started over. It did that on the first return after each Guest sign-in, and after every brightness change made on the home screen (`Prefs.version` went up for both; not any more). To check: sign in as Guest, let the wallpaper show, start the screensaver, press Home: the wallpaper is there at once. Then change the brightness, open an app and come back: the same.
   - [ ] Claude, with the owner's OK: a light switched on and off from the floor plan, and its state shown right.
   - [ ] Owner: the channel buttons still change the brightness (presses sent from a computer can't test that).
   - [ ] Owner: one of the four smart plugs answered neither the TV nor the Mac on 2026-12-16; see that it's plugged in and on the Wi-Fi, then switch it from the TV.

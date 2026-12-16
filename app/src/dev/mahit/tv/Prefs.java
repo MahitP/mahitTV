@@ -422,7 +422,7 @@ final class Prefs {
         if (!tmp.renameTo(f)) AppLog.w("brightness: couldn't save");
         brightnessCached = b;
         brightnessAt = f.lastModified();
-        version++;
+        // No version++: the dimmer and the HUD follow by themselves, and the next return home would start it over.
     }
 
     private static long brightnessAt = -1;
@@ -674,7 +674,7 @@ final class Prefs {
     static String wallpaper() {
         if (!pp().getBoolean("clockScenes", false)) {
             pp().edit().putBoolean("clockScenes", true).putString("wallpaper", "live:clock").apply();
-            version++;
+            // No version++: each Guest sign-in comes through here, and the next return home would start it over.
         }
         String raw = pp().getString("wallpaper", "live:clock");
         String clean = Wallpaper.normalize(raw);
