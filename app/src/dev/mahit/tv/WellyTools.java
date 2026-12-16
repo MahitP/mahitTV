@@ -524,14 +524,7 @@ final class WellyTools {
         } else {
             long now = System.currentTimeMillis();
             Taste t = Taste.of(memory, now);
-            List<Integer> taste = new ArrayList<>();
-            for (boolean guess : new boolean[] {false, true}) {   // what they said, then what Welly picked up, then what they watch
-                for (WellyMemory.Told x : memory == null ? new ArrayList<WellyMemory.Told>() : memory.told()) {
-                    int g = x.guess == guess && x.kind.equals("genre") && x.like > 0 ? Taste.genre(x.text) : 0;
-                    if (g > 0 && !taste.contains(g)) taste.add(g);
-                }
-            }
-            for (int g : t.genres) if (!taste.contains(g)) taste.add(g);
+            List<Integer> taste = t.ranked(memory == null ? new ArrayList<WellyMemory.Told>() : memory.told());
             java.util.Calendar c = java.util.Calendar.getInstance();
             int d = c.get(java.util.Calendar.DAY_OF_WEEK);
             int today = d == java.util.Calendar.SATURDAY || d == java.util.Calendar.SUNDAY ? t.weekend : t.weekday;
