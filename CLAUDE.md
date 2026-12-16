@@ -542,6 +542,13 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   (pure) picks at most one line under the Welly tab's hello from the TV's own data (a told birthday, a film half-watched in
   the last 3 days, rain from the forecast), kept up to 3 hours while it holds, nothing personal for Guest; Settings ›
   Welly › Suggestions turns it off, › Routines lists them (OK deletes).
+  Step 5 (LG and Samsung, built 2026-12-15): `web/welly-words.js` (pure ES5, `tools/web-welly-words-test.js`) is the web's
+  `WellyWords`, `WellyMemory.secret`, `WellyVeil` and `WellyBrain.where`; keep them in step with the Java. `web/welly.js`
+  keeps each profile's told lines (`wellyTold`, 200, newest 40 in the prompt), voice (`wellyTalk`), learning switch
+  (`wellyLearn`: off leaves what they watched out of the prompt) and brain (`wellyWhere`, set by the manager in Settings ›
+  Welly › Where Welly Thinks; Guest never Online) in its own profile store; memory phrases are done before any brain hears
+  them and stay out of the history; everything a brain is sent goes through the veil; On This TV, or no brain answering,
+  runs the plain requests, and what only Google TV does is said to be so.
   The same tools serve Claude on a computer (`ToolServer`, owner's wish, 2026-12-10): in `:home` with `WellyView`'s own
   `WellyTools`, from port 7080, `GET /<secret>/tools` and `POST /<secret>/tool/<name>`, behind Phone Remote's secret and
   only while it's on, only private addresses; `tools/tv_mcp.py` (stdlib, `WELLY_URL` = the Phone Remote address) is the

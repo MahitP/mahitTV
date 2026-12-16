@@ -148,6 +148,7 @@ if [ "$what" = all ] || [ "$what" = web ]; then
   python3 tools/import_history.py --self-test
   python3 tools/translate.py --check
   node tools/test_welly_bot.js
+  node tools/web-welly-words-test.js   # the LG and Samsung Welly: plain requests, secrets, the veil, who may use Gemini
   node tools/wallpaper-web-test.js
   node tools/wallpaper-pref-test.js
   node tools/wallpaper-policy-test.js

@@ -4605,6 +4605,7 @@
         {label: tr('Gemini Key'), value: status(!!CONFIG.geminiKey), fixed: true},
         {label: tr('Ollama'), value: host || tr('status|Not set'), fixed: true}
       ], footer: CONFIG.geminiKey || CONFIG.ollamaUrl ? '' : tr('Not set up yet. The README says how.')},
+      {rows: wellyMemoryRows(me)},
       {rows: [
         {label: trf("Clear Welly’s memory for {name}", {name: me.name}), dim: me.role === 'guest',
           step: function () {
@@ -4617,6 +4618,51 @@
           }}
       ]}
     ];
+  }
+
+  function whereName(w) { return w === 'online' ? tr('brain|Online') : w === 'mac' ? tr('Your Mac') : tr('On This TV'); }
+
+  /** Where Welly Thinks (the manager's, per profile), How Welly Talks, Learn From What I Watch, What Welly Remembers. */
+  function wellyMemoryRows(me) {
+    var rows = [], st = Profiles.store(me), mac = !!CONFIG.ollamaUrl, online = !!CONFIG.geminiKey;
+    if (me.role === 'manager') {
+      rows.push(pageRow(tr('Where Welly Thinks'), 'sparkles', function () {
+        var list = [];
+        people().forEach(function (p) {
+          var options = [];
+          ['online', 'mac', 'tv'].forEach(function (w) {   // only the ones it can have: never Online for Guest
+            if (WellyWords.where(w, p.role, mac, online) === w) options.push([w, whereName(w)]);
+          });
+          var now = WellyWords.where(Profiles.store(p).get('wellyWhere', ''), p.role, mac, online);
+          list.push({label: p.name, choice: {title: p.name, options: options, current: now,
+            set: function (v) { Profiles.store(p).set('wellyWhere', v); }}});
+        });
+        return [{rows: list, footer: tr('Online is Gemini: never for Guest. On This TV answers simple requests without sending anything.')}];
+      }));
+    }
+    if (me.role === 'guest') return rows;
+    rows.push({label: tr('How Welly Talks'), choice: {title: tr('How Welly Talks'), current: st.get('wellyTalk', 'auto'),
+      options: [['auto', tr('Automatic')], ['warm', tr('voice|Warm')], ['witty', tr('voice|Witty')], ['brief', tr('voice|Brief')], ['calm', tr('voice|Calm')]],
+      set: function (v) { st.set('wellyTalk', v); }}});
+    rows.push({label: tr('Learn From What I Watch'), toggle: st.get('wellyLearn', true) !== false,
+      step: function () { st.set('wellyLearn', st.get('wellyLearn', true) === false); }});
+    var told = st.get('wellyTold', []) || [];
+    rows.push(pageRow(tr('What Welly Remembers'), 'sparkles', function () {
+      var lines = [], list = st.get('wellyTold', []) || [];
+      list.forEach(function (t) {
+        var label = t.kind === 'name' ? trf('Call me {name}', {name: t.text}) : t.like > 0 ? trf('I like {thing}', {thing: t.text})
+          : t.like < 0 ? trf('I don’t like {thing}', {thing: t.text}) : t.text;
+        lines.push({label: label, step: function () {   // OK on a line forgets it
+          var now = st.get('wellyTold', []) || [];
+          st.set('wellyTold', now.filter(function (x) { return x.id !== t.id; }));
+          toast(tr('Forgotten. It never happened.'));
+          renderSettings(true);
+        }});
+      });
+      if (!lines.length) lines.push({label: tr('Nothing yet'), fixed: true});
+      return [{rows: lines, footer: tr('OK on a line forgets it.')}];
+    }, told.length ? String(told.length) : tr('Nothing yet')));
+    return rows;
   }
 
   function systemRows() {
