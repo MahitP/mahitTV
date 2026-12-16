@@ -135,7 +135,7 @@ final class WellyWords {
         on("(?:play|show|watch)(?: me)? (?:the |a |its )?trailer(?: (?:for|of) (.+))?", m -> new Call("title_info", "what", "trailer", "title", m.group(1)));
         on("when(?:'?s| is| does) the next episode(?: of (.+?))?(?: (?:come out|out|on|air))?|when does (?:it|this show|the show) come back", m -> new Call("title_info", "what", "next_episode", "title", m.group(1)));
         on("(?:show me )?the rest of (?:that|the|this) (?:film |movie )?series(?: in order)?|(?:what order (?:do i|should i) watch )?(?:the )?(.+?) (?:movies|films) in order", m -> new Call("title_info", "what", "series", "title", m.group(1)));
-        on("what (?:did|have) i (?:watch|watched|been watching)(?: (?:in \\w+|last month|this month|lately|recently|this year))?", m -> new Call("know", "topic", "watched"));
+        on("what (?:did|have) i (?:watch|watched|been watching)(?: (?:in \\w+|(?:last|this) (?:week|month|year)|yesterday|today|tonight|last night|lately|recently))?", m -> new Call("know", "topic", "watched"));
         on("have i (?:seen|watched) (.+?)(?: before)?", m -> new Call("search_titles", "query", m.group(1)));
         // Something to watch
         on("(?:what(?:'?s| is) on |show(?: me)? |open )?my list", m -> new Call("my_list", "action", "list"));
