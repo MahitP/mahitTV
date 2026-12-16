@@ -21,7 +21,7 @@ the title and position the playing app reports.
 
 ### 1.1 config.properties
 ```
-profiles=mahit:Mahit:manager:2123,dhruvin:Dhruvin:standard:2013,subbu:Subbu:standard:2212,lucky:Lucky:standard:1063,guest:Guest:guest:
+profiles=mahit:Mahit:manager:<PIN>,dhruvin:Dhruvin:standard:<PIN>,subbu:Subbu:standard:<PIN>,lucky:Lucky:standard:<PIN>,guest:Guest:guest:
 default_dock_apps=com.netflix.ninja,com.google.android.youtube.tv,…   # 6 apps, in order (Android packages / LG-Samsung ids)
 ```
 - `id:Name:role:PIN[:avatar]`; roles `manager` (one), `standard`, `guest` (no PIN). The old form `Name:avatar.png` still
