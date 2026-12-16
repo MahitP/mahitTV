@@ -87,7 +87,8 @@ video app in the Dock shows that app's titles. The new titles join that list:
 
 - The order of preference runs for each app. On Netflix, which has one Christmas horror film, it soon moves to the second genre.
 - With the Top Shelf set to Recommendations & News, the seasonal title comes first from any app, then one by taste, then as today.
-- One seasonal title per list, so December isn't only Christmas. It moves to the next title each hour.
+- One seasonal title per list, so December isn't only Christmas. It moves to the next title each hour: on even hours from
+  the first choice that has any, on odd hours from all of them in turn, and another one at the same time tomorrow.
 - The reason shows in the existing tag before the details (`Pick.tag`): "Christmas horror you haven't seen".
 - A place with nothing to show goes to the next title. The list is never emptier than today.
 - My List and Trakt titles keep their places.

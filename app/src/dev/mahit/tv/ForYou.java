@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * Titles for the person watching (docs/superpowers/specs/2026-12-15-welly-brain-design.md §3): for a Dock app, or for
  * any app on the TV, one for the season and one by their taste, never one they've seen (Seasons has the order). TMDB is
- * asked only for a season, a genre and the services, never who or what they watched. Kept in memory, for the profile in
+ * asked only for a season, a genre and the services (and the name of an actor they said no to), never who or what they watched. Kept in memory, for the profile in
  * use only: another profile starts from nothing.
  */
 final class ForYou {
@@ -42,11 +42,16 @@ final class ForYou {
         List<Recs.Pick> shown = new ArrayList<>();
         String made = "";   // the season, the language and the tastes they were found for
         long at, hour;
-        boolean failed;
+        int fails;   // in a row
 
         boolean old(String made, long now) {
-            return !this.made.equals(made) || now < at || now - at > (failed ? Recs.APP_LIST_RETRY : Recs.APP_LIST_EVERY);
+            return !this.made.equals(made) || now < at || now - at > ForYou.keep(fails);
         }
+    }
+
+    /** How long a list is kept after this many failures: when the TV starts, the Wi-Fi isn't up yet, so the first ones go fast. */
+    static long keep(int fails) {
+        return fails == 0 ? Recs.APP_LIST_EVERY : fails <= 5 ? 60_000L : Recs.APP_LIST_RETRY;
     }
 
     ForYou(WellyTools tools) {
@@ -129,13 +134,14 @@ final class ForYou {
                 find(t, pkg, who, season);
             }
             shown = turn(t, pkg, now / 3600_000L);
+            t.fails = 0;
         } catch (Exception e) {   // no internet: what was there stays, else the Top Shelf is as it would be without these
             if (old != null && old.made.equals(made)) {
                 t = old;
                 shown = before;
             }
             AppLog.w("for you: " + (e.getMessage() == null ? e.toString() : e.getMessage()));
-            t.failed = true;
+            t.fails++;
             t.at = now;
         }
         boolean mine;

@@ -563,7 +563,8 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   built, Google TV only): `Seasons` (pure) has the season of a day, the order choices are tried in (the season with each of
   their top three genres, the season alone, then each genre alone) and whose turn it is this hour. `ForYou` finds the films on
   TMDB for each Dock app and for "any app", on its own thread, kept in memory for the profile in use only (12 hours, or until a
-  like or dislike changes), never one they've seen; TMDB is asked only for a season, a genre, the services and the region. They
+  like or dislike changes), never one they've seen; TMDB is asked only for a season, a genre, the services and the region, plus the
+  name of an actor or director they said no to (`WellyLearn.never`, as Welly's search does), never who they are or what they watched. They
   come right after the title last opened there on the Top Shelf (`Seasons.join`), and lead Welly's answer to an open "what
   should I watch?" (`WellyPicks.lead`). Guest and Kids get the season only, by no taste. Settings › Welly › Seasonal Picks turns
   each season off, per profile. Every list of titles the home screen or the screensaver shows goes through `Recs.sees` (a

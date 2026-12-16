@@ -2013,8 +2013,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (!samePicks(list, picks)) picks = list;
         // Their photos ready ahead only when the Top Shelf shows them; otherwise each app has its own titles.
         boolean onlyPicks = Prefs.topShelf().equals("picks");
-        if (onlyPicks) for (Recs.Pick p : list) recs.backdrop(p);
-        for (Recs.Pick p : welly.tools.forYou.of(null)) if (onlyPicks) recs.backdrop(p);   // Welly's answers use them too
+        // Only the ones it pages through: one photo more than Recs keeps, and they'd push each other out for ever.
+        List<Recs.Pick> mine = welly.tools.forYou.of(null);   // in every mode: Welly's answers use them too
+        if (onlyPicks) for (Recs.Pick p : Seasons.join(null, mine, list, new ArrayList<Recs.Pick>(), Recs.SHELF_PAGES)) recs.backdrop(p);
         for (HomeApps.Item it : shelf) {   // old or missing lists come in the background
             if (!Wallpaper.videoApp(it.pkg)) continue;
             recs.forApp(it.pkg);
@@ -2120,6 +2121,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** The next page's photo and the neighbouring Dock apps' first ones, decoded ahead: moving along the Dock is instant. */
     private void preloadShelf() {
         if (appPicks.size() > 1) recs.backdrop(appPicks.get((pickIndex + 1) % appPicks.size()));
+        if (Prefs.topShelf().equals("picks")) return;   // the Dock's apps don't change what's shown
         for (int d = -1; d <= 1; d += 2) {
             int i = shelfIndex + d;
             if (i < 0 || i >= shelf.size() || !Wallpaper.videoApp(shelf.get(i).pkg)) continue;

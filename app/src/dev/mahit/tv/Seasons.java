@@ -80,7 +80,10 @@ final class Seasons {
         return out;
     }
 
-    /** This hour's title: on even hours from the first choice that has any, on odd ones from all of them in turn. */
+    /**
+     * This hour's title: on even hours from the first choice that has any, on odd ones from all of them in turn. The day moves
+     * it on too, so the same time tomorrow has another one: 13 and 29 steps a day share no divisor with a short list's length.
+     */
     static <T> T turn(List<List<T>> rungs, long hour) {
         List<T> first = null, all = new ArrayList<>();
         for (List<T> r : rungs) {
@@ -88,6 +91,8 @@ final class Seasons {
             all.addAll(r);
         }
         if (first == null) return null;
-        return hour % 2 == 0 ? first.get((int) (hour / 2 % first.size())) : all.get((int) (hour % all.size()));
+        long day = hour / 24, half = hour / 2 + day;
+        if (first.size() == all.size()) return all.get((int) ((hour + 5 * day) % all.size()));
+        return hour % 2 == 0 ? first.get((int) (half % first.size())) : all.get((int) ((half + first.size()) % all.size()));
     }
 }

@@ -50,9 +50,27 @@ public final class SeasonsTest {
     private static void turns() {
         List<List<String>> r = Arrays.asList(Arrays.asList("h1"), Arrays.asList("c1", "c2"));
         check(Seasons.turn(r, 0).equals("h1") && Seasons.turn(r, 2).equals("h1"), "even hours: the first choice");
-        check(Seasons.turn(r, 1).equals("c1") && Seasons.turn(r, 3).equals("h1") && Seasons.turn(r, 5).equals("c2"), "odd hours: all in turn");
+        check(Seasons.turn(r, 1).equals("c1") && Seasons.turn(r, 3).equals("c2") && Seasons.turn(r, 5).equals("h1"), "odd hours: all in turn");
         List<List<String>> two = Arrays.asList(Arrays.asList("h1", "h2"));
-        check(Seasons.turn(two, 0).equals("h1") && Seasons.turn(two, 2).equals("h2"), "even hours move along the first choice");
+        check(Seasons.turn(two, 0).equals("h1") && Seasons.turn(two, 1).equals("h2"), "only one choice: the next title each hour");
+        for (int first = 1; first <= 8; first++) {   // someone who turns the TV on at the same time every evening
+            for (int more = 0; first + more <= 8; more++) {
+                List<String> a = new ArrayList<>(), b = new ArrayList<>();
+                for (int i = 0; i < first; i++) a.add("a" + i);
+                for (int i = 0; i < more; i++) b.add("b" + i);
+                List<List<String>> l = Arrays.asList(a, b);
+                for (int at = 0; at < 24; at++) {
+                    java.util.Set<String> met = new java.util.HashSet<>();
+                    for (int day = 0; day < 8; day++) {
+                        String now = Seasons.turn(l, day * 24 + at);
+                        int size = at % 2 == 0 ? first : first + more;
+                        check(size == 1 || !now.equals(Seasons.turn(l, day * 24 + 24 + at)), "not the same one two evenings running: " + first + "+" + more + " at " + at);
+                        met.add(now);
+                    }
+                    check(met.size() == (at % 2 == 0 ? first : first + more), "every title gets its evening: " + first + "+" + more + " at " + at + ": " + met);
+                }
+            }
+        }
         List<List<String>> seen = Arrays.asList(new ArrayList<String>(), Arrays.asList("c1"));
         check(Seasons.turn(seen, 0).equals("c1"), "all horror seen: the second genre");
         check(Seasons.turn(new ArrayList<List<String>>(), 0) == null && Seasons.turn(Arrays.asList(new ArrayList<String>()), 1) == null, "nothing to show");

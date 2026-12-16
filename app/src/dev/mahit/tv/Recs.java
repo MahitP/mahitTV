@@ -680,7 +680,7 @@ final class Recs {
         int p = period(now);
         boolean stale = newKey || p != period || now - listAt > LIST_EVERY || now < listAt || picks.isEmpty()
                 || !listLanguage.equals(Ui.language);
-        boolean missing = false;
+        boolean missing = !unrated().isEmpty();
         for (Pick pick : wanted()) missing |= !pick.detailed || !hasImage(pick) || needsLink(pick);
         boolean checkTrakt = !stale && !newTrakt && Trakt.signedIn(context) && (now - traktCheckedAt > TRAKT_EVERY || now < traktCheckedAt);
         if (!stale && !missing && !checkTrakt && !newTrakt) return;
@@ -711,6 +711,15 @@ final class Recs {
                 // One failing title doesn't stop the others; whatever has no app on the TV is not downloaded.
                 int failures = 0, tried = 0;
                 String last = "";
+                for (Pick pick : unrated()) {
+                    tried++;
+                    try {
+                        fetchDetails(pick);
+                    } catch (Exception e) {
+                        failures++;
+                        last = e.getMessage() == null ? e.toString() : e.getMessage();
+                    }
+                }
                 for (Pick pick : wanted()) {
                     tried++;
                     try {
@@ -1053,6 +1062,14 @@ final class Recs {
         for (String kind : new String[] {null, "movie", "tv"}) {
             for (Pick p : now(kind)) if (seen.add(key(p))) out.add(p);
         }
+        return out;
+    }
+
+    /** For a child: the next few titles whose age rating isn't known yet. They stay hidden (Kids.sees) until it is. */
+    private List<Pick> unrated() {
+        List<Pick> out = new ArrayList<>();
+        if (!AppLock.kids(context)) return out;
+        for (Pick p : picks) if (!p.detailed && out.size() < 10) out.add(p);
         return out;
     }
 

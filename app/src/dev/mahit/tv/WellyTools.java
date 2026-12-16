@@ -684,7 +684,8 @@ final class WellyTools {
         if (!AppLock.kids(context)) return true;
         if (p.pkg == null || !AppLock.shown(context, p.pkg)) return false;
         try {
-            return Kids.fits(p.kind, usRating(tmdb("/" + p.kind + "/" + p.id + ("movie".equals(p.kind) ? "/release_dates" : "/content_ratings"))), Kids.little(context));
+            p.cert = usRating(tmdb("/" + p.kind + "/" + p.id + ("movie".equals(p.kind) ? "/release_dates" : "/content_ratings")));   // My List keeps it
+            return Kids.fits(p.kind, p.cert, Kids.little(context));
         } catch (Exception e) {
             return false;   // its rating isn't known, so it stays out
         }
