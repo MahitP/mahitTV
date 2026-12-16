@@ -1,6 +1,7 @@
 package dev.mahit.tv;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -54,6 +55,18 @@ final class Seasons {
             out.add(new Rung(season, 0));
         }
         for (int g : mine) out.add(new Rung("", g));
+        return out;
+    }
+
+    /** The Top Shelf's titles: the one they `opened` there last, the ones for them, this hour's picks, the app's own; each once. */
+    static List<Recs.Pick> join(Recs.Pick opened, List<Recs.Pick> forYou, List<Recs.Pick> hour, List<Recs.Pick> app, int max) {
+        List<Recs.Pick> all = new ArrayList<>(), out = new ArrayList<>();
+        if (opened != null) all.add(opened);
+        all.addAll(forYou);
+        all.addAll(hour);
+        all.addAll(app);
+        Set<String> seen = new HashSet<>();
+        for (Recs.Pick p : all) if (out.size() < max && seen.add(p.kind + ":" + p.id)) out.add(p);   // Recs.key, which needs Android
         return out;
     }
 

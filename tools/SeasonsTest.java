@@ -58,7 +58,28 @@ public final class SeasonsTest {
         check(Seasons.turn(new ArrayList<List<String>>(), 0) == null && Seasons.turn(Arrays.asList(new ArrayList<String>()), 1) == null, "nothing to show");
     }
 
+    private static Recs.Pick pick(int id) {
+        Recs.Pick p = new Recs.Pick();
+        p.id = id;
+        p.kind = "movie";
+        return p;
+    }
+
+    private static String ids(List<Recs.Pick> l) {
+        StringBuilder s = new StringBuilder();
+        for (Recs.Pick p : l) s.append(s.length() == 0 ? "" : " ").append(p.id);
+        return s.toString();
+    }
+
+    private static void joined() {
+        List<Recs.Pick> none = new ArrayList<>();
+        check(ids(Seasons.join(pick(1), Arrays.asList(pick(2), pick(3)), Arrays.asList(pick(4), pick(2)), Arrays.asList(pick(5), pick(1), pick(6)), 5))
+                .equals("1 2 3 4 5"), "opened, seasonal, taste, this hour's, the app's; each once; at most 5");
+        check(ids(Seasons.join(null, none, none, Arrays.asList(pick(5), pick(6)), 8)).equals("5 6"), "nothing personal: as today");
+    }
+
     public static void main(String[] args) {
+        joined();
         days();
         order();
         turns();
