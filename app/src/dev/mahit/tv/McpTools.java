@@ -634,7 +634,7 @@ final class McpTools implements Mcp.Host {
                 i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(context.getPackageName());
                 if (screen.equals("all_apps")) i.putExtra(HomeActivity.EXTRA_ALL_APPS, true);
                 if (screen.equals("recents")) i.putExtra(HomeActivity.EXTRA_RECENTS, true);
-                if (screen.equals("welly")) i.putExtra(HomeActivity.EXTRA_WELLY, true);
+                if (screen.equals("welly")) i.putExtra(HomeActivity.EXTRA_WELLY_TAB, true);   // never the microphone
         }
         if (screen.equals("settings") && AppLock.kids(context)) return Mcp.failure("A Kids profile is on: Settings takes the manager's passcode on the TV.");
         Intent go = i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

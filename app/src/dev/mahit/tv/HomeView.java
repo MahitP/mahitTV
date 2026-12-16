@@ -8886,6 +8886,15 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         post(this::voice);
     }
 
+    /** The Welly tab, without listening. */
+    void showWelly() {
+        post(() -> {
+            wake();
+            peek.dismiss();
+            toWelly();
+        });
+    }
+
     private void voice() {
         wake();
         // Peek-A-Boo Welly (docs/notes/TODO.md Phase 4): on the TV or Home tab with nothing open, Welly peeks up from the bottom
