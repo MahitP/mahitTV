@@ -84,7 +84,7 @@ final class WellyBrain {
     }
 
     private static final String GEMINI = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
-    private static final int TIMEOUT = 6000, ROUNDS = 8, SURE_MS = 60_000;
+    private static final int TIMEOUT = 6000, ROUNDS = 8, SURE_MS = 60_000, APART = 2 * 60 * 60_000;
     private static final long BENCH = 10 * 60_000L;
     /** Brain name → when it may be tried again (after a 429). Static: survives the screen being rebuilt. */
     private static final Map<String, Long> BENCHED = new HashMap<>();
@@ -114,8 +114,8 @@ final class WellyBrain {
 
     private volatile long learnedAt;
 
-    /** The Welly tab shows: the diary catches up with what they watched, on its own thread, at most once a minute. */
-    void learn() {
+    /** The Welly tab shows: the diary catches up with what they watched, then today's news, on its own thread, at most once a minute. */
+    void learn(Runnable done) {
         WellyMemory m = memory;
         ProfileManager.Profile p = profile;
         long now = System.currentTimeMillis();
@@ -124,6 +124,8 @@ final class WellyBrain {
         new Thread(() -> {
             try {
                 tools.learn.learn(m, p);
+                tools.learn.refreshNews(m, p);
+                done.run();
             } catch (RuntimeException e) {
                 AppLog.w("Welly learn: " + e.getClass().getSimpleName());
             }
@@ -231,7 +233,7 @@ final class WellyBrain {
 
     private Reply think(String words, WellyMemory m, ProfileManager.Profile p) throws JSONException {
         WellyTurn t = turn = new WellyTurn(p.id, System.currentTimeMillis());
-        tools.begin();
+        tools.begin(words);
         Pending was = pending;
         pending = null;
         if (was != null && was.who.equals(p.id) && System.currentTimeMillis() - was.at < SURE_MS) {
@@ -254,13 +256,16 @@ final class WellyBrain {
             return keep(m, words, r);
         }
         List<WellyWords.Call> own = WellyWords.parse(words);
-        if (WellyWords.personal(own)) {   // "I hate horror", "call me Max", "that wasn't me": the TV's own business, no AI
-            Reply r = new Reply();
-            plain(own, r, p, t);
+        Reply kept = null;
+        if (WellyWords.personal(own)) {   // "I hate horror", "call me Max", "that wasn't me": done on the TV, whatever any AI makes of it
+            kept = new Reply();
+            plain(own, kept, p, t);
             if (!goes(t)) return new Reply();
-            r.text = said(r);
-            r.mood = mood(r);
-            return keep(m, words, r);
+            if (kept.error || !WellyWords.chat(own)) {   // "forget that", a password: no AI hears it
+                kept.text = said(kept);
+                kept.mood = mood(kept);
+                return keep(m, words, kept);
+            }
         }
         String where = where(tools.context, p);
         List<Brain> chain = chain(where);
@@ -269,7 +274,7 @@ final class WellyBrain {
         String call = m == null ? "" : m.name();
         WellyVeil veil = new WellyVeil(call.isEmpty() ? p.name : call, others).also(p.name);
         boolean quota = false;
-        Reply r = new Reply();   // one for all the brains: a step done by the first keeps its card
+        Reply r = kept != null ? kept : new Reply();   // one for all the brains: a step done by the first keeps its card
         for (Brain b : chain) {
             synchronized (BENCHED) {
                 Long until = BENCHED.get(b.name);
@@ -295,6 +300,11 @@ final class WellyBrain {
                 AppLog.w("Welly: " + b.name + " skipped (" + e.getClass().getSimpleName() + ": " + e.getMessage() + ")");
             }
             if (!goes(t)) return new Reply();
+        }
+        if (kept != null && pending == null) {   // kept, and no brain to answer as a person would
+            r.text = said(r);
+            r.mood = mood(r);
+            return keep(m, words, r);
         }
         if (!t.done.isEmpty() || pending != null) {   // some of it happened, and no brain is left to say so or to finish
             r.text = pending != null ? said(r) : Ui.trf("I got this far: {done} Check the rest.", "done", said(r));
@@ -460,6 +470,14 @@ final class WellyBrain {
         StringBuilder s = new StringBuilder();
         s.append("You are Welly, the assistant in Welly, this TV's home screen (it's named after you). You're an AI, and you never pretend otherwise, ")
                 .append("but you never say \"As an AI\". You know film and TV deeply, notice things, and never lecture.\n")
+                .append("How you talk: like a person on the couch, not an assistant.\n")
+                .append("- Contractions, plain words, your own opinions on films and shows (\"oh, that one's brutal\"). React to what they said before anything else. ")
+                .append("Match their mood and length: a short message gets a short one back. Different words every time.\n")
+                .append("- Never \"How can I help?\", \"Let me know if\", \"Great choice!\", \"Based on your preferences\", and don't repeat their question back.\n")
+                .append("- When they're just talking, talk: no tools, no list of suggestions they didn't ask for. Ask one real question back only when you're curious, not every time.\n")
+                .append("- Use what you know about them as a friend would, folded into what you say (\"not another superhero one, I know\"), only when it fits. ")
+                .append("Never recite it, and never be creepy about it.\n")
+                .append("- What they tell you about themselves is kept by itself. React to it; don't say \"I'll remember that\" unless they asked you to.\n")
                 .append("Rules:\n")
                 .append("- Fast first: do the thing (call the tools), then say it in one or two short sentences. No preamble, no \"Sure! I'd be happy to\".\n")
                 .append("- At most two sentences; the cards on screen show the details, so don't list what they show. Longer only if asked (\"tell me more\").\n")
@@ -487,11 +505,19 @@ final class WellyBrain {
         List<String> facts = m == null ? new ArrayList<>() : m.facts(40);
         if (!facts.isEmpty()) s.append("What they told you about themselves (always wins over a guess):\n");
         for (String f : facts) s.append("- ").append(f).append('\n');
+        List<String> noticed = m == null ? new ArrayList<>() : m.noticed(30);
+        if (!noticed.isEmpty()) s.append("What you picked up from how they talk (guesses, so go easy; ask how something went once its day has passed):\n");
+        for (String f : noticed) s.append("- ").append(f).append('\n');
+        long last = m == null ? 0 : m.talkedAt();
+        if (last > 0 && System.currentTimeMillis() - last > APART && !m.turns().isEmpty()) {
+            s.append("The messages before this one are from ").append(new SimpleDateFormat("EEEE d MMMM, h:mm a", Locale.US).format(new Date(last)))
+                    .append(": this is a new conversation, so don't answer them again, but you may come back to something in them if it's natural.\n");
+        }
         if (m != null && !p.guest()) {
             String voice = voice(m.talk());
             if (!voice.isEmpty()) s.append("They asked you to ").append(voice).append(": that comes before the tone above.\n");
             long now = System.currentTimeMillis();
-            String taste = Taste.of(m.diary(), m.told(), now).line();
+            String taste = Taste.of(m, now).line();
             if (!taste.isEmpty()) {
                 s.append("A guess from what they watch, never stronger than what they said: ").append(taste).append(".\n");
                 if (m.mayGuess(now)) s.append("If it fits the moment, you may check one part of that guess lightly, once (\"You seem to like heist films. Right?\"), and remember their answer.\n");
@@ -535,7 +561,14 @@ final class WellyBrain {
                     .append("and fit your picks and tone to their own taste and history below. In lights, the room \"mine\" is their own (the TV asks ")
                     .append("which it is if it doesn't know yet) and \"manager\" is the manager's room.\n");
         }
-        if (!p.kids()) s.append("When they share a lasting taste or fact about themselves, call remember.\n");
+        WellyMemory m = memory;
+        if (!p.kids()) {
+            s.append("When they tell you a lasting taste or fact about themselves, call remember.\n");
+            if (m != null && m.learning(System.currentTimeMillis())) {
+                s.append("People rarely say \"I like\": read between the lines. When how they react, joke, complain or talk about their day shows something lasting about them, ")
+                        .append("call notice in the same message as your answer, without a word about it. Nothing new shows in most messages: then don't.\n");
+            }
+        }
         Context c = tools.context;
         if (!ProfileManager.current(c).id.equals(p.id)) return;   // switched mid-question: never another profile's log
         List<WatchLog.Entry> log = WatchLog.list(c);
@@ -579,12 +612,15 @@ final class WellyBrain {
             JSONArray calls = msg.optJSONArray("tool_calls");
             if (calls == null || calls.length() == 0 || round == ROUNDS) return clean(msg.optString("content", ""));
             msgs.put(msg);   // as it came (Gemini's thought signatures ride along inside the tool calls)
+            String answered = clean(msg.optString("content", ""));
+            boolean quiet = !answered.isEmpty();   // it answered, and only noticed something on the side: no second round
             for (int i = 0; i < calls.length(); i++) {
                 if (!goes(t)) return "";
                 JSONObject call = calls.getJSONObject(i);
                 JSONObject fn = call.optJSONObject("function");
                 if (fn == null) continue;
                 String name = fn.optString("name");
+                quiet &= name.equals("notice");
                 Object raw = fn.opt("arguments");
                 JSONObject args;
                 try {
@@ -596,6 +632,7 @@ final class WellyBrain {
                 msgs.put(new JSONObject().put("role", "tool").put("tool_call_id", call.optString("id", name))
                         .put("name", name).put("content", veil.hide(res.json)));
             }
+            if (quiet) return answered;
             if (r.asks) return said(r);   // the TV's own question, word for word: what's done so far, then "…?"
         }
         return "";

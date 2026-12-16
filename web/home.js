@@ -4652,9 +4652,11 @@
       list.forEach(function (t) {
         var label = t.kind === 'name' ? trf('Call me {name}', {name: t.text}) : t.like > 0 ? trf('I like {thing}', {thing: t.text})
           : t.like < 0 ? trf('I don’t like {thing}', {thing: t.text}) : t.text;
+        if (t.guess && t.like) label = t.like > 0 ? trf('You seem to like {thing}', {thing: t.text}) : trf('You don’t seem to like {thing}', {thing: t.text});
         lines.push({label: label, step: function () {   // OK on a line forgets it
           var now = st.get('wellyTold', []) || [];
           st.set('wellyTold', now.filter(function (x) { return x.id !== t.id; }));
+          st.set('wellyWrong', (st.get('wellyWrong', []) || []).concat([WellyWords.mark(t.text)]).slice(-200));   // not picked up again
           toast(tr('Forgotten. It never happened.'));
           renderSettings(true);
         }});

@@ -97,6 +97,7 @@ welly.gemini
 welly.ollama
 welly.learning
 welly.remembers
+welly.noticed
 welly.suggestions
 welly.routines
 welly.voice

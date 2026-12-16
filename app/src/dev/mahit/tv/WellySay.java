@@ -18,6 +18,7 @@ final class WellySay {
         } catch (Exception e) {
             o = new JSONObject();
         }
+        if (tool.equals("notice")) return "";   // never said
         if (r.failed) {
             boolean named = tool.equals("launch_app") || tool.equals("close_app") || tool.equals("input");
             if (named && o.optString("error").startsWith("no ")) return Ui.trf("I can’t find {name} on this TV.", "name", a.optString("name"));

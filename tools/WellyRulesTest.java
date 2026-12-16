@@ -106,6 +106,7 @@ public final class WellyRulesTest {
         can("yyyn", "lights", "room", "mine", "own_room", "mine");   // a child's own room, once it's set
         can("yynn", "lights", "room", "parents", "own_room", "mine");   // not someone else's
         can("yyyn", "remember", "kind", "genre", "about", "horror");
+        can("yynn", "notice", "kind", "genre", "about", "horror");   // a child's and Guest's Welly picks nothing up
         can("yynn", "remember", "kind", "room", "about", "parents");   // a child naming a room as theirs
         can("yynn", "learning", "action", "on");
         can("yynn", "show_setting", "key", "welly.forget");   // "forget everything" opens the confirm box at the TV

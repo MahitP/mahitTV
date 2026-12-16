@@ -20,4 +20,4 @@ Left:
 - [x] 28 translations, `CLAUDE.md`, README and how-it-works (what goes to Gemini), TODO "Finish first", `tools/check.sh`, PR
 
 Left out on purpose: a manager-side "Kids' Learning" switch (a child's learning stays off), the routines and suggestions
-rows (steps 3 and 4), the "I noticed" half of What Welly Remembers (the taste guess goes to the brain only).
+rows (steps 3 and 4), the "I noticed" half of What Welly Remembers (the taste guess goes to the brain only; built in step 6, as What Welly Noticed).

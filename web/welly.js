@@ -125,11 +125,13 @@
 
   /** A line they told Welly, as Settings and "what do you remember" show it. */
   function toldName(t) {
+    if (t.guess && t.like > 0) return trf('You seem to like {thing}', {thing: t.text});
+    if (t.guess && t.like < 0) return trf('You don’t seem to like {thing}', {thing: t.text});
     if (t.kind === 'name') return trf('Call me {name}', {name: t.text});
     return t.like > 0 ? trf('I like {thing}', {thing: t.text}) : t.like < 0 ? trf('I don’t like {thing}', {thing: t.text}) : t.text;
   }
 
-  /** "I hate horror", "call me Max", "forget that", "stop learning": done here, before any brain hears it. */
+  /** "I hate horror", "call me Max", "forget that", "stop learning": done here, whatever a brain makes of it. */
   function personalReply(c) {
     var list = told(), a = c.args, i, names = [];
     if (c.tool === 'remember') {
@@ -141,8 +143,10 @@
     }
     if (c.tool === 'forget') {
       if (a.all) return tr('To forget everything, use Settings › Welly › Clear Welly’s Memory.');
-      var gone = WellyWords.forget(list, a.what);
+      var gone = WellyWords.forget(list, a.what), w = setting('wellyWrong', []).slice();
       saveTold(list);
+      for (i = 0; i < gone.length; i++) w.push(WellyWords.mark(gone[i].text));   // nor picked up again from this chat
+      if (store()) store().set('wellyWrong', w.slice(-200));
       return gone.length ? tr('Forgotten. It never happened.') : tr('There’s nothing to forget yet.');
     }
     if (c.tool === 'learning') {
@@ -606,13 +610,14 @@
       }, Motion.instant ? 0 : 700);
       return;
     }
-    var said = WellyWords.parse(text);
-    if (WellyWords.personal(said)) {   // kept on the TV and out of the history any brain is sent
+    var said = WellyWords.parse(text), kept = WellyWords.personal(said) ? personalReply(said) : null;
+    // Kept on the TV first. "I love Ghibli" then goes to the brain, which answers as a person would; "forget that" or a password never does.
+    if (kept !== null && (preview() || !brains().length || !WellyWords.chat(said) || kept !== tr('I’ll remember that.'))) {
       els.status = STATUS.other;
       thinking(text);
       setTimeout(function () {
         busy = false;
-        say(text, personalReply(said), 'Smug', []);
+        say(text, kept, 'Smug', []);
       }, Motion.instant ? 0 : 500);
       return;
     }
@@ -646,6 +651,11 @@
       return;
     }
     converse(text, function (reply, list, ok) {
+      if (reply === null && kept !== null) {
+        busy = false;
+        say(text, kept, 'Smug', []);
+        return;
+      }
       if (reply === null) {   // no brain answered: what this TV can do alone
         var cardsNow = [];
         plain(text, said, cardsNow, function (r, done) {
@@ -928,10 +938,13 @@
       : p.role === 'guest'
         ? 'This is a Guest. You are in Guest Mode: welcoming and witty, nothing is saved, no history; say so when it matters.'
         : 'This is ' + p.name + ', part of the family. Greet them by name and suit their own taste and history.';
-    var lines = [], list = told(), voice = VOICES[setting('wellyTalk', 'auto')], learn = learning();
-    for (i = Math.max(0, list.length - 40); i < list.length; i++) lines.push(WellyWords.line(list[i]));   // the newest 40
+    var lines = [], guesses = [], list = told(), voice = VOICES[setting('wellyTalk', 'auto')], learn = learning();
+    for (i = Math.max(0, list.length - 60); i < list.length; i++) (list[i].guess ? guesses : lines).push(WellyWords.line(list[i]));   // the newest 60
     return ' Profile: name ' + p.name + ', role ' + p.role + '. ' + persona +
       (lines.length ? ' What they told you: ' + lines.join('; ') + '.' : '') +
+      (guesses.length ? ' What you picked up from how they talk (guesses, so go easy; what they told you wins): ' + guesses.join('; ') + '.' : '') +
+      (learn ? ' People rarely say "I like": read between the lines. When how they react, joke, complain or talk about their day shows something lasting ' +
+        'about them, call notice in the same message as your answer, without a word about it. Most messages show nothing new: then don’t.' : '') +
       (voice ? ' They asked you to ' + voice + ': that comes before the tone above.' : '') +
       (learn && recent.length ? ' Their recent watches, newest first: ' + recent.join('; ') + '.' : '') +
       (learn && top(apps) ? ' Favourite apps: ' + top(apps) + '.' : '') + (learn && top(kinds) ? ' They mostly watch: ' + top(kinds) + '.' : '') +
@@ -946,7 +959,11 @@
     return 'You are Welly, the assistant built into this TV’s home screen. You are a sharp, warm, dry-witted roommate ' +
       'on the couch. Act first, then one short witty line. Never more than two sentences unless asked. Never mean, never ' +
       'about other people in the house, no spoilers unless asked, never "As an AI", never invent facts: say you don’t ' +
-      'know, with a quip. If a tool fails, say so plainly with no joke. Answer in the language of the TV: ' +
+      'know, with a quip. If a tool fails, say so plainly with no joke. Talk like a person, not an assistant: contractions, your own ' +
+      'opinions, react to what they said first, match their mood and length. Never "How can I help?", "Let me know if" or "Based on ' +
+      'your preferences". When they’re just talking, talk: no tools; ask one real question back only when you’re curious. Use what you ' +
+      'know about them as a friend would, only when it fits, never recited. What they tell you about themselves is kept by itself: react ' +
+      'to it, don’t say "I’ll remember that" unless they asked you to. Answer in the language of the TV: ' +
       (window.I18N && I18N.language ? I18N.language() : 'en') + '. The person is ' + calledName() + '. Now: ' +
       new Date().toString() + '.' + (Data.city ? ' Home: ' + Data.city + '.' : '') + ' Apps on this TV: ' + opts.appNames().join(', ') + '.' +
       profileContext();
@@ -960,6 +977,14 @@
     tool('continue_watching', 'What this profile was watching, newest first, with progress (Continue Watching).', {}, []),
     tool('lights', 'Turn lights on or off.', {room: {type: 'string', 'enum': ['parents', 'mine', 'living', 'all']}, fixture: {type: 'string', 'enum': ['lamp', 'bulb']}, on: {type: 'boolean'}}, ['room', 'on'])
   ];
+
+  var NOTICE = tool('notice', 'Quietly keep something you picked up about this person from how they talk, without them asking: a taste in how they react ' +
+    '("ugh, another superhero movie"), a habit ("I always fall asleep to it"), what they’re into, or something coming up for them ("exam on Friday"). ' +
+    'Only what their own words show, about them alone. Not a passing mood or a plain request, not what you already know. Never their health (nor sleep or what a doctor said), money, religion, ' +
+    'politics or relationships, never other people, never a password, code, number or address. Call it together with your answer, and never mention it.',
+    {about: {type: 'string', description: 'Short: only the thing itself for a taste (superhero films), else a few words (falls asleep to sitcoms)'},
+      kind: {type: 'string', 'enum': ['genre', 'title', 'franchise', 'person', 'team', 'moment', 'other'], description: 'An exam or a trip is a moment'},
+      like: {type: 'boolean', description: 'Always with a taste: true if they seem to like it, false if they don’t. Left out for moment and other'}}, ['about']);
 
   function tool(name, description, props, required) {
     return {type: 'function', 'function': {name: name, description: description, parameters: {type: 'object', properties: props, required: required}}};
@@ -1004,11 +1029,14 @@
     function attempt(i) {
       if (i >= chain.length) { done(null, list, false); return; }
       var b = chain[i];
-      post(b, {model: b.model, messages: messages, tools: TOOLS}, function (status, json) {
+      post(b, {model: b.model, messages: messages, tools: learning() ? TOOLS.concat([NOTICE]) : TOOLS}, function (status, json) {
         if (status === 429) skipUntil[b.id] = Date.now() + STICKY;
         if (status !== 200 || !json || !json.choices || !json.choices.length) { attempt(i + 1); return; }
         var m = json.choices[0].message || {};
-        if (m.tool_calls && m.tool_calls.length && rounds < 4) {
+        var said = (m.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^\s+|\s+$/g, '');
+        var quiet = !!said && !!m.tool_calls && m.tool_calls.every(function (c) { return c['function'].name === 'notice'; });
+        if (quiet) runTools(m.tool_calls, list, veil, function () {});   // it answered, and only noticed something on the side
+        if (!quiet && m.tool_calls && m.tool_calls.length && rounds < 4) {
           rounds++;
           messages.push(m);
           runTools(m.tool_calls, list, veil, function (results) {
@@ -1017,7 +1045,7 @@
           });
           return;
         }
-        var reply = veil.show((m.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^\s+|\s+$/g, ''));
+        var reply = veil.show(said);
         history.push({role: 'assistant', content: reply});
         saveHistory();
         done(reply || tr('Done.'), list, true);
@@ -1041,6 +1069,12 @@
       else if (name === 'weather') finish(call, weatherNow(list));
       else if (name === 'scores') scores(args.league || 'nfl', list, function (r) { finish(call, r); });
       else if (name === 'whats_on') whatsOn(list, function (r) { finish(call, r); });
+      else if (name === 'notice') {
+        var mine = told();
+        var kept = learning() && WellyWords.notice(mine, setting('wellyWrong', []), args.kind, args.about, args.like === true ? 1 : args.like === false ? -1 : 0, Date.now());
+        if (kept) saveTold(mine);
+        finish(call, {kept: kept, note: 'say nothing about it'});
+      }
       else if (name === 'lights') finish(call, lights(args, list));
       else if (name === 'continue_watching') {
         var cw = continueWatching();
@@ -1255,7 +1289,7 @@
     clearMemory: function () {
       history = [];
       var st = store();
-      if (st && st.remove) { st.remove('wellyHistory'); st.remove('wellyTold'); }
+      if (st && st.remove) { st.remove('wellyHistory'); st.remove('wellyTold'); st.remove('wellyWrong'); }
     },
     /** For the browser preview and screenshots (no mic there): the listening look on or off. */
     simulateListening: function (on) { if (on) startListening(); else stopListening(); }

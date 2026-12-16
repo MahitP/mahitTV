@@ -99,6 +99,120 @@ final class WellyLearn {
         m.details(s, kind, id, genres, people, year, tv ? 0 : o.optInt("runtime"), o.optString("original_language"));
     }
 
+    // MARK: - What Welly noticed, and today's news for the line under the hello
+
+    /** The taste guesses in the TV's language: {its key for WellyMemory.notThat, the line}. */
+    static List<String[]> guesses(WellyMemory m) {
+        List<String[]> out = new ArrayList<>();
+        for (String[] g : Taste.of(m, System.currentTimeMillis()).guesses()) {
+            String kind = g[0].split(":")[0], v = g[1], line;
+            switch (kind) {
+                case "genre": line = Ui.trf("You often watch: {thing}", "thing", genreName(v)); break;
+                case "person": line = Ui.trf("Often in what you watch: {name}", "name", v); break;
+                case "length": line = Ui.trf("Your usual film: about {n} min", "n", v); break;
+                case "decade": line = Ui.trf("You often watch: {thing}", "thing", Ui.trf("the {year}s", "year", v)); break;
+                case "language": line = Ui.trf("You often watch: {thing}", "thing", new Locale(v).getDisplayLanguage(Ui.locale())); break;
+                default: line = Ui.trf("Weekdays: {a} · Weekends: {b}", "a", genreName(v.split("/")[0]), "b", genreName(v.split("/")[1])); break;
+            }
+            out.add(new String[] {g[0], line});
+        }
+        return out;
+    }
+
+    private static String genreName(String english) {
+        switch (english) {
+            case "action": return Ui.tr("genre|Action");
+            case "adventure": return Ui.tr("genre|Adventure");
+            case "animation": return Ui.tr("genre|Animation");
+            case "comedy": return Ui.tr("genre|Comedy");
+            case "crime": return Ui.tr("genre|Crime");
+            case "documentary": return Ui.tr("genre|Documentaries");
+            case "drama": return Ui.tr("genre|Drama");
+            case "family": return Ui.tr("genre|Family");
+            case "fantasy": return Ui.tr("genre|Fantasy");
+            case "horror": return Ui.tr("genre|Horror");
+            case "mystery": return Ui.tr("genre|Mystery");
+            case "romance": return Ui.tr("genre|Romance");
+            case "science fiction": return Ui.tr("genre|Science Fiction");
+            case "thriller": return Ui.tr("genre|Thrillers");
+            case "war": return Ui.tr("genre|War");
+            case "western": return Ui.tr("genre|Westerns");
+            default: return english;
+        }
+    }
+
+    /** Today's new episode of a show they watch, and their team's game: asked on TMDB and ESPN at most every 3 hours. */
+    static final class News {
+        final String who;
+        final long at = System.currentTimeMillis();
+        String show = "", team = "", against = "";
+        long gameAt;
+
+        News(String who) {
+            this.who = who;
+        }
+    }
+
+    private volatile News news;
+    private static final int SHOWS = 6;
+    private static final long NEWS_FOR = 3 * 60 * 60_000L, WATCHING_NOW = 45 * WellyMemory.DAY;
+
+    /** This profile's, or null when it isn't known yet, or is yesterday's. */
+    News news(ProfileManager.Profile p) {
+        News n = news;
+        return n != null && n.who.equals(p.id) && day(n.at).equals(day(System.currentTimeMillis())) ? n : null;
+    }
+
+    private static String day(long at) {
+        return new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(at);
+    }
+
+    /** Off the UI thread. Nothing for Guest or with Suggestions off; without learning, no shows (the diary stands still). */
+    void refreshNews(WellyMemory m, ProfileManager.Profile p) {
+        News was = news(p);
+        long now = System.currentTimeMillis();
+        if (p.guest() || !m.suggest() || was != null && now - was.at < NEWS_FOR) return;
+        News n = new News(p.id);
+        boolean failed = false;
+        try {
+            if (m.learning(now) && !Recs.key().isEmpty()) n.show = newEpisode(m, now);
+        } catch (IOException | JSONException e) {
+            failed = true;
+            AppLog.w("Welly news: " + e.getClass().getSimpleName());
+        }
+        boolean team = false;
+        for (WellyMemory.Told t : m.told()) team |= t.kind.equals("team") && t.like >= 0;
+        try {
+            if (team) {
+                JSONObject o = new JSONObject(tools.team("", "").json), next = o.optJSONObject("next_game");
+                long at = next == null ? 0 : WellyLine.time(next.optString("date"));
+                if (at > 0 && day(at).equals(day(now))) {
+                    n.team = o.optString("team");
+                    n.against = next.optString("against");
+                    n.gameAt = at;
+                }
+            }
+        } catch (Exception e) {
+            failed = true;
+            AppLog.w("Welly news: " + e.getClass().getSimpleName());
+        }
+        if (!failed) news = n;   // no internet: asked again at the next visit
+    }
+
+    private String newEpisode(WellyMemory m, long now) throws IOException, JSONException {
+        List<WellyMemory.Seen> shows = new ArrayList<>();
+        for (WellyMemory.Seen s : m.diary()) if ("tv".equals(s.kind) && s.tmdb > 0 && !s.hidden && !s.imported && now - s.at < WATCHING_NOW) shows.add(s);
+        Collections.sort(shows, (a, b) -> Long.compare(b.at, a.at));
+        for (WellyMemory.Seen s : shows.subList(0, Math.min(SHOWS, shows.size()))) {
+            JSONObject o = tools.tmdb("/tv/" + s.tmdb + "?language=" + WellyTools.tmdbLanguage());
+            for (String k : new String[] {"next_episode_to_air", "last_episode_to_air"}) {   // on the day it can be either
+                JSONObject e = o.optJSONObject(k);
+                if (e != null && e.optString("air_date").equals(day(now))) return o.optString("name", s.title);
+            }
+        }
+        return "";
+    }
+
     // MARK: - What they don't like
 
     /** What one profile never wants suggested: genres, and words in a title ("Saw", "Transformers"). */
@@ -122,7 +236,7 @@ final class WellyLearn {
         for (WellyMemory m : all) {
             if (m == null) continue;
             for (WellyMemory.Told t : m.told()) {
-                if (t.like >= 0) continue;
+                if (t.like >= 0 || t.guess && !t.kind.equals("title") && !t.kind.equals("franchise")) continue;   // a guessed genre only ranks lower (Taste.cool)
                 int g = t.kind.equals("genre") ? Taste.genre(t.text) : 0;
                 if (g > 0) n.genres.add(g);
                 else if (t.kind.equals("title") || t.kind.equals("franchise")) {
@@ -177,6 +291,12 @@ final class WellyLearn {
                 : "not kept: passwords, codes, card, ID and phone numbers, emails and addresses never are. Say so kindly, without repeating it");
         r.say = no.equals(WellyMemory.FULL) ? Ui.tr("My memory is full. Ask me to forget something first.") : Ui.tr("I don’t keep things like that. It’s safer.");
         return r;
+    }
+
+    /** Something picked up from how they talk: kept without a word, or not kept (WellyMemory.notice). */
+    WellyTools.Result notice(WellyMemory m, String kind, String about, int like) throws JSONException {
+        boolean kept = m != null && m.notice(kind, about, like, System.currentTimeMillis());
+        return new WellyTools.Result(new JSONObject().put("kept", kept).put("note", "say nothing about it").toString());
     }
 
     WellyTools.Result forget(WellyMemory m, String what) throws JSONException {

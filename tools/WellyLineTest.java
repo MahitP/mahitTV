@@ -38,6 +38,12 @@ public final class WellyLineTest {
         f.filmLeft = 3;
         check(WellyLine.pick(f, "", 0, now, false).isEmpty(), "3 minutes left isn't worth saying");
 
+        f.show = "Severance";
+        check(WellyLine.pick(f, "", 0, now, false).equals("episode") && WellyLine.pick(f, "", 0, now, true).isEmpty(), "a new episode, not for Guest");
+        f.gameAt = now + hour;
+        check(WellyLine.pick(f, "", 0, now, false).equals("game"), "a game tonight comes first");
+        check(WellyLine.pick(f, "game", now, now + 2 * hour, false).equals("episode"), "once it has started it's old news");
+        check(WellyLine.time("2027-01-15T08:00Z") == now && WellyLine.time("TBD") == 0, "ESPN's time");
         check(WellyLine.rainAt(Arrays.asList(now + hour, now + 2 * hour, now + 3 * hour), Arrays.asList(3, 61, 63), now) == now + 2 * hour, "rain from the second hour");
         check(WellyLine.rainAt(Arrays.asList(now + 13 * hour), Arrays.asList(63), now) == 0, "only the next 12 hours");
         check(WellyLine.rainAt(Arrays.asList(now + hour), Arrays.asList(71), now) == 0, "snow isn't rain");

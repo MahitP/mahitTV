@@ -260,6 +260,7 @@ final class WellyTools {
                 case "tv_status": return tvStatus();
                 case "remember": return learn.remember(memory, a.optString("kind", "other"), a.optString("about", a.optString("fact")),
                         !a.has("like") ? 0 : a.optBoolean("like") ? 1 : -1);
+                case "notice": return learn.notice(memory, a.optString("kind", "other"), a.optString("about"), !a.has("like") ? 0 : a.optBoolean("like") ? 1 : -1);
                 case "forget": return learn.forget(memory, a.optString("what"));
                 case "learning": return learn.learning(memory, a.optString("action"));
                 case "find_setting": return setting("tv_find_setting", a);
@@ -276,8 +277,12 @@ final class WellyTools {
     private final WellyUndo undo = new WellyUndo();
     final WellyLearn learn = new WellyLearn(this);
 
+    /** Their own words now, so a genre the brain picked by itself isn't counted as one they asked for. */
+    private volatile String words = "";
+
     /** A new request to Welly: what it changes is undone together. */
-    void begin() {
+    void begin(String words) {
+        this.words = words;
         undo.begin();
     }
 
@@ -391,6 +396,16 @@ final class WellyTools {
                 out.put(tool("know", "Look up facts this TV has. Use it instead of guessing. Topics: " + WellyKnow.topics(role),
                         "!topic:string:One of those topics"));
             }
+            if (may.contains("notice") && m != null && m.learning(System.currentTimeMillis())) {
+                out.put(tool("notice", "Quietly keep something you picked up about this person from how they talk, without them asking: a taste in how they react "
+                        + "(\"ugh, another superhero movie\", \"that had me crying\", \"we quote The Office all day\"), a habit (\"I always fall asleep to it\"), what they're into, "
+                        + "or something coming up for them (\"exam on Friday\"). Only what their own words really show, about them alone. Not a passing mood, not a plain request "
+                        + "(asking for one comedy isn't loving comedy), not what you already know. Never their health (nor sleep or what a doctor said), money, religion, politics or relationships, never other people, "
+                        + "never a password, code, number or address. Call it together with your answer, and never mention it.",
+                        "!about:string:Short. For a taste only the thing itself: superhero films, Adam Sandler, The Office. Otherwise a few words: falls asleep to sitcoms; has an exam on Friday",
+                        "kind:string:genre, title, franchise, person, team, birthday, bedtime, length (of films), moment (something going on for them now, kept two weeks) or other (a habit, an interest). An exam or a trip is a moment",
+                        "like:boolean:Always with a taste: true if they seem to like it, false if they don't. Left out for moment and other"));
+            }
             if (may.contains("open_screen")) {
                 out.put(tool("open_screen", "Open one of Welly's own screens.",
                         "!screen:string:home, all_apps, recents, lyrics, quick_panel, screensaver or settings"));
@@ -472,6 +487,8 @@ final class WellyTools {
         // What they don't like stays out of suggestions, but a title they name is theirs to find.
         WellyLearn.Never never = named ? new WellyLearn.Never() : learn.never(memory);
         int asked = Taste.genre(k.genre);
+        // shortcut: English genre words only (Taste.genre); add the TV's language if tastes lag behind in another one.
+        if (!named && memory != null && asked == Taste.genre(words)) memory.ask(asked, System.currentTimeMillis());
         boolean showing = k.when.equals("soon") || k.when.equals("cinemas");   // not on any app yet: no app to find
         String kind = "tv".equals(k.kind) && !showing ? "tv" : "movie";   // only films come to cinemas
         JSONArray found;
@@ -506,17 +523,19 @@ final class WellyTools {
             for (WellyPicks.Pick w : all) w.why.add("named");
         } else {
             long now = System.currentTimeMillis();
-            Taste t = memory == null ? new Taste() : Taste.of(memory.diary(), memory.told(), now);
+            Taste t = Taste.of(memory, now);
             List<Integer> taste = new ArrayList<>();
-            for (WellyMemory.Told x : memory == null ? new ArrayList<WellyMemory.Told>() : memory.told()) {
-                int g = x.kind.equals("genre") && x.like > 0 ? Taste.genre(x.text) : 0;
-                if (g > 0 && !taste.contains(g)) taste.add(g);   // what they said comes before what they watch
+            for (boolean guess : new boolean[] {false, true}) {   // what they said, then what Welly picked up, then what they watch
+                for (WellyMemory.Told x : memory == null ? new ArrayList<WellyMemory.Told>() : memory.told()) {
+                    int g = x.guess == guess && x.kind.equals("genre") && x.like > 0 ? Taste.genre(x.text) : 0;
+                    if (g > 0 && !taste.contains(g)) taste.add(g);
+                }
             }
             for (int g : t.genres) if (!taste.contains(g)) taste.add(g);
             java.util.Calendar c = java.util.Calendar.getInstance();
             int d = c.get(java.util.Calendar.DAY_OF_WEEK);
             int today = d == java.util.Calendar.SATURDAY || d == java.util.Calendar.SUNDAY ? t.weekend : t.weekday;
-            ranked = WellyPicks.order(all, asked, taste, today, now / WellyMemory.DAY);
+            ranked = WellyPicks.order(all, asked, taste, today, t.cool, now / WellyMemory.DAY);
         }
         List<Recs.Pick> withApp = new ArrayList<>(), without = new ArrayList<>();
         Map<Integer, WellyPicks.Pick> why = new HashMap<>();
@@ -1560,7 +1579,7 @@ final class WellyTools {
     private static final Map<String, JSONArray> TEAMS = new ConcurrentHashMap<>();
 
     /** A team's last result and next game (ESPN's team schedule); the team they told Welly when none is named. */
-    private Result team(String name, String league) throws Exception {
+    Result team(String name, String league) throws Exception {
         if (name.isEmpty() && memory != null) {
             for (WellyMemory.Told t : memory.told()) if (t.kind.equals("team") && t.like >= 0) name = t.text;   // the newest wins
         }

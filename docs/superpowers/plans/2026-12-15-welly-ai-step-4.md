@@ -21,4 +21,4 @@ Built 2026-12-15; `tools/check.sh` passes. Nothing new goes online.
 - [x] Tests, 28 translations, CLAUDE.md, how-it-works, TODO "Finish first", PR
 
 Left for later (the spec's examples that need data the TV doesn't keep yet): "your show has a new episode today" and
-"your team plays at 7:30" (the team's schedule is online, ESPN).
+"your team plays at 7:30" (the team's schedule is online, ESPN). Both built in step 6, 2026-12-15.

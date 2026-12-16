@@ -7,8 +7,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Welly speaks first, a little (design §12): at most one line under the Welly tab's hello, from the TV's own data
- * (nothing goes online for it), kept for a few hours while it still holds. Never a pop-up, a sound or over a film.
+ * Welly speaks first, a little (design §12): at most one line under the Welly tab's hello, from the TV's own data and
+ * today's news of their shows and team (WellyLearn.News), kept for a few hours while it still holds. Never a pop-up, a sound or over a film.
  * Pure Java, for tools/WellyLineTest.java; WellyView words it.
  */
 final class WellyLine {
@@ -21,16 +21,32 @@ final class WellyLine {
         boolean birthday;   // today is the birthday they told Welly
         String film = "";   // a film they're in the middle of, watched in the last 3 days
         int filmLeft;       // its minutes left
+        String show = "";   // a show they watch with a new episode today
+        long gameAt;        // when their team plays today, 0 for not
         long rainAt;        // when rain starts in the next 12 hours, 0 for none
     }
 
-    /** The line's kind: "birthday", "film", "rain", or "" for none; `previous` stays for KEEP while it's still true. */
+    /** The line's kind: "birthday", "game", "episode", "film", "rain", or "" for none; `previous` stays for KEEP while it's still true. */
     static String pick(Facts f, String previous, long previousAt, long now, boolean guest) {
-        boolean birthday = f.birthday && !guest, film = !f.film.isEmpty() && f.filmLeft >= 5 && !guest, rain = f.rainAt > now;
-        if (!previous.isEmpty() && now - previousAt < KEEP) {
-            if (previous.equals("birthday") && birthday || previous.equals("film") && film || previous.equals("rain") && rain) return previous;
+        List<String> can = new java.util.ArrayList<>();
+        if (f.birthday && !guest) can.add("birthday");
+        if (f.gameAt > now && !guest) can.add("game");
+        if (!f.show.isEmpty() && !guest) can.add("episode");
+        if (!f.film.isEmpty() && f.filmLeft >= 5 && !guest) can.add("film");
+        if (f.rainAt > now) can.add("rain");
+        if (now - previousAt < KEEP && can.contains(previous)) return previous;
+        return can.isEmpty() ? "" : can.get(0);
+    }
+
+    /** ESPN's "2026-12-16T00:30Z", or 0. */
+    static long time(String iso) {
+        try {
+            java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm'Z'", Locale.ROOT);
+            f.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+            return f.parse(iso).getTime();
+        } catch (java.text.ParseException e) {
+            return 0;
         }
-        return birthday ? "birthday" : film ? "film" : rain ? "rain" : "";
     }
 
     /** True when `told` ("March 3", "3rd of march", "3/14", "2010-03-14") is today. US order for a/b. */
