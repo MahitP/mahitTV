@@ -71,6 +71,8 @@ final class WellyTools {
     WellyTools(Activity a) {
         activity = a;
         context = a.getApplicationContext();
+        learn = new WellyLearn(this);   // here, not where they're declared: both read the context
+        forYou = new ForYou(this);
     }
 
     // MARK: - The tools, as the model sees them
@@ -275,8 +277,8 @@ final class WellyTools {
     }
 
     private final WellyUndo undo = new WellyUndo();
-    final WellyLearn learn = new WellyLearn(this);
-    final ForYou forYou = new ForYou(this);
+    final WellyLearn learn;
+    final ForYou forYou;
 
     /** Their own words now, so a genre the brain picked by itself isn't counted as one they asked for. */
     private volatile String words = "";

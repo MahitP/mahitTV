@@ -12,7 +12,27 @@ public final class ForYouTest {
         if (!value) throw new AssertionError(message);
     }
 
+    /** An activity without Android: its constructor is never run. */
+    static final class Screen extends android.app.Activity {
+        @Override public android.content.Context getApplicationContext() { return this; }
+    }
+
+    /** What the tools make needs their context from the start: without it the home screen crashes as it opens. */
+    private static void started() throws Exception {
+        java.lang.reflect.Field f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        f.setAccessible(true);
+        WellyTools tools = new WellyTools((Screen) ((sun.misc.Unsafe) f.get(null)).allocateInstance(Screen.class));
+        for (Object made : new Object[] {tools.forYou, tools.learn}) {
+            for (java.lang.reflect.Field c : made.getClass().getDeclaredFields()) {
+                if (c.getType() != android.content.Context.class) continue;
+                c.setAccessible(true);
+                check(c.get(made) != null, made.getClass().getSimpleName() + " has its context");
+            }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
+        started();
         Set<Integer> none = Collections.emptySet();
         String q = ForYou.query(new Seasons.Rung("christmas", 27), "8|9", "US", Collections.singleton(10749), "");
         for (String part : new String[] {"/discover/movie?", "with_keywords=207317", "with_genres=27", "without_genres=10749", "vote_count.gte=30",
