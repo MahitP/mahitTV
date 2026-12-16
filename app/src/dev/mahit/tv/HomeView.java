@@ -933,7 +933,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             house.setVisibility(INVISIBLE);
             welly.setVisibility(INVISIBLE);
         }
-        setContentDescription("Welly");
+        setContentDescription("WellyTV");
         WatchLog.seedPreview(a);   // preview builds: sample Docks and histories (once)
         drawerLayer.setVisibility(INVISIBLE);
         for (int i = 0; i < topFocus.length; i++) {
@@ -3200,7 +3200,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             }
             final boolean done = ok;
             handler.post(() -> {
-                if (!done) showToast(Ui.tr("Do Not Disturb needs Welly mode."));
+                if (!done) showToast(Ui.tr("Do Not Disturb needs WellyTV mode."));
                 readDrawerState(false);   // the card's new state
                 readDnd();
             });
@@ -6468,7 +6468,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             // The screen off now, through Welly's own ADB (a fixed key command in HomeMode).
             final Context ctx = getContext().getApplicationContext();
             LOADER.execute(() -> {
-                if (!HomeMode.screenOff(ctx)) handler.post(() -> showToast(Ui.tr("Turning the screen off needs Welly mode.")));
+                if (!HomeMode.screenOff(ctx)) handler.post(() -> showToast(Ui.tr("Turning the screen off needs WellyTV mode.")));
             });
             return;
         }

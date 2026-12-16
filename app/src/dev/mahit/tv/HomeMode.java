@@ -93,7 +93,7 @@ final class HomeMode {
 
     /** What the settings and the refused switch say on a phone. */
     static String phoneText() {
-        return Ui.tr("Welly is a TV app: install this APK on your Android TV or Google TV (tv.mahit.dev), not on a phone.");
+        return Ui.tr("WellyTV is a TV app: install this APK on your Android TV or Google TV (tv.mahit.dev), not on a phone.");
     }
 
     /** Classic Android TV's home screen; its recommendations service crashes on the screensaver while it's off (#11). */
@@ -858,7 +858,7 @@ final class HomeMode {
             // Amazon's launcher keeps the Home button (priority 950, set-home-activity ignored), so Welly mode there
             // is the state file and the accessibility service, which brings our home screen back over the launcher
             // (RemoteKeyService, from upstream #539). Nothing is turned off: Original is the state file alone.
-            busy(c, Ui.tr("Turning Welly on…"));
+            busy(c, Ui.tr("Turning WellyTV on…"));
             s = state(c);
             try {
                 s.put("mode", FREE).put("since", System.currentTimeMillis()).put("homeReverted", false).put("error", "");
@@ -879,8 +879,8 @@ final class HomeMode {
             }
             done(c, null);
             notice(c, service
-                    ? Ui.tr("Welly is on: the Home button brings it back.")
-                    : Ui.tr("Welly is on. Turn on Welly in TV Settings › Accessibility, so the Home button brings it back."));
+                    ? Ui.tr("WellyTV is on: the Home button brings it back.")
+                    : Ui.tr("WellyTV is on. Turn on WellyTV in TV Settings › Accessibility, so the Home button brings it back."));
             return;
         }
         if (BRICKS) {
@@ -1009,26 +1009,26 @@ final class HomeMode {
             keepDebugging(c, adb);
             wakeWatch(adb, true);
             regrantWatch(c, adb);
-            notice(c, Ui.trf("Welly is on: new home screen and screensaver, {n} apps turned off.", "n", disabled.size()));
-            busy(c, Ui.tr("Measuring Welly…"));
+            notice(c, Ui.trf("WellyTV is on: new home screen and screensaver, {n} apps turned off.", "n", disabled.size()));
+            busy(c, Ui.tr("Measuring WellyTV…"));
             measure(c, adb, FREE, false);
             done(c, null);
             homeAfter(adb);
             ModeJob.schedule(c, ModeJob.MEMORY, FREE, 120_000);
         } catch (Exception e) {
             AppLog.w("home mode: " + e);
-            done(c, Ui.trf("Couldn’t turn on Welly: {error}", "error", Ui.why(e)));
+            done(c, Ui.trf("Couldn’t turn on WellyTV: {error}", "error", Ui.why(e)));
         }
     }
 
     static String bricksText() {
-        return Ui.tr("On this TV model, switching the home screen kept a TV from starting. Welly stays an app here: open it from your apps.");
+        return Ui.tr("On this TV model, switching the home screen kept a TV from starting. WellyTV stays an app here: open it from your apps.");
     }
 
     private static void applyOriginal(Context c) {
         JSONObject s = state(c);
         if (AMAZON) {
-            busy(c, Ui.tr("Turning Welly off…"));
+            busy(c, Ui.tr("Turning WellyTV off…"));
             s = state(c);
             try {
                 s.put("mode", ORIGINAL).put("since", System.currentTimeMillis()).put("homeReverted", false).put("error", "");
@@ -1368,7 +1368,7 @@ final class HomeMode {
                     s.put("homeReverted", true);
                 } catch (JSONException ignored) {}
                 save(app, s);
-                notice(app, Ui.tr("Welly’s home screen crashed 3 times in a row; the Home button goes back to Amazon’s home screen."));
+                notice(app, Ui.tr("WellyTV’s home screen crashed 3 times in a row; the Home button goes back to Amazon’s home screen."));
                 return;
             }
             try (Adb adb = Adb.connect(app, 10_000, null)) {
@@ -1422,7 +1422,7 @@ final class HomeMode {
                 }
                 s.put("homeReverted", true).put("disabled", kept);
                 save(app, s);
-                notice(app, Ui.tr("Welly’s home screen crashed 3 times in a row; I switched back to the original one."));
+                notice(app, Ui.tr("WellyTV’s home screen crashed 3 times in a row; I switched back to the original one."));
                 adb.shell("am start -a android.intent.action.MAIN -c android.intent.category.HOME");
             } catch (Exception e) {
                 AppLog.w("could not give the home screen back: " + e.getMessage());
@@ -1593,14 +1593,14 @@ final class HomeMode {
                 save(app, latest);
             } catch (Exception e) {
                 AppLog.w("home mode: " + e);
-                notice(app, Ui.trf("Couldn’t check Welly: {error}", "error", Ui.why(e)));
+                notice(app, Ui.trf("Couldn’t check WellyTV: {error}", "error", Ui.why(e)));
                 return;
             }
             if (!fixed.isEmpty()) {
                 notice(app, updated ? Ui.trf("The TV update turned back on {list}.", "list", String.join(", ", fixed))
                         : Ui.trf("Turned off what was missing: {list}.", "list", String.join(", ", fixed)));
             } else if (updated) {
-                notice(app, Ui.tr("The TV was updated; Welly is still on."));
+                notice(app, Ui.tr("The TV was updated; WellyTV is still on."));
             }
         }
     }

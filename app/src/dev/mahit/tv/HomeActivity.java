@@ -67,7 +67,7 @@ public class HomeActivity extends Activity {
             boolean dark = hour < 7 || hour >= 19;
             android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
             TextView t = new TextView(this);
-            t.setText(Ui.tr("Welly’s home screen ran into a problem.\nGoing back to the TV’s original home screen…"));
+            t.setText(Ui.tr("WellyTV’s home screen ran into a problem.\nGoing back to the TV’s original home screen…"));
             t.setTextColor(dark ? Color.WHITE : 0xFF1C1C1E);
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
             t.setGravity(Gravity.CENTER);

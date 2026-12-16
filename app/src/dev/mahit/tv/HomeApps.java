@@ -1055,7 +1055,7 @@ final class HomeApps {
 
     /** Welly's Settings, as All Apps lists it. */
     static Item settingsItem(Context c) {
-        return special(c, SETTINGS, "freemytv-settings", "Welly", "sparkles");
+        return special(c, SETTINGS, "freemytv-settings", "WellyTV", "sparkles");
     }
 
     /** Welly's own entry: a white symbol on graphite, like tvOS's Settings icon. */

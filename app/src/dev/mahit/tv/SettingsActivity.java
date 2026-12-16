@@ -334,7 +334,7 @@ public class SettingsActivity extends Activity {
         private TextPaint footerPaint, describePaint, warnText, notice, measure;
         private final android.graphics.Path boxPath = new android.graphics.Path(), emblemPath = new android.graphics.Path();
         private final RectF pillRect = new RectF(), switchRect = new RectF();
-        private String versionText = "Welly";
+        private String versionText = "WellyTV";
 
         private final Runnable poll = new Runnable() {
             @Override public void run() {
@@ -518,7 +518,7 @@ public class SettingsActivity extends Activity {
                     return value.isEmpty() ? sectionName(row) : sectionName(row) + ", " + value;
                 }
                 case HOME_CHOICE: {
-                    String name = row == 0 ? "Welly, " + Ui.tr("no ads, with the new screensaver")
+                    String name = row == 0 ? "WellyTV, " + Ui.tr("no ads, with the new screensaver")
                             : Ui.tr("Original TV") + ", " + Ui.tr("the TV’s factory home screen");
                     boolean inUse = (row == 0) == freeActive();
                     return name + (inUse ? Ui.tr(". In use") : "") + ", " + Ui.trf("{i} of {n}", "i", row + 1, "n", 2);
@@ -1163,7 +1163,7 @@ public class SettingsActivity extends Activity {
             metricValue.setColor(secondary);
             float b = y + pitch / 2 + Ui.halfCap(metricValue);
             Rtl.text(c, Ui.tr("Original TV"), colA, b, metricValue);
-            Rtl.text(c, "Welly", right, b, metricValue);
+            Rtl.text(c, "WellyTV", right, b, metricValue);
             metricValue.setColor(primary);
             metricLabel.setColor(primary);
             for (int i = 0; i < METRICS.length; i++) {
@@ -1672,7 +1672,7 @@ public class SettingsActivity extends Activity {
                     break;
                 case HOME_CHOICE: {
                     int current = freeActive() ? 0 : 1;
-                    cellText[0] = "Welly";
+                    cellText[0] = "WellyTV";
                     cellValue[0] = Ui.tr("No ads, with the new screensaver");
                     cellText[1] = Ui.tr("Original TV");
                     cellValue[1] = Ui.tr("The TV’s factory home screen");
@@ -1701,7 +1701,7 @@ public class SettingsActivity extends Activity {
                     pushedTitle = Ui.tr("Remote Buttons");
                     footerA = remoteNote();
                     // No key service on this TV (RemoteKeys.FILTER_SAFE): inside other apps the buttons do nothing.
-                    if (!RemoteKeys.FILTER_SAFE) footerB = Ui.tr("On this TV they work on Welly’s home screen only.");
+                    if (!RemoteKeys.FILTER_SAFE) footerB = Ui.tr("On this TV they work on WellyTV’s home screen only.");
                     else if (RemoteKeys.doublePress()) footerB = Ui.tr("Pressed twice or held: a second or a third app.");
                     break;
                 }
@@ -1886,9 +1886,9 @@ public class SettingsActivity extends Activity {
 
         private static String versionName(Context c) {
             try {
-                return "Welly " + c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+                return "WellyTV " + c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
             } catch (android.content.pm.PackageManager.NameNotFoundException e) {
-                return "Welly";
+                return "WellyTV";
             }
         }
 
@@ -2166,7 +2166,7 @@ public class SettingsActivity extends Activity {
                 String text = busyText();
                 return text.isEmpty() ? Ui.tr("Starting…") : text;
             }
-            return freeActive() ? "Welly" : Ui.tr("Original TV");
+            return freeActive() ? "WellyTV" : Ui.tr("Original TV");
         }
 
         private boolean originalNow() {
@@ -2455,10 +2455,10 @@ public class SettingsActivity extends Activity {
                         return AppLock.hasCode(c) ? Ui.trf("Only the allowed apps show and open, with the shows watched in them as big posters. Settings, other apps and leaving this profile need {name}’s passcode.", "name", m.name)
                                 : Ui.trf("Kids mode starts once {name} has a passcode.", "name", m.name);
                     }
-                    return Ui.tr("Locked apps ask for a passcode when opened from Welly. Forgot the App Passcode? Your profile’s passcode resets it.");
+                    return Ui.tr("Locked apps ask for a passcode when opened from WellyTV. Forgot the App Passcode? Your profile’s passcode resets it.");
                 case G_PHOTOS: return Photos.files(c).isEmpty() ? Ui.tr("Send photos from a computer and they show up here.") : null;
                 case G_SAVER: return Ui.tr("Photos, a depth-layered Nature Clock, Aurora, Apple Aerials, a dim clock on black or Welly napping on a hill.");
-                case G_STARTUP: return Ui.tr("The Liquid Glass Welly startup when the TV turns on.");
+                case G_STARTUP: return Ui.tr("The Liquid Glass WellyTV startup when the TV turns on.");
                 case G_WEATHER: return Ui.tr("Weather data by Open-Meteo.com. Location data based on GeoNames.");
                 case G_WIDGETS: return Prefs.quotes() ? null : Ui.tr("Turn on the Quotes widget to pick its coins.");
                 case G_MEDIA: return Ui.tr("Keys are kept only on this TV and are never shown.");
@@ -2469,9 +2469,9 @@ public class SettingsActivity extends Activity {
                 case G_MEMORY: return Ui.tr("Clears Welly’s chats, what it learned and this profile’s watch history.");
                 case G_REMOTE: return Ui.tr("Turns off the promo and tracking apps CleanYourTV lists for this TV. Nothing is uninstalled, and Original TV turns them back on. Asks for the manager’s passcode.");
                 case G_TV: return Ui.tr("Also lists system apps that only have a phone-style entry.");
-                case G_DEBUG: return Ui.tr("Some TVs turn USB debugging off after an update or a restart, and Close, Welly’s TV controls and Original TV stop working. This turns it back on within a minute.");
+                case G_DEBUG: return Ui.tr("Some TVs turn USB debugging off after an update or a restart, and Close, WellyTV’s TV controls and Original TV stop working. This turns it back on within a minute.");
                 case G_RESET: return Ui.tr("Clears every profile’s Dock, theme, passcode changes, Welly memory and history. Language, city and remote buttons stay. Asks for the manager’s passcode.");
-                case G_RESTORE: return Ui.tr("Turns Welly mode off and brings back the TV’s own home screen; Welly stays installed. Asks for the manager’s passcode.");
+                case G_RESTORE: return Ui.tr("Turns WellyTV mode off and brings back the TV’s own home screen; WellyTV stays installed. Asks for the manager’s passcode.");
                 default: return null;
             }
         }
@@ -2858,7 +2858,7 @@ public class SettingsActivity extends Activity {
                 case R_TV_NAME: return Prefs.tvName().isEmpty() ? Ui.tr("Not set") : Prefs.tvName();
                 case R_TV_MODEL: return android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL;
                 case R_TV_ANDROID: return android.os.Build.VERSION.RELEASE;
-                case R_TV_VERSION: return versionName(c).replaceFirst("^Welly ?", "");
+                case R_TV_VERSION: return versionName(c).replaceFirst("^WellyTV ?", "");
                 case R_TV_IP: return ipAddress(c);
                 case R_TV_STORAGE: {
                     android.os.StatFs fs = new android.os.StatFs(android.os.Environment.getDataDirectory().getPath());
@@ -3461,7 +3461,7 @@ public class SettingsActivity extends Activity {
                     Runnable go = () -> askPin(PIN_MANAGER, id == R_RESET ? THEN_RESET : THEN_RESTORE, ProfileManager.manager(c), id);
                     if (ProfileManager.needsPin(c, ProfileManager.manager(c))) { go.run(); return true; }
                     // Without a manager passcode to ask, the sheet stands in for it.
-                    String title = id == R_RESET ? Ui.tr("Reset Welly Data") : Ui.tr("Restore Original TV");
+                    String title = id == R_RESET ? Ui.tr("Reset WellyTV Data") : Ui.tr("Restore Original TV");
                     Sheet.confirm(activity, dark, title, groupFooter(id == R_RESET ? G_RESET : G_RESTORE), title, go);
                     return false;
                 }
@@ -3808,7 +3808,7 @@ public class SettingsActivity extends Activity {
                 case THEN_REMOVE: return Ui.trf("To remove {name}’s passcode", "name", pinFor.name);
                 case THEN_ROLE: return Ui.trf("To change what {name} can do", "name", pinFor.name);
                 case THEN_REMOVE_PERSON: return Ui.trf("To remove {name}", "name", pinFor.name);
-                case THEN_RESET: return Ui.tr("To reset all Welly data");
+                case THEN_RESET: return Ui.tr("To reset all WellyTV data");
                 case THEN_CLEAN: return Ui.tr("To clean up this TV");
                 default: return Ui.tr("To restore the TV’s original home screen");
             }
@@ -4412,7 +4412,7 @@ public class SettingsActivity extends Activity {
             // On Xiaomi the Mi button is the remote's Home button: it can open this home screen.
             if (RemoteKeys.XIAOMI) {
                 appPkgs.add(HomeMode.PKG);
-                appLabels.add("Welly");
+                appLabels.add("WellyTV");
             }
             if (RemoteKeys.HISENSE || RemoteKeys.GOOGLE_STREAMER) {
                 appPkgs.add(Prefs.ALL_APPS);
@@ -4828,10 +4828,10 @@ public class SettingsActivity extends Activity {
          */
         private static String stalledText() {
             return RemoteKeys.TCL
-                    ? Ui.trf("TCL blocks Welly from running in the background, so nothing changed. From a computer, "
+                    ? Ui.trf("TCL blocks WellyTV from running in the background, so nothing changed. From a computer, "
                             + "run this, then try again: {command}", "command",
                             "adb shell \"appops set dev.mahit.tv AUTO_START allow || appops set dev.mahit.tv APP_AUTO_START allow\"")
-                    : Ui.tr("The TV didn’t let Welly run in the background, so nothing changed. Try again in a minute.");
+                    : Ui.tr("The TV didn’t let WellyTV run in the background, so nothing changed. Try again in a minute.");
         }
 
         private final KeyPage.Listener keyListener = new KeyPage.Listener() {
@@ -4900,7 +4900,7 @@ public class SettingsActivity extends Activity {
                     handler.postDelayed(phonePoll, 500);
                 } else {
                     setKeyStatus(KeyPage.lanAddress(getContext()) == null ? Ui.tr("The TV isn’t on a network.")
-                            : Ui.tr("Needs Welly mode: Settings › System › Home Screen."), true);
+                            : Ui.tr("Needs WellyTV mode: Settings › System › Home Screen."), true);
                 }
             }
             keyRowsChanged();
@@ -5902,13 +5902,13 @@ public class SettingsActivity extends Activity {
                     case R_TV_NAME: return Ui.tr("Name");
                     case R_TV_MODEL: return Ui.tr("Model");
                     case R_TV_ANDROID: return Ui.tr("Android");
-                    case R_TV_VERSION: return "Welly";
+                    case R_TV_VERSION: return "WellyTV";
                     case R_TV_IP: return Ui.tr("IP Address");
                     case R_TV_STORAGE: return Ui.tr("Storage");
                     case R_TV_UPTIME: return Ui.tr("Up Time");
                     case R_PHOTOS_REMOVE: return Ui.tr("Remove My Photos");
                     case R_CLEAN: return Ui.tr("Clean Up This TV");
-                    case R_RESET: return Ui.tr("Reset Welly Data");
+                    case R_RESET: return Ui.tr("Reset WellyTV Data");
                     case R_RESTORE: return Ui.tr("Restore Original TV");
                     default: return "";
                 }

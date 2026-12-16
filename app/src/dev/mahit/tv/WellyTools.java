@@ -2205,7 +2205,7 @@ final class WellyTools {
     }
 
     private Result screenOff() throws Exception {
-        if (!HomeMode.screenOff(context)) return error("turning the TV off needs Welly mode");
+        if (!HomeMode.screenOff(context)) return error("turning the TV off needs WellyTV mode");
         Result r = new Result("{\"done\":\"the TV is going to standby\"}");
         r.acted = true;
         return r;
@@ -2215,7 +2215,7 @@ final class WellyTools {
     private Result doNotDisturb(boolean on) throws Exception {
         android.app.NotificationManager nm = context.getSystemService(android.app.NotificationManager.class);
         if (nm == null || !(nm.isNotificationPolicyAccessGranted() || HomeMode.allowDnd(context))) {
-            return error("Do Not Disturb needs Welly mode");
+            return error("Do Not Disturb needs WellyTV mode");
         }
         boolean was = nm.getCurrentInterruptionFilter() > android.app.NotificationManager.INTERRUPTION_FILTER_ALL;
         nm.setInterruptionFilter(on ? android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY
@@ -2243,7 +2243,7 @@ final class WellyTools {
         if (best == null) return error("no app called " + name + " on this TV");
         if (!AppLock.shown(context, best[0])) return error(GROWN_UP);
         if (!HomeMode.mayForceStop(context, best[0])) return error(best[1] + " is part of the TV and can't be closed");
-        if (!HomeMode.forceStop(context, best[0])) return error("couldn't close " + best[1] + " (it needs Welly mode)");
+        if (!HomeMode.forceStop(context, best[0])) return error("couldn't close " + best[1] + " (it needs WellyTV mode)");
         Result r = new Result(new JSONObject().put("closed", best[1]).toString());
         r.acted = true;
         return r;

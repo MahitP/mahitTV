@@ -39,7 +39,7 @@ def main():
     sheet.paste(heat, (w // 2, h + 40))
     d = ImageDraw.Draw(sheet)
     d.text((12, h + 10), 'tvOS Simulator', fill='#FFFFFF')
-    d.text((w + 12, h + 10), 'Welly', fill='#FFFFFF')
+    d.text((w + 12, h + 10), 'WellyTV', fill='#FFFFFF')
     d.text((w // 2 + 12, 2 * h + 14), 'mean difference %.1f / 255' % mean, fill='#FFFFFF')
     sheet.save(a.out)
     print('%s: mean difference %.1f / 255' % (a.out, mean))

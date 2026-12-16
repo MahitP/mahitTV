@@ -100,7 +100,7 @@ final class HomeDrivers {
         switch (problem) {
             case "": return "";
             case NO_ANSWER: return Ui.tr("Not responding");
-            case PASSWORD: return Ui.tr("It has a password, which Welly can’t use yet");
+            case PASSWORD: return Ui.tr("It has a password, which WellyTV can’t use yet");
             case SIGNED: return Ui.tr("Its newer firmware only listens to the WiZ app");
             case NEW_TPLINK: return Ui.tr("Its newer firmware needs the TP-Link app: add it to Home Assistant, then here");
             case OTHER_CERTIFICATE: return Ui.tr("Connect it again in Add Accessory");

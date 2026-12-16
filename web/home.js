@@ -4376,7 +4376,7 @@
           options: [['full', tr('Full Screen (tvOS)')], ['sidebar', tr('Floating Sidebar')]],
           set: function (v) { Prefs.set('settingsStyle', v); }}},
         pageRow(tr('Startup & Accessibility'), 'accessibility', function () { return [{rows: startupRows(),
-          footer: tr('The Liquid Glass Welly startup when the TV turns on.')}]; })
+          footer: tr('The Liquid Glass WellyTV startup when the TV turns on.')}]; })
       ]}
     ];
   }
@@ -4776,7 +4776,7 @@
 
   function resetRows() {
     return [
-      {rows: [{label: tr('Reset Welly Data'), step: function () { resetData(); }}],
+      {rows: [{label: tr('Reset WellyTV Data'), step: function () { resetData(); }}],
         footer: tr("Clears every profile’s Dock, theme, passcode changes, Welly memory and history. Language and city stay. Asks for the manager’s passcode.")}
     ];   // no Restore Original TV: LG's and Samsung's home screens are never replaced
   }
@@ -4837,9 +4837,9 @@
     });
   }
 
-  /** Reset Welly Data (the manager's PIN): every profile's settings, Dock, PIN, watch log and Welly memory, then the lock. */
+  /** Reset WellyTV Data (the manager's PIN): every profile's settings, Dock, PIN, watch log and Welly memory, then the lock. */
   function resetData() {
-    confirmChoice(tr('Reset Welly Data'), tr('Reset Welly Data'), function () { withManager(eraseAll); },
+    confirmChoice(tr('Reset WellyTV Data'), tr('Reset WellyTV Data'), function () { withManager(eraseAll); },
       tr("Clears every profile’s Dock, theme, passcode changes, Welly memory and history. Language and city stay. Asks for the manager’s passcode."));
   }
 
@@ -5395,7 +5395,7 @@
     var list = el('div', 'list', box), holder = el('div', 'rows', list);
     var rows = [
       [tr('Model'), info && info.model], [tr('Firmware'), info && info.firmware], [tr('System'), info && info.system],
-      [tr('IP address'), info && info.ip], [tr('Time zone'), TV.zone()], ['Welly', info && info.version]
+      [tr('IP address'), info && info.ip], [tr('Time zone'), TV.zone()], ['WellyTV', info && info.version]
     ];
     for (var i = 0; i < rows.length; i++) {
       var row = el('div', 'row', holder), label = el('span', '', row, rows[i][0]);

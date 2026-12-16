@@ -240,7 +240,7 @@ final class AccessorySheet extends Dialog {
             show(Ui.tr("Add Accessory"), Ui.tr("Checking…"), SPIN, new ArrayList<>(), this::searchPage);
             work(() -> HomeDrivers.probe(host), (list, e) -> {
                 if (list == null || list.isEmpty()) {
-                    failed(Ui.tr("Nothing Welly knows answered there. Check the address and that it’s on."), this::address);
+                    failed(Ui.tr("Nothing WellyTV knows answered there. Check the address and that it’s on."), this::address);
                     return;
                 }
                 for (HomeDrivers.Found f : list) {

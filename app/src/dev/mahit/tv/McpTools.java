@@ -113,7 +113,7 @@ final class McpTools implements Mcp.Host {
         add("tv_reminder", "Reminders", A, E, "Set, list or cancel reminders; one that's due pops up over any app.",
                 "!action:enum=set|list|cancel:What to do", "when:string:For set, in English: in 20 minutes, at 8 pm, tomorrow at 9 am",
                 "text:string:For set, what to remind them of; for cancel, a word from it, or all");
-        add("tv_move_to_tv", "Move to Another TV", A, E, "Move what's playing to another Welly in the house.", "!tv:string:Which TV (bedroom, kitchen…)");
+        add("tv_move_to_tv", "Move to Another TV", A, E, "Move what's playing to another WellyTV in the house.", "!tv:string:Which TV (bedroom, kitchen…)");
         add("tv_say", "Say on the TV", A, E, "Show a short message on the TV (the home screen's notice, and Notifications).",
                 "!text:string:Up to 120 characters");
         add("tv_notifications", "Notifications", R, E, "The TV's latest notifications (reminders, the doorbell, updates, low batteries).");
@@ -139,7 +139,7 @@ final class McpTools implements Mcp.Host {
         add("tv_recents", "Recent Apps", R, E, "The apps the person opened lately from Welly, newest first (tv_open screen=recents shows the deck).");
         add("tv_welly", "Welly's Memory", A, E, "What Welly remembers about the person watching (facts they told it): list, add one, or forget the newest.",
                 "!action:enum=list|add|forget:What to do", "fact:string:add: one short sentence");
-        add("tv_updates", "Updates", R, E, "Welly's version and whether an update is ready (installing it is done on the TV: Settings › Updates).");
+        add("tv_updates", "Updates", R, E, "WellyTV's version and whether an update is ready (installing it is done on the TV: Settings › Updates).");
         add("tv_photos", "My Photos", R, E, "How many photos My Photos holds (the Photo Frame and the screensaver use them). Send more with tools/photos.py.");
         add("tv_lock", "Lock Screen", A, E, "Show the lock screen and the profile picker on the TV, as leaving it for the night does.");
         // The TV Remote card in Claude Desktop (ui://welly/remote): only the card calls these.
@@ -384,7 +384,7 @@ final class McpTools implements Mcp.Host {
     }
 
     @Override public String instructions() {
-        return "This is Welly, the home screen of a TV in someone's home. Use tv_status first. For settings: tv_find_setting, then "
+        return "This is WellyTV, the home screen of a TV (Welly is its assistant) in someone's home. Use tv_status first. For settings: tv_find_setting, then "
                 + "tv_set_setting with the key it gives (several at once in changes, one Undo); tv_undo puts the last change back, and "
                 + "tv_show_setting opens a setting on the TV for the person: do that too when they ask where one is. Use this TV's "
                 + "tools before the web: tv_info for scores, weather, what's on and who's in it; to show a bitcoin, crypto or stock "
@@ -757,7 +757,7 @@ final class McpTools implements Mcp.Host {
         boolean ready = Updates.ready(state, installed);
         JSONObject o = new JSONObject().put("installed", installed).put("state", state.optString("state")).put("ready", ready)
                 .put("available", state.optString("version")).put("takes_releases", Updates.takesReleases(context));
-        return result("Welly " + installed + ". " + (ready ? "Version " + state.optString("version") + " is ready: install it on the TV in Settings › Updates."
+        return result("WellyTV " + installed + ". " + (ready ? "Version " + state.optString("version") + " is ready: install it on the TV in Settings › Updates."
                 : Updates.takesReleases(context) ? "No update waiting." : "This build updates from the computer it was built on."), o);
     }
 

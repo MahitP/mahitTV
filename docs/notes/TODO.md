@@ -241,6 +241,10 @@ Written 2026-12-14, before the installs of 2026-12-14 to 16: PRs 137–156 are o
 - [ ] **Someone new sets it up** with nobody helping; what they ask is a bug.
 - [ ] **The owner decides**: Android developer verification (before 2027), Apple's aerials in the public build, the scene pictures whose source isn't known, a new Samsung certificate (ends 2027-01-01).
 
+### 11a. WellyTV (owner's wish, 2026-12-16: the TV is WellyTV, Welly stays the main name)
+- [ ] **See it on the TCL**: the intro's "WellyTV" (day and night), All Apps' tile, Settings' Home Screen choice and version, the banner in the TV's own app list.
+- [ ] **With the next release**: the README and the website's words about the app still say Welly, as the released v2.0.2 does; change them together with new screenshots of the intro and setup.
+
 ### 11c. Found by the triple check of 2026-12-16 (in no list until then)
 Taken from every merged PR's "not seen on the TV", the plans and the notes. No note says these were looked at later; tick one if you know it works. They come after "Finish first".
 - [ ] **Built, never noted as seen on the TCL**, with the TV free:

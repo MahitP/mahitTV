@@ -129,7 +129,7 @@ final class Adb implements Closeable {
                         }
                     }
                 } else {
-                    throw new Problem(Ui.tr("the TV didn’t accept Welly’s key"));
+                    throw new Problem(Ui.tr("the TV didn’t accept WellyTV’s key"));
                 }
             }
         } catch (IOException | RuntimeException e) {

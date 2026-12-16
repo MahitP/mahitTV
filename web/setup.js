@@ -1,5 +1,5 @@
 /*
- * The welcome setup ("Welcome to Welly"): on a new TV after the startup, and from Settings → System → Run Setup Again.
+ * The welcome setup ("Welcome to WellyTV"): on a new TV after the startup, and from Settings → System → Run Setup Again.
  * Six steps in one Liquid Glass card over the Frosted Horizon (never a flat black): Welcome and the language; the look
  * (Light, Dark or Automatic, and Liquid or Frosted glass, both shown at once as they're picked); the Top Shelf; privacy
  * the widgets and the lights; who watches here; the city and the weather (°F or °C), then "You're All Set". ← → pick in a row, ↑ ↓ move
@@ -37,7 +37,7 @@ var Setup = (function () {
 
   function steps() {
     return [
-      {title: tr('Welcome to Welly'), line: tr('A home screen for your TV, made like Apple TV.'), hero: true,
+      {title: tr('Welcome to WellyTV'), line: tr('A home screen for your TV, made like Apple TV.'), hero: true,
         rows: [{head: tr('Language'), spin: true, value: opts.language(), set: opts.setLanguage, options: opts.languages()},
           {button: tr('Get Started')}]},
       {title: tr('Choose Your Look'), line: tr('You can change these anytime in Settings.'),
@@ -95,7 +95,7 @@ var Setup = (function () {
     for (var d = 0; d < STEPS; d++) setClass(el('span', 'dot', dots), 'on', d === step);
     if (s.hero) {
       var mark = el('div', 'mark', content);
-      el('span', 't', mark, 'Welly');
+      el('span', 't', mark, 'WellyTV');
     }
     el('div', 'title' + (s.hero ? ' big' : ''), content, s.title);
     el('div', 'line', content, s.line);

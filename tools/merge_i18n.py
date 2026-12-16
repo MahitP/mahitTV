@@ -3,7 +3,7 @@
 
 Line by line, git conflicts on every catalogue: both sides add keys in the same sorted places, though they rarely
 disagree about a key. This keeps the keys the code uses, each with the value a three-way merge gives it, and says
-upstream's Free My TV as Welly. Run it after a merge or a port (uses git's HEAD as Welly's side, not the working files):
+upstream's Free My TV as WellyTV. Run it after a merge or a port (uses git's HEAD as Welly's side, not the working files):
 
     python3 tools/merge_i18n.py --base 90908dc --theirs a9e1027
 
@@ -17,12 +17,12 @@ import translate
 
 
 def rebrand(text):
-    return text.replace("Free My TV", "Welly").replace("mahitTV", "Welly")
+    return text.replace("Free My TV", "WellyTV").replace("mahitTV", "WellyTV")
 
 
 def unbranded(key):
     """The key as upstream writes it (a Welly key the assistant's lines use just isn't found there)."""
-    return key.replace("Welly", "Free My TV")
+    return key.replace("WellyTV", "Free My TV")
 
 
 def merge_value(base, ours, theirs):

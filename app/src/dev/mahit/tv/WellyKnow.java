@@ -35,7 +35,7 @@ final class WellyKnow {
             {"network", "Wi-Fi or cable, online or not"},
             {"unavailable", "what doesn't work on this TV and why (greyed-out settings)"},
             {"health", "crashes, speed, what's unavailable"},
-            {"updates", "Welly's version and updates"},
+            {"updates", "WellyTV's version and updates"},
             {"how_to", "how to do things on this TV"},
             {"screen_time", "today's time in each app"},
             {"notifications", "reminders, doorbell, updates, low batteries"},

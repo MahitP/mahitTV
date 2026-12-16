@@ -1,5 +1,10 @@
 # Welly: notes for Claude
 
+Names (owner's wish, 2026-12-16): Welly is the main name (the project, the assistant, its tab, its settings and its
+character); the TV itself, the home screen app people install and switch to, is **WellyTV** on screen: the app's name,
+the intro, setup, Settings' Home Screen choice and version, the banner. Files, ids and links stay as they are
+(`Welly.apk`, `dev.mahit.tv`, `logcat -s Welly`).
+
 A home screen for Google TV and Android TV that replaces the stock one, plus a settings app that switches between
 Welly and the TV's original home screen. A plain Android app in Java, built without Gradle by `build.sh`.
 LG TVs (webOS) and Samsung TVs (Tizen) get the same home screen as a web app: `web/`, packed by `webos/` and `tizen/`
@@ -119,10 +124,10 @@ before you do it, and let them do the taps on the TV.
 7. **Tell them what the switch does** before they make it: the home screen and screensaver change, a short list of
    promo apps is turned off (never uninstalled), and *Original* brings it all back. On TCL, the remote's Netflix,
    YouTube and Prime buttons keep working through a small accessibility service that only reads those buttons
-   (*Welly* → *Remote Buttons* picks what each opens); *Original* turns it off. On TCL's Android 11 there's no
+   (*WellyTV* → *Remote Buttons* picks what each opens); *Original* turns it off. On TCL's Android 11 there's no
    service (the TV moved the volume twice with it), so there the buttons work only on Welly's home screen. On
    Xiaomi TVs whose remote has no Home button, the same service makes its Mi button open Welly instead of PatchWall.
-8. **They switch on the TV:** *Welly* → *Home Screen* → *Welly*. The app uses the TV's own ADB on
+8. **They switch on the TV:** *WellyTV* → *Home Screen* → *WellyTV*. The app uses the TV's own ADB on
    127.0.0.1 with its own key, so the TV asks once more to allow debugging. Don't switch modes from the computer.
    Before they switch, run `adb disconnect <IP>:5555` (connect again for step 9): on Android 8 to 10 the TV can hand
    its answer to a computer that's still connected (#221).
