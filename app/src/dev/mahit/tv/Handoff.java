@@ -14,6 +14,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.text.TextUtils;
 import android.view.KeyEvent;
@@ -88,9 +89,16 @@ final class Handoff {
         changed(c);
     }
 
-    /** `p` plays on this TV now: it's withdrawn everywhere, and the TV it came from shows "Moved to" this one. */
-    static void took(Context c, Offers.Place p) {
-        write(c, TOOK_FILE, p.json().toString());
+    /**
+     * `p` plays on this TV now: it's withdrawn everywhere. `paused`: `take` came back with a new place (that TV paused
+     * it, so it shows "Moved to" this one), not with the place it was given.
+     */
+    static void took(Context c, Offers.Place p, boolean paused) {
+        try {
+            write(c, TOOK_FILE, new JSONObject().put("place", p.json()).put("paused", paused).toString());
+        } catch (JSONException e) {
+            return;
+        }
         changed(c);
     }
 
@@ -189,7 +197,10 @@ final class Handoff {
         }
     }
 
-    /** The place as it is now on the TV it's on, which pauses; after 1.5 s without an answer, as it was held. */
+    /**
+     * The place as it is now on the TV it's on, which pauses it. After 1.5 s without an answer, or when that TV paused
+     * nothing, `p` itself comes back: see `took`.
+     */
     static Offers.Place take(Context c, Offers.Place p) {
         TvHome.Member m = member(home(c), p.tv);
         if (m == null || m.web) return p;
@@ -199,8 +210,8 @@ final class Handoff {
         });
         go("take", asked::run);
         try {
-            Offers.Place now = asked.get(TAKE_MS, TimeUnit.MILLISECONDS);
-            if (now != null && now.tv.equals(p.tv) && now.profile.equals(p.profile) && now.family.equals(p.family)) return now;
+            Offers.Place now = answered(p, asked.get(TAKE_MS, TimeUnit.MILLISECONDS));
+            if (now != null) return now;
         } catch (Exception e) {
             AppLog.w("handoff take: " + e.getClass().getSimpleName());
         }
@@ -231,6 +242,7 @@ final class Handoff {
         HandlerThread t = new HandlerThread("Handoff");
         t.start();
         work = new Handler(t.getLooper());
+        sessions = new Sessions();
         receiver = new BroadcastReceiver() {
             @Override public void onReceive(Context c, Intent i) { safe("event", () -> event(i.getAction())); }
         };
@@ -253,7 +265,9 @@ final class Handoff {
         close();
         Handler h = work;
         Context c = service;
-        h.post(() -> safe("stop", () -> unwatch(c)));
+        Sessions old = sessions;
+        sessions = null;   // a quick start again watches with its own
+        h.post(() -> safe("stop", () -> unwatch(c, old)));
         h.getLooper().quitSafely();
         work = null;
         sheet.gone();
@@ -265,15 +279,40 @@ final class Handoff {
         Context c = service;
         if (c == null) return;
         if (Intent.ACTION_SCREEN_OFF.equals(action)) {
-            Offers.Place p = last;
-            if (p != null && p.playing) note(c, stopped(p, System.currentTimeMillis()));
+            Offers.Place p = screenOff(last, Prefs.handoffShare(), System.currentTimeMillis());
+            if (p != null) {
+                awake(c);   // the TV goes to sleep now: the sends must still leave
+                note(c, p);
+                if (sending.get() == 0) asleep();
+            }
             profile(c, "");   // :home does this too, unless Android closed it: whoever turns the TV on may be someone else
             return;
+        }
+        if (ASK.equals(action)) {   // below Android 13 any app can send it: at most one round of asking per 10 s
+            long now = SystemClock.elapsedRealtime();
+            if (lastAsk != 0 && now - lastAsk < 10_000) return;
+            lastAsk = now;
         }
         reload();
         if (ACTION.equals(action)) return;
         ask(c);
         if (Intent.ACTION_SCREEN_ON.equals(action)) later(ASK_AGAIN, 8000);   // Wi-Fi may still be coming back
+    }
+
+    private static long lastAsk;
+    private static PowerManager.WakeLock wake;
+    private static final AtomicInteger sending = new AtomicInteger();
+
+    private static synchronized void awake(Context c) {
+        if (wake == null) {
+            wake = ((PowerManager) c.getSystemService(Context.POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Welly:handoff");
+            wake.setReferenceCounted(false);
+        }
+        wake.acquire(5000);
+    }
+
+    private static synchronized void asleep() {
+        if (wake != null && wake.isHeld()) wake.release();
     }
 
     private static final Runnable RELOAD = () -> safe("reload", Handoff::reload);
@@ -297,14 +336,15 @@ final class Handoff {
         host.page(said > 0 && said <= now ? said + PAGE_MS : 0);
         boolean in = host.home.key() != null, page = host.pageOpen(now);
         if (in || page) open(); else close();
-        if (in) watch(c); else unwatch(c);
+        if (in) watch(c); else unwatch(c, sessions);
+        if (!Prefs.handoffShare()) last = null;
         change(c, l -> ofHome(l, host.home));
         showCode();
         if (page) later(RELOAD, host.nextEnd(now) - now + 100);
         JSONObject took = json(read(c, TOOK_FILE));
-        if (took != null) {
+        if (took != null && took.optJSONObject("place") != null) {
             write(c, TOOK_FILE, "");
-            withdraw(c, Offers.Place.from(took));
+            withdraw(c, Offers.Place.from(took.optJSONObject("place")), took.optBoolean("paused"));
         }
         update();
     }
@@ -482,13 +522,8 @@ final class Handoff {
                 if (p == null || !p.tv.equals(from.tv)) return null;
                 change(c, l -> merge(l, p, now));
                 return ok;
-            case "places": {
-                boolean share = Prefs.handoffShare();
-                JSONArray all = new JSONArray(), tvs = new JSONArray();
-                for (Offers.Place x : parse(held(c), now)) if (share || !x.tv.equals(me)) all.put(x.json());
-                for (TvHome.Member m : host.home.members()) tvs.put(m.json());
-                return ok.put("places", all).put("members", tvs).put("home", host.home.home());
-            }
+            case "places":
+                return placesAnswer(parse(held(c), now), Prefs.handoffShare(), host.home);
             case "take": {
                 Offers.Place t = takeHere(c, Offers.profileKey(b.optString("profile")), b.optString("family"), now);
                 return ok.put("place", t == null ? JSONObject.NULL : t.json());
@@ -497,13 +532,16 @@ final class Handoff {
                 change(c, l -> drop(l, b.optString("tv"), Offers.profileKey(b.optString("profile")),
                         titleKey(b.optString("family"), b.optString("title"))));
                 return ok;
-            case "moved":
+            case "moved": {
                 if (p == null) return null;
                 change(c, l -> drop(l, me, p.profile, p.titleKey()));
+                String[] who = signedIn(c);
+                if (!showMoved(paused, p, who == null ? null : who[0], now)) return ok;   // nothing of this TV's moved
                 p.tv = from.tv;   // where it is now
                 last = null;   // what's paused here was carried on elsewhere: not offered again until it plays here
                 window(s -> s.banner(bannerText(Ui.tr("Moved to {name}"), from.name, from.tv), () -> go("move back", () -> moveBack(c, p))));
                 return ok;
+            }
             case "play_here":
                 if (p == null) return null;
                 String error = signedIn(c) == null ? "nobody" : playHere(c, p) ? null : "open";
@@ -530,6 +568,7 @@ final class Handoff {
             case PAUSE:
                 PlaybackState s = mc.getPlaybackState();
                 mc.getTransportControls().pause();
+                paused = new Paused(profile, family, mc.getSessionToken(), now);
                 Offers.Place p = place(c, mc, s, who, now);
                 p.playing = false;
                 note(c, p);
@@ -552,17 +591,42 @@ final class Handoff {
         }
     }
 
-    /** The banner's Move back: the app is still open here, only paused; else the home screen opens it. */
+    /** What `take` paused here, for "Moved to" and Move back (about a minute). */
+    static final class Paused {
+        final String profile, family;
+        final Object token;
+        final long at;
+
+        Paused(String profile, String family, Object token, long at) {
+            this.profile = profile;
+            this.family = family;
+            this.token = token;
+            this.at = at;
+        }
+    }
+
+    private static volatile Paused paused;
+
+    /**
+     * The banner's Move back. The paused session plays on only for the person who paused it, still signed in; else
+     * the home screen opens it, the one way to take a place (App Lock, Kids, Who's Watching).
+     */
     private static void moveBack(Context c, Offers.Place there) {
+        Paused was = paused;
+        paused = null;
         Offers.Place p = take(c, there);
-        MediaController mc = session(active(c), p.family);
+        String[] who = signedIn(c);
+        MediaController mc = null;
+        if (was != null && who != null && who[0].equals(p.profile)) {
+            for (MediaController m : active(c)) if (m.getSessionToken().equals(was.token)) mc = m;
+        }
         if (mc == null) {
             playHere(c, p);
             return;
         }
         if (p.pos > 0) mc.getTransportControls().seekTo(p.pos);
         mc.getTransportControls().play();
-        took(c, p);
+        took(c, p, p != there);
     }
 
     // MARK: - Telling and asking the others
@@ -578,6 +642,7 @@ final class Handoff {
                 waiting.put(m.tv, p);
                 if (!telling.add(m.tv)) continue;
             }
+            sending.incrementAndGet();
             go("left_off", () -> {
                 while (true) {
                     Offers.Place next;
@@ -585,6 +650,7 @@ final class Handoff {
                         next = waiting.remove(m.tv);
                         if (next == null) {
                             telling.remove(m.tv);
+                            if (sending.decrementAndGet() == 0) asleep();
                             return;
                         }
                     }
@@ -605,12 +671,12 @@ final class Handoff {
         }
     }
 
-    /** `p` was taken by this TV: no one offers it any more, and the TV it was on says where it went. */
-    private static void withdraw(Context c, Offers.Place p) {
+    /** `p` was taken by this TV: no one offers it any more, and the TV it was on says where it went if it paused it. */
+    private static void withdraw(Context c, Offers.Place p, boolean paused) {
         change(c, l -> drop(l, p.tv, p.profile, p.titleKey()));
         for (TvHome.Member m : host.home.members()) {
             if (m.web) continue;
-            if (m.tv.equals(p.tv)) {
+            if (m.tv.equals(p.tv) && toOrigin(paused).equals("moved")) {
                 go("moved", () -> send(c, m, "moved", new JSONObject().put("to", host.home.name(Prefs.tvName())).put("place", p.json())));
             } else {
                 go("gone", () -> send(c, m, "gone", new JSONObject().put("tv", p.tv).put("profile", p.profile).put("family", p.family).put("title", p.title)));
@@ -648,44 +714,51 @@ final class Handoff {
 
     // MARK: - What plays here
 
-    private static final List<MediaController> controllers = new ArrayList<>();   // the Handoff thread's only
-    private static MediaSessionManager.OnActiveSessionsChangedListener listener;
-    private static MediaController.Callback callback;
+    /** One start's watching, touched only on that start's Handoff thread. */
+    private static final class Sessions {
+        final List<MediaController> list = new ArrayList<>();
+        MediaSessionManager.OnActiveSessionsChangedListener listener;
+        MediaController.Callback callback;
+    }
+
+    private static volatile Sessions sessions;
     private static volatile Offers.Place last;   // what was last told
     private static String lastSeen = "";
 
     private static void watch(Context c) {
-        if (listener != null) return;
-        callback = new MediaController.Callback() {
+        Sessions w = sessions;
+        if (w == null || w.listener != null) return;
+        w.callback = new MediaController.Callback() {
             @Override public void onPlaybackStateChanged(PlaybackState s) { UPDATE.run(); }
             @Override public void onMetadataChanged(MediaMetadata m) { UPDATE.run(); }
             @Override public void onSessionDestroyed() { UPDATE.run(); }
         };
-        MediaSessionManager.OnActiveSessionsChangedListener l = all -> safe("sessions", () -> follow(all));
+        MediaSessionManager.OnActiveSessionsChangedListener l = all -> safe("sessions", () -> follow(w, all));
         try {
             MediaSessionManager m = c.getSystemService(MediaSessionManager.class);
             m.addOnActiveSessionsChangedListener(l, NowPlaying.component(c), work);
-            listener = l;
-            follow(m.getActiveSessions(NowPlaying.component(c)));
+            w.listener = l;
+            follow(w, m.getActiveSessions(NowPlaying.component(c)));
         } catch (SecurityException e) {
             AppLog.w("handoff: no access to what's playing");   // tried again at the next reload
         }
     }
 
-    private static void unwatch(Context c) {
-        if (listener == null) return;
-        c.getSystemService(MediaSessionManager.class).removeOnActiveSessionsChangedListener(listener);
-        listener = null;
-        for (MediaController mc : controllers) mc.unregisterCallback(callback);
-        controllers.clear();
+    private static void unwatch(Context c, Sessions w) {
+        if (w == null || w.listener == null) return;
+        c.getSystemService(MediaSessionManager.class).removeOnActiveSessionsChangedListener(w.listener);
+        w.listener = null;
+        for (MediaController mc : w.list) mc.unregisterCallback(w.callback);
+        w.list.clear();
         last = null;
     }
 
-    private static void follow(List<MediaController> all) {
-        for (MediaController mc : controllers) mc.unregisterCallback(callback);
-        controllers.clear();
-        if (all != null) controllers.addAll(all);
-        for (MediaController mc : controllers) mc.registerCallback(callback, work);
+    private static void follow(Sessions w, List<MediaController> all) {
+        for (MediaController mc : w.list) mc.unregisterCallback(w.callback);
+        w.list.clear();
+        if (w != sessions) return;   // stopped meanwhile
+        if (all != null) w.list.addAll(all);
+        for (MediaController mc : w.list) mc.registerCallback(w.callback, work);
         update();
     }
 
@@ -727,11 +800,12 @@ final class Handoff {
     /** A session changed, or 30 s passed while playing: the others are told when it matters (Offers.shouldSend). */
     private static void update() {
         Context c = service;
-        if (c == null || listener == null || !Prefs.handoffShare()) return;
+        Sessions w = sessions;
+        if (c == null || w == null || w.listener == null || !Prefs.handoffShare()) return;
         long now = System.currentTimeMillis();
         String[] who = sharer(c);
         Offers.Place before = last;
-        MediaController mc = session(controllers, null);
+        MediaController mc = session(w.list, null);
         boolean playing = mc != null && playing(mc);
         if (mc == null || who == null) {   // the app closed, or whoever watched signed out
             if (before != null && before.playing && !playing) note(c, stopped(before, now));
@@ -779,21 +853,12 @@ final class Handoff {
             p.app = pm.getApplicationLabel(pm.getApplicationInfo(p.pkg, 0)).toString();
         } catch (PackageManager.NameNotFoundException ignored) {
         }
-        if (WatchNext.allowed(c)) {   // the app's own "resume this episode" link, when it keeps one
-            WatchNext.Item newest = null, same = null;
-            for (WatchNext.Item w : WatchNext.load(c)) {
-                if (!p.pkg.equals(w.pkg)) continue;
-                if (newest == null) newest = w;
-                if (same == null && w.title != null && w.title.equalsIgnoreCase(p.title)) same = w;
-            }
-            if (same == null && p.title.isEmpty()) same = newest;
-            if (same != null) {
-                if (p.title.isEmpty() && same.title != null) p.title = same.title;
-                if (p.pos <= 0) p.pos = same.position;
-                if (p.dur <= 0) p.dur = same.duration;
-            }
-            WatchNext.Item link = same != null ? same : newest;
-            if (link != null && link.intent != null) p.link = link.intent;
+        WatchNext.Item same = WatchNext.allowed(c) ? resumeFrom(WatchNext.load(c), p.pkg, p.title) : null;
+        if (same != null) {   // the app's own "resume this episode" link, when it keeps one
+            if (p.title.isEmpty() && same.title != null) p.title = same.title;
+            if (p.pos <= 0) p.pos = same.position;
+            if (p.dur <= 0) p.dur = same.duration;
+            if (same.intent != null) p.link = same.intent;
         }
         p.pos = Math.max(0, p.pos);
         if (p.dur <= 0) {   // a live stream: only the app can be carried on
@@ -881,6 +946,57 @@ final class Handoff {
         if (!share) return NOTHING;
         if (signedIn && session == 2) return PAUSE;
         return own && (signedIn || !anyPlaying) ? HELD : NOTHING;
+    }
+
+    /** `take`'s answer, when it is the place asked for: that TV paused it. Null: it paused nothing. */
+    static Offers.Place answered(Offers.Place asked, Offers.Place got) {
+        return got != null && got.tv.equals(asked.tv) && got.profile.equals(asked.profile) && got.family.equals(asked.family) ? got : null;
+    }
+
+    /** What the TV a place came from is told once it plays here: "Moved to" only where `take` paused it. */
+    static String toOrigin(boolean paused) {
+        return paused ? "moved" : "gone";
+    }
+
+    /** "Moved to" shows only over what this TV paused for that person, who is still the one signed in, a minute at most. */
+    static boolean showMoved(Paused paused, Offers.Place p, String signedIn, long now) {
+        return paused != null && signedIn != null && now - paused.at <= 60_000 && signedIn.equals(p.profile)
+                && paused.profile.equals(p.profile) && paused.family.equals(p.family);
+    }
+
+    /** What is told at screen off: where a show playing for someone stopped, unless Share is off. */
+    static Offers.Place screenOff(Offers.Place last, boolean share, long now) {
+        return share && last != null && last.playing ? stopped(last, now) : null;
+    }
+
+    /**
+     * The app's Watch Next entry for what plays: the one with its title, or with no title its newest. Never another
+     * show's: an offer must open where it says.
+     */
+    static WatchNext.Item resumeFrom(List<WatchNext.Item> all, String pkg, String title) {
+        WatchNext.Item newest = null;
+        for (WatchNext.Item w : all) {
+            if (!pkg.equals(w.pkg)) continue;
+            if (newest == null) newest = w;
+            if (!title.isEmpty() && w.title != null && w.title.equalsIgnoreCase(title)) return w;
+        }
+        return title.isEmpty() ? newest : null;
+    }
+
+    /** `places`' answer: as many places as fit newest first, so the sealed hex stays under 48 KB (the asker takes 64). */
+    static JSONObject placesAnswer(List<Offers.Place> held, boolean share, TvHome home) throws JSONException {
+        JSONArray all = new JSONArray(), tvs = new JSONArray();
+        for (TvHome.Member m : home.members()) tvs.put(m.json());
+        int room = 22_000 - tvs.toString().getBytes(StandardCharsets.UTF_8).length;
+        for (Offers.Place x : held) {
+            if (!share && x.tv.equals(home.tvId())) continue;
+            JSONObject j = x.json();
+            int n = j.toString().getBytes(StandardCharsets.UTF_8).length + 1;
+            if (n > room) continue;
+            room -= n;
+            all.put(j);
+        }
+        return new JSONObject().put("ok", true).put("places", all).put("members", tvs).put("home", home.home());
     }
 
     /** One plain line of at most 40 letters in place of {name}; "TV ab12" when it has none. */
@@ -1110,7 +1226,7 @@ final class Handoff {
             String tv = ask.optString("tv");
             if (!tvId(tv) || tv.equals(home.tvId())) return Answer.error(400, "bad");
             if (!pageOpen(now)) return Answer.error(409, "closed");
-            if (code(now) != null && !tv.equals(joiner)) return Answer.error(409, "busy");   // the same TV may start again
+            if (code(now) != null) return Answer.error(409, "busy");   // whoever asks: else anyone could cancel a code being typed
             while (!shown.isEmpty() && now - shown.peek() >= CODES_MS) shown.remove();
             if (shown.size() >= CODES) return Answer.error(409, "wait");
             shown.add(now);
@@ -1196,8 +1312,9 @@ final class Handoff {
     /** A whole new file, renamed over the old. Its own temporary name: :home and :keys may write one at once. */
     private static boolean write(Context c, String name, String text) {
         File f = new File(c.getFilesDir(), name), tmp = new File(c.getFilesDir(), name + "." + android.os.Process.myTid() + ".tmp");
-        try (OutputStream out = new FileOutputStream(tmp)) {
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
             out.write(text.getBytes(StandardCharsets.UTF_8));
+            out.getFD().sync();
         } catch (IOException e) {
             AppLog.w("handoff: couldn't save " + name);
             return false;

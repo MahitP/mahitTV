@@ -226,7 +226,7 @@ public final class HandoffTest {
         check(first != null && first.matches("[UDLR]{6}"), "six arrows");
         check(error(host.start(ask(other), NOW)).equals("409 busy"), "one code at a time");
         check(error(host.one(ask(other).put("X", "00"), NOW)).equals("409 over"), "the code is for the TV that asked");
-        check(host.start(ask(guest), NOW).status == 200, "the same TV may start again");
+        check(error(host.start(ask(guest), NOW)).equals("409 busy") && first.equals(host.code(NOW)), "not even the TV that asked: nobody on the Wi-Fi can cancel a code being typed");
 
         String wrong = host.code(NOW).startsWith("U") ? "DDDDDD" : "UUUUUU";
         for (int left = 2; left >= 0; left--) {
@@ -247,7 +247,12 @@ public final class HandoffTest {
         host.page(0);
         check(host.code(NOW + 200_000) == null, "the page closed: the code goes");
         host.page(NOW + 900_000);
-        check(host.start(ask(guest), NOW + 300_000).status == 200, "the fifth code");
+        check(host.start(ask(guest), NOW + 300_000).status == 200, "the fourth code");
+        host.page(0);
+        host.page(NOW + 900_000);
+        check(host.start(ask(guest), NOW + 400_000).status == 200, "the fifth code");
+        host.page(0);
+        host.page(NOW + 900_000);
         check(error(host.start(ask(guest), NOW + 450_000)).equals("409 wait"), "five codes in ten minutes");
         check(host.start(ask(guest), NOW + 600_001).status == 200, "later again");
     }
@@ -324,7 +329,20 @@ public final class HandoffTest {
             try (ServerSocket x = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) { closed = x.getLocalPort(); }
             TvHome.Member m = new TvHome.Member(b.tvId(), "B", "127.0.0.1", closed, false, 1);
             a.add(m);
-            int[] asked = {0};
+            int[] asked = {0}, knocks = {0};
+            ServerSocket dead = new ServerSocket(0, 4, InetAddress.getByName("127.0.0.1"));
+            Thread d = new Thread(() -> {
+                while (!dead.isClosed()) {
+                    try (Socket s = dead.accept()) {
+                        synchronized (knocks) { knocks[0]++; }
+                    } catch (IOException e) {
+                        return;
+                    }
+                }
+            });
+            d.setDaemon(true);
+            d.start();
+            TvHome.Member silent = new TvHome.Member(b.tvId(), "B", "127.0.0.1", dead.getLocalPort(), false, 1);
             try {
                 Handoff.deliver(a, m, "places", new JSONObject(), tv -> { asked[0]++; return null; });
                 check(false, "nobody there");
@@ -332,11 +350,13 @@ public final class HandoffTest {
                 check(asked[0] == 1 && a.members().get(0).port == closed, "asked once, nothing believed");
             }
             try {
-                Handoff.deliver(a, m, "places", new JSONObject(), tv -> new TvHome.Member(tv, "", "127.0.0.1", closed, false, 0));
-                check(false, "still nobody there");
+                Handoff.deliver(a, silent, "places", new JSONObject(), tv -> new TvHome.Member(tv, "", "127.0.0.1", silent.port, false, 0));
+                check(false, "it never answers");
             } catch (IOException expected) {
-                check(true, "the same address isn't tried twice");
+                Thread.sleep(200);
+                synchronized (knocks) { check(knocks[0] == 1, "the same address isn't tried twice: " + knocks[0]); }
             }
+            dead.close();
             JSONObject r = Handoff.deliver(a, m, "places", new JSONObject(), tv -> new TvHome.Member(tv, "", "127.0.0.1", there.getLocalPort(), false, 0));
             check(r.getString("heard").equals("places") && a.members().get(0).port == there.getLocalPort(), "found where it answered from, and kept once the sealed answer opened");
             try {
@@ -350,6 +370,63 @@ public final class HandoffTest {
         }
     }
 
+    static void moving() throws Exception {
+        Offers.Place mine = place("a", "mahit", "netflix", "X", NOW), got = place("a", "mahit", "netflix", "X", NOW + 5);
+        check(Handoff.answered(mine, got) == got, "that TV paused it and answered");
+        check(Handoff.answered(mine, null) == null, "it paused nothing (or never answered)");
+        check(Handoff.answered(mine, place("a", "alex", "netflix", "X", NOW)) == null
+                && Handoff.answered(mine, place("a", "mahit", "youtube", "X", NOW)) == null
+                && Handoff.answered(mine, place("b", "mahit", "netflix", "X", NOW)) == null, "someone else's, another app's, another TV's");
+        check(Handoff.toOrigin(true).equals("moved") && Handoff.toOrigin(false).equals("gone"), "Moved to only where something was paused");
+
+        Handoff.Paused paused = new Handoff.Paused("mahit", "netflix", null, NOW);
+        check(Handoff.showMoved(paused, mine, "mahit", NOW + 3000), "what was paused here for this person moved on");
+        check(!Handoff.showMoved(null, mine, "mahit", NOW), "nothing paused here: no banner over Alex's show");
+        check(!Handoff.showMoved(paused, mine, "alex", NOW), "someone else signed in since");
+        check(!Handoff.showMoved(paused, mine, null, NOW), "nobody signed in");
+        check(!Handoff.showMoved(paused, place("a", "mahit", "youtube", "Y", NOW), "mahit", NOW), "another app was paused");
+        check(!Handoff.showMoved(paused, mine, "mahit", NOW + 60_001), "a pause long ago");
+    }
+
+    static void sharing() throws Exception {
+        Offers.Place p = place("a", "mahit", "netflix", "X", NOW);
+        p.playing = true;
+        p.dur = 10_000;
+        check(Handoff.screenOff(p, true, NOW + 1000).pos == 1000, "screen off: where it stopped");
+        check(Handoff.screenOff(p, false, NOW + 1000) == null, "Share off: nothing leaves");
+        p.playing = false;
+        check(Handoff.screenOff(p, true, NOW) == null && Handoff.screenOff(null, true, NOW) == null, "nothing playing: nothing new");
+
+        WatchNext.Item older = new WatchNext.Item("com.netflix.ninja", null, null), newer = new WatchNext.Item("com.netflix.ninja", null, null),
+                other = new WatchNext.Item("com.google.android.youtube.tv", null, null);
+        newer.title = "The Crown";
+        older.title = "Dark";
+        List<WatchNext.Item> list = java.util.Arrays.asList(other, newer, older);
+        check(Handoff.resumeFrom(list, "com.netflix.ninja", "dark") == older, "the entry with the session's title");
+        check(Handoff.resumeFrom(list, "com.netflix.ninja", "Stranger Things") == null, "no entry for it: no link to another show");
+        check(Handoff.resumeFrom(list, "com.netflix.ninja", "") == newer, "no title from the app: its newest entry");
+        check(Handoff.resumeFrom(list, "com.hulu.plus", "") == null, "nothing of that app");
+
+        TvHome home = tv();
+        home.startHome(RANDOM);
+        for (int i = 0; i < 31; i++) home.add(new TvHome.Member(String.format("%016x", i + 1), "Living Room Television " + i, "192.168.1." + (i + 2), 7084, false, NOW));
+        List<Offers.Place> held = new ArrayList<>();
+        String link = "intent:#Intent;" + new String(new char[4000]).replace('\0', 'l') + ";end";
+        for (int i = 0; i < 50; i++) {
+            Offers.Place x = place(String.format("%016x", i % 31 + 1), "p" + i, "netflix", "Show " + i, NOW - i);
+            x.link = link;
+            held.add(x);
+        }
+        held.add(0, place(home.tvId(), "me", "netflix", "Mine", NOW + 1));
+        JSONObject a = Handoff.placesAnswer(held, true, home);
+        JSONArray l = a.getJSONArray("places");
+        String box = Seal.seal(home.key(), home.tvId(), NOW, a.put("for", "00112233aabbccdd").put("name", "Living Room").put("port", 7084));
+        check(box.length() < 48 * 1024, "the sealed answer fits the other TV's 64 KB: " + box.length());
+        check(l.length() > 2 && l.getJSONObject(0).getString("title").equals("Mine") && l.getJSONObject(1).getString("title").equals("Show 0"), "newest first, as many as fit");
+        check(a.getJSONArray("members").length() == 31 && a.getString("home").equals(home.home()), "and the TVs it knows");
+        check(Handoff.placesAnswer(held, false, home).getJSONArray("places").getJSONObject(0).getString("title").equals("Show 0"), "Share off: none of its own");
+    }
+
     public static void main(String[] args) throws Exception {
         heads();
         sessions();
@@ -361,6 +438,8 @@ public final class HandoffTest {
         trust();
         adopting();
         finding();
+        moving();
+        sharing();
         System.out.println("HandoffTest: " + checks + " checks passed");
     }
 }

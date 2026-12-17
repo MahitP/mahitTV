@@ -5,6 +5,8 @@
     android:versionName="2.0.2">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Continue on any TV: where a show stopped still reaches the other TVs as this one goes to sleep (Handoff). -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Control Center (docs/notes/TVOS-LAUNCHER-MERGE-SPEC.md S2): Wi-Fi's and Bluetooth's state, read only, and Close
          Background Apps (Android's killBackgroundProcesses). All normal permissions, granted at install. -->
