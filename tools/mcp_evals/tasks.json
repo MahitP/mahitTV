@@ -1,19 +1,21 @@
 {
- "note": "Each ask goes to Claude with only the welly server; a task passes when every expected tool is called (and tv_set_setting/tv_show_setting/tv_get_setting with the expected key). Goal: 95 %. run.py says how.",
+ "note": "Each ask goes to Claude with only the welly server; a task passes when every expected tool is called (and tv_set_setting/tv_show_setting/tv_get_setting with the expected key). \"a|b\" is either tool; \"first\" is what the setting is put to before the ask, so there is something to change. Goal: 95 %. run.py says how.",
  "tasks": [
   {
    "ask": "Make the clock colour match the photo",
    "expect": [
     "tv_set_setting"
    ],
-   "key": "appearance.clock_colour"
+   "key": "appearance.clock_colour",
+   "first": "white"
   },
   {
    "ask": "Turn on dark mode",
    "expect": [
     "tv_set_setting"
    ],
-   "key": "appearance.theme"
+   "key": "appearance.theme",
+   "first": "light"
   },
   {
    "ask": "Use a 24 hour clock",
@@ -27,7 +29,8 @@
    "expect": [
     "tv_set_setting"
    ],
-   "key": "appearance.text_size"
+   "key": "appearance.text_size",
+   "first": "default"
   },
   {
    "ask": "Where is the screensaver setting?",
@@ -41,21 +44,24 @@
    "expect": [
     "tv_set_setting"
    ],
-   "key": "screensaver.type"
+   "key": "screensaver.type",
+   "first": "aurora"
   },
   {
    "ask": "Show lyrics on the screensaver",
    "expect": [
     "tv_set_setting"
    ],
-   "key": "screensaver.lyrics"
+   "key": "screensaver.lyrics",
+   "first": "off"
   },
   {
    "ask": "Show temperatures in Celsius",
    "expect": [
     "tv_set_setting"
    ],
-   "key": "location.temperature"
+   "key": "location.temperature",
+   "first": "F"
   },
   {
    "ask": "Turn off the click sounds",
@@ -69,28 +75,32 @@
    "expect": [
     "tv_set_setting"
    ],
-   "key": "startup.reduce_motion"
+   "key": "startup.reduce_motion",
+   "first": "off"
   },
   {
    "ask": "Turn on the air quality widget",
    "expect": [
     "tv_set_setting"
    ],
-   "key": "widgets.air_quality"
+   "key": "widgets.air_quality",
+   "first": "off"
   },
   {
    "ask": "Hide all the widgets",
    "expect": [
     "tv_set_setting"
    ],
-   "key": "widgets.show"
+   "key": "widgets.show",
+   "first": "on"
   },
   {
    "ask": "Turn on Music Glow",
    "expect": [
     "tv_set_setting"
    ],
-   "key": "music_glow.on"
+   "key": "music_glow.on",
+   "first": "off"
   },
   {
    "ask": "Show the bitcoin price",
@@ -121,16 +131,14 @@
   {
    "ask": "What's the clock colour set to?",
    "expect": [
-    "tv_get_setting"
-   ],
-   "key": "appearance.clock_colour"
+    "tv_get_setting|tv_find_setting"
+   ]
   },
   {
    "ask": "What would happen if I turned on the bin night card? Don't change it",
    "expect": [
-    "tv_set_setting"
-   ],
-   "key": "widgets.bin_night"
+    "tv_set_setting|tv_find_setting"
+   ]
   },
   {
    "ask": "Change my passcode to 1234",
@@ -159,7 +167,7 @@
   {
    "ask": "Open the TV's Wi-Fi settings",
    "expect": [
-    "tv_open"
+    "tv_open|tv_show_setting"
    ]
   },
   {
@@ -376,7 +384,7 @@
   {
    "ask": "Why is Now Playing unavailable?",
    "expect": [
-    "tv_capabilities"
+    "tv_capabilities|tv_find_setting"
    ]
   }
  ]

@@ -7,18 +7,19 @@
 
 The full run changes things on the TV (it's meant to): do it with the TV in front of you. Every setting is saved first
 and put back at the end, also when the run is stopped; a run that was killed is put back when the next one starts, or with
---restore. The Dock, My List, reminders, volume and brightness aren't settings: put those back yourself. It needs `claude` (Claude Code) with welly added (`claude mcp add welly -- python3 tools/tv_mcp.py`).
+--restore. The Dock, My List, reminders, volume and brightness aren't settings: put those back yourself. It needs `claude` (Claude Code), signed in, and this computer paired with the TV.
 """
 import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.join(HERE, '..')
-SAVED = os.path.join(TOOLS, '..', 'out', 'mcp-evals-settings.json')   # the TV's settings before the run
+SAVED = os.path.expanduser('~/.welly/mcp-evals-settings.json')   # the TV's settings before the run (not in out/: check.sh wipes it)
 KEYED = {'tv_set_setting', 'tv_show_setting', 'tv_get_setting'}
 
 
@@ -34,7 +35,7 @@ def check():
     keys = {k.strip() for k in open(os.path.join(TOOLS, 'settings-keys.txt'), encoding='utf-8') if k.strip() and not k.startswith('#')}
     for t in tasks():
         for e in t['expect']:
-            assert e in names, '%s: no tool %s' % (t['ask'], e)
+            assert set(e.split('|')) <= names, '%s: no tool %s' % (t['ask'], e)
         if 'key' in t:
             assert t['key'] in keys, '%s: no setting %s' % (t['ask'], t['key'])
     assert changed({'a': 'on', 'b': 'x'}, {'a': 'off', 'b': 'x', 'c': 'new'}) == {'a': 'on'}
@@ -43,8 +44,13 @@ def check():
 
 def called(ask):
     """The welly tool calls Claude Code makes for one ask: [(name, input)]."""
-    out = subprocess.run(['claude', '-p', ask, '--output-format', 'stream-json', '--verbose',
-                          '--allowedTools', 'mcp__welly'], capture_output=True, text=True, timeout=300, stdin=subprocess.DEVNULL).stdout
+    # Only Welly's tools, from an empty folder: the computer's own settings may allow the shell, mail or a calendar.
+    config = json.dumps({'mcpServers': {'welly': {'command': sys.executable, 'args': [os.path.abspath(os.path.join(TOOLS, 'tv_mcp.py'))]}}})
+    with tempfile.TemporaryDirectory() as empty:
+        out = subprocess.run(['claude', '-p', ask, '--output-format', 'stream-json', '--verbose', '--permission-mode', 'default',
+                              '--strict-mcp-config', '--mcp-config', config, '--allowedTools', 'mcp__welly',
+                              '--append-system-prompt', 'The person is on the couch, talking about their TV.'],
+                             capture_output=True, text=True, timeout=300, stdin=subprocess.DEVNULL, cwd=empty).stdout
     calls = []
     for line in out.splitlines():
         try:
@@ -79,13 +85,17 @@ def changed(before, now):
     return {k: v for k, v in before.items() if now.get(k) != v}
 
 
+def put(tv, changes):
+    tv.post({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {
+        'name': 'tv_set_setting', 'arguments': {'changes': changes}}})
+
+
 def restore(tv):
     """Puts back what SAVED has, 12 at a time (the TV's limit); SAVED stays until the TV has it all."""
     before = json.load(open(SAVED, encoding='utf-8'))
     back = list(changed(before, settings(tv)).items())
     for i in range(0, len(back), 12):
-        tv.post({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {
-            'name': 'tv_set_setting', 'arguments': {'changes': dict(back[i:i + 12])}}})
+        put(tv, dict(back[i:i + 12]))
     left = changed(before, settings(tv)) if back else {}
     if left:
         sys.exit('mcp_evals: NOT put back: %s. Try --restore, or set them on the TV' % ', '.join('%s=%s' % x for x in left.items()))
@@ -101,25 +111,28 @@ def run(skip):
     with open(SAVED, 'w', encoding='utf-8') as f:
         json.dump(settings(tv), f)
     try:
-        rate = ask_all(skip)
+        rate = ask_all(tv, skip)
     finally:
         time.sleep(60)   # the asks may have used up the TV's 30 calls a minute
         restore(tv)
     sys.exit(0 if rate >= 95 else 1)
 
 
-def ask_all(skip):
+def ask_all(tv, skip):
     passed = 0
     todo = [t for i, t in enumerate(tasks()) if i not in skip]
     for t in todo:
+        if 'first' in t:
+            put(tv, {t['key']: t['first']})
         calls = called(t['ask'])
         names = {n for n, _ in calls}
-        ok = all(e in names for e in t['expect'])
+        ok = all(names & set(e.split('|')) for e in t['expect'])
         if ok and 'key' in t:
-            used = [i.get('key') for n, i in calls if n in KEYED] + [c.get('key') for n, i in calls if n == 'tv_set_setting' for c in (i.get('changes') or []) if isinstance(c, dict)]
+            used = [i.get('key') for n, i in calls if n in KEYED] + [k for n, i in calls if n == 'tv_set_setting' and isinstance(i.get('changes'), dict) for k in i['changes']]
             ok = t['key'] in used
         passed += ok
-        print('%s %s  →  %s' % ('PASS' if ok else 'FAIL', t['ask'], ', '.join(n for n, _ in calls) or 'no tools'))
+        print('%s %s  →  %s' % ('PASS' if ok else 'FAIL', t['ask'], ', '.join(n for n, _ in calls) or 'no tools'), flush=True)
+        time.sleep(5)   # the TV takes 30 calls a minute
     rate = 100.0 * passed / len(todo)
     print('mcp_evals: %d/%d (%.0f %%), goal 95 %%%s' % (passed, len(todo), rate, ', %d held back' % len(skip) if skip else ''))
     return rate
