@@ -64,7 +64,8 @@ public final class WellyWordsTest {
             // better picks and more knowledge
             {"not for me", "rate like=false"}, {"That's not my thing", "rate like=false"}, {"I loved that", "rate like=true"}, {"it was amazing", "rate like=true"},
             {"my team is the lakers", "remember kind=team about=Lakers like=true"}, {"how did my team do?", "scores mine=true"},
-            {"when does my team play next", "scores mine=true"}, {"how did the Arsenal do", "scores team=arsenal"}, {"play the trailer", "title_info what=trailer"},
+            {"when does my team play next", "scores mine=true next=true"}, {"when do the lakers play next", "scores team=lakers next=true"},
+            {"when does arsenal play", "scores team=arsenal next=true"}, {"did arsenal win", "scores team=arsenal"}, {"how did the Arsenal do", "scores team=arsenal"}, {"play the trailer", "title_info what=trailer"},
             {"show me the trailer for Dune", "title_info what=trailer title=dune"}, {"when's the next episode?", "title_info what=next_episode"},
             {"when is the next episode of Severance out", "title_info what=next_episode title=severance"},
             {"show me the rest of that series in order", "title_info what=series"}, {"the harry potter movies in order", "title_info what=series title=harry potter"},

@@ -146,8 +146,10 @@ final class WellyWords {
         on("i (?:really )?(?:loved|liked|enjoyed) (?:that|it|this)(?: one)?|loved it|(?:that|it) was (?:great|amazing|so good|awesome|brilliant)", m -> new Call("rate", "like", "true"));
         on("my (?:favou?rite )?team is (?:the )?(.+)", m -> new Call("remember", "kind", "team", "about", capitals(m.group(1)), "like", "true"));
         // Better picks and more knowledge (design §11, §3.6, §3.7)
-        on("how did my team do|did my team win|(?:when do(?:es)? my team play|my team'?s (?:next )?(?:game|match|score))(?: next)?", m -> new Call("scores", "mine", "true"));
-        on("how did the (.+?) do|did the (.+?) win|when do(?:es)? the (.+?) play(?: next)?", m -> new Call("scores", "team", first(m, 1, 2, 3)));
+        on("when do(?:es)? my team play(?: next)?|my team'?s next (?:game|match)", m -> new Call("scores", "mine", "true", "next", "true"));
+        on("how did my team do|did my team win|my team'?s (?:game|match|score)", m -> new Call("scores", "mine", "true"));
+        on("when do(?:es)? (?:the )?(?!(?:it|this|that|they|we|i|you)\\b)(.+?) play(?: next)?", m -> new Call("scores", "team", m.group(1), "next", "true"));
+        on("how did (?:the )?(?!(?:it|this|that|they|we|i|you)\\b)(.+?) do|did (?:the )?(?!(?:it|this|that|they|we|i|you)\\b)(.+?) win", m -> new Call("scores", "team", first(m, 1, 2)));
         on("(?:play|show|watch)(?: me)? (?:the |a |its )?trailer(?: (?:for|of) (.+))?", m -> new Call("title_info", "what", "trailer", "title", m.group(1)));
         on("when(?:'?s| is| does) the next episode(?: of (.+?))?(?: (?:come out|out|on|air))?|when does (?:it|this show|the show) come back", m -> new Call("title_info", "what", "next_episode", "title", m.group(1)));
         on("(?:show me )?the rest of (?:that|the|this) (?:film |movie )?series(?: in order)?|(?:what order (?:do i|should i) watch )?(?:the )?(.+?) (?:movies|films) in order", m -> new Call("title_info", "what", "series", "title", m.group(1)));

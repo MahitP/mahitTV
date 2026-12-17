@@ -1318,11 +1318,12 @@ final class WellyTools {
         return r;
     }
 
+    // A team is looked for in this order: colleges last, since they share the professionals' names ("Lakers", "Bulls").
     private static final String[][] LEAGUES = {
-        {"nfl", "football/nfl", "NFL"}, {"ncaaf", "football/college-football", "NCAAF"}, {"nba", "basketball/nba", "NBA"},
-        {"wnba", "basketball/wnba", "WNBA"}, {"ncaab", "basketball/mens-college-basketball", "NCAAB"},
+        {"nfl", "football/nfl", "NFL"}, {"nba", "basketball/nba", "NBA"}, {"wnba", "basketball/wnba", "WNBA"},
         {"mlb", "baseball/mlb", "MLB"}, {"nhl", "hockey/nhl", "NHL"}, {"mls", "soccer/usa.1", "MLS"},
         {"epl", "soccer/eng.1", "Premier League"},
+        {"ncaaf", "football/college-football", "NCAAF"}, {"ncaab", "basketball/mens-college-basketball", "NCAAB"},
     };
 
     /** A game's score card: the scoreboard's events and a team schedule's both; null without teams. */
@@ -1616,14 +1617,11 @@ final class WellyTools {
             }
             JSONObject team = matchTeam(teams, name);
             if (team == null) continue;
-            JSONObject s = new JSONObject(get("https://site.api.espn.com/apis/site/v2/sports/" + l[1] + "/teams/" + team.optString("id") + "/schedule", null));
-            JSONArray events = s.optJSONArray("events");
-            JSONObject before = null, next = null;
-            for (int i = 0; events != null && i < events.length(); i++) {
-                JSONObject e = events.getJSONObject(i);
-                String state = state(e);
-                if (state.equals("post")) before = e;
-                else if (next == null) next = e;
+            String url = "https://site.api.espn.com/apis/site/v2/sports/" + l[1] + "/teams/" + team.optString("id") + "/schedule";
+            JSONArray events = new JSONObject(get(url, null)).optJSONArray("events");
+            JSONObject before = nearest(events, true), next = nearest(events, false);
+            if (next == null && l[1].startsWith("soccer/")) {   // ESPN keeps soccer's fixtures apart from its results
+                next = nearest(new JSONObject(get(url + "?fixture=true", null)).optJSONArray("events"), false);
             }
             Result r = new Result(new JSONObject().put("team", team.optString("displayName")).put("league", l[2])
                     .put("last_game", game(before, team.optString("id"))).put("next_game", game(next, team.optString("id"))).toString());
@@ -1653,6 +1651,18 @@ final class WellyTools {
             }
         }
         return part;
+    }
+
+    /** The latest game that's over, or the earliest that isn't: ESPN lists soccer newest first, the rest oldest first. Pure, for tests. */
+    static JSONObject nearest(JSONArray events, boolean over) {
+        JSONObject best = null;
+        for (int i = 0; events != null && i < events.length(); i++) {
+            JSONObject e = events.optJSONObject(i);
+            if (e == null || state(e).equals("post") != over) continue;
+            int later = best == null ? 0 : e.optString("date").compareTo(best.optString("date"));
+            if (best == null || (over ? later > 0 : later < 0)) best = e;
+        }
+        return best;
     }
 
     private static String state(JSONObject event) {
@@ -1717,20 +1727,23 @@ final class WellyTools {
         c.condition = HomeData.condition(code, day);
         c.highLow = Ui.trf("H:{max}", "max", HomeData.degrees(high)) + "  " + Ui.trf("L:{min}", "min", HomeData.degrees(low));
         JSONObject hourly = f.getJSONObject("hourly");
-        JSONArray times = hourly.getJSONArray("time"), temps = hourly.getJSONArray("temperature_2m"), codes = hourly.getJSONArray("weather_code");
+        JSONArray times = hourly.getJSONArray("time"), temps = hourly.getJSONArray("temperature_2m"), codes = hourly.getJSONArray("weather_code"),
+                days = hourly.getJSONArray("is_day");
         List<Integer> next = new ArrayList<>();
         long nowS = System.currentTimeMillis() / 1000;
         for (int i = 0; i < times.length() && next.size() < 4; i++) if (times.getLong(i) > nowS) next.add(i);
         c.hourLabel = new String[next.size()];
         c.hourTemp = new String[next.size()];
         c.hourCode = new int[next.size()];
+        c.hourDay = new boolean[next.size()];
         JSONArray hours = new JSONArray();
         for (int n = 0; n < next.size(); n++) {
             int i = next.get(n);
             c.hourLabel[n] = HomeData.hour(times.getLong(i) * 1000);
             c.hourTemp[n] = HomeData.degrees(temps.optDouble(i));
             c.hourCode[n] = codes.optInt(i, -1);
-            hours.put(new JSONObject().put("time", c.hourLabel[n]).put("temp", c.hourTemp[n]).put("sky", HomeData.condition(c.hourCode[n], true)));
+            c.hourDay[n] = days.optInt(i, 1) == 1;
+            hours.put(new JSONObject().put("time", c.hourLabel[n]).put("temp", c.hourTemp[n]).put("sky", HomeData.condition(c.hourCode[n], c.hourDay[n])));
         }
         Result r = new Result(new JSONObject().put("place", city).put("now", c.temp).put("sky", c.condition)
                 .put("high", HomeData.degrees(high)).put("low", HomeData.degrees(low)).put("next_hours", hours).toString());
@@ -2541,7 +2554,7 @@ final class WellyTools {
         c.setConnectTimeout(TIMEOUT);
         c.setReadTimeout(TIMEOUT);
         c.setRequestProperty("Accept", "application/json");
-        c.setRequestProperty("User-Agent", "Welly (https://tv.mahit.dev)");   // Wikipedia asks apps to say who they are
+        c.setRequestProperty("User-Agent", "Welly/2.0 (tv.mahit.dev)");   // Wikipedia asks apps to say who they are; ESPN refuses one with "https://" in it
         if (auth != null) c.setRequestProperty("Authorization", auth);
         try {
             int code = c.getResponseCode();

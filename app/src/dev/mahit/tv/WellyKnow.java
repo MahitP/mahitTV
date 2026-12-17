@@ -141,7 +141,7 @@ final class WellyKnow {
             o.put("minutes_of_tv_left_today", Math.max(0, limit - used / 60_000));
         }
         WellyTools.Result r = new WellyTools.Result(o.toString());
-        r.say = Ui.hour(at) + " · " + java.text.DateFormat.getDateInstance(java.text.DateFormat.FULL, Ui.locale()).format(new Date(at));
+        r.say = Ui.time(at) + " · " + java.text.DateFormat.getDateInstance(java.text.DateFormat.FULL, Ui.locale()).format(new Date(at));
         return r;
     }
 
@@ -159,7 +159,7 @@ final class WellyKnow {
         }
         long left = length - at, ends = System.currentTimeMillis() + left;
         r.json = o.put("minutes_in", at / 60_000).put("minutes_left", (left + 59_999) / 60_000).put("ends_at", clock(ends)).toString();
-        r.say = Ui.trf("It ends at {time}, in {n} min.", "time", Ui.hour(ends), "n", (left + 59_999) / 60_000);
+        r.say = Ui.trf("It ends at {time}, in {n} min.", "time", Ui.time(ends), "n", (left + 59_999) / 60_000);
         return r;
     }
 

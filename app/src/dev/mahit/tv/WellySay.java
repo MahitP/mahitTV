@@ -65,6 +65,10 @@ final class WellySay {
                         : Ui.trf("The next episode is out {date}.", "date", day(next.optString("date")));
             }
             case "scores": {
+                if (a.optBoolean("next")) {
+                    JSONObject n = o.optJSONObject("next_game");
+                    return n == null ? Ui.tr("I found nothing.") : o.optString("team") + " – " + n.optString("against") + " · " + when(WellyLine.time(n.optString("date")));
+                }
                 JSONObject g = o.optJSONObject("last_game");
                 if (g != null && g.has("their_score")) {
                     String score = g.optString("their_score") + "–" + g.optString("other_score");
@@ -104,6 +108,11 @@ final class WellySay {
         } catch (Exception e) {
             return iso;
         }
+    }
+
+    /** A game's day and time where the TV is. */
+    private static String when(long at) {
+        return java.text.DateFormat.getDateInstance(java.text.DateFormat.FULL, Ui.locale()).format(new java.util.Date(at)) + ", " + Ui.time(at);
     }
 
     private static String found(JSONArray all) {
