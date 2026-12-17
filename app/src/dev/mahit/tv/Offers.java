@@ -1,0 +1,118 @@
+package dev.mahit.tv;
+
+import org.json.JSONObject;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/** Continue on any TV: which place another TV offers, and how it is labelled. Pure: no Context, no UI. */
+final class Offers {
+    static final long WINDOW_MS = 4 * 3600_000L, HEARTBEAT_MS = 30_000L;
+
+    private Offers() {}
+
+    /** Where someone left off; the fields are the Protocol's Place JSON. */
+    static final class Place {
+        String tv = "", tvName = "", profile = "", role = "", pkg = "", app = "", family = "", title = "", link = "";
+        long pos, dur, at;
+        boolean playing, exact;
+
+        /** The Not-now key. */
+        String key() { return tv + "|" + profile + "|" + titleKey(); }
+
+        /** What Continue Watching hides by: app and title. */
+        String titleKey() { return family + "|" + title.toLowerCase(Locale.ROOT); }
+
+        JSONObject json() {
+            try {
+                return new JSONObject().put("tv", tv).put("tvName", tvName).put("profile", profile).put("role", role)
+                        .put("pkg", pkg).put("app", app).put("family", family).put("title", title).put("link", link)
+                        .put("pos", pos).put("dur", dur).put("playing", playing).put("at", at).put("exact", exact);
+            } catch (Exception e) { throw new IllegalStateException(e); }
+        }
+
+        static Place from(JSONObject o) {
+            Place p = new Place();
+            p.tv = o.optString("tv"); p.tvName = o.optString("tvName"); p.profile = o.optString("profile"); p.role = o.optString("role");
+            p.pkg = o.optString("pkg"); p.app = o.optString("app"); p.family = o.optString("family"); p.title = o.optString("title");
+            p.link = o.optString("link"); p.pos = o.optLong("pos"); p.dur = o.optLong("dur"); p.at = o.optLong("at");
+            p.playing = o.optBoolean("playing"); p.exact = o.optBoolean("exact");
+            return p;
+        }
+    }
+
+    /** Same person across TVs: "Mahit " = "mahit". */
+    static String profileKey(String name) {
+        return name == null ? "" : name.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+    }
+
+    private static final Map<String, String> FAMILY = new HashMap<String, String>();
+    private static void fam(String family, String... ids) { for (String id : ids) FAMILY.put(id, family); }
+    static {
+        // Android packages, then LG webOS ids, then Samsung Tizen ids; "unverified id" = a guess to confirm on the TV.
+        fam("netflix", "com.netflix.ninja", "netflix", "11101200001");
+        fam("youtube", "com.google.android.youtube.tv", "com.liskovsoft.smarttubetv", "com.liskovsoft.smarttubetv.beta", "youtube.leanback.v4", "111299001912");
+        fam("prime", "com.amazon.amazonvideo.livingroom", "amazon", "3201910019365");
+        fam("disney", "com.disney.disneyplus", "com.disney.disneyplus-prod", "3201901017640");
+        fam("max", "com.wbd.stream", "com.hbo.hbonow", "hbo-max"); // unverified id: hbo-max
+        fam("hulu", "com.hulu.livingroomplus", "hulu"); // unverified id: hulu
+        fam("plex", "com.plexapp.android", "cdp-30"); // unverified id: cdp-30
+        fam("jellyfin", "org.jellyfin.androidtv");
+        fam("spotify", "com.spotify.tv.android");
+        fam("apple_tv", "com.apple.atve.androidtv.appletv");
+        fam("paramount", "com.cbs.ott");
+        fam("peacock", "com.peacocktv.peacockandroid");
+        fam("crunchyroll", "com.crunchyroll.crunchyroid");
+    }
+
+    /** The app's family across makers; an unknown id is its own family. */
+    static String family(String pkgOrAppId) {
+        String f = FAMILY.get(pkgOrAppId);
+        return f != null ? f : pkgOrAppId;
+    }
+
+    // Families whose position is exact (the TCL check fills this later): one line to add an app.
+    private static final Set<String> EXACT = new HashSet<String>();
+
+    static boolean exact(String family) { return EXACT.contains(family); }
+
+    /** The place to offer on this TV, or null. The caller has already filtered the sets for kids and App Lock. */
+    static Place pick(List<Place> held, String thisTv, String profileName, String role, Set<String> installedFamilies,
+                      Set<String> notNow, Set<String> hidden, long now) {
+        if (ProfileManager.GUEST.equals(role)) return null;
+        boolean kids = ProfileManager.KIDS.equals(role);
+        String me = profileKey(profileName);
+        Place best = null;
+        for (Place p : held) {
+            if (p.tv.equals(thisTv) || !p.profile.equals(me) || ProfileManager.GUEST.equals(p.role)) continue;
+            if (kids && !ProfileManager.KIDS.equals(p.role)) continue;
+            if (now - p.at > WINDOW_MS) continue; // a playing place keeps `at` fresh by heartbeat
+            if (p.dur > 0 && p.pos * 100 >= p.dur * 95) continue;
+            if (!installedFamilies.contains(p.family) || notNow.contains(p.key()) || hidden.contains(p.titleKey())) continue;
+            if (best == null || p.at > best.at) best = p;
+        }
+        return best;
+    }
+
+    /** Tell the other TVs when something changed, or every 30 s while playing. */
+    static boolean shouldSend(Place last, Place now) {
+        if (last == null) return true;
+        if (last.playing != now.playing || !last.family.equals(now.family) || !last.title.equals(now.title)) return true;
+        return now.playing && now.at - last.at >= HEARTBEAT_MS;
+    }
+
+    /** {pattern, title-or-app, time-left-or-null}; the caller translates the pattern and adds "· {time} left". */
+    static String[] label(Place p) {
+        boolean titled = !p.title.isEmpty();
+        String left = null;
+        if (p.exact && p.dur > 0 && p.pos >= 0 && p.pos <= p.dur) {
+            long s = (p.dur - p.pos) / 1000, h = s / 3600, m = s / 60 % 60;
+            left = h > 0 ? String.format(Locale.ROOT, "%d:%02d:%02d", h, m, s % 60) : String.format(Locale.ROOT, "%d:%02d", m, s % 60);
+        }
+        return new String[]{titled ? "Continue {title}" : "Continue in {app}", titled ? p.title : (p.app.isEmpty() ? p.family : p.app), left};
+    }
+}

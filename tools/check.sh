@@ -124,6 +124,8 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.PeopleTest   # who uses the TV: never without a manager
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/SealTest.java
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.SealTest   # sealed messages between TVs
+  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/OffersTest.java
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.OffersTest   # which place another TV offers
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/Spake2Test.java
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.Spake2Test   # pairing by a code of six arrows (SPAKE2)
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/KeyKindTest.java
