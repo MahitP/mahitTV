@@ -167,6 +167,7 @@ if [ "$what" = all ] || [ "$what" = web ]; then
   python3 tools/translate.py --check
   node tools/test_welly_bot.js
   node tools/web-welly-words-test.js   # the LG and Samsung Welly: plain requests, secrets, the veil, who may use Gemini
+  node tools/web-handoff-test.js   # Continue on any TV, the web's crypto: sealed boxes and SPAKE2 as the Java
   node tools/web-devices-test.js   # the LG and Samsung Home tab: makers, rooms, words
   node tools/wallpaper-web-test.js
   node tools/wallpaper-pref-test.js
