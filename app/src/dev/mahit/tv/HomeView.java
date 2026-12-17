@@ -810,7 +810,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         shelfVisible = Math.min((int) TV_DOCK_SHOWN, HomeApps.shelfVisible(a));
         ui = a.getSharedPreferences("home-ui", Context.MODE_PRIVATE);
         tvInputs = (TvInputManager) a.getSystemService(Context.TV_INPUT_SERVICE);
-        launcherApps = (LauncherApps) a.getSystemService(Context.LAUNCHER_APPS_SERVICE);
+        // The app's, not the activity's: the system keeps hold of it a while, and every home screen made again would stay in memory.
+        launcherApps = (LauncherApps) a.getApplicationContext().getSystemService(Context.LAUNCHER_APPS_SERVICE);
         try {
             if (launcherApps != null) launcherApps.registerCallback(packages, handler);
         } catch (RuntimeException e) {   // some projectors (Rockchip rk3566 HY300) ship without the launcherapps service
@@ -1126,6 +1127,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         } catch (RuntimeException ignored) {
         }
         click.release();
+        handler.removeCallbacksAndMessages(null);   // a waiting timer would keep this whole home screen in memory
     }
 
     /** Starting state (Home pressed while the home screen is showing): first app focused, drawer and sheet closed. */
@@ -1926,7 +1928,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
      */
     private void buildScene() {
         handler.removeCallbacks(sceneTick);
-        if (sceneLoading || w == 0 || !clockScenes()) return;
+        if (sceneLoading || w == 0 || !clockScenes() || activity.isDestroyed()) return;   // destroyed: its tick would keep it in memory
         if (!running || backgroundMode != BACKGROUND_PROFILE) {   // back on the home screen's wallpaper, it goes on
             handler.postDelayed(sceneTick, sceneShown == null ? 1000 : untilMinute());
             return;
@@ -2040,6 +2042,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
      * Tabs, the app grid, Settings and music all return to the profile background immediately.
      */
     private void syncBackgroundFocus(boolean animate) {
+        if (w == 0) return;   // no size yet: no wallpaper can load, and marking it shown would keep it from loading later
         // The Top Shelf (Settings, or the welcome setup): "app" the focused video app's Continue Watching (the
         // default), "all" a Continue Watching title whatever is focused (the Dock's first video app's when it isn't
         // one), "picks" the recommendations whatever is focused, "off" only the wallpaper.
@@ -9612,7 +9615,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** Connect Claude's tv_lock: the lock screen with the profile picker, unless something already covers the screen. */
     void showLock() {
-        if (!lock.showing() && !intro.showing() && Prefs.setupDone()) lock.show(true, null);
+        if (lock.showing() || intro.showing() || !Prefs.setupDone()) return;
+        ProfileManager.lock(getContext());   // signed out too: else a home screen made again (a setting changed) opens without a passcode
+        lock.show(true, null);
     }
 
     /** A call from a computer (Connect Claude): the dot's Claude activity, for a minute. */
