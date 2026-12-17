@@ -37,12 +37,15 @@ final class Offers {
 
         static Place from(JSONObject o) {
             Place p = new Place();
-            p.tv = o.optString("tv"); p.tvName = o.optString("tvName"); p.profile = o.optString("profile"); p.role = o.optString("role");
-            p.pkg = o.optString("pkg"); p.app = o.optString("app"); p.family = o.optString("family"); p.title = o.optString("title");
-            p.link = o.optString("link"); p.pos = o.optLong("pos"); p.dur = o.optLong("dur"); p.at = o.optLong("at");
-            p.playing = o.optBoolean("playing"); p.exact = o.optBoolean("exact");
+            p.tv = text(o, "tv"); p.tvName = text(o, "tvName"); p.profile = profileKey(text(o, "profile")); p.role = text(o, "role");
+            p.pkg = text(o, "pkg"); p.app = text(o, "app"); p.family = text(o, "family"); p.title = text(o, "title");
+            p.link = text(o, "link"); p.pos = o.optLong("pos"); p.dur = o.optLong("dur"); p.at = o.optLong("at");
+            p.playing = o.optBoolean("playing"); p.exact = o.optBoolean("exact") && Offers.exact(p.family);
             return p;
         }
+
+        /** Android's optString reads a JSON null as "null". */
+        private static String text(JSONObject o, String name) { return o.isNull(name) ? "" : o.optString(name); }
     }
 
     /** Same person across TVs: "Mahit " = "mahit". */

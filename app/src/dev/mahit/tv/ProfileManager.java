@@ -118,6 +118,7 @@ final class ProfileManager {
         synchronized (ProfileManager.class) { AVATARS.clear(); }   // the default pictures go by place in the list
         Prefs.profileChanged();
         AppLock.profileChanged(c);
+        tellHandoff(c);
         return true;
     }
 
@@ -199,7 +200,14 @@ final class ProfileManager {
         boolean in = s.getBoolean("signedIn", false) && s.getInt("signedBoot", -1) == bootCount(c)
                 && sleptMs() - s.getLong("signedSlept", Long.MAX_VALUE) < SLEPT_MS;
         if (in) unlocked = true;
+        tellHandoff(c);
         return in;
+    }
+
+    /** Who's in, for Continue on any TV in `:keys`: whose show plays there. */
+    private static void tellHandoff(Context c) {
+        Profile p = unlocked ? current(c) : null;
+        Handoff.profile(c, p == null ? "" : p.name + "\n" + p.role);
     }
 
     /** Someone used the TV (a key, a launch): what resumeSignedIn compares against starts from now. */
@@ -226,12 +234,14 @@ final class ProfileManager {
         unlocked = true;
         Prefs.profileChanged();
         AppLock.profileChanged(c);   // the remote's buttons lock this profile's apps now
+        tellHandoff(c);
     }
 
     /** Back to "Who's Watching?". Guest's session is forgotten. */
     static void lock(Context c) {
         settings(c).edit().putBoolean("signedIn", false).apply();   // first: locked() may be asking on another thread
         unlocked = false;
+        tellHandoff(c);
         if (current(c).guest()) guestPrefs = new MemoryPrefs();
     }
 
@@ -382,6 +392,7 @@ final class ProfileManager {
         waitUntil.clear();
         AVATARS.clear();   // the characters picked went with the profiles' files
         unlocked = false;
+        tellHandoff(app);
         Prefs.profileChanged();
     }
 

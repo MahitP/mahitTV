@@ -123,10 +123,16 @@ public final class OffersTest {
         lb.title = "";
         a = Offers.label(lb);
         check("Continue in {app}".equals(a[0]) && "netflix".equals(a[1]), "no title: app");
-        check(Offers.exact("netflix") == Offers.exact("netflix") && !Offers.exact("netflix"), "exact empty for now");
+        check(!Offers.exact("netflix") && !Offers.exact("") && !Offers.exact("com.unknown"), "no app is exact until a TV showed it");
 
         Offers.Place rt = Offers.Place.from(new org.json.JSONObject(n.json().toString()));
         check(rt.key().equals(n.key()) && rt.at == n.at && rt.dur == n.dur, "json round trip");
+
+        org.json.JSONObject wire = new org.json.JSONObject("{\"tv\":\"a\",\"profile\":\" Mahit  P \",\"family\":\"netflix\",\"title\":null,\"link\":null,\"exact\":true}");
+        Offers.Place w = Offers.Place.from(wire);
+        check(w.profile.equals("mahit p"), "a profile from the wire is normalised");
+        check(w.title.isEmpty() && w.link.isEmpty() && w.app.isEmpty(), "null is no text");
+        check(!w.exact, "exact only where this TV knows the app is");
 
         System.out.println("OffersTest: " + checks + " checks passed");
     }

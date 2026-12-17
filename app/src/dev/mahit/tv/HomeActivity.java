@@ -35,6 +35,8 @@ public class HomeActivity extends Activity {
     static final String EXTRA_RECENTS = "dev.mahit.tv.RECENTS";
     /** Connect Claude's tv_lock: the lock screen and profile picker, as leaving the TV for the night. */
     static final String EXTRA_LOCK = "dev.mahit.tv.LOCK";
+    /** A place from another TV waits in handoff-play.json (Handoff.playHere). Only a boolean: any app can start this activity. */
+    static final String EXTRA_PLAY_HERE = "dev.mahit.tv.PLAY_HERE";
     /** Two Home presses this close together open Recent Apps (tvOS's double press of the TV button). */
     static final long DOUBLE_HOME_MS = 400;
     private long lastHome;
