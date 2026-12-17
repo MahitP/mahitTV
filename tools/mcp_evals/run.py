@@ -98,7 +98,7 @@ def restore(tv):
         put(tv, dict(back[i:i + 12]))
     left = changed(before, settings(tv)) if back else {}
     if left:
-        sys.exit('mcp_evals: NOT put back: %s. Try --restore, or set them on the TV' % ', '.join('%s=%s' % x for x in left.items()))
+        sys.exit('mcp_evals: NOT put back: %s. If "Who\'s Watching?" shows, pick a profile on the TV, then --restore' % ', '.join('%s=%s' % x for x in left.items()))
     os.remove(SAVED)
     print('mcp_evals: settings put back (%d had changed)' % len(back))
 

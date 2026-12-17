@@ -272,6 +272,11 @@ public final class McpTest {
                 && SettingsActivity.SettingsView.Catalog.score("bin night card", "widgets bin night", "", "trash day", "", false)
                 > SettingsActivity.SettingsView.Catalog.score("bin night card", "widgets your cards", "card", "card", "", false),
                 "nearest: the row with most of the words wins, only when not every word is needed");
+        // On "Who's Watching?" nobody's settings change; what only looks, or runs the TV, still works.
+        JSONObject bare = new JSONObject();
+        check(McpTools.someones("tv_set_setting", bare) && McpTools.someones("tv_undo", bare) && McpTools.someones("tv_show_setting", bare)
+                && McpTools.someones("tv_dock", new JSONObject().put("action", "add")) && !McpTools.someones("tv_dock", new JSONObject().put("action", "get"))
+                && !McpTools.someones("tv_get_setting", bare) && !McpTools.someones("tv_volume", bare) && !McpTools.someones("tv_lock", bare), "locked: no settings");
         System.out.println("McpTest: " + checks + " checks passed (find " + hits + "/" + golden.length + (misses.length() > 0 ? ", missed" + misses : "") + ")");
     }
 }

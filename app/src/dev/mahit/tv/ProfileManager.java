@@ -63,7 +63,7 @@ final class ProfileManager {
     private static final Map<String, Integer> wrong = new HashMap<>();
     private static final Map<String, Long> waitUntil = new HashMap<>();
     private static MemoryPrefs guestPrefs = new MemoryPrefs();
-    private static boolean unlocked;
+    private static volatile boolean unlocked;   // Claude's tools read it from their own thread
 
     // MARK: - The accounts
 
@@ -185,6 +185,11 @@ final class ProfileManager {
         return !unlocked;
     }
 
+    /** Nobody is signed in: "Who's Watching?" shows, or will when the home screen comes back. From any thread. */
+    static boolean locked(Context c) {
+        return !unlocked && !resumeSignedIn(c);
+    }
+
     /**
      * A new home screen process (Android may close it while an app plays): whoever was signed in still is, unless the
      * TV was off since (another boot, or deep sleep: standby) or someone locked it. True if they're back in.
@@ -225,8 +230,8 @@ final class ProfileManager {
 
     /** Back to "Who's Watching?". Guest's session is forgotten. */
     static void lock(Context c) {
+        settings(c).edit().putBoolean("signedIn", false).apply();   // first: locked() may be asking on another thread
         unlocked = false;
-        settings(c).edit().putBoolean("signedIn", false).apply();
         if (current(c).guest()) guestPrefs = new MemoryPrefs();
     }
 

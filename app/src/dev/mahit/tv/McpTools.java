@@ -199,7 +199,19 @@ final class McpTools implements Mcp.Host {
         return tools;
     }
 
+    /** Calls that change someone's settings or open them: refused while "Who's Watching?" shows (owner's choice, 2026-12-16). */
+    static boolean someones(String tool, JSONObject a) {
+        switch (tool) {
+            case "tv_set_setting": case "tv_show_setting": case "tv_undo": return true;
+            case "tv_dock": return !"get".equals(a.optString("action"));
+            default: return false;
+        }
+    }
+
+    private static final String LOCKED = "\"Who's Watching?\" is showing: someone picks their profile on the TV first.";
+
     @Override public JSONObject call(Mcp.Caller who, Mcp.Tool tool, JSONObject a) throws JSONException {
+        if (someones(tool.name, a) && ProfileManager.locked(context)) return Mcp.failure(LOCKED);
         switch (tool.name) {
             case "tv_status": return status();
             case "tv_find_setting": return findSetting(a.optString("query"), Math.max(1, Math.min(10, a.optInt("limit", 5))));
@@ -643,6 +655,7 @@ final class McpTools implements Mcp.Host {
                 if (screen.equals("welly")) i.putExtra(HomeActivity.EXTRA_WELLY_TAB, true);   // never the microphone
         }
         if (screen.equals("settings") && AppLock.kids(context)) return Mcp.failure("A Kids profile is on: Settings takes the manager's passcode on the TV.");
+        if (screen.equals("settings") && ProfileManager.locked(context)) return Mcp.failure(LOCKED);
         Intent go = i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         String failed = onMain(() -> {
             context.startActivity(go);
