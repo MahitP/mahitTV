@@ -2715,10 +2715,6 @@ public class SettingsActivity extends Activity {
             }
             if (id >= R_LIGHT && id < R_MORE) return lightName(id - R_LIGHT);
             if (id >= R_HUB && id < R_HUB + HUB_MAX) return id - R_HUB < hubs.size() ? hubs.get(id - R_HUB).name : "";
-            if (id >= R_COIN && id < R_LIGHT) {
-                int i = id - R_COIN;
-                return i == 0 ? "Bitcoin" : i == 1 ? "Ethereum" : i == 2 ? "Solana" : Ui.tr("Dollar");
-            }
             if (id >= R_OTHER && id < R_COIN) return other(id).name;
             if (id >= R_USAGE && id < R_USAGE + ScreenTime.TOP) {
                 int i = id - R_USAGE;
@@ -5755,6 +5751,7 @@ public class SettingsActivity extends Activity {
             static String rowName(Context c, int id) {
                 if (id >= R_PAGE) return sectionName(c, id - R_PAGE);
                 if (season(id)) return ForYou.name(Seasons.ALL[id - R_SEASON]);
+                if (id >= R_COIN && id < R_LIGHT) return HomeData.coinName(id - R_COIN);
                 if (id >= R_CLAUDE_PC && id < R_CLAUDE_PC + ClaudeLink.MAX_COMPUTERS) {
                     ClaudeLink.Computer pc = computer(c, id);
                     return pc == null ? "" : pc.name;

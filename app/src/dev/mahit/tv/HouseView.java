@@ -1449,9 +1449,10 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
         Symbols.draw(getContext(), c, "lightbulb", ix, iy, icon * 0.55f, Ui.alpha(lit ? 0xFFFFFFFF : 0xD9FFFFFF, a));
         float tx = ix + icon / 2 + TILE_GAP * k;
         nameP.setColor(Ui.alpha(lit ? INK : 0xFFFFFFFF, a));
-        Rtl.text(c, name, tx, top + th * 0.37f + nameCap, nameP);
+        float apart = th * 0.16f * Ui.textScale;   // a larger Text Size moves the two lines apart too
+        Rtl.text(c, name, tx, top + th * 0.53f - apart + nameCap, nameP);
         stateP.setColor(Ui.alpha(lit ? 0x991C1C1E : 0xB3FFFFFF, a));
-        Rtl.text(c, state, tx, top + th * 0.69f + stateCap, stateP);
+        Rtl.text(c, state, tx, top + th * 0.53f + apart + stateCap, stateP);
         if (!sub.isEmpty()) {
             subP.setColor(Ui.alpha(lit ? 0x991C1C1E : 0xB3FFFFFF, a));
             Rtl.text(c, sub, left + TILE_PAD * k, top + th + TILE_SUB * k / 2 - 4 * k + subCap, subP);
