@@ -144,39 +144,157 @@ public final class TvHomeTest {
         check(session != null && java.util.Arrays.equals(session, join.sessionKey()), "same session key");
         check(!host.open(t + 2001) && host.answer(j.tvId(), join.message(), t + 2002) == null, "one use only");
 
-        // a wrong code never gets the session
+        check(!host.open(t + 2001) && host.code() == null, "one use only, the code is gone");
+        check(host.answer(j.tvId(), join.message(), t + 2002) == null, "no answer after success");
+
+        // a wrong code never gets the session; each answer costs a try
         TvHome.Pairing h2 = h.hostPairing(new SecureRandom(), t);
         String wrong = h2.code().equals("UUUUUU") ? "DDDDDD" : "UUUUUU";
         TvHome.Pairing j2 = j.joinPairing(wrong, h.tvId());
         byte[][] a2 = h2.answer(j.tvId(), j2.message(), t);
         check(a2 != null && !j2.receive(a2[0], a2[1]), "joiner refuses a host with another code");
-        check(h2.finish(j2.confirm(), t) == null && h2.open(t), "one wrong confirm costs a try, still open");
-
-        // three wrong confirms end it, even for the right code
+        try { j2.confirm(); check(false, "no confirm after a refusal"); } catch (IllegalStateException expected) { }
+        try { j2.sessionKey(); check(false, "no session after a refusal"); } catch (IllegalStateException expected) { }
+        check(h2.finish(new byte[32], t) == null && h2.open(t), "a wrong confirm gives nothing, a try is left");
         for (int i = 0; i < 2; i++) {
             TvHome.Pairing jx = j.joinPairing(wrong, h.tvId());
-            byte[][] ax = h2.answer(j.tvId(), jx.message(), t);
-            check(ax != null && !jx.receive(ax[0], ax[1]), "answers while open");
-            check(h2.finish(jx.confirm(), t) == null, "wrong confirm");
+            check(h2.answer(j.tvId(), jx.message(), t) != null, "answers while tries are left");
         }
-        check(!h2.open(t), "closed after 3 wrong");
-        TvHome.Pairing jr = j.joinPairing(h2.code(), h.tvId());
+        check(h2.finish(new byte[32], t) == null, "wrong confirm");
+        check(!h2.open(t) && h2.code() == null, "closed after 3 answers, code gone");
+        TvHome.Pairing jr = j.joinPairing("UDLRUD", h.tvId());
         check(h2.answer(j.tvId(), jr.message(), t) == null, "no answer once closed");
 
         // two minutes
         TvHome.Pairing h3 = h.hostPairing(new SecureRandom(), t);
-        check(h3.open(t + 119_999) && !h3.open(t + 120_000), "the code lasts 2 minutes");
-        TvHome.Pairing j3 = j.joinPairing(h3.code(), h.tvId());
+        String c3 = h3.code();
+        check(h3.open(t + 119_999) && !h3.open(t + 120_000) && h3.code() == null, "the code lasts 2 minutes");
+        TvHome.Pairing j3 = j.joinPairing(c3, h.tvId());
         check(h3.answer(j.tvId(), j3.message(), t + 120_000) == null, "late: no answer");
 
         // finish without answer, and junk X
         TvHome.Pairing h4 = h.hostPairing(new SecureRandom(), t);
         check(h4.finish(new byte[32], t) == null, "finish before answer");
         check(h4.answer(j.tvId(), new byte[]{1}, t) == null, "junk X refused");
+        TvHome.Pairing j4 = j.joinPairing(h4.code(), h.tvId());
+        check(h4.answer(j.tvId(), j4.message(), t) != null, "junk cost a try, two left");
+    }
+
+    static void threeAnswersClose() throws Exception {
+        TvHome h = TvHome.at(tmp());
+        TvHome j = TvHome.at(tmp());
+        long t = 5_000L;
+        TvHome.Pairing host = h.hostPairing(new SecureRandom(), t);
+        TvHome.Pairing[] js = new TvHome.Pairing[3];
+        byte[][][] as = new byte[3][][];
+        for (int i = 0; i < 3; i++) {
+            js[i] = j.joinPairing(host.code(), h.tvId());
+            as[i] = host.answer(j.tvId(), js[i].message(), t);
+            check(as[i] != null && js[i].receive(as[i][0], as[i][1]), "answer " + i);
+        }
+        check(host.open(t), "the last answer may still be finished");
+        TvHome.Pairing late = j.joinPairing(host.code(), h.tvId());
+        check(host.answer(j.tvId(), late.message(), t) == null, "a 4th answer never comes");
+        check(host.finish(js[0].confirm(), t) == null, "an answer replaced by a newer one can't finish");
+        check(!host.open(t), "closed");
+
+        TvHome.Pairing h2 = h.hostPairing(new SecureRandom(), t);
+        TvHome.Pairing k = null;
+        byte[][] x = null;
+        for (int i = 0; i < 3; i++) {
+            k = j.joinPairing(h2.code(), h.tvId());
+            x = h2.answer(j.tvId(), k.message(), t);
+        }
+        check(k.receive(x[0], x[1]), "the third");
+        byte[] sess = h2.finish(k.confirm(), t + 119_000);
+        check(sess != null && java.util.Arrays.equals(sess, k.sessionKey()), "the third can still finish within 2 minutes");
+        check(h2.code() == null, "and the code is gone");
+    }
+
+    static void sharedFile() throws Exception {
+        File d = tmp();
+        TvHome a = TvHome.at(d), b = TvHome.at(d);
+        check(a.tvId().equals(b.tvId()), "two instances, one id");
+        a.join(fill(32, 1), "h", list(member("bb", "192.168.1.20"), member("cc", "192.168.1.30")));
+        check(b.members().size() == 2, "the other instance sees it at once");
+        byte[] fresh = a.forget("bb");
+        b.saw("bb", "192.168.1.60", 7084);
+        check(java.util.Arrays.equals(b.key(), fresh), "a late saw keeps the new key");
+        check(b.members().size() == 1 && b.members().get(0).tv.equals("cc"), "and the forgotten TV stays gone");
+        b.saw("cc", "192.168.1.61", 7084);
+        check(java.util.Arrays.equals(a.key(), fresh) && a.members().get(0).host.equals("192.168.1.61"), "saw of a member still lands");
+    }
+
+    static void threadsLoseNothing() throws Exception {
+        final File d = tmp();
+        final TvHome a = TvHome.at(d), b = TvHome.at(d);
+        a.startHome(new SecureRandom());
+        Thread[] ts = new Thread[2];
+        final Throwable[] bad = new Throwable[1];
+        for (int n = 0; n < 2; n++) {
+            final int who = n;
+            ts[n] = new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        TvHome t = who == 0 ? a : b;
+                        for (int i = 0; i < 50; i++) t.add(new TvHome.Member("t" + who + "-" + i, "n", "10.0." + who + "." + i, 7084, false, 1L));
+                    } catch (Throwable e) {
+                        bad[0] = e;
+                    }
+                }
+            });
+            ts[n].start();
+        }
+        for (Thread t : ts) t.join();
+        check(bad[0] == null, "no thread failed: " + bad[0]);
+        check(TvHome.at(d).members().size() == 100, "two writers lost none: " + TvHome.at(d).members().size());
+    }
+
+    static void failedSaveKeepsState() throws Exception {
+        File d = tmp();
+        TvHome a = TvHome.at(d);
+        a.join(fill(32, 1), "h", list(member("bb", "192.168.1.20")));
+        File dir = new File(d, "tvs");
+        dir.setWritable(false);
+        try {
+            if (!dir.canWrite()) { // not as root
+                try { a.join(fill(32, 2), "h2", list(member("cc", "192.168.1.30"))); check(false, "join must fail"); } catch (java.io.IOException expected) { }
+                try { a.forget("bb"); check(false, "forget must fail"); } catch (java.io.IOException expected) { }
+                try { a.leave(); check(false, "leave must fail"); } catch (java.io.IOException expected) { }
+                try { a.startHome(new SecureRandom()); } catch (java.io.IOException expected) { }
+                try { a.add(member("dd", "192.168.1.40")); check(false, "add must fail"); } catch (java.io.IOException expected) { }
+                a.saw("bb", "192.168.1.99", 7084); // only logs
+            }
+        } finally {
+            dir.setWritable(true);
+        }
+        check(java.util.Arrays.equals(a.key(), fill(32, 1)) && a.home().equals("h"), "the old key and home stand");
+        check(a.members().size() == 1 && a.members().get(0).host.equals("192.168.1.20"), "the old members stand");
+    }
+
+    static void badPortsAndHosts() throws Exception {
+        TvHome a = TvHome.at(tmp());
+        a.join(fill(32, 1), "h", list(member("bb", "192.168.1.20")));
+        check(TvHome.Member.of(new JSONObject().put("tv", "x").put("port", 0)) == null, "port 0 refused");
+        check(TvHome.Member.of(new JSONObject().put("tv", "x").put("port", 70000)) == null, "port 70000 refused");
+        a.add(new TvHome.Member("pp", "P", "192.168.1.9", 99999, false, 0));
+        a.saw("bb", "192.168.1.21", 0);
+        a.saw("bb", "10.-5.0.0", 7084);
+        a.saw("bb", "١٠.0.0.1", 7084);
+        check(a.members().size() == 1 && a.members().get(0).host.equals("192.168.1.20"), "bad ports and hosts change nothing");
+        a.join(fill(32, 2), "h2", list(member("ee", "192.168.1.5"), new TvHome.Member("ff", "F", "192.168.1.6", 0, false, 0), member("ee", "192.168.1.7")));
+        check(a.members().size() == 1 && a.members().get(0).host.equals("192.168.1.5"), "join: bad port dropped, one member per id");
+        for (String bad : new String[] {"10.-5.0.0", "10.0.0", "10.0.0.1.2", "10.0.0.256", "a.b.c.d", ""}) {
+            try { a.send(new TvHome.Member("bb", "B", bad, 7084, false, 0), "places", new JSONObject()); check(false, bad + " refused"); } catch (java.io.IOException expected) { }
+        }
+        try { a.send(new TvHome.Member("bb", "B", "192.168.1.5", 0, false, 0), "places", new JSONObject()); check(false, "port 0"); } catch (java.io.IOException expected) { }
+        try { a.send(new TvHome.Member("bb", "B", "192.168.1.5", 70000, false, 0), "places", new JSONObject()); check(false, "port 70000"); } catch (java.io.IOException expected) { }
     }
 
     // A one-shot TV: reads one request, answers with `reply` built from the opened body.
     interface Reply { String of(JSONObject opened) throws Exception; }
+
+    static boolean noLength, holdOpen, reflect;
 
     static ServerSocket serve(final byte[] key, final Reply reply, final int status, final String[] seenPath) throws Exception {
         final ServerSocket ss = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"));
@@ -204,10 +322,13 @@ public final class TvHomeTest {
                     String hex = all.substring(head).trim();
                     Seal.Opened o = Seal.open(key, hex, System.currentTimeMillis(), new Seal.Seen());
                     OutputStream out = s.getOutputStream();
-                    String body = status == 200 && o.status == Seal.OK ? reply.of(o.body) : "";
+                    String body = status == 200 && o.status == Seal.OK && !reflect ? reply.of(o.body) : "";
                     String line = status == 200 && o.status != Seal.OK ? "500 Bad" : status == 200 ? "200 OK" : status + " X";
-                    out.write(("HTTP/1.1 " + line + "\r\nContent-Length: " + body.length() + "\r\nConnection: close\r\n\r\n" + body).getBytes("ISO-8859-1"));
+                    if (reflect) body = hex;
+                    String lenHead = noLength || status == 204 && holdOpen ? "" : "Content-Length: " + body.length() + "\r\n";
+                    out.write(("HTTP/1.1 " + line + "\r\n" + lenHead + (holdOpen ? "" : "Connection: close\r\n") + "\r\n" + body).getBytes("ISO-8859-1"));
                     out.flush();
+                    if (holdOpen) Thread.sleep(3000);
                 } catch (Exception ignored) {
                 }
             }
@@ -270,6 +391,80 @@ public final class TvHomeTest {
         }
     }
 
+    static void sendEdges() throws Exception {
+        TvHome.allowLoopback = true;
+        try {
+            final byte[] key = fill(32, 7);
+            TvHome a = TvHome.at(tmp());
+            a.join(key, "h", new ArrayList<TvHome.Member>());
+            final String[] path = new String[1];
+            Reply ok = new Reply() { public String of(JSONObject o) throws Exception { return Seal.seal(key, "bb", System.currentTimeMillis(), new JSONObject().put("x", 1)); } };
+
+            noLength = true;
+            ServerSocket ss = serve(key, ok, 200, path);
+            check(a.send(new TvHome.Member("bb", "B", "127.0.0.1", ss.getLocalPort(), false, 0), "places", new JSONObject()).getInt("x") == 1, "no Content-Length: read to the end");
+            ss.close();
+            noLength = false;
+
+            holdOpen = true;
+            ss = serve(key, ok, 204, path);
+            long t0 = System.currentTimeMillis();
+            check(a.send(new TvHome.Member("bb", "B", "127.0.0.1", ss.getLocalPort(), false, 0), "gone", new JSONObject()) == null, "204 without headers is null");
+            check(System.currentTimeMillis() - t0 < 2000, "and at once, not at the end of the connection");
+            ss.close();
+            holdOpen = false;
+
+            reflect = true;
+            ss = serve(key, ok, 200, path);
+            try {
+                a.send(new TvHome.Member("bb", "B", "127.0.0.1", ss.getLocalPort(), false, 0), "places", new JSONObject());
+                check(false, "our own message coming back is refused");
+            } catch (java.io.IOException expected) {
+            }
+            ss.close();
+            reflect = false;
+
+            // an answer from another TV than the one asked
+            ss = serve(key, ok, 200, path);
+            try {
+                a.send(new TvHome.Member("zz", "Z", "127.0.0.1", ss.getLocalPort(), false, 0), "places", new JSONObject());
+                check(false, "an answer from another tv is refused");
+            } catch (java.io.IOException expected) {
+            }
+            ss.close();
+
+            // a server that drips: the whole answer has a deadline
+            final ServerSocket drip = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"));
+            Thread th = new Thread(new Runnable() {
+                public void run() {
+                    try (Socket s = drip.accept()) {
+                        s.getInputStream().read(new byte[4096]);
+                        OutputStream out = s.getOutputStream();
+                        out.write("HTTP/1.1 200 OK\r\nContent-Length: 1000\r\n\r\n".getBytes("ISO-8859-1"));
+                        for (int i = 0; i < 100; i++) { out.write('a'); out.flush(); Thread.sleep(100); }
+                    } catch (Exception ignored) {
+                    }
+                }
+            });
+            th.setDaemon(true);
+            th.start();
+            TvHome.deadlineMs = 700;
+            t0 = System.currentTimeMillis();
+            try {
+                a.send(new TvHome.Member("bb", "B", "127.0.0.1", drip.getLocalPort(), false, 0), "places", new JSONObject());
+                check(false, "a dripping TV hits the deadline");
+            } catch (java.io.IOException expected) {
+                check(expected.getMessage().contains("isn't answering"), "plain reason: " + expected.getMessage());
+            }
+            check(System.currentTimeMillis() - t0 < 2000, "within the deadline");
+            drip.close();
+        } finally {
+            TvHome.allowLoopback = false;
+            TvHome.deadlineMs = 10_000;
+            noLength = holdOpen = reflect = false;
+        }
+    }
+
     static void sendRefusals() throws Exception {
         TvHome a = TvHome.at(tmp());
         try {
@@ -299,7 +494,13 @@ public final class TvHomeTest {
         forgetMakesNewKey();
         brokenFileSetAside();
         codeExpiresAndTries();
+        threeAnswersClose();
+        sharedFile();
+        threadsLoseNothing();
+        failedSaveKeepsState();
+        badPortsAndHosts();
         sendRoundTrip();
+        sendEdges();
         sendRefusals();
         System.out.println("TvHomeTest ok (" + checks + " checks)");
     }
