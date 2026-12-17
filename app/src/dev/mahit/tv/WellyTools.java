@@ -152,6 +152,9 @@ final class WellyTools {
             }
             tools.put(tool("move_to_tv", "Move what's playing to another TV in the house (\"move this to the bedroom\"): it pauses here and "
                     + "carries on there, in the same app at the same point where that app allows it.", "tv:string:Which TV, as they said it (bedroom, kitchen…)"));
+            tools.put(tool("continue_here", "Carry on here what this person was watching on another TV in the house (\"continue here\", "
+                    + "\"carry on from the living room\"): that TV pauses and it plays here from the same point. The same as OK on the offer "
+                    + "on the home screen.", "tv:string:Which TV it was on, if they say (living room, bedroom…)"));
             tools.put(tool("launch_app", "Open an app on the TV.", "!name:string:The app's name"));
             tools.put(tool("input", "Switch to an input.", "!name:string:HDMI 1, HDMI 2…, or Live TV"));
             tools.put(tool("sleep_timer", "Turn the TV off after some minutes; 0 cancels.", "!minutes:integer:Minutes"));
@@ -243,7 +246,8 @@ final class WellyTools {
                 case "watch_tab": return watchTab();   // DuoRemote's Watch tab; not in schema()
                 case "lights_state": return lightsState();   // Phone Remote's Lights card; not in schema()
                 case "wake_info": return wakeInfo();   // DuoRemote's Turn On button; not in schema()
-                case "play_here": return playHere(a.optString("app"), a.optString("title"), a.optString("link"), a.optLong("position_ms"));   // another TV's move_to_tv; not in schema()
+                case "play_here": return playHere(a.optString("app"), a.optString("title"), a.optString("link"), a.optLong("position_ms"));   // DuoRemote's Keep Watching; not in schema()
+                case "continue_here": return continueHere(a.optString("tv"));
                 case "home": {
                     Result r = new Result(HomeAssistant.command(context, a.optString("action", "list"), a.optString("name"),
                             a.optDouble("value", 0), a.optString("mode")).toString());
@@ -1916,17 +1920,21 @@ final class WellyTools {
         return r;
     }
 
-    // MARK: - Move to another TV (MoveTv)
+    // MARK: - Continue on any TV (Handoff): move_to_tv, continue_here, play_here
 
     private Result moveToTv(String tv) throws Exception {
-        List<MoveTv.Target> all = MoveTv.targets(Secrets.get(context, MoveTv.SECRET));
-        if (all.isEmpty()) return error("no other TV is set up: send its Phone Remote address with tools/send_key.py <IP> move_to");
-        MoveTv.Target t = MoveTv.pick(all, tv);
+        TvHome home = TvHome.at(context.getFilesDir());
+        List<TvHome.Member> all = home.members();
+        if (home.key() == null || all.isEmpty()) return error("no other TV is paired: pair one in Settings, System, Other TVs");
+        TvHome.Member t = MoveTv.pick(all, tv);
         if (t == null) {
             List<String> names = new ArrayList<>();
-            for (MoveTv.Target x : all) names.add(x.name);
+            for (TvHome.Member x : all) names.add(x.name);
             return error("which TV? " + TextUtils.join(", ", names));
         }
+        if (t.web) return error(t.name + " can't be sent to (an LG or Samsung TV can't listen): open Welly there and it offers this instead");
+        ProfileManager.Profile who = ProfileManager.current(context);
+        if (ProfileManager.locked(context) || who.guest()) return error("choose your profile on this TV first");
         MediaController mc;
         try {
             mc = session();
@@ -1934,42 +1942,48 @@ final class WellyTools {
             return error("Now Playing is off in Settings, so I can't see what's playing");
         }
         if (mc == null) return error("nothing is playing");
-        String pkg = mc.getPackageName(), title = "";
+        Offers.Place p = new Offers.Place();
+        p.tv = home.tvId();
+        p.tvName = home.name(Prefs.tvName());
+        p.profile = Offers.profileKey(who.name);
+        p.role = who.role;
+        p.pkg = p.app = mc.getPackageName();
+        p.family = Offers.family(p.pkg);
+        p.exact = Offers.exact(p.family);
         MediaMetadata md = mc.getMetadata();
         if (md != null) {
             CharSequence ti = md.getText(MediaMetadata.METADATA_KEY_TITLE);
             if (TextUtils.isEmpty(ti)) ti = md.getText(MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
-            title = ti == null ? "" : ti.toString().trim();
+            p.title = ti == null ? "" : ti.toString().trim();
+            p.dur = Math.max(0, md.getLong(MediaMetadata.METADATA_KEY_DURATION));
         }
-        long at = position(mc.getPlaybackState(), android.os.SystemClock.elapsedRealtime());
-        String link = "";
-        if (WatchNext.allowed(context)) {   // the app's own "resume this episode" link, when it keeps one
-            WatchNext.Item best = null;
-            for (WatchNext.Item w : WatchNext.load(context)) {
-                if (!pkg.equals(w.pkg)) continue;
-                if (best == null || w.title != null && w.title.equalsIgnoreCase(title)) best = w;
-            }
-            if (best != null && best.intent != null) {
-                link = best.intent;
-                if (at <= 0) at = best.position;
-            }
+        p.pos = Math.max(0, position(mc.getPlaybackState(), android.os.SystemClock.elapsedRealtime()));
+        try {
+            android.content.pm.PackageManager pm = context.getPackageManager();
+            p.app = pm.getApplicationLabel(pm.getApplicationInfo(p.pkg, 0)).toString();
+        } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
         }
+        WatchNext.Item same = WatchNext.allowed(context) ? Handoff.resumeFrom(WatchNext.load(context), p.pkg, p.title) : null;
+        if (same != null) {   // the app's own "resume this episode" link, when it keeps one
+            if (p.title.isEmpty() && same.title != null) p.title = same.title;
+            if (p.pos <= 0) p.pos = same.position;
+            if (same.intent != null) p.link = same.intent;
+        }
+        p.at = System.currentTimeMillis();
         MediaController.TransportControls controls = mc.getTransportControls();
         controls.pause();
         JSONObject there;
         try {
-            there = new JSONObject(MoveTv.call(t, "play_here", new JSONObject().put("app", pkg).put("title", title)
-                    .put("link", link).put("position_ms", Math.max(0, at)).toString()));
-        } catch (IOException | JSONException e) {
+            there = Handoff.send(context, t, "play_here", new JSONObject().put("place", p.json()));
+        } catch (IOException e) {
             controls.play();   // nothing moved: carry on here
             return error(t.name + ": " + e.getMessage());
         }
-        if (there.optBoolean("failed")) {
+        if (there == null || !there.optBoolean("ok")) {
             controls.play();
-            JSONObject why = there.optJSONObject("result");
-            return error(t.name + ": " + (why == null ? "it couldn't" : why.optString("error", "it couldn't")));
+            return error(t.name + ": " + Handoff.why(there == null ? "" : there.optString("error")));
         }
-        Result r = new Result(new JSONObject().put("moved_to", t.name).put("title", title).put("there", there.opt("result")).toString());
+        Result r = new Result(new JSONObject().put("moved_to", t.name).put("title", p.title).toString());
         r.acted = true;
         return r;
     }
@@ -1998,7 +2012,7 @@ final class WellyTools {
             if (label != null && AppLock.shown(context, pkg)) apps.put(new JSONObject().put("name", label).put("pkg", pkg));
         }
         JSONArray tvs = new JSONArray();
-        for (MoveTv.Target t : MoveTv.targets(Secrets.get(context, MoveTv.SECRET))) tvs.put(t.name);
+        for (TvHome.Member m : TvHome.at(context.getFilesDir()).members()) if (!m.web) tvs.put(m.name);   // LG and Samsung can't listen
         return new Result(new JSONObject().put("keep_watching", keep).put("apps", apps).put("tvs", tvs).toString());
     }
 
@@ -2012,44 +2026,166 @@ final class WellyTools {
         return Math.max(0, p);
     }
 
-    /** Another TV's move_to_tv: open the app (at its resume link where it gave one), then seek to the point once it plays. */
-    private Result playHere(String pkg, String title, String link, long at) throws Exception {
-        if (!pkg.matches("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+") || HomeApps.launchIntent(context.getPackageManager(), pkg) == null) {
-            return error("that app isn't on this TV");
+    /** Not now's list, in the profile's own preferences (Offers.NotNow). */
+    static final String NOT_NOW = "handoffNotNow";
+
+    /**
+     * The place another TV offers here now for whoever is signed in, from the TV `tv` names when one is said, or null:
+     * Continue from Other TVs on, an app of its family here that this profile may open, not hidden from Continue
+     * Watching, not dismissed (Not now). Reads files: never on the main thread.
+     */
+    static Offers.Place offer(Context c, String tv) {
+        if (!Prefs.handoffOffer() || ProfileManager.locked(c)) return null;
+        TvHome home = TvHome.at(c.getFilesDir());
+        if (home.key() == null) return null;
+        long now = System.currentTimeMillis();
+        List<Offers.Place> held = Handoff.parse(Handoff.held(c), now);
+        if (tv != null && !tv.trim().isEmpty()) {
+            TvHome.Member m = MoveTv.pick(home.members(), tv);
+            List<Offers.Place> there = new ArrayList<>();
+            for (Offers.Place p : held) if (m != null && p.tv.equals(m.tv)) there.add(p);
+            held = there;
         }
-        HomeApps.Item item = HomeApps.app(pkg, title.isEmpty() ? pkg : title);
-        if (AppLock.needs(context, item)) return error("that app is locked on this TV");
-        android.content.Intent resume = MoveTv.resume(link, pkg);
-        boolean opened = resume != null && resume.resolveActivity(context.getPackageManager()) != null && onMain(() -> {
+        java.util.Set<String> families = new java.util.HashSet<>(), hidden = new java.util.HashSet<>(), notNow = new java.util.HashSet<>();
+        for (String[] app : HomeApps.launchable(c)) if (AppLock.shown(c, app[0])) families.add(Offers.family(app[0]));
+        for (String s : Prefs.watchHidden()) {   // pkg|title|when: hidden until played again after that
+            int a = s.indexOf('|'), b = s.lastIndexOf('|');
+            if (a <= 0 || b <= a) continue;
+            Offers.Place k = new Offers.Place();
+            k.family = Offers.family(s.substring(0, a));
+            k.title = s.substring(a + 1, b);
+            long when;
+            try {
+                when = Long.parseLong(s.substring(b + 1));
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            boolean again = false;
+            for (Offers.Place p : held) again |= p.titleKey().equals(k.titleKey()) && p.at > when;
+            if (!again) hidden.add(k.titleKey());
+        }
+        ProfileManager.Profile who = ProfileManager.current(c);
+        android.content.SharedPreferences prefs = ProfileManager.prefs(c, who);
+        List<Offers.NotNow> dismissed = Offers.notNow(prefs.getString(NOT_NOW, ""));
+        if (Offers.sift(dismissed, held, notNow)) prefs.edit().putString(NOT_NOW, Offers.save(dismissed)).apply();
+        return Offers.pick(held, home.tvId(), who.name, who.role, families, notNow, hidden, now);
+    }
+
+    /** Not now on `p`: it isn't offered to this profile again until it's played again (Offers.sift). */
+    static void notNow(Context c, Offers.Place p) {
+        android.content.SharedPreferences prefs = ProfileManager.prefs(c, ProfileManager.current(c));
+        prefs.edit().putString(NOT_NOW, Offers.save(Offers.dismiss(Offers.notNow(prefs.getString(NOT_NOW, "")), p))).apply();
+    }
+
+    /** Welly's and Claude's continue_here: the same as OK on the offer (R12). */
+    private Result continueHere(String tv) {
+        Offers.Place p = offer(context, tv);
+        if (p == null) {
+            if (!Prefs.handoffOffer()) return error("Continue from Other TVs is off in Settings");
+            return error(tv == null || tv.trim().isEmpty() ? "nothing to continue from another TV" : "nothing to continue from " + tv.trim());
+        }
+        return take(p);
+    }
+
+    /**
+     * The one way a place from another TV is taken (OK on the offer, continue_here): that TV pauses it and says where
+     * it is now (1.5 s at most, else the place as held), it opens here, and once it plays the others hear it was taken.
+     * Off the main thread.
+     */
+    Result take(Offers.Place p) {
+        Offers.Place t = Handoff.take(context, p);
+        return playPlace(t, () -> Handoff.took(context, t, t != p));
+    }
+
+    /** DuoRemote's play_here (Keep Watching on this TV): the same way in as a place from another TV. */
+    private Result playHere(String pkg, String title, String link, long at) throws Exception {
+        if (!pkg.matches("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")) return error("that app isn't on this TV");
+        Offers.Place p = new Offers.Place();
+        p.pkg = pkg;
+        p.family = Offers.family(pkg);
+        p.title = title;
+        p.link = link;
+        p.pos = Math.max(0, at);
+        return playPlace(p, null);
+    }
+
+    /**
+     * Opens a place here: only in its own app (the family's, installed here), only if this profile may open it, with
+     * App Lock's passcode first where it asks; at the app's own resume link when it gave one (never another app), then
+     * a jump to its point once that app plays. `played` runs once it plays (at once if this TV can't watch sessions).
+     * Every refusal has `say`: one plain line to show. Off the main thread.
+     */
+    Result playPlace(Offers.Place p, Runnable played) {
+        if (ProfileManager.locked(context)) return plain("\"Who's Watching?\" is showing: someone picks their profile first",
+                Ui.tr("Choose a profile first."));
+        String[] here = app(context, p);
+        String pkg = here[0], name = here[1];
+        android.content.pm.PackageManager pm = context.getPackageManager();
+        if (pkg == null) return plain(name + " isn't on this TV", Ui.trf("{app} isn’t on this TV.", "app", name));
+        if (!AppLock.shown(context, pkg)) return plain(name + " isn't allowed for this profile", Ui.trf("{app} isn’t allowed on this profile.", "app", name));
+        HomeApps.Item item = HomeApps.app(pkg, name);
+        item.title = p.title.isEmpty() ? null : p.title;
+        boolean asks = AppLock.needs(context, item);
+        android.content.Intent resume = asks ? null : MoveTv.resume(p.link, pkg);
+        boolean linked = resume != null && resume.resolveActivity(pm) != null && onMain(() -> {
             activity.startActivity(resume);
             return true;
         });
-        if (!opened && !open(item)) return error("the app didn't open");
-        if (at > 5000) {
-            Thread seek = new Thread(() -> seekWhenPlaying(pkg, at), "move-seek");
-            seek.setDaemon(true);
-            seek.start();
+        if (!linked && !open(item)) return plain(name + " didn't open", Ui.trf("{app} didn’t open.", "app", name));
+        String opened = pkg;
+        long at = p.pos;
+        Thread seek = new Thread(() -> whenPlaying(opened, at, played), "move-seek");
+        seek.setDaemon(true);
+        seek.start();
+        try {
+            Result r = new Result(new JSONObject().put("opened", pkg).put("resume_link", linked).put("seeking_to_ms", at > 5000 ? at : 0).toString());
+            r.acted = true;
+            return r;
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
         }
-        Result r = new Result(new JSONObject().put("opened", pkg).put("resume_link", opened).put("seeking_to_ms", at > 5000 ? at : 0).toString());
-        r.acted = true;
+    }
+
+    /** The app here that opens `p`: its own package, else one of its family; and that app's name. {null, name}: none. */
+    static String[] app(Context c, Offers.Place p) {
+        String pkg = null, label = p.app;
+        android.content.pm.PackageManager pm = c.getPackageManager();
+        if (p.pkg.matches("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+") && HomeApps.launchIntent(pm, p.pkg) != null) pkg = p.pkg;
+        for (String[] app : HomeApps.launchable(c)) {
+            if (pkg == null && Offers.family(app[0]).equals(p.family)) pkg = app[0];
+            if (app[0].equals(pkg)) label = app[1];
+        }
+        return new String[] {pkg, label.isEmpty() ? p.family : label};
+    }
+
+    private static Result plain(String english, String say) {
+        Result r = error(english);
+        r.say = say;
         return r;
     }
 
-    /** Up to 30 s for the app's session to play, then a jump to `at` (Now Playing must be on here; else it starts where the app does). */
-    private void seekWhenPlaying(String pkg, long at) {
+    /**
+     * Up to 30 s (a minute when a passcode may be typed first) for the app's session to play, then a jump to `at` when
+     * it's over 10 s away (Now Playing must be on here; else it starts where the app does), then `played`.
+     */
+    private void whenPlaying(String pkg, long at, Runnable played) {
         try {
             MediaSessionManager m = context.getSystemService(MediaSessionManager.class);
-            for (int i = 0; i < 30; i++) {
+            for (int i = 0; i < 60; i++) {
                 Thread.sleep(1000);
                 for (MediaController mc : m.getActiveSessions(NowPlaying.component(context))) {
                     PlaybackState s = mc.getPlaybackState();
                     if (!pkg.equals(mc.getPackageName()) || s == null || s.getState() != PlaybackState.STATE_PLAYING) continue;
                     long here = position(s, android.os.SystemClock.elapsedRealtime());
-                    if (Math.abs(here - at) > 10_000) mc.getTransportControls().seekTo(at);   // a resume link may already be there
+                    if (at > 5000 && Math.abs(here - at) > 10_000) mc.getTransportControls().seekTo(at);   // a resume link may already be there
+                    if (played != null) played.run();
                     return;
                 }
             }
-        } catch (SecurityException | InterruptedException e) {
+        } catch (SecurityException e) {   // sessions can't be watched here: the app opened, which is all that can be known
+            AppLog.w("move: no seek (" + e.getClass().getSimpleName() + ")");
+            if (played != null) played.run();
+        } catch (InterruptedException e) {
             AppLog.w("move: no seek (" + e.getClass().getSimpleName() + ")");
         }
     }

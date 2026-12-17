@@ -173,6 +173,8 @@ final class WellyWords {
         on("(?:open |show |go to )(?:the |welly'?s )?(?:settings)|settings", m -> new Call("open_screen", "screen", "settings"));
         on("(?:open |show |start |go )?(?:to )?(?:the )?(home|home screen|all apps|recent apps|recents|lyrics|control cent(?:er|re)|quick panel|screen ?saver)", m -> new Call("open_screen", "screen", screen(m.group(1))));
         on("move (?:this|it) to (?:the |my )?(.+)", m -> new Call("move_to_tv", "tv", m.group(1)));
+        on("(?:continue|carry on)(?: watching)? here", m -> new Call("continue_here"));
+        on("(?:continue|carry on)(?: watching)?(?: what i was watching)? (?:from|in) (?:the |my )?(.+)", m -> new Call("continue_here", "tv", m.group(1)));
         on("(?:open |switch to |go to |change to )?(?:the )?(hdmi ?\\d|live tv|av)(?: input)?", m -> new Call("input", "name", m.group(1)));
         on("(?:close|quit|exit|kill) (.+)", m -> new Call("close_app", "name", m.group(1)));
         on("(?:open|launch|start|go to) (?:the )?(.+?)(?: app)?", m -> new Call("launch_app", "name", m.group(1)));

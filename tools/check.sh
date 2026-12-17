@@ -110,7 +110,7 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.AmbientTest   # ambience: effect per weather, sun tint phase
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.RemindersTest   # Welly's reminders: when a phrase means, the list
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.KidsTest   # Kids mode: the lock file, which shows are posters
-  java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.MoveTvTest   # Move to another TV: the move_to setting, which TV
+  java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.MoveTvTest   # Move to another TV: private addresses, which of the home's TVs
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.PerformanceTest   # the self-check: lite, the weekly measurement, the setting
   # The weather parser: android.jar's org.json is only stubs on a plain JVM, so tools/testjson's stands in, ahead of it.
   javac -d "$watch_classes/json" tools/testjson/org/json/*.java tools/testjson/android/os/*.java tools/testjson/android/util/*.java

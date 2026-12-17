@@ -97,6 +97,8 @@ public final class WellyWordsTest {
             {"open the control center", "open_screen screen=quick_panel"}, {"start the screensaver", "open_screen screen=screensaver"},
             {"open wifi settings", "settings page=wifi"}, {"dark mode", "change_setting key=appearance.theme value=dark"}, {"lock the tv", "tv_lock"},
             {"play rain sounds", "tv_sounds sound=rain"}, {"turn off the rain", "tv_sounds sound=off"}, {"move this to the bedroom", "move_to_tv tv=bedroom"},
+            {"continue here", "continue_here"}, {"carry on from the living room", "continue_here tv=living room"},
+            {"continue what I was watching in the bedroom", "continue_here tv=bedroom"}, {"carry on watching here", "continue_here"},
             // several
             {"pause and turn the lights on", "music action=pause | lights on=true"},
             {"open Netflix and turn off the lights", "launch_app name=netflix | lights on=false"},

@@ -277,6 +277,7 @@ public final class McpTest {
         check(McpTools.someones("tv_set_setting", bare) && McpTools.someones("tv_undo", bare) && McpTools.someones("tv_show_setting", bare)
                 && McpTools.someones("tv_dock", new JSONObject().put("action", "add")) && !McpTools.someones("tv_dock", new JSONObject().put("action", "get"))
                 && !McpTools.someones("tv_get_setting", bare) && !McpTools.someones("tv_volume", bare) && !McpTools.someones("tv_lock", bare), "locked: no settings");
+        check(McpTools.someones("tv_continue_here", bare), "locked: nobody's show carried on");
         System.out.println("McpTest: " + checks + " checks passed (find " + hits + "/" + golden.length + (misses.length() > 0 ? ", missed" + misses : "") + ")");
     }
 }

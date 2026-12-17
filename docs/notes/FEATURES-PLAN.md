@@ -39,7 +39,7 @@ Scores (NFL, NCAA Football, Premier League, La Liga, Serie A, Bundesliga, Champi
    it over any app for 20 s. Matter: Home Assistant's Matter integration turns each device into a light or switch
    entity. A real Matter controller in the APK would need Google's Play services SDK or the CHIP stack, which this
    no-library app can't carry. Untested here: no doorbell, AC or Matter device in the house yet.
-4. **Move.** The other TV's Phone Remote address goes in with `send_key.py move_to` (it holds a secret). Welly's
+4. **Move.** The other TVs are the ones paired in Settings › System › Other TVs (`TvHome`, in place of the old Phone Remote address key). Welly's
    `move_to_tv` tool and a Control Center button. Without a Watch Next link the app opens on the other TV and Welly
    searches for the title there.
 5. **DuoRemote.** Built with Xcode 27.2; checked in the iPhone Duo simulator.

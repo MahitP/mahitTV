@@ -22,9 +22,6 @@ arrived (never for the key itself). Android 9 and newer: adb's `content write` i
                    tier is far more than the card's few hundred requests a day). Checked with TomTom first.
   commute_from     Where the Commute card starts in the morning (your home's street address, one line).
   commute_to       Where it goes (work or school). After noon the card shows the way back.
-  move_to          The other Wellys that "move this to the bedroom" carries on on: Name=<its Phone Remote address>,
-                   separated by ; (Bedroom=http://192.168.1.51:7070/<secret>; Kitchen=...). Each runs that TV, so it's a
-                   key too. Phone Remote must be on there.
 """
 import getpass
 import json
@@ -38,7 +35,7 @@ import urllib.error
 import urllib.request
 
 URI = 'content://dev.mahit.tv.secrets/'
-NAMES = ('immich_api_key', 'home_assistant_token', 'ical_url', 'tomtom_key', 'commute_from', 'commute_to', 'move_to')
+NAMES = ('immich_api_key', 'home_assistant_token', 'ical_url', 'tomtom_key', 'commute_from', 'commute_to')
 SERIAL = []   # -s <ip>:5555 once connected, so a phone or another TV on adb doesn't get in the way
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -237,25 +234,8 @@ def check_address(address):
     return None
 
 
-def check_move_to(value):
-    """None when every part is Name=http://<private IPv4>:<port>/<32 hex> (as MoveTv.targets takes them), else why not."""
-    parts = [p.strip() for p in value.split(';') if p.strip()]
-    for p in parts:
-        name, _, url = p.partition('=')
-        m = re.fullmatch(r'http://(\d{1,3}(?:\.\d{1,3}){3})(?::\d{1,5})?/[0-9a-f]{32}/?', url.strip())
-        ok = bool(name.strip()) and m is not None
-        if ok:
-            a, b = (int(x) for x in m.group(1).split('.')[:2])
-            ok = a == 10 or (a == 172 and 16 <= b <= 31) or (a == 192 and b == 168)
-        if not ok:
-            return (f'"{name.strip() or p[:20]}" should be Name=http://<its IP>:<port>/<secret>, the Phone Remote address that '
-                    'TV shows (Settings > System > Phone Remote), on your home network.')
-    return None if parts else 'Give at least one TV: Bedroom=http://192.168.1.51:7070/<secret>.'
-
-
 CHECKS = {'immich_api_key': check_immich, 'home_assistant_token': check_home_assistant, 'ical_url': check_ical,
-          'tomtom_key': check_tomtom, 'commute_from': check_address, 'commute_to': check_address,
-          'move_to': check_move_to}
+          'tomtom_key': check_tomtom, 'commute_from': check_address, 'commute_to': check_address}
 
 
 def main():

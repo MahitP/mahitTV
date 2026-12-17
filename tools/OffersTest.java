@@ -134,6 +134,58 @@ public final class OffersTest {
         check(w.title.isEmpty() && w.link.isEmpty() && w.app.isEmpty(), "null is no text");
         check(!w.exact, "exact only where this TV knows the app is");
 
+        notNow();
+
         System.out.println("OffersTest: " + checks + " checks passed");
+    }
+
+    private static Set<String> sift(List<Offers.NotNow> l, Offers.Place... held) {
+        Set<String> out = new HashSet<String>();
+        Offers.sift(l, Arrays.asList(held), out);
+        return out;
+    }
+
+    /** R13: Not now stays through the same sitting and ends when the show is played again. */
+    private static void notNow() {
+        long M = 60_000L;
+        Offers.Place paused = p("a", "mahit", "netflix", "X", NOW - H);
+        List<Offers.NotNow> l = Offers.dismiss(new ArrayList<Offers.NotNow>(), paused);
+        check(sift(l, paused).contains(paused.key()), "dismissed: not offered");
+        check(pick(Arrays.asList(paused), ProfileManager.STANDARD, set("netflix"), sift(l, paused), set()) == null, "pick leaves it out");
+        Offers.Place older = p("a", "mahit", "netflix", "X", NOW - 2 * H);
+        check(sift(l, older).contains(older.key()), "an older report of it stays dismissed");
+        Offers.Place again = p("a", "mahit", "netflix", "X", NOW - H + M);
+        again.playing = true;
+        check(sift(l, again).isEmpty() && l.isEmpty(), "paused, then playing again: back, and forgotten");
+
+        Offers.Place play = p("a", "mahit", "netflix", "X", NOW - H);
+        play.playing = true;
+        l = Offers.dismiss(new ArrayList<Offers.NotNow>(), play);
+        Offers.Place beat = p("a", "mahit", "netflix", "X", NOW - H + M / 2);
+        beat.playing = true;
+        check(sift(l, beat).contains(beat.key()) && l.get(0).at == beat.at, "a heartbeat of the same sitting: still dismissed, followed");
+        Offers.Place stop = p("a", "mahit", "netflix", "X", NOW - H + 9 * M);
+        check(sift(l, stop).contains(stop.key()) && !l.get(0).playing, "that sitting's pause: still dismissed");
+        Offers.Place later = p("a", "mahit", "netflix", "X", NOW - H + 30 * M);
+        later.playing = true;
+        check(sift(l, later).isEmpty() && l.isEmpty(), "played again after the pause: back");
+
+        l = Offers.dismiss(new ArrayList<Offers.NotNow>(), play);
+        Offers.Place gap = p("a", "mahit", "netflix", "X", NOW - H + 11 * M);
+        gap.playing = true;
+        check(sift(l, gap).isEmpty(), "more than 10 minutes to the next report: another sitting");
+
+        l = Offers.dismiss(new ArrayList<Offers.NotNow>(), play);
+        Offers.Place other = p("b", "mahit", "netflix", "X", NOW);
+        check(sift(l, other).isEmpty() && l.size() == 1, "another TV's place is another key; the dismissal is kept");
+
+        l = new ArrayList<Offers.NotNow>();
+        for (int i = 0; i < 51; i++) l = Offers.dismiss(l, p("a", "mahit", "netflix", "T" + i, NOW - H + i));
+        check(l.size() == 50 && l.get(0).key.endsWith("|t1") && l.get(49).key.endsWith("|t50"), "at most 50, oldest out");
+        l = Offers.dismiss(l, p("a", "mahit", "netflix", "T5", NOW));
+        check(l.size() == 50 && l.get(49).at == NOW, "dismissed again: one entry, the newest");
+        List<Offers.NotNow> back = Offers.notNow(Offers.save(l));
+        check(back.size() == 50 && back.get(49).key.equals(l.get(49).key) && back.get(49).at == NOW, "saved and read back");
+        check(Offers.notNow("").isEmpty() && Offers.notNow("not json").isEmpty() && Offers.notNow(null).isEmpty(), "nothing saved");
     }
 }

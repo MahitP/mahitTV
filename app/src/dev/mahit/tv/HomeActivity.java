@@ -117,6 +117,7 @@ public class HomeActivity extends Activity {
         if (getIntent().getBooleanExtra(EXTRA_TIMES_UP, false)) home.timesUp();
         if (getIntent().hasExtra(EXTRA_UNLOCK)) home.askUnlock(getIntent().getStringExtra(EXTRA_UNLOCK), getIntent().getStringExtra(EXTRA_UNLOCK_URI));
         if (getIntent().getBooleanExtra(EXTRA_RECENTS, false)) home.showRecents();
+        if (getIntent().getBooleanExtra(EXTRA_PLAY_HERE, false)) home.playHere();
         // At power-on "Live TV" (#346): the first time the home screen comes up after a full start, in Welly mode.
         if (HomeMode.noteHomeShown(this) && SystemClock.elapsedRealtime() < 240_000 && "live".equals(Prefs.powerOn())) {
             org.json.JSONObject s = HomeMode.state(this);
@@ -195,6 +196,8 @@ public class HomeActivity extends Activity {
             return;
         }
         if (home != null) home.resume();
+        // Continue on any TV: :keys asks the other TVs what they're playing (it waits 10 s between rounds).
+        sendBroadcast(new Intent(Handoff.ASK).setPackage(HomeMode.PKG));
         Updates.tellOnce(this);   // an update the week's check got ready: said once
     }
 
@@ -244,6 +247,10 @@ public class HomeActivity extends Activity {
         }
         if (intent.getBooleanExtra(EXTRA_LOCK, false)) {
             home.showLock();
+            return;
+        }
+        if (intent.getBooleanExtra(EXTRA_PLAY_HERE, false)) {
+            home.playHere();
             return;
         }
         if (intent.getBooleanExtra(EXTRA_RECENTS, false)) {

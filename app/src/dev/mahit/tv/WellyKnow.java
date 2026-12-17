@@ -169,7 +169,7 @@ final class WellyKnow {
         o.put("lights", lights == null || lights.length() == 0 ? "none set up" : lights);
         o.put("smart_home", HomeAssistant.offered() && HomeAssistant.hasEntities() ? "Home Assistant: the home tool lists it" : "Home Assistant isn't set up, so no AC or doorbell");
         JSONArray tvs = new JSONArray();
-        for (MoveTv.Target t : MoveTv.targets(Secrets.get(context, MoveTv.SECRET))) tvs.put(t.name);   // the name only: the rest is a key
+        for (TvHome.Member m : TvHome.at(context.getFilesDir()).members()) tvs.put(m.name);   // the name only
         o.put("other_tvs", tvs);
         JSONArray people = new JSONArray();
         for (ProfileManager.Profile p : ProfileManager.all(context)) people.put(p.name + (p.id.equals(who.id) ? " (watching now)" : ""));

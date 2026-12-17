@@ -1,9 +1,13 @@
 package dev.mahit.tv;
 
+import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -99,6 +103,85 @@ final class Offers {
             if (best == null || p.at > best.at) best = p;
         }
         return best;
+    }
+
+    // MARK: - Not now (kept in the profile's own preferences)
+
+    /** Longer than this between two reports of a show (heartbeats come every 30 s) is another sitting. */
+    static final long SITTING_MS = 10 * 60_000L;
+    private static final int MAX_NOT_NOW = 50;
+
+    /** A dismissed place: its key, and its `at` and `playing` as last seen in the sitting it was dismissed in. */
+    static final class NotNow {
+        final String key;
+        long at;
+        boolean playing;
+
+        NotNow(String key, long at, boolean playing) {
+            this.key = key;
+            this.at = at;
+            this.playing = playing;
+        }
+    }
+
+    /** `p` dismissed: one entry per key, the newest last, at most 50. */
+    static List<NotNow> dismiss(List<NotNow> l, Place p) {
+        List<NotNow> out = new ArrayList<NotNow>();
+        for (NotNow n : l) if (!n.key.equals(p.key())) out.add(n);
+        out.add(new NotNow(p.key(), p.at, p.playing));
+        while (out.size() > MAX_NOT_NOW) out.remove(0);
+        return out;
+    }
+
+    /**
+     * Adds to `out` the keys of `held` still dismissed. A newer report of the same sitting (within 10 minutes, after
+     * one that was playing) keeps it dismissed and is followed; played again after a pause, or another sitting, brings
+     * it back and its entry goes. True when `l` changed.
+     */
+    static boolean sift(List<NotNow> l, List<Place> held, Set<String> out) {
+        boolean changed = false;
+        for (Place p : held) {
+            for (Iterator<NotNow> it = l.iterator(); it.hasNext(); ) {
+                NotNow n = it.next();
+                if (!n.key.equals(p.key())) continue;
+                if (p.at <= n.at) {
+                    out.add(n.key);
+                } else if (n.playing && p.at - n.at <= SITTING_MS) {
+                    n.at = p.at;
+                    n.playing = p.playing;
+                    out.add(n.key);
+                    changed = true;
+                } else {
+                    it.remove();
+                    changed = true;
+                }
+            }
+        }
+        return changed;
+    }
+
+    static String save(List<NotNow> l) {
+        JSONArray a = new JSONArray();
+        try {
+            for (NotNow n : l) a.put(new JSONObject().put("key", n.key).put("at", n.at).put("playing", n.playing));
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+        return a.toString();
+    }
+
+    static List<NotNow> notNow(String saved) {
+        List<NotNow> out = new ArrayList<NotNow>();
+        try {
+            JSONArray a = new JSONArray(saved == null || saved.isEmpty() ? "[]" : saved);
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.optJSONObject(i);
+                if (o != null && !o.optString("key").isEmpty()) out.add(new NotNow(o.optString("key"), o.optLong("at"), o.optBoolean("playing")));
+            }
+        } catch (JSONException e) {
+            return new ArrayList<NotNow>();
+        }
+        return out;
     }
 
     /** Tell the other TVs when something changed, or every 30 s while playing. */

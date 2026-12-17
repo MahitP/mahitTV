@@ -27,19 +27,19 @@ import java.util.List;
  * lifted where it is, and a glass menu opens beside it (above it on the Dock, below it near the top): Edit Home
  * Screen (moves it) nearest the app, App Info, Require Passcode (App Lock), Remove App (red) farthest. Remove asks first
  * ("Delete “Netflix”?", Delete / Cancel); apps that came with the TV have no Remove row. A folder gets Edit Home Screen;
- * Kids mode only Hide on a show's poster. ↑ ↓ move, OK picks, Back closes (from the question, back to the menu).
+ * Kids mode only Hide on a show's poster; another TV's offer only Not Now. ↑ ↓ move, OK picks, Back closes (from the question, back to the menu).
  * While an app is lifted to be moved, Play/Pause (or holding OK) opens it with tvOS 9.2's moves instead (`showMove`):
  * New Folder, Move to “a folder” for each folder, Move to All Apps out of a folder, and Cancel (back to moving).
  * The screen is copied once when it opens (PixelCopy: a blurred 96 × 54 one, and the app's tile as it's drawn); frames
  * only move springs (no allocation in doFrame or onDraw).
  */
 final class AppMenuView extends View implements Choreographer.FrameCallback {
-    static final int MOVE = 1, INFO = 2, DELETE = 3, CANCEL = 4, HIDE = 5, LOCK = 6, NEW_FOLDER = 7, MOVE_OUT = 8;
+    static final int MOVE = 1, INFO = 2, DELETE = 3, CANCEL = 4, HIDE = 5, LOCK = 6, NEW_FOLDER = 7, MOVE_OUT = 8, NOT_NOW = 9;
     /** Move to the folder `MOVE_TO + i` (showMove's `into`). */
     static final int MOVE_TO = 100;
 
     interface Listener {
-        /** A row was picked: MOVE, INFO, LOCK, HIDE, DELETE once the question was answered; NEW_FOLDER, MOVE_TO + i, MOVE_OUT. */
+        /** A row was picked: MOVE, INFO, LOCK, HIDE, DELETE once the question was answered; NEW_FOLDER, MOVE_TO + i, MOVE_OUT; NOT_NOW. */
         void onChoice(int action, HomeApps.Item it);
 
         /** The menu is gone. */
@@ -57,7 +57,7 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
     private final List<Integer> rows = new ArrayList<>();
     private final List<String> labels = new ArrayList<>();
     private HomeApps.Item item;
-    private boolean night = true, posted, leaving, asking, deletable, kids, locked, lockable, above, ready, moving, newFolder, out;
+    private boolean night = true, posted, leaving, asking, deletable, kids, locked, lockable, above, ready, moving, newFolder, out, offer;
     private final List<String> into = new ArrayList<>();
     private int index, pending, generation;
     private long lastNanos;
@@ -98,7 +98,7 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
      * `kids`: Kids mode, only Hide (on a show's poster).
      */
     void show(HomeApps.Item it, RectF at, float radius, boolean deletable, boolean lockable, boolean locked, boolean kids) {
-        moving = false;
+        moving = offer = false;
         this.deletable = deletable;
         this.lockable = lockable;
         this.locked = locked;
@@ -110,8 +110,16 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
      * The moves for `it`, lifted and drawn at `at`: New Folder (`newFolder`), Move to each of `into` (folder names),
      * Move to All Apps (`out`: it came out of a folder), Cancel.
      */
+    /** Another TV's offer on the home screen (Continue on any TV), drawn from `at`: only Not Now. */
+    void showOffer(HomeApps.Item it, RectF at, float radius) {
+        moving = deletable = lockable = locked = kids = false;
+        offer = true;
+        present(it, at, radius);
+    }
+
     void showMove(HomeApps.Item it, RectF at, float radius, boolean newFolder, List<String> into, boolean out) {
         moving = true;
+        offer = false;
         this.newFolder = newFolder;
         this.into.clear();
         this.into.addAll(into);
@@ -201,6 +209,8 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
             for (int i = 0; i < into.size(); i++) rows.add(MOVE_TO + i);
             if (out) rows.add(MOVE_OUT);
             rows.add(CANCEL);
+        } else if (offer) {
+            rows.add(NOT_NOW);
         } else if (kids) {
             rows.add(HIDE);
         } else {
@@ -246,6 +256,7 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
             case INFO: return Ui.tr("App Info");
             case LOCK: return locked ? Ui.tr("Don’t Require Passcode") : Ui.tr("Require Passcode");
             case HIDE: return Ui.tr("Hide from Continue Watching");
+            case NOT_NOW: return Ui.tr("Not Now");
             case DELETE: return asking ? Ui.tr("Delete") : Ui.tr("Remove App");
             default: return Ui.tr("Cancel");
         }
@@ -567,6 +578,7 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
                 c.drawCircle(cx, cy + 0.42f * s, 0.13f * s, dot);
                 break;
             }
+            case NOT_NOW:
             case HIDE: {   // eye.slash
                 rowRect.set(cx - s, cy - 0.62f * s, cx + s, cy + 0.62f * s);
                 c.drawOval(rowRect, stroke);

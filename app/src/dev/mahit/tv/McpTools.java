@@ -114,6 +114,9 @@ final class McpTools implements Mcp.Host {
                 "!action:enum=set|list|cancel:What to do", "when:string:For set, in English: in 20 minutes, at 8 pm, tomorrow at 9 am",
                 "text:string:For set, what to remind them of; for cancel, a word from it, or all");
         add("tv_move_to_tv", "Move to Another TV", A, E, "Move what's playing to another WellyTV in the house.", "!tv:string:Which TV (bedroom, kitchen…)");
+        add("tv_continue_here", "Continue Here", A, E, "Carry on here what the person was watching on another WellyTV in the house: "
+                + "that TV pauses and this one plays it from the same point, as OK on the home screen's offer does.",
+                "tv:string:Which TV it was on (living room, bedroom…); leave out for the most recent");
         add("tv_say", "Say on the TV", A, E, "Show a short message on the TV (the home screen's notice, and Notifications).",
                 "!text:string:Up to 120 characters");
         add("tv_notifications", "Notifications", R, E, "The TV's latest notifications (reminders, the doorbell, updates, low batteries).");
@@ -199,10 +202,13 @@ final class McpTools implements Mcp.Host {
         return tools;
     }
 
-    /** Calls that change someone's settings or open them: refused while "Who's Watching?" shows (owner's choice, 2026-12-16). */
+    /**
+     * Calls that change someone's settings or open them, or carry on someone's show: refused while "Who's Watching?"
+     * shows (owner's choice, 2026-12-16).
+     */
     static boolean someones(String tool, JSONObject a) {
         switch (tool) {
-            case "tv_set_setting": case "tv_show_setting": case "tv_undo": return true;
+            case "tv_set_setting": case "tv_show_setting": case "tv_undo": case "tv_continue_here": return true;
             case "tv_dock": return !"get".equals(a.optString("action"));
             default: return false;
         }
@@ -236,6 +242,7 @@ final class McpTools implements Mcp.Host {
             case "tv_youtube": return welly("youtube", a);
             case "tv_reminder": return welly("reminder", a);
             case "tv_move_to_tv": return welly("move_to_tv", a);
+            case "tv_continue_here": return welly("continue_here", a);
             case "tv_say": return say(who, a.optString("text"));
             case "tv_notifications": return notifications();
             case "tv_profiles": return profiles();
