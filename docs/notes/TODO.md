@@ -280,6 +280,13 @@ Taken from every merged PR's "not seen on the TV", the plans and the notes. No n
 ### 11d. Ideas from what people hate about TV systems (TV-COMPLAINTS.md, 2026-12-16; after "Finish first")
 - [ ] **The owner picks** from eight, best first: Where's the Game, Simple Mode for a parent, a Privacy & Health report, Pick for Me, Tonight, Are You Using It?, a limit per app for kids, start on an HDMI input. None is built.
 
+### 11e. Continue on any TV (owner's wish 2026-12-16, spec approved 2026-12-17: docs/superpowers/specs/2026-12-17-continue-on-any-tv-design.md)
+Apple-style Handoff between every TV with Welly in the home: open Home on another TV and "Continue *Title* · from Living Room" is there, focused; one OK plays it and the other TV pauses with "Moved to … · Move back". Any number of TVs, paired once, home Wi-Fi only, encrypted. The owner asked for it before "Finish first" is done. Every TV needs Welly (LG and Samsung its web app, plus one Google TV, Android TV or Fire TV in the home).
+- [ ] **The build plan** (superpowers:writing-plans), then the build in the owner's personal build only: pairing and the home key, finding TVs, sealed messages, where each profile left off, the offer on Home, the Moved to banner, `move_to_tv` moved onto it (the Secret `move_to` retired), Settings › System › Other TVs, LG and Samsung as far as they allow.
+- [ ] **The check on the TCL** (the TV free, one evening, spec section 8): which apps' Watch Next entries Welly reads, whose links open the title cold and warm, which take a jump to the second and a pause, titles in their sessions, and whether a TCL in standby still answers on the Wi-Fi. The offer shows a time only for apps that pass.
+- [ ] **Two TVs together**: the TCL and a second TV with Welly (the bedroom TV or the Fire TV Stick): pair, continue both ways, Move back, a TV off while the other wakes.
+- [ ] **A real LG and Samsung** when one is at hand: the offer and OK there, LG's pause and front app.
+
 ### 12. The public build (keep this section last: new items go above it; owner's rule, 2026-12-14)
 
 Until the owner says the personal build is **finished**, every change goes only into their personal build: the code still goes to GitHub (a PR for big or important changes; small ones are committed on the Mac and go up with the next PR), and the build installed on their TCL is their own (`./build.sh` with `config.properties`, signed with `welly.keystore`). No public releases, version bumps or LG and Samsung listings until then; v2.0.2 stays the public version. When the owner says they're finished, the public build is made from that finished build:

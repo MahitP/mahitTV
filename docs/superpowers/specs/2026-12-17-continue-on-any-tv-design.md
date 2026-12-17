@@ -1,6 +1,6 @@
 # Continue on any TV: Handoff between the TVs of one home
 
-Written 2026-12-17. Not approved yet. Nothing here is built yet.
+Written 2026-12-17. The owner approved it the same day. Nothing here is built yet.
 
 The research behind it: `reports/Apple Handoff for TVs.md` in the owner's TV folder (outside this repo), from 2026-12-17.
 
