@@ -128,6 +128,8 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.OffersTest   # which place another TV offers
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/Spake2Test.java
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.Spake2Test   # pairing by a code of six arrows (SPAKE2)
+  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/TvHomeTest.java
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.TvHomeTest   # the home's key, its TVs, pairing limits, the message client
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/KeyKindTest.java
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.KeyKindTest   # keys and links sent from a phone
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.HistoryTest   # imported watch history
