@@ -34,6 +34,7 @@ final class Spake2 {
     private final BigInteger mine;
     private final byte[] idJ, idH;
     private byte[] tt;
+    private boolean received;
 
     Spake2(boolean joiner, String code, String idJ, String idH) {
         this(joiner, code, idJ, idH, randomSecret());
@@ -56,12 +57,15 @@ final class Spake2 {
 
     /** False when theirs is not a group element, or the exchange is degenerate; then the pairing is over. */
     boolean receive(byte[] theirs) {
+        if (received) throw new IllegalStateException("one exchange per object");
+        received = true;
         if (theirs == null || theirs.length == 0 || theirs.length > 256) return false;
         BigInteger v = new BigInteger(1, theirs);
         if (v.compareTo(BigInteger.ONE) <= 0 || v.compareTo(P.subtract(BigInteger.ONE)) >= 0) return false;
         if (!v.modPow(Q, P).equals(BigInteger.ONE)) return false;
         BigInteger unblinded = v.multiply(blind(!joiner).modPow(wInt, P).modInverse(P)).mod(P);
         if (unblinded.equals(BigInteger.ONE)) return false;
+        // shortcut: BigInteger.modPow isn't constant-time; fine for a one-off LAN pairing with 3 tries, upgrade if pairing ever goes over the internet.
         BigInteger k = unblinded.modPow(secret, P);
         byte[] x = joiner ? fixed(mine) : fixed(v), y = joiner ? fixed(v) : fixed(mine);
         tt = sha(lp(idJ), lp(idH), lp(x), lp(y), lp(fixed(k)), lp(w));

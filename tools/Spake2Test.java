@@ -22,6 +22,13 @@ public final class Spake2Test {
         return j.receive(h.message()) && h.receive(j.message());
     }
 
+    private static byte[] pad(BigInteger v) {
+        byte[] b = v.toByteArray(), out = new byte[256];
+        int n = Math.min(b.length, 256);
+        System.arraycopy(b, b.length - n, out, 256 - n, n);
+        return out;
+    }
+
     public static void main(String[] args) throws Exception {
         BigInteger p = p();
         check(p.bitLength() == 2048, "p is 2048 bits");
@@ -48,7 +55,7 @@ public final class Spake2Test {
         BigInteger[] bad = {BigInteger.ZERO, BigInteger.ONE, p.subtract(BigInteger.ONE), p, p.add(BigInteger.ONE), nonResidue};
         for (BigInteger v : bad) {
             Spake2 x = new Spake2(true, "UDLRUD", "J", "H");
-            byte[] raw = v.toByteArray();
+            byte[] raw = v.bitLength() <= 2048 ? pad(v) : v.toByteArray(); // p-1 and p fit 256 bytes: really reach the range check
             check(!x.receive(raw), "refused: " + v.toString(16).substring(0, Math.min(8, v.toString(16).length())));
         }
         check(!new Spake2(true, "UDLRUD", "J", "H").receive(new byte[0]), "empty refused");
@@ -56,6 +63,11 @@ public final class Spake2Test {
         // after unblinding the value is the identity: K would be 1
         Spake2 id = new Spake2(true, "UDLRUD", "J", "H", BigInteger.valueOf(3));
         check(!id.receive(Spake2.blinded(false, "UDLRUD", BigInteger.ONE)), "identity after unblinding refused");
+        Spake2 once = new Spake2(true, "UDLRUD", "J", "H");
+        check(!once.receive(pad(BigInteger.ONE)), "failed receive");
+        try { once.receive(h.message()); check(false, "second receive"); } catch (IllegalStateException e) { }
+        try { once.sessionKey(); check(false, "key after failure"); } catch (IllegalStateException e) { }
+        try { j.receive(h.message()); check(false, "second receive after success"); } catch (IllegalStateException e) { }
         try { new Spake2(true, "UDLRUD", "J", "H").myConfirm(); check(false, "confirm before receive"); } catch (IllegalStateException e) { }
 
         SecureRandom r = new SecureRandom();
