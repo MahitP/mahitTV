@@ -60,6 +60,7 @@ final class Seal {
 
     /** With a chosen nonce: tests and vectors only. */
     static String seal(byte[] key, String from, long now, JSONObject body, byte[] nonce) {
+        if (key == null || key.length != 32) throw new IllegalArgumentException("key must be 32 bytes");
         try {
             JSONObject plain = new JSONObject(body.toString()); // a copy: the caller's body stays as it was
             plain.put("from", from).put("at", now);
@@ -78,7 +79,7 @@ final class Seal {
 
     static Opened open(byte[] key, String hex, long now, Seen seen) {
         byte[] box = hex(hex);
-        if (box == null || box.length < 13 + 16 || box[0] != 1) return new Opened(BAD, null);
+        if (key == null || key.length != 32 || box == null || box.length < 13 + 16 || box[0] != 1) return new Opened(BAD, null);
         byte[] nonce = new byte[12];
         System.arraycopy(box, 1, nonce, 0, 12);
         JSONObject body;
@@ -88,7 +89,8 @@ final class Seal {
         } catch (Exception e) {
             return new Opened(BAD, null); // bad tag, wrong key, or not json
         }
-        if (Math.abs(now - body.optLong("at", Long.MIN_VALUE / 2)) > SKEW_MS) return new Opened(CLOCK, null);
+        if (!body.has("at") || !body.has("from")) return new Opened(BAD, null);
+        if (Math.abs(now - body.optLong("at")) > SKEW_MS) return new Opened(CLOCK, null);
         if (!seen.fresh(nonce, now)) return new Opened(REPLAY, null);
         return new Opened(OK, body);
     }
@@ -114,10 +116,14 @@ final class Seal {
         if (s == null || s.length() % 2 != 0) return null;
         byte[] b = new byte[s.length() / 2];
         for (int i = 0; i < b.length; i++) {
-            int hi = Character.digit(s.charAt(i * 2), 16), lo = Character.digit(s.charAt(i * 2 + 1), 16);
+            int hi = nibble(s.charAt(i * 2)), lo = nibble(s.charAt(i * 2 + 1));
             if (hi < 0 || lo < 0) return null;
             b[i] = (byte) (hi * 16 + lo);
         }
         return b;
+    }
+
+    private static int nibble(char c) { // ASCII only: Character.digit also takes other scripts' digits
+        return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
     }
 }
