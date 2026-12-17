@@ -77,8 +77,7 @@ goes off, and they keep it. Claude's call, stated to the owner on 2026-12-17; th
   person is playing, paused, stopped or the TV went off within the last 4 hours, and it's under 95 % watched. Never on
   power-on alone (the home screen showing for a profile is the signal), never auto-played.
 - **Several TVs:** one offer at a time, the most recent wins.
-- **Gone everywhere when:** the show plays again on the other TV after a pause (it's being watched there), another TV
-  takes it, it's finished (95 %), 4 hours pass, or the person says "Not now" (the hold menu, and Welly). A show
+- **Gone everywhere when:** another TV takes it, it's finished (95 %), 4 hours pass, or the person says "Not now" (the hold menu, and Welly). A show
   dismissed with Not now comes back only when it's played again.
 - **Time on the label only when sure:** "· 41:10 left" only for apps the TCL check (section 8) proved jump to the second;
   every other app gets the title alone and the app's own resume does the rest.
@@ -89,7 +88,7 @@ goes off, and they keep it. Claude's call, stated to the owner on 2026-12-17; th
 1. This TV asks the other TV for its place right now (a playing TV pauses first and answers with the position at that
    moment). If the other TV doesn't answer within 1.5 s, the last place it sent is used.
 2. It opens the app at the title (the app's own Watch Next link, only into that app: `MoveTv.resume`), with nothing of
-   Welly's in between; a slow app gets "Opening…" in the dynamic dot.
+   Welly's in between; a slow app gets "Opening on this TV…" as a toast.
 3. Once the app plays, it jumps to the place (as `play_here` does now), if more than 10 s away.
 4. If anything fails: one plain line ("Netflix isn't on this TV"), never a raw error; nothing changes on the other TV
    beyond the pause.
@@ -140,8 +139,10 @@ shared) and draws the spot.
   name. A few hundred bytes.
 
 ### Finding and pairing TVs
-- Found on the Wi-Fi by a UDP ask, the same way `Discovery` already answers `welly?` (one listener for both asks). The
-  answer says only "a Welly is here", its id and name: never what's playing.
+- Found on the Wi-Fi by a UDP ask on a port of its own (7083; `Discovery`'s 7081 stays Claude's, in `:home`), the way
+  `Discovery` answers `welly?`. The answer says only "a Welly is here", its id and name: never what's playing. A web app
+  can't send UDP, so LG and Samsung find a TV once by asking each address of their own network (`GET /handoff/hello`),
+  then get the list from it.
 - **Add a TV**: on the new TV, Add a TV lists the Wellys found; pick one, and that TV shows a code for 2 minutes
   (3 tries), written as six arrows; type it on the new TV with the arrows, as passcodes are typed (`PasscodePad`: many
   remotes have no number keys). Claude's call on the method: SPAKE2 on RFC 3526's 2048-bit
