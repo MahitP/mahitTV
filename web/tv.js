@@ -80,6 +80,9 @@ var TV = (function () {
   // The TV asks once to allow it; the key it gives back is kept. Newer firmware gives the page its own origin
   // (file://<app id>-webos), which the API refuses with 1008 "invalid origin": there our JS service (webos/service)
   // makes the call.
+  // READ_RUNNING_APPS (getForegroundAppInfo) and CONTROL_INPUT_MEDIA_PLAYBACK (media.controls/pause): LG's names, not yet tried on a TV.
+  var SSAP_PERMISSIONS = ['READ_INSTALLED_APPS', 'READ_RUNNING_APPS', 'CONTROL_INPUT_MEDIA_PLAYBACK'];
+  var TITLE_LAUNCH = {};
   var SSAP_KEY = 'fmtv.ssapKey', SSAP_REFUSED = 'fmtv.ssapRefused';
 
   /** One call to the remote control API; done(result) with null on failure. */
@@ -97,7 +100,7 @@ var TV = (function () {
     try { ws = new WebSocket('ws://127.0.0.1:3000'); } catch (e) { finish(null); return; }
     ws.onopen = function () {
       var payload = {forcePairing: false, pairingType: 'PROMPT',
-        manifest: {manifestVersion: 1, appVersion: '1.0', permissions: ['READ_INSTALLED_APPS']}};
+        manifest: {manifestVersion: 1, appVersion: '1.0', permissions: SSAP_PERMISSIONS}};
       if (key) payload['client-key'] = key;
       ws.send(JSON.stringify({type: 'register', id: 'register', payload: payload}));
     };
@@ -624,6 +627,24 @@ var TV = (function () {
       luna('luna://com.webos.applicationManager/launch', params ? {id: id, params: params} : {id: id}, function (res) {
         if (done) done(!!res);
       });
+    },
+
+    /**
+     * How an app takes a title at launch, by family: LG's contentTarget, Samsung's app control data. Empty until each is
+     * checked on a TV (design §7): null means the app just opens and its own account resume does the rest.
+     */
+    titleParams: function (fam, place) { var f = TITLE_LAUNCH[fam]; return f && place && place.link ? f(place) : null; },
+
+    /** LG: the app in front (its id), or '' when unknown; done(id). Only LG can say. */
+    foreground: function (done) {
+      if (!webos || !window.PalmSystem) { done(''); return; }
+      ssap('com.webos.applicationManager/getForegroundAppInfo', function (res) { done(res && res.appId || ''); });
+    },
+
+    /** LG: pauses what plays (media.controls/pause); done(ok). Samsung has no way to. */
+    pause: function (done) {
+      if (!webos || !window.PalmSystem) { done(false); return; }
+      ssap('media.controls/pause', function (res) { done(!!res); });
     },
 
     /** The antenna and HDMI inputs; `connected` when the TV says a device is on (when it tells). */

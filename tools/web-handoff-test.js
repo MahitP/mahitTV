@@ -184,5 +184,109 @@ async function pairing() {
   console.log('timing (node ' + process.version + '): one 2048-bit power ' + one + ' ms, a side\'s start ' + start + ' ms, a full pairing of both sides ' + pairMs + ' ms');
 }
 
+/* offerOnHome: the preview build in a real browser against a fake TV (hello, places, take, left_off) that speaks the sealed
+ * protocol with the web's own crypto. Home opens with the other TV's place focused; OK asks that TV to `take` it and opens
+ * the app; the app opened is told to the others (the app only); a home with no Google TV says so on the Other TVs page;
+ * the family table is the Java one; and in a browser nothing but the loopback stand-in is ever called. */
+async function offerOnHome() {
+  var http = require('http'), child = require('child_process'), assert = require('assert'), chromium = require('playwright').chromium;
+  var root = path.join(__dirname, '..'), site = path.join(root, 'out', 'webos');
+  var types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.ttf': 'font/ttf'};
+  child.execFileSync('python3', ['webos/build.py', '--preview', '--config', 'config.example.properties'], {cwd: root, stdio: 'ignore'});
+  var web = http.createServer(function (req, res) {
+    var file = path.join(site, decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html');
+    if (!file.startsWith(site) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, {'Content-Type': types[path.extname(file)] || 'application/octet-stream'});
+    fs.createReadStream(file).pipe(res);
+  });
+  var homeKey = rnd(32), fakeId = hex(rnd(8)), webId = hex(rnd(8)), seenBoxes = new H.Seen(), heard = [], pending = null;
+  var fake = http.createServer(function (req, res) {
+    var chunks = [];
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    req.on('data', function (c) { chunks.push(c); });
+    req.on('end', function () {
+      if (req.url === '/handoff/hello') { res.end(JSON.stringify({tv: fakeId, name: 'Bedroom', port: fake.address().port, paired: true, pairing: false})); return; }
+      if (req.url !== '/handoff/msg') { res.statusCode = 404; res.end(); return; }
+      var o = H.open(homeKey, Buffer.concat(chunks).toString('utf8').trim(), Date.now(), seenBoxes), b = o.body, answer;
+      if (o.status !== H.OK || b.from !== webId || b['for'] !== fakeId) { res.statusCode = 403; res.end(); return; }
+      heard.push(b);
+      answer = b.kind === 'places' ? {ok: true, places: pending ? [pending] : [], members: [], home: 'home1'}
+        : b.kind === 'take' ? {ok: true, place: pending} : {ok: true};
+      res.end(H.seal(homeKey, fakeId, Date.now(), answer));
+    });
+  });
+  await new Promise(function (d) { web.listen(0, '127.0.0.1', d); });
+  await new Promise(function (d) { fake.listen(0, '127.0.0.1', d); });
+  var browser = await chromium.launch({headless: true}), problems = [];
+  async function open(state, query) {
+    var page = await browser.newPage({viewport: {width: 1920, height: 1080}}), requests = [];
+    page.on('pageerror', function (e) { problems.push(e.message); });
+    page.on('request', function (r) { requests.push(r.url()); });
+    await page.addInitScript(function (st) {
+      if (!sessionStorage.getItem('kept')) { localStorage.clear(); sessionStorage.setItem('kept', '1'); if (st) localStorage.setItem('welly.handoff', JSON.stringify(st)); }
+      window.__opened = [];
+      window.open = function (u) { window.__opened.push(String(u)); return null; };
+    }, state);
+    await page.goto('http://127.0.0.1:' + web.address().port + '/index.html?nolock&nodwell' + (query || ''));
+    return {page: page, requests: requests};
+  }
+  var paired = {tv: webId, name: '', key: hex(homeKey), home: 'home1', cont: true, share: true,
+    members: [{tv: fakeId, name: 'Bedroom', host: '127.0.0.1', port: fake.address().port, web: false, seen: 0}]};
+  try {
+    // Home opens with the offer focused; OK takes it
+    var a = await open(paired, '&handoff=127.0.0.1:' + fake.address().port), page = a.page;
+    await page.waitForTimeout(1200);
+    var me = await page.evaluate(function () { return Profiles.current().name; });
+    pending = {tv: fakeId, tvName: 'Bedroom', profile: me, role: 'manager', pkg: 'com.netflix.ninja', app: 'Netflix', family: 'netflix', title: 'Severance',
+      link: '', pos: 0, dur: 0, playing: true, at: Date.now(), exact: false};
+    await page.reload();   // Home opens again: it asks the paired TV
+    await page.waitForTimeout(1800);
+    var look = await page.evaluate(function () { return {zone: WellyHooks.state.zone, hero: document.getElementById('hero').textContent, details: document.getElementById('details').textContent}; });
+    ok(look.zone === 'hero', 'offerOnHome: the offer has the focus: ' + look.zone);
+    ok(/Continue Severance/.test(look.hero), 'offerOnHome: it says what to continue: ' + look.hero);
+    ok(/From Bedroom/.test(look.details), 'offerOnHome: and where from: ' + look.details);
+    heard.length = 0;
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(1200);
+    var kinds = heard.map(function (b) { return b.kind; });
+    ok(kinds.indexOf('take') >= 0, 'offerOnHome: OK asks that TV to take it: ' + kinds);
+    var take = heard.filter(function (b) { return b.kind === 'take'; })[0];
+    ok(take.profile === me && take.family === 'netflix', 'offerOnHome: take names the profile and the app family');
+    ok((await page.evaluate(function () { return window.__opened.length; })) >= 1, 'offerOnHome: the app opens');
+    var left = heard.filter(function (b) { return b.kind === 'left_off'; })[0];
+    ok(left && left.place.family === 'netflix' && left.place.title === '' && left.place.dur === 0 && left.place.tv === webId, 'offerOnHome: what it opened is told, the app only');
+    ok(kinds.indexOf('take') < kinds.indexOf('left_off'), 'offerOnHome: take first, then it opens');
+    var bad = await page.evaluate(function () { return JSON.stringify(Handoff.members().map(function (m) { return m.host; })); });
+    ok(bad === '["127.0.0.1"]', 'offerOnHome: the stand-in is a member');
+    await page.close();
+
+    // No Google TV: the Other TVs page says so
+    var b2 = await open({tv: webId, name: '', key: hex(homeKey), home: 'home1', members: []});
+    await b2.page.waitForTimeout(800);
+    var text = await b2.page.evaluate(function () { return WellyHooks.otherTvs(); });
+    ok(/A home needs one Google TV or Android TV with Welly/.test(text), 'offerOnHome: the note about a home without a Google TV: ' + text);
+    await b2.page.close();
+
+    // The browser demo never calls a private address, nor lists one as a member
+    var c = await open({tv: webId, name: '', key: hex(homeKey), home: 'home1', members: [{tv: fakeId, name: 'x', host: '192.168.1.9', port: 7084, web: false, seen: 0}]});
+    await c.page.waitForTimeout(1200);
+    ok(c.requests.filter(function (u) { return /192\.168\./.test(u); }).length === 0, 'offerOnHome: no private address is called in a browser');
+    ok((await c.page.evaluate(function () { return Handoff.members().length; })) === 0, 'offerOnHome: and none is kept');
+    var found = await c.page.evaluate(function () { return new Promise(function (r) { Handoff.search(function (l) { r(l.length); }); }); });
+    ok(found === 0 && c.requests.filter(function (u) { return /:7084/.test(u); }).length === 0, 'offerOnHome: Add a TV scans nothing in a browser');
+    // The family table is the Java one
+    var java = fs.readFileSync(path.join(root, 'app/src/dev/mahit/tv/Offers.java'), 'utf8'), table = {}, re = /fam\("(\w+)",\s*([^;]*)\);/g, m, ids;
+    while ((m = re.exec(java))) { ids = m[2].match(/"([^"]+)"/g).map(function (x) { return x.slice(1, -1); }); table[m[1]] = ids; }
+    var web2 = await c.page.evaluate(function () { return Handoff.FAMILY; });
+    eq(web2, table, 'offerOnHome: the family table is Offers.java\'s');
+    await c.page.close();
+    ok(problems.length === 0, 'offerOnHome: no page errors: ' + problems.join('; '));
+  } finally {
+    await browser.close();
+    web.close();
+    fake.close();
+  }
+}
+
 sync();
-pairing().then(function () { console.log('web-handoff-test: ' + checks + ' checks passed'); }, function (e) { console.error(e); process.exit(1); });
+pairing().then(offerOnHome).then(function () { console.log('web-handoff-test: ' + checks + ' checks passed'); }, function (e) { console.error(e); process.exit(1); });

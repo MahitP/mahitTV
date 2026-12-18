@@ -861,6 +861,7 @@
       closeAppMenu();
       Sound.select();
       if (pick.id === 'move') startMove();
+      else if (pick.id === 'notnow') notNowOffer();
       else moveMenuChoice(pick);
     } else if (k === TV.keys.back || k === 27 || k === 8) {
       closeAppMenu();
@@ -1959,9 +1960,10 @@
 
   function renderCards() {
     var list = Data.shelf();
+    if (offerCard) list = [offerCard].concat(list);   // another TV's place: the first page of the Top Shelf
     setClass(body, 'no-picks', !list.length);
     var same = list.length === cards.length;
-    for (var i = 0; same && i < list.length; i++) same = list[i].id === cards[i].id && list[i].backdrop === cards[i].backdrop && list[i].meta === cards[i].meta;
+    for (var i = 0; same && i < list.length; i++) same = list[i].id === cards[i].id && list[i].backdrop === cards[i].backdrop && list[i].meta === cards[i].meta && list[i].title === cards[i].title;
     if (same && photoUrl !== null) return;
     cards = list;
     st.page = Math.min(st.page, Math.max(0, list.length - 1));
@@ -2063,7 +2065,9 @@
     } else if (Date.now() - dwellAt < DWELL_MS) {
       wantsMedia = false;
     }
-    var key = wantsMedia ? (mode + ':' + st.zone + ':' + app.id + ':' + cards.length + ':' + Prefs.version) : 'profile:' + Prefs.wallpaper() + ':' + Prefs.version;
+    var onOffer = st.tab === TAB.TV && st.zone === Z.HERO && !!cards[st.page] && !!cards[st.page].offer;
+    if (onOffer) { mode = 'picks'; wantsMedia = true; dwellIndex = -1; clearTimeout(dwellTimer); }   // the offer shows at once, whatever the Top Shelf's setting
+    var key = wantsMedia ? (mode + ':' + st.zone + ':' + app.id + ':' + cards.length + (onOffer ? ':' + cards[st.page].title + cards[st.page].backdrop : '') + ':' + Prefs.version) : 'profile:' + Prefs.wallpaper() + ':' + Prefs.version;
     // A media resolver can change Continue Watching/Now Playing without
     // changing the app, zone, recommendation count, or preference revision.
     // Re-resolve media focus; generations still reject older async answers.
@@ -2217,7 +2221,7 @@
     for (var i = 0; i < extra.length; i++) if (extra[i]) badges.push(extra[i]);
     for (var b = 0; b < badges.length; b++) el('span', 'badge', meta, badges[b]);
     details.children[1].textContent = p.overview || '';
-    var app = Data.appFor(p.app);
+    var app = p.offer ? p.offerApp : Data.appFor(p.app);
     watch.innerHTML = '';
     watch.style.display = app ? '' : 'none';
     if (app) {
@@ -4725,6 +4729,7 @@
     var tv = tvMenuRows();
     if (tv.length) rows.push(pageRow(tr('Google TV Settings'), 'tv', function () { return [{rows: tvMenuRows()}]; }));
     rows.push(pageRow(tr('Tips'), 'lightbulb', tipGroups));
+    if (person().role === 'manager') rows.push(pageRow(tr('Other TVs'), 'tv', otherTvGroups));
     return groups;
   }
 
@@ -5505,6 +5510,7 @@
       TV.launch(id, params || null, function (ok) {
         if (!ok) toast(trf("Couldn’t open {app}.", {app: name || id}));
       });
+      if (!quiet) { try { Handoff.leftOff(person(), {id: id, title: name || ''}); } catch (e) {} }   // the other TVs hear which app (the web can't know the title)
     };
   }
 
@@ -5725,7 +5731,8 @@
         openDrawer(st.top === 3 ? 'controls' : 'profile');   // the bubble: Control Center; the pill: the profile panel
         return;
       case Z.HERO:
-        var p = cards[st.page], target = pickTarget(p);
+        var p = cards[st.page], target = p && p.offer ? null : pickTarget(p);
+        if (p && p.offer) { takeOffer(p); return; }
         if (target) { launchMotion(fxWatch); launcher(target.app.id, target.app.title, p, false, target.params)(); }
         return;
       case Z.SHELF:
@@ -5819,7 +5826,10 @@
           return;
         } else if (dy < 0) {
           // ↑ on a pick: full screen; on a wallpaper: the tab bar.
-          if (appPicks().length || mediaPage || hasClass(body, 'media-background')) st.zone = Z.HERO;
+          if (appPicks().length || mediaPage || hasClass(body, 'media-background') || offerCard) {
+            if (!appPicks().length && !mediaPage && offerCard) st.page = 0;   // only the offer: its page
+            st.zone = Z.HERO;
+          }
           else st.zone = Z.TABS;
         }
         break;
@@ -6204,6 +6214,7 @@
     checkNight();
     follow();
     if (window.Welly && Welly.profileChanged) Welly.profileChanged();
+    askOffer(true);
     if (!Motion.instant) { mv.wake.snap(1); mv.wake.set(0); }   // the page settles from 0.98 as the lock lifts
     updateFocus();
   }
@@ -6230,6 +6241,7 @@
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode, now = Date.now();
     keyAt = now;
+    offerFocus = false;   // a key pressed: a new offer no longer takes the focus
     Sound.wake();   // a browser holds audio until a key
     if (fieldKey(k)) return;
     if (searchNode) { touch(); searchKey(e); return; }
@@ -6319,7 +6331,7 @@
       if (pressed) pressed.p.set(1);
       // Held (~0.5 s) on something that can move: it lifts to be moved; the release after a hold opens nothing.
       // On what's playing in the dynamic dot: its app opens.
-      if (canMove() || canOpenFromIsland() || canHoldHouse()) {
+      if (canMove() || canOpenFromIsland() || canHoldHouse() || canHoldOffer()) {
         Sound.holdStart();
         holdTimer = setTimeout(function () {
           holdTimer = 0;
@@ -6328,7 +6340,7 @@
           if (pressed) pressed.p.set(0);
           pressed = null;
           Sound.holdCommit();
-          if (canHoldHouse()) House.hold(); else if (canOpenFromIsland()) openFromIsland(); else openAppMenu();
+          if (canHoldHouse()) House.hold(); else if (canOpenFromIsland()) openFromIsland(); else if (canHoldOffer()) openOfferMenu(); else openAppMenu();
         }, HOLD_MS);
       }
       return;
@@ -6362,6 +6374,226 @@
     activate();
   });
   document.addEventListener('mousemove', function () { poke(); });
+
+
+
+  // MARK: - Other TVs (Settings › System; Continue on any TV, handoff.js): this TV types the code, so it only ever joins
+
+  var otherAsked = 0, otherBusy = false;
+
+  function otherOpen() { return !!settingsPage && settingsPage.label === tr('Other TVs') && st.zone === Z.SETTINGS; }
+  function otherRefresh() { if (otherOpen()) { renderSettings(); updateFocus(); } }
+  function tvLabel(m) { return m.name || trf('TV {id}', {id: m.tv.substring(0, 4)}); }
+
+  function tvState(m) {
+    var s = Handoff.status(m.tv);
+    return m.web ? '' : s === 'on' ? tr('On') : s === 'clock' ? tr('That TV’s clock is off') : s === 'off' ? tr('Not answering') : tr('Checking…');
+  }
+
+  function otherTvGroups() {
+    var members = Handoff.members(), why = Handoff.unavailable(), rows = [], i;
+    if (Handoff.paired() && Date.now() - otherAsked > 60000) {
+      otherAsked = Date.now();
+      Handoff.ask(function () { otherRefresh(); }, true);
+    }
+    function forgetRow(m) { return {label: tvLabel(m), value: tvState(m), step: function () { askForgetTv(m); }}; }
+    for (i = 0; i < members.length; i++) rows.push(forgetRow(members[i]));
+    rows.push({label: tr('Add a TV'), value: why ? tr('Unavailable') : '', opens: !why, dim: !!why, step: function () { addTv(); }});
+    var groups = [
+      {header: tr('This TV'), rows: [{label: tr('Name'), value: Handoff.name(), opens: true, step: function () {
+        House.ask(tr('Name'), '', function (name) { Handoff.setName(name); otherRefresh(); });
+      }}], footer: tr('The name the other TVs show.')},
+      {header: tr('Paired TVs'), rows: rows, footer: !Handoff.reachable() ? tr('A home needs one Google TV or Android TV with Welly: LG and Samsung TVs can only ask, so two of them alone can’t meet. Open Settings › Other TVs on that TV too.')
+        : tr('Open Settings › Other TVs on the other TV too.')},
+      {rows: [
+        {label: tr('Continue from Other TVs'), toggle: Handoff.cont(), step: function () { Handoff.setCont(!Handoff.cont()); askOffer(false); }},
+        {label: tr('Share What Plays Here'), toggle: Handoff.share(), step: function () { Handoff.setShare(!Handoff.share()); }}],
+        footer: tr('Pick up what you were watching on another TV, and let the others pick up what plays here.')}
+    ];
+    if (why) groups.splice(2, 0, {rows: [], footer: why});
+    if (members.length) groups.push({rows: [{label: tr('Leave These TVs'), opens: true, step: function () { askLeave(); }}]});
+    return groups;
+  }
+
+  function otherWhy(err) {
+    return err === 'closed' ? tr('That TV isn’t on its Other TVs page. Open Settings › Other TVs there.')
+      : err === 'busy' ? tr('That TV is showing a code for another TV. Try again in a moment.')
+      : err === 'wait' ? tr('That TV has shown too many codes. Try again in a few minutes.')
+      : err === 'clock' ? tr('That TV’s clock is off')
+      : err === 'save' ? tr('This TV couldn’t save it. Try again.')
+      : err === 'gone' ? tr('That TV isn’t answering.')
+      : err === 'over' ? tr('The code ran out. Add the TV again for a new one.')
+      : tr('That TV couldn’t pair. Try again.');
+  }
+
+  /** Add a TV: the Wellys that answer on the network (not the ones already paired), as a list to pick from. */
+  function addTv() {
+    var why = Handoff.unavailable();
+    if (why) { toast(why); return; }
+    if (otherBusy) return;
+    otherBusy = true;
+    toast(tr('Looking for TVs…'));
+    Handoff.search(function (list) {
+      otherBusy = false;
+      if (!otherOpen()) return;
+      if (!list.length) { toast(tr('No other TV answered. Open Settings › Other TVs on the other TV too.')); return; }
+      var options = [], i;
+      for (i = 0; i < list.length; i++) options.push([list[i].tv, list[i].name || trf('TV {id}', {id: list[i].tv.substring(0, 4)})]);
+      openChoice({title: tr('Add a TV'), options: options, current: null, set: function (tv) {
+        for (var j = 0; j < list.length; j++) if (list[j].tv === tv) beginPairing(list[j]);
+      }});
+    });
+  }
+
+  function beginPairing(found) {
+    var label = found.name || trf('TV {id}', {id: found.tv.substring(0, 4)}), pair = new Handoff.Pairing(found);
+    toast(trf('Asking {name}…', {name: label}));
+    pair.begin(function (err, leaving) {
+      if (err) { toast(otherWhy(err)); return; }
+      function go() {
+        pair.start(function (err2) {
+          if (err2) { toast(otherWhy(err2)); return; }
+          arrowsFor(pair, label, '');
+        });
+      }
+      if (leaving) confirmChoice(trf('Join {name}’s TVs?', {name: label}), tr('Join'), go, tr('This TV will leave the TVs it’s paired with now. They’ll need to be paired again.'));
+      else go();
+    });
+  }
+
+  /** The six arrows; from the sixth until the answer "Pairing…" shows (an old TV needs 10 to 30 s), and Back drops a late answer. */
+  function arrowsFor(pair, label, note) {
+    var line = trf('Type the six arrows shown on {name}.', {name: label});
+    Lock.ask({title: trf('Pair with {name}', {name: label}), fresh: true, hint: note ? note + '\n' + line : line, cancel: function () { pair.cancel(); },
+      done: function (letters) {
+        Lock.wait(tr('Pairing…'));
+        pair.type(letters, function (err, tries) {
+          if (!err) {
+            Lock.close();
+            toast(trf('Paired with {name}', {name: label}));
+            otherAsked = 0;
+            Handoff.ask(function () { otherRefresh(); askOffer(false); }, true);
+            otherRefresh();
+            return;
+          }
+          if (err === 'wrong') { arrowsFor(pair, label, trf('That code didn’t match. Tries left: {n}', {n: tries})); return; }
+          Lock.close();
+          toast(otherWhy(err));
+        });
+      }});
+  }
+
+  function askForgetTv(m) {
+    var name = tvLabel(m);
+    confirmChoice(trf('Forget {name}?', {name: name}), tr('Forget'), function () {
+      Handoff.forget(m.tv);
+      setOffer(null, false);
+      toast(trf('Forgot {name}', {name: name}));
+      otherRefresh();
+    }, trf('This TV stops continuing from {name}. {name} keeps listing this TV until it forgets it there.', {name: name}));
+  }
+
+  function askLeave() {
+    confirmChoice(tr('Leave These TVs?'), tr('Leave'), function () {
+      toast(tr('Leaving…'));
+      Handoff.leave(function (missed) {
+        setOffer(null, false);
+        toast(missed ? tr('Left. A TV that was off still lists this one as Not answering until you forget it there.') : tr('Left. This TV is on its own now.'));
+        otherRefresh();
+      });
+    }, tr('This TV stops continuing from and sharing with the other TVs. They keep going without it.'));
+  }
+
+  // MARK: - Continue on any TV: another TV's place, offered on Home (handoff.js; HomeView.checkOffer on Android)
+
+  var offerCard = null, offerFocus = false, offerTaking = false, offerGeneration = 0, offerBackdrops = {};
+
+  /** The installed app of a place's family on this TV, or null. */
+  function appOfFamily(fam) {
+    for (var i = 0; i < apps.length; i++) if (Handoff.family(apps[i].id) === fam) return apps[i];
+    return null;
+  }
+
+  /**
+   * Asks the paired TVs for their places and shows the one to continue (quietly, nothing but the Top Shelf's first page).
+   * focus: Home just opened or a profile was just chosen, so it takes the focus; a later one only waits above the Dock's picks.
+   */
+  function askOffer(focus) {
+    if (focus) offerFocus = true;
+    var generation = ++offerGeneration, who = person(), id = who && who.id;
+    if (!Handoff.paired() || !Handoff.cont() || document.hidden) { setOffer(null, focus); return; }
+    Handoff.refind(function () {
+      Handoff.ask(function (places) {
+        if (generation !== offerGeneration || !person() || person().id !== id) return;
+        var installed = {}, i, p;
+        for (i = 0; i < apps.length; i++) installed[Handoff.family(apps[i].id)] = true;
+        p = Handoff.pick(places, who, installed, Handoff.sift(who.name, places), Date.now());
+        setOffer(p, focus);
+      });
+    });
+  }
+
+  function setOffer(p, focus) {
+    var app = p ? appOfFamily(p.family) : null, card = null;
+    if (p && app) {
+      var words = p.title ? trf('Continue {title}', {title: p.title}) : trf('Continue in {app}', {app: app.title}),
+        meta = trf('From {tv}', {tv: p.tvName || tr('Another TV')});
+      card = {id: 'offer', kind: 'offer', title: words, meta: meta, app: '', backdrop: p.title && offerBackdrops[p.title] || '', offer: p, offerApp: app};
+      if (p.title && offerBackdrops[p.title] === undefined) {
+        offerBackdrops[p.title] = '';
+        Data.titleBackdrop(p.title, function (path) {
+          offerBackdrops[p.title] = path;
+          if (offerCard && offerCard.offer.title === p.title && path) { offerCard.backdrop = path; renderCards(); follow(); }
+        });
+      }
+    }
+    var before = offerCard;
+    if (!card && !before) return;
+    offerCard = card;
+    if (card && before && before.offer.tv === p.tv && before.title === card.title) card.backdrop = card.backdrop || before.backdrop;
+    cards = [];
+    renderCards();
+    var calm = st.tab === TAB.TV && !sheetOpen() && !Lock.showing() && !Intro.showing() && !Setup.showing() && !menuNode && !mm && !naming && !saverOn;
+    if (card && offerFocus && focus && calm && (st.zone === Z.SHELF || st.zone === Z.HERO)) {
+      st.zone = Z.HERO;
+      st.page = 0;
+      follow();
+    } else if (!card && st.zone === Z.HERO && !cards.length) {
+      st.zone = shelf.length ? Z.SHELF : Z.TABS;
+    }
+    offerFocus = false;
+    updateFocus();
+  }
+
+  /** OK on the offer: that TV pauses it, then the app opens here (the one way, as Android's takeOffer). */
+  function takeOffer(c) {
+    if (offerTaking) return;
+    var p = c.offer, app = c.offerApp, opening;
+    offerTaking = true;
+    Sound.select();
+    opening = setTimeout(function () { toast(tr('Opening on this TV…')); }, 1000);
+    Handoff.take(p, person(), function (err) {
+      offerTaking = false;
+      clearTimeout(opening);
+      if (err) { toast(tr('That TV couldn’t open it.')); return; }
+      launchMotion(fxWatch);
+      launcher(app.id, app.title, null, false, TV.titleParams(p.family, p))();
+      offerGeneration++;
+      setOffer(null, false);
+    });
+  }
+
+  function canHoldOffer() { return st.zone === Z.HERO && !mm && !naming && !!cards[st.page] && !!cards[st.page].offer; }
+
+  function openOfferMenu() { showMenu([{id: 'notnow', icon: 'cancel', label: tr('Not Now')}], $('watch')); }
+
+  /** Not Now: gone for this profile until that title plays again (Offers.sift). */
+  function notNowOffer() {
+    var c = offerCard;
+    if (!c) return;
+    Handoff.dismiss(person().name, c.offer);
+    setOffer(null, false);
+  }
 
   // MARK: - Start
 
@@ -6429,7 +6661,7 @@
     cancelMove(true);
     reset();
     if (Profiles.needsLock() && !Intro.showing() && !Lock.showing()) showLock({from: 'idle'});
-    loadApps(function () { renderShelf(); renderDrawer(); Data.refresh(); });
+    loadApps(function () { renderShelf(); renderDrawer(); Data.refresh(); askOffer(true); });
   }
 
   window.addEventListener('resize', fit);
@@ -6453,7 +6685,7 @@
     if (card) { clearTimeout(launchTimer); cardBack(true); launching = null; mv.launch.snap(1); mv.launch.set(0); }
     else endLaunch(true);
     if (Profiles.needsLock() && !Intro.showing() && !Lock.showing()) showLock({from: 'idle'});
-    loadApps(function () { renderShelf(); renderDrawer(); updateFocus(); Data.refresh(); });
+    loadApps(function () { renderShelf(); renderDrawer(); updateFocus(); Data.refresh(); askOffer(true); });
   });
   window.addEventListener('pagehide', function () { aerialVideo.hide(); });
   window.addEventListener('unload', function () { aerialVideo.hide(); });
@@ -6480,6 +6712,7 @@
   loadApps(function () {
     renderAll();
     Data.refresh();
+    askOffer(true);
     readVolume();   // where the TV lets the app read its volume: Control Center's volume row and the HUD
   });
   // Power-on: the Liquid Glass startup handing off to "Who's Watching?"; with Startup animation off, the lock at once
@@ -6502,6 +6735,8 @@
   setInterval(function () {
     if (!saverOn && !sheetOpen() && !Lock.showing() && st.zone === Z.SHELF && st.tab === TAB.TV) page(1);   // the focused app's picks, when it has several (Android's ROTATE_MS)
   }, 8000);
+  Handoff.watch();
+  setInterval(function () { askOffer(false); }, 30000);
   setInterval(function () {
     checkNight();
     if (Prefs.wallpaper() === 'live:aerial') syncAerialVideo();   // a new part of the day: its video and grade (same video: nothing)
@@ -6511,6 +6746,14 @@
 
   // For the browser preview and tests.
   window.WellyHooks = {state: st, replayIntro: replayIntro, move: move, activate: activate, back: back, showSaver: showSaver, hideSaver: hideSaver, toast: toast,
+    otherTvs: function () {   // the Other TVs page open, for the tests
+      var at = 0;
+      for (var i = 0; i < sections().length; i++) if (sections()[i].id === 'system') at = i;
+      sectionRow = at; settingsSection = 'system'; openSettings(true);
+      settingsPage = {label: tr('Other TVs'), symbol: 'tv', rows: otherTvGroups, from: 0};
+      st.row = 0; renderSettings(true); updateFocus();
+      return $('settings').textContent;
+    },
     lock: lockNow, showLock: showLock, openSettings: openSettings, webSettings: webSettings, recents: openRecents, forecast: openForecast,
     tab: function (i) { st.tab = i; st.zone = Z.TABS; updateFocus(); },
     // Control Center, Home and the volume, for the tests and the screenshots.

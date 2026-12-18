@@ -58,7 +58,7 @@ function call(uri, clientKey, done) {
       open = true;
       buf = buf.slice(end + 4);
       var payload = {forcePairing: false, pairingType: 'PROMPT',
-        manifest: {manifestVersion: 1, appVersion: '1.0', permissions: ['READ_INSTALLED_APPS']}};
+        manifest: {manifestVersion: 1, appVersion: '1.0', permissions: ['READ_INSTALLED_APPS', 'READ_RUNNING_APPS', 'CONTROL_INPUT_MEDIA_PLAYBACK']}};
       if (clientKey) payload['client-key'] = clientKey;
       send({type: 'register', id: 'register', payload: payload});
     }
@@ -93,9 +93,10 @@ function call(uri, clientKey, done) {
 
 service.register('ssap', function (message) {
   var p = message.payload || {};
-  // Only the app list, the one call the page makes: nothing else goes to the TV's API, nor gets its client key.
-  if (p.uri !== 'com.webos.applicationManager/listLaunchPoints') {
-    message.respond({returnValue: false, errorText: 'Only listLaunchPoints'});
+  // Only the app list, the app in front and the pause: nothing else goes to the TV's API, nor gets its client key.
+  var allowed = {'com.webos.applicationManager/listLaunchPoints': 1, 'com.webos.applicationManager/getForegroundAppInfo': 1, 'media.controls/pause': 1};
+  if (!allowed[p.uri]) {
+    message.respond({returnValue: false, errorText: 'Not allowed'});
     return;
   }
   call(p.uri, p.clientKey, function (result) {
