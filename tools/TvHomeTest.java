@@ -391,6 +391,42 @@ public final class TvHomeTest {
         }
     }
 
+    /** Forget: the TVs left are told the new key under the old one, which is the only one they hold. */
+    static void sendUnderOldKey() throws Exception {
+        TvHome.allowLoopback = true;
+        try {
+            final byte[] old = fill(32, 7);
+            TvHome a = TvHome.at(tmp());
+            a.join(old, "h", new ArrayList<TvHome.Member>());
+            byte[] fresh = a.forget("zz");
+            check(fresh != null && !java.util.Arrays.equals(fresh, old), "a new key");
+            Reply echo = new Reply() {
+                public String of(JSONObject o) throws Exception {
+                    return Seal.seal(old, "bb", System.currentTimeMillis(), new JSONObject().put("kind", o.getString("kind")));
+                }
+            };
+            final String[] path = new String[1];
+            ServerSocket ss = serve(old, echo, 200, path);   // one request each: a server holds the old key only
+            try {
+                a.send(new TvHome.Member("bb", "B", "127.0.0.1", ss.getLocalPort(), false, 0), "members", new JSONObject());
+                check(false, "the new key isn't the one it holds");
+            } catch (java.io.IOException expected) {
+            }
+            ss.close();
+            ss = serve(old, echo, 200, path);
+            check(a.send(old, new TvHome.Member("bb", "B", "127.0.0.1", ss.getLocalPort(), false, 0), "members", new JSONObject()).getString("kind").equals("members"),
+                    "under the old key it opens");
+            ss.close();
+            try {
+                a.send((byte[]) null, new TvHome.Member("bb", "B", "127.0.0.1", 9, false, 0), "members", new JSONObject());
+                check(false, "no key, no message");
+            } catch (java.io.IOException expected) {
+            }
+        } finally {
+            TvHome.allowLoopback = false;
+        }
+    }
+
     static void sendEdges() throws Exception {
         TvHome.allowLoopback = true;
         try {
@@ -500,6 +536,7 @@ public final class TvHomeTest {
         failedSaveKeepsState();
         badPortsAndHosts();
         sendRoundTrip();
+        sendUnderOldKey();
         sendEdges();
         sendRefusals();
         System.out.println("TvHomeTest ok (" + checks + " checks)");

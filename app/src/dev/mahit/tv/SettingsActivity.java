@@ -350,6 +350,7 @@ public class SettingsActivity extends Activity {
                 android.content.ContentResolver cr = getContext().getContentResolver();
                 reduceMotion = Settings.Global.getFloat(cr, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
                 highContrast = Settings.Secure.getInt(cr, "high_text_contrast_enabled", 0) == 1;
+                otherTvsTick();
                 boolean nowBusy = !busyText().isEmpty();
                 if (nowBusy) {
                     pendingAt = 0;
@@ -621,6 +622,254 @@ public class SettingsActivity extends Activity {
             }, 500);
         }
 
+
+        // MARK: - Other TVs (Continue on any TV)
+
+        /** The paired TVs as the page was built, and how each one is doing ("on", "off", "this-clock", "that-clock"). */
+        private List<TvHome.Member> otherTvs = new ArrayList<>();
+        private final java.util.Map<String, String> tvStatus = new java.util.concurrent.ConcurrentHashMap<>();
+        /** Add a TV's list: the Wellys that answered. */
+        private List<JSONObject> foundTvs = new ArrayList<>();
+        private long otherTold, otherAsked;
+
+        private static String tvLabel(TvHome.Member m) {
+            return m.name.trim().isEmpty() ? "TV " + m.tv.substring(0, Math.min(4, m.tv.length())) : m.name.trim();
+        }
+
+        private String tvState(int i) {
+            String st = i < otherTvs.size() ? tvStatus.get(otherTvs.get(i).tv) : null;
+            return st == null ? Ui.tr("Checking…") : st.equals("on") ? Ui.tr("On") : st.equals("this-clock") ? Ui.tr("This TV’s clock is off")
+                    : st.equals("that-clock") ? Ui.tr("That TV’s clock is off") : Ui.tr("Not answering");
+        }
+
+        /** Each poll: the key service is told the page is open (it counts for 10 minutes) or shut, and a minute-old check is made again. */
+        private void otherTvsTick() {
+            boolean open = running && section == P_OTHER_TVS && (screen == SECTION || screen == PICKER);
+            long now = SystemClock.uptimeMillis();
+            if (open) {
+                if (otherTold == 0 || now - otherTold > 120_000) {
+                    otherTold = now;
+                    Handoff.pairing(getContext(), true);
+                }
+                if (otherAsked == 0 || now - otherAsked > 60_000) askTvs();
+            } else {
+                otherPageClosed();
+            }
+        }
+
+        private void otherPageClosed() {
+            if (otherTold == 0) return;
+            otherTold = 0;
+            otherAsked = 0;
+            Handoff.pairing(getContext(), false);
+        }
+
+        /** Asks each paired TV for its places, which also says how it is: the answer, or why there was none. */
+        private void askTvs() {
+            otherAsked = SystemClock.uptimeMillis();
+            Context c = getContext().getApplicationContext();
+            for (TvHome.Member m : otherTvs) {
+                new Thread(() -> {
+                    String st = "off";
+                    try {
+                        if (m.web) {
+                            st = System.currentTimeMillis() - m.seen < 600_000 ? "on" : "off";
+                        } else {
+                            Handoff.send(c, m, "places", new JSONObject());
+                            st = "on";
+                        }
+                    } catch (IOException e) {
+                        if (OtherTvs.clockOff(e)) {
+                            long built = 0;
+                            try {
+                                built = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).lastUpdateTime;
+                            } catch (Exception ignored) {
+                            }
+                            st = OtherTvs.thisClockOff(System.currentTimeMillis(), built) ? "this-clock" : "that-clock";
+                        }
+                    } catch (Throwable t) {   // :home's watchdog counts an escaped exception as a crash
+                        AppLog.w("other TVs: a check failed: " + t.getClass().getSimpleName());
+                    }
+                    tvStatus.put(m.tv, st);
+                    handler.post(this::invalidate);
+                }, "other-tvs-check").start();
+            }
+        }
+
+        private int myPort(Context c) {
+            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(new File(c.getFilesDir(), "handoff-port.txt")))) {
+                String l = r.readLine();
+                return l != null && l.trim().matches("\\d{1,5}") ? Integer.parseInt(l.trim()) : 0;
+            } catch (IOException e) {
+                return 0;
+            }
+        }
+
+        private static String why(int problem) {
+            switch (problem) {
+                case OtherTvs.CLOSED: return Ui.tr("That TV isn’t on its Other TVs page. Open Settings › Other TVs there.");
+                case OtherTvs.BUSY: return Ui.tr("That TV is showing a code for another TV. Try again in a moment.");
+                case OtherTvs.WAIT: return Ui.tr("That TV has shown too many codes. Try again in a few minutes.");
+                case OtherTvs.CLOCK: return Ui.tr("That TV’s clock is off");
+                case OtherTvs.SAVE: return Ui.tr("This TV couldn’t save it. Try again.");
+                case OtherTvs.GONE: return Ui.tr("That TV isn’t answering.");
+                default: return Ui.tr("That TV couldn’t pair. Try again.");
+            }
+        }
+
+        private static int problemOf(Throwable t) {
+            return t instanceof OtherTvs.Problem ? ((OtherTvs.Problem) t).why : OtherTvs.GONE;
+        }
+
+        /** Add a TV: the Wellys that answer on the network (not the ones already paired), as a list to pick from. */
+        private void findTvs() {
+            Pill.show(activity, Ui.tr("Looking for TVs…"));
+            Context c = getContext().getApplicationContext();
+            new Thread(() -> {
+                List<JSONObject> list = new ArrayList<>();
+                try {
+                    java.util.Set<String> mine = new java.util.HashSet<>();
+                    for (TvHome.Member m : TvHome.at(c.getFilesDir()).members()) mine.add(m.tv);
+                    for (JSONObject o : Handoff.find(c, 1500, null)) if (!mine.contains(o.optString("tv"))) list.add(o);
+                } catch (Throwable t) {
+                    AppLog.w("other TVs: the search failed: " + t.getClass().getSimpleName());
+                }
+                handler.post(() -> {
+                    if (!running || section != P_OTHER_TVS) return;
+                    foundTvs = list;
+                    if (list.isEmpty()) Pill.show(activity, Ui.tr("No other TV answered. Open Settings › Other TVs on the other TV too."));
+                    else openEnum(R_OTHER_ADD);
+                });
+            }, "other-tvs-find").start();
+        }
+
+        private List<String[]> foundChoices() {
+            List<String[]> l = new ArrayList<>();
+            for (JSONObject o : foundTvs) {
+                String name = o.optString("name").trim();
+                l.add(new String[] {o.optString("tv"), name.isEmpty() ? "TV " + o.optString("tv").substring(0, 4) : name});
+            }
+            return l;
+        }
+
+        /** The one picked from the list: is it in a home, does it show its page, then the code on its screen. */
+        private void beginPairing(String tv) {
+            JSONObject found = null;
+            for (JSONObject o : foundTvs) if (o.optString("tv").equals(tv)) found = o;
+            if (found == null) return;
+            Context c = getContext().getApplicationContext();
+            TvHome home = TvHome.at(c.getFilesDir());
+            String label = found.optString("name").trim().isEmpty() ? "TV " + tv.substring(0, 4) : found.optString("name").trim();
+            String host = found.optString("host");
+            int port = found.optInt("port");
+            TvHome.Member member = new TvHome.Member(tv, label, host, port, false, System.currentTimeMillis());
+            Pill.show(activity, Ui.trf("Asking {name}…", "name", label));
+            new Thread(() -> {
+                OtherTvs.Link link = new OtherTvs.Link(home, OtherTvs.http(host, port), member, home.name(Prefs.tvName()), myPort(c));
+                boolean leaving = false;
+                int problem = 0;
+                try {
+                    leaving = link.hostPaired() && home.key() != null;   // its home wins: this TV would leave its own
+                } catch (Throwable t) {
+                    problem = problemOf(t);
+                }
+                boolean ask = leaving;
+                int failed = problem;
+                handler.post(() -> {
+                    if (failed != 0) Pill.show(activity, why(failed));
+                    else if (ask) {
+                        Sheet.confirm(activity, dark, Ui.trf("Join {name}’s TVs?", "name", label),
+                                Ui.tr("This TV will leave the TVs it’s paired with now. They’ll need to be paired again."), Ui.tr("Join"),
+                                () -> showCode(link, label));
+                    } else showCode(link, label);
+                });
+            }, "other-tvs-hello").start();
+        }
+
+        /** Asks that TV to show its code, then the six arrows to type it. */
+        private void showCode(OtherTvs.Link link, String label) {
+            new Thread(() -> {
+                int problem = 0;
+                try {
+                    link.start();
+                } catch (Throwable t) {
+                    problem = problemOf(t);
+                }
+                int failed = problem;
+                handler.post(() -> {
+                    if (failed != 0) Pill.show(activity, why(failed));
+                    else arrowsFor(link, label, null);
+                });
+            }, "other-tvs-start").start();
+        }
+
+        private void arrowsFor(OtherTvs.Link link, String label, String note) {
+            String line = Ui.trf("Type the six arrows shown on {name}.", "name", label);
+            Sheet.arrows(activity, dark, Ui.trf("Pair with {name}", "name", label), note == null ? line : note + "\n" + line,
+                    letters -> typedCode(link, label, letters));
+        }
+
+        private void typedCode(OtherTvs.Link link, String label, String letters) {
+            Context c = getContext().getApplicationContext();
+            Pill.show(activity, Ui.tr("Pairing…"));
+            new Thread(() -> {
+                OtherTvs.Result r = null;
+                int problem = 0;
+                try {
+                    r = link.type(letters, System.currentTimeMillis());
+                } catch (Throwable t) {
+                    problem = problemOf(t);
+                }
+                OtherTvs.Result done = r;
+                int failed = problem;
+                handler.post(() -> {
+                    if (done == null) Pill.show(activity, why(failed));
+                    else if (done.kind == OtherTvs.Result.WRONG) {
+                        arrowsFor(link, label, Ui.trf("That code didn’t match. Tries left: {n}", "n", done.tries));
+                    } else if (done.kind == OtherTvs.Result.OVER) {
+                        Pill.show(activity, Ui.tr("The code ran out. Add the TV again for a new one."));
+                    } else {
+                        c.sendBroadcast(new Intent(Handoff.ACTION).setPackage(c.getPackageName()));
+                        Pill.show(activity, Ui.trf("Paired with {name}", "name", label));
+                        tvStatus.clear();
+                        otherAsked = 0;
+                        if (running && section == P_OTHER_TVS) openSection(section, R_OTHER_ADD);
+                        Click k = Click.current();
+                        if (k != null) k.toggle(true);   // the "on" chime: it worked
+                    }
+                });
+            }, "other-tvs-pair").start();
+        }
+
+        /** OK on a paired TV: asks, then forgets it (a new key for the others, which are told). */
+        private void askForget(int i) {
+            if (i < 0 || i >= otherTvs.size()) return;
+            TvHome.Member m = otherTvs.get(i);
+            String name = tvLabel(m);
+            Sheet.confirm(activity, dark, Ui.trf("Forget {name}?", "name", name),
+                    Ui.tr("This TV and that one will no longer offer each other what’s playing."), Ui.tr("Forget"), () -> {
+                        Context c = getContext().getApplicationContext();
+                        new Thread(() -> {
+                            int missed = -1;
+                            try {
+                                missed = OtherTvs.forget(TvHome.at(c.getFilesDir()), Prefs.tvName(), myPort(c), m.tv);
+                            } catch (Throwable t) {
+                                AppLog.w("other TVs: forgetting failed: " + t.getClass().getSimpleName());
+                            }
+                            c.sendBroadcast(new Intent(Handoff.ACTION).setPackage(c.getPackageName()));
+                            int left = missed;
+                            handler.post(() -> {
+                                tvStatus.clear();
+                                otherAsked = 0;
+                                if (running && section == P_OTHER_TVS) openSection(section, R_OTHER_ADD);
+                                Pill.show(activity, left < 0 ? Ui.tr("This TV couldn’t save it. Try again.")
+                                        : left == 0 ? Ui.trf("Forgot {name}", "name", name)
+                                        : Ui.trf("Forgot {name}. A TV that was off must be paired again.", "name", name));
+                            });
+                        }, "other-tvs-forget").start();
+                    });
+        }
+
         /** What Claude did, as the activity keeps it (ClaudeLink logs "Paired" in English). */
         private static String activityWhat(String what) {
             return "Paired".equals(what) ? Ui.tr("state|Paired") : what;
@@ -689,6 +938,7 @@ public class SettingsActivity extends Activity {
             framePosted = false;
             handler.removeCallbacks(poll);
             Choreographer.getInstance().removeFrameCallback(this);
+            otherPageClosed();
             if (keyPage != null) {   // the phone's page answers only while its code shows
                 stopKeyPage();
                 setKeyStatus(Ui.tr("This code has expired."), false);
@@ -697,6 +947,7 @@ public class SettingsActivity extends Activity {
         }
 
         void destroy() {
+            otherPageClosed();
             stopKeyPage();
             wallpaperPicker.close();
             aerialPreviewCache.close();
@@ -975,6 +1226,7 @@ public class SettingsActivity extends Activity {
                 case P_ABOUT_TV: return "info";
                 case P_TIPS: return "lightbulb";
                 case P_CLAUDE: return "sparkles";
+                case P_OTHER_TVS: return "tv";
                 case P_SEASONS: return "snowflake";
                 default: return "settings";
             }
@@ -2061,13 +2313,13 @@ public class SettingsActivity extends Activity {
         // A page is a section number past SECTIONS; its row in the parent is R_PAGE + page.
         private static final int P_APP_LOCK = 10, P_SCREEN_TIME = 11, P_PINS = 12, P_WIDGETS = 13, P_SAVER = 14,
                 P_AMBIENCE = 15, P_GLOW = 16, P_PHOTOS = 17, P_STARTUP = 18, P_NOW = 19, P_PICKS = 20, P_REMOTE = 21,
-                P_TV_MENU = 22, P_ABOUT_TV = 23, P_TIPS = 24, P_CLAUDE = 25, P_SEASONS = 26, P_FIRST = 10, P_LAST = 26;
+                P_TV_MENU = 22, P_ABOUT_TV = 23, P_TIPS = 24, P_CLAUDE = 25, P_SEASONS = 26, P_OTHER_TVS = 27, P_FIRST = 10, P_LAST = 27;
 
         private static int pageParent(int p) {
             switch (p) {
                 case P_APP_LOCK: case P_SCREEN_TIME: case P_PINS: return S_PROFILES;
                 case P_NOW: case P_PICKS: return S_LOCATION;
-                case P_REMOTE: case P_TV_MENU: case P_ABOUT_TV: case P_TIPS: case P_CLAUDE: return S_SYSTEM;
+                case P_REMOTE: case P_TV_MENU: case P_ABOUT_TV: case P_TIPS: case P_CLAUDE: case P_OTHER_TVS: return S_SYSTEM;
                 case P_SEASONS: return S_WELLY;
                 default: return S_APPEARANCE;
             }
@@ -2125,6 +2377,8 @@ public class SettingsActivity extends Activity {
                 R_SEASON = 500,
                 // Smart Home: Add Accessory, and the bridges (R_HUB + i); the accessories themselves are R_LIGHT + i.
                 R_CHANNEL_KEYS = 515, R_CALENDAR_LINK = 516, R_COMMUTE_SETUP = 517, R_ADD_PERSON = 518, R_ADD_ACCESSORY = 519, R_HUB = 520, HUB_MAX = 20,
+                // Other TVs (Continue on any TV): Add a TV, the two switches, and each paired TV (R_OTHER_TV + i).
+                R_OTHER_ADD = 540, R_OTHER_CONT = 541, R_OTHER_SHARE = 542, R_OTHER_TV = 544, OTHER_TV_MAX = 12,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300, R_MORE = 400, R_PAGE = 600;
         private List<SmartHome.Device> lights = new ArrayList<>();      // Smart Home's rows, as they were when the list was made
         private List<HomeStore.Hub> hubs = new ArrayList<>();
@@ -2177,7 +2431,8 @@ public class SettingsActivity extends Activity {
         private static final int G_YOU = 0, G_PINS = 1, G_LOOK = 2, G_SAVER = 3, G_STARTUP = 4, G_WEATHER = 5, G_WIDGETS = 6,
                 G_MEDIA = 7, G_SEASONS = 31, G_LIGHTS = 8, G_BRAIN = 9, G_MEMORY = 10, G_HOME = 11, G_REMOTE = 12, G_TV = 13, G_RESET = 14,
                 G_RESTORE = 15, G_TV_MENU = 16, G_APP_LOCK = 17, G_GLOW = 18, G_DEBUG = 19, G_SCREEN_TIME = 20, G_AMBIENCE = 21, G_GLANCE = 22,
-                G_PAGES = 23, G_PAGES2 = 24, G_PHOTOS = 25, G_ABOUT_TV = 26, G_TIPS = 27, G_CLAUDE = 28, G_COMPUTERS = 29, G_BRAINS = 30, G_HUBS = 32;
+                G_PAGES = 23, G_PAGES2 = 24, G_PHOTOS = 25, G_ABOUT_TV = 26, G_TIPS = 27, G_CLAUDE = 28, G_COMPUTERS = 29, G_BRAINS = 30, G_HUBS = 32,
+                G_OTHER_THIS = 33, G_OTHER_TVS = 34, G_OTHER_SHARE = 35;
         private final List<Integer> buildRows = new ArrayList<>(), buildGroups = new ArrayList<>();
 
         private void group(int kind) {
@@ -2345,6 +2600,7 @@ public class SettingsActivity extends Activity {
                     group(G_PAGES);
                     add(R_PAGE + P_REMOTE, R_PAGE + P_TV_MENU, R_PAGE + P_ABOUT_TV, R_PAGE + P_TIPS);
                     if (may("claude")) add(R_PAGE + P_CLAUDE);
+                    if (may("otherTvs")) add(R_PAGE + P_OTHER_TVS);
                     group(G_TV);
                     add(R_LANGUAGE, R_SYSTEM_APPS, R_APP_COUNT, R_TV_SETTINGS);
                     if (android.os.Build.VERSION.SDK_INT >= 31) add(R_PERFORMANCE);   // Android 8 to 11 always draw the light way
@@ -2374,6 +2630,16 @@ public class SettingsActivity extends Activity {
                     }
                     break;
                 }
+                case P_OTHER_TVS:
+                    otherTvs = TvHome.at(c.getFilesDir()).members();
+                    group(G_OTHER_THIS);
+                    add(R_TV_NAME);
+                    group(G_OTHER_TVS);
+                    for (int i = 0; i < otherTvs.size() && i < OTHER_TV_MAX; i++) add(R_OTHER_TV + i);
+                    add(R_OTHER_ADD);
+                    group(G_OTHER_SHARE);
+                    add(R_OTHER_CONT, R_OTHER_SHARE);
+                    break;
                 case P_TIPS:
                     group(G_TIPS);
                     for (int i = 0; i < Tips.all().length && i < TIP_MAX; i++) add(R_TIP + i);
@@ -2427,6 +2693,8 @@ public class SettingsActivity extends Activity {
                 case G_TIPS: return Ui.tr("Tips");
                 case G_CLAUDE: return Ui.tr("Claude");
                 case G_COMPUTERS: return Ui.tr("Computers");
+                case G_OTHER_THIS: return Ui.tr("This TV");
+                case G_OTHER_TVS: return Ui.tr("Paired TVs");
                 case G_APP_LOCK: return AppLock.kids(getContext()) ? Ui.tr("Kids Mode") : Ui.tr("App Lock");
                 case G_GLOW: return Ui.tr("Music Glow");
                 case G_SCREEN_TIME: return Ui.tr("Screen Time");
@@ -2442,6 +2710,9 @@ public class SettingsActivity extends Activity {
             switch (g) {
                 case G_CLAUDE: return Ui.tr("Claude on a computer at home can find and change settings, open apps and control what’s playing. Passcodes and keys stay at the TV.");
                 case G_COMPUTERS: return Ui.tr("Full Access changes things; Read Only only looks. Developer Tools add screenshots and key presses.");
+                case G_OTHER_THIS: return Ui.tr("The name the other TVs show.");
+                case G_OTHER_TVS: return Ui.tr("Open Settings › Other TVs on the other TV too.");
+                case G_OTHER_SHARE: return Ui.tr("Pick up what you were watching on another TV, and let the others pick up what plays here.");
                 case G_YOU: return ProfileManager.current(c).guest()
                         ? Ui.tr("Guest’s Dock, theme and Welly chats are forgotten when the TV locks.") : null;
                 case G_PINS: return Ui.tr("Each person has their own Dock, look and picks.");
@@ -2715,6 +2986,7 @@ public class SettingsActivity extends Activity {
             }
             if (id >= R_LIGHT && id < R_MORE) return lightName(id - R_LIGHT);
             if (id >= R_HUB && id < R_HUB + HUB_MAX) return id - R_HUB < hubs.size() ? hubs.get(id - R_HUB).name : "";
+            if (id >= R_OTHER_TV && id < R_OTHER_TV + OTHER_TV_MAX) return id - R_OTHER_TV < otherTvs.size() ? tvLabel(otherTvs.get(id - R_OTHER_TV)) : "";
             if (id >= R_OTHER && id < R_COIN) return other(id).name;
             if (id >= R_USAGE && id < R_USAGE + ScreenTime.TOP) {
                 int i = id - R_USAGE;
@@ -2735,6 +3007,7 @@ public class SettingsActivity extends Activity {
                 return room.isEmpty() ? now : room + "  ·  " + now;
             }
             if (id >= R_HUB && id < R_HUB + HUB_MAX) return Ui.tr("Forget");
+            if (id >= R_OTHER_TV && id < R_OTHER_TV + OTHER_TV_MAX) return tvState(id - R_OTHER_TV);
             if (id >= R_COIN && id < R_LIGHT) return onOff(Prefs.quotes() && Prefs.coin(id - R_COIN));
             if (id >= R_CLAUDE_PC && id < R_CLAUDE_PC + ClaudeLink.MAX_COMPUTERS) return Catalog.optionName(c, id, Catalog.now(c, id));
             if (id >= R_BRAIN && id < R_BRAIN + BRAIN_MAX) return Catalog.optionName(c, id, Catalog.now(c, id));
@@ -2943,7 +3216,7 @@ public class SettingsActivity extends Activity {
                 case R_CLEAN: case R_CITY: case R_TV_NAME: case R_DATE_TIME: case R_SCREENSAVER: case R_SETUP: case R_PICKS_FROM: case R_TRAKT: case R_INTRO_PREVIEW:
                 case R_TV_CHANNELS: case R_TV_DISPLAY: case R_TV_NETWORK: case R_TV_ACCOUNTS: case R_TV_PRIVACY: case R_TV_APPS:
                 case R_TV_SYSTEM: case R_TV_ACCESSIBILITY: case R_TV_REMOTES:
-                case R_CLAUDE_PAIR: case R_CLAUDE_ACTIVITY: case R_ADD_ACCESSORY: case R_ADD_PERSON:
+                case R_CLAUDE_PAIR: case R_CLAUDE_ACTIVITY: case R_ADD_ACCESSORY: case R_ADD_PERSON: case R_OTHER_ADD:
                     return true;
                 default:
                     return id >= R_OTHER && id < R_COIN || id >= R_LIGHT && id < R_MORE || id >= R_HUB && id < R_HUB + HUB_MAX;
@@ -3129,6 +3402,7 @@ public class SettingsActivity extends Activity {
 
         /** An enum row's choices as {value, name}: settings, or what to do with another profile's PIN. */
         private List<String[]> enumChoices(int id) {
+            if (id == R_OTHER_ADD) return foundChoices();
             return Catalog.choices(getContext(), id);
         }
 
@@ -3226,6 +3500,11 @@ public class SettingsActivity extends Activity {
                 pickPerson(v, other(id), id);
                 return;
             }
+            if (id == R_OTHER_ADD) {
+                openSection(section, id);
+                beginPairing(v);
+                return;
+            }
             if (id == R_ADD_PERSON) {
                 openSection(section, id);
                 if (v.equals(ProfileManager.GUEST)) added(Ui.tr("Guest"), v);
@@ -3275,6 +3554,14 @@ public class SettingsActivity extends Activity {
             }
             if (id >= R_HUB && id < R_HUB + HUB_MAX) {
                 if (mayChangeHome() && id - R_HUB < hubs.size()) forgetHub(hubs.get(id - R_HUB));
+                return false;
+            }
+            if (id == R_OTHER_ADD) {
+                findTvs();
+                return false;
+            }
+            if (id >= R_OTHER_TV && id < R_OTHER_TV + OTHER_TV_MAX) {
+                askForget(id - R_OTHER_TV);
                 return false;
             }
             if (id == R_CLAUDE_PAIR) {
@@ -5419,6 +5706,9 @@ public class SettingsActivity extends Activity {
                     e("claude.pair", R_CLAUDE_PAIR, P_CLAUDE, N, "pair computer claude code mac"),
                     e("claude.pause", R_CLAUDE_PAUSE, P_CLAUDE, N, "pause claude stop"),
                     e("claude.activity", R_CLAUDE_ACTIVITY, P_CLAUDE, RD, "claude activity history log what did claude do"),
+                    e("other_tvs.add", R_OTHER_ADD, P_OTHER_TVS, N, "add a tv pair other tvs continue watching"),
+                    e("other_tvs.continue_here", R_OTHER_CONT, P_OTHER_TVS, S, "continue from other tvs pick up where you left off watching"),
+                    e("other_tvs.share", R_OTHER_SHARE, P_OTHER_TVS, S, "share what plays here other tvs continue watching"),
                     e("about.name", R_TV_NAME, P_ABOUT_TV, TEXT, "tv name living room"),
                     e("about.model", R_TV_MODEL, P_ABOUT_TV, RD, "model"),
                     e("about.android", R_TV_ANDROID, P_ABOUT_TV, RD, "android version"),
@@ -5512,7 +5802,8 @@ public class SettingsActivity extends Activity {
                 return id == R_HOME ? Capabilities.NEED_SWITCH : id == R_POWER_ON ? Capabilities.NEED_LIVE_TV
                         : id == R_REMOTE || id == R_CHANNEL_KEYS ? Capabilities.NEED_REMOTE_BUTTONS : id == R_PHONE_REMOTE ? Capabilities.NEED_PHONE_REMOTE
                         : id == R_SLEEP || id == R_CLEAN || id == R_SCREEN_TIME ? Capabilities.NEED_ADB
-                        : id == R_PLAYING || id == R_UP_NEXT ? Capabilities.NEED_LISTENER : null;
+                        : id == R_PLAYING || id == R_UP_NEXT ? Capabilities.NEED_LISTENER
+                        : id == R_OTHER_ADD ? Capabilities.NEED_KEY_SERVICE : id == R_OTHER_CONT || id == R_OTHER_SHARE ? Capabilities.NEED_OTHER_TVS : null;
             }
 
             /** Rows only the manager changes (RowAccess), by RowAccess's name. */
@@ -5524,6 +5815,7 @@ public class SettingsActivity extends Activity {
                     case R_TRAKT: return "trakt";
                     case R_PHOTO_SOURCE: return "photoSource";
                     case R_POWER_ON: return "powerOn";
+                    case R_OTHER_ADD: case R_OTHER_CONT: case R_OTHER_SHARE: return "otherTvs";
                     default: return null;
                 }
             }
@@ -5723,6 +6015,7 @@ public class SettingsActivity extends Activity {
             static String sectionName(Context c, int s) {
                 switch (s) {
                     case P_CLAUDE: return Ui.tr("Connect Claude");
+                    case P_OTHER_TVS: return Ui.tr("Other TVs");
                     case P_SEASONS: return Ui.tr("Seasonal Picks");
                     case S_PROFILES: return Ui.tr("Profiles & Passcodes");
                     case S_APPEARANCE: return Ui.tr("Appearance & Startup");
@@ -5769,6 +6062,9 @@ public class SettingsActivity extends Activity {
                     case R_CLAUDE_PAIR: return Ui.tr("Pair a Computer");
                     case R_CLAUDE_ACTIVITY: return Ui.tr("Activity");
                     case R_CLAUDE_PAUSE: return Ui.tr("Pause for 10 Minutes");
+                    case R_OTHER_ADD: return Ui.tr("Add a TV");
+                    case R_OTHER_CONT: return Ui.tr("Continue from Other TVs");
+                    case R_OTHER_SHARE: return Ui.tr("Share What Plays Here");
                     case R_SCREEN_TIME: return Ui.tr("Turn On Screen Time");
                     case R_SCREEN_TODAY: return Ui.tr("Today");
                     case R_KIDS_LIMIT: return Ui.tr("Daily Limit");
@@ -5919,7 +6215,7 @@ public class SettingsActivity extends Activity {
                 if (season(id)) return true;
                 if (id >= R_COIN && id < R_LIGHT || id >= R_LITTLE && id < R_LITTLE + LITTLE_MAX) return true;
                 switch (id) {
-                    case R_CLAUDE: case R_LEARN: case R_SUGGEST: return true;
+                    case R_CLAUDE: case R_LEARN: case R_SUGGEST: case R_OTHER_CONT: case R_OTHER_SHARE: return true;
                     case R_PHOTOS: return !Photos.files(c).isEmpty();   // with none, it only says so
                     case R_CARTOONS: return true;
                     case R_CHANNEL_KEYS:
@@ -5946,6 +6242,8 @@ public class SettingsActivity extends Activity {
                 if (id >= R_COIN && id < R_LIGHT) return Prefs.quotes() && Prefs.coin(id - R_COIN);
                 switch (id) {
                     case R_CLAUDE: return ClaudeLink.at(c.getFilesDir()).allowed();
+                    case R_OTHER_CONT: return Prefs.handoffOffer();
+                    case R_OTHER_SHARE: return Prefs.handoffShare();
                     case R_PHOTOS: return Prefs.photos();
                     case R_CARTOONS: return !Prefs.hideAnimation();
                     case R_INTRO: return Prefs.intro();
@@ -6285,6 +6583,16 @@ public class SettingsActivity extends Activity {
                     ClaudeLink link = ClaudeLink.at(c.getFilesDir());
                     link.setAllowed(!link.allowed());
                     c.sendBroadcast(new Intent(ClaudeLink.ACTION).setPackage(c.getPackageName()));
+                    return;
+                }
+                if (id == R_OTHER_CONT || id == R_OTHER_SHARE) {
+                    boolean on = id == R_OTHER_CONT ? !Prefs.handoffOffer() : !Prefs.handoffShare();
+                    if (on && !Prefs.nowPlaying()) {   // what plays here comes from Now Playing's listener: on first, as its own row does
+                        Prefs.setNowPlaying(true);
+                        HomeMode.nowPlayingAccess(c);
+                    }
+                    if (id == R_OTHER_CONT) Prefs.setHandoffOffer(on);
+                    else Prefs.setHandoffShare(on);
                     return;
                 }
                 if (id >= R_LITTLE && id < R_LITTLE + LITTLE_MAX) {

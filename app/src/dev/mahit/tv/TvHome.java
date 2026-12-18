@@ -336,8 +336,12 @@ final class TvHome {
      * from that member. The reason of an IOException is fit to show.
      */
     JSONObject send(Member m, String kind, JSONObject body) throws IOException {
+        return send(read().key, m, kind, body);
+    }
+
+    /** The same under `k`: Forget tells the TVs left about the new key under the old one, which they still hold. */
+    JSONObject send(byte[] k, Member m, String kind, JSONObject body) throws IOException {
         State st = read();
-        byte[] k = st.key;
         if (k == null) throw new Plain("this TV isn't in a home yet");
         byte[] addr = ip4(m.host);
         if (addr == null) throw new Plain("that TV's address isn't on your network");
