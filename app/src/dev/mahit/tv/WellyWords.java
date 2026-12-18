@@ -40,6 +40,17 @@ final class WellyWords {
     }
 
     private static final List<Object[]> RULES = new ArrayList<>();   // {Pattern, Make}
+    /** The names of the home's other TVs (TvHome), set before each request: only they make "carry on from the …" a TV. */
+    static volatile List<String> tvs = Collections.emptyList();
+
+    private static boolean knownTv(String said) {
+        String want = said.trim().replaceFirst("^the ", "");
+        for (String n : tvs) {
+            String name = n.toLowerCase(Locale.ROOT).trim();
+            if (!name.isEmpty() && (name.equals(want) || name.contains(want) || want.contains(name))) return true;
+        }
+        return false;
+    }
 
     private static void on(String pattern, Make make) {
         RULES.add(new Object[] {Pattern.compile(pattern), make});
@@ -174,7 +185,10 @@ final class WellyWords {
         on("(?:open |show |start |go )?(?:to )?(?:the )?(home|home screen|all apps|recent apps|recents|lyrics|control cent(?:er|re)|quick panel|screen ?saver)", m -> new Call("open_screen", "screen", screen(m.group(1))));
         on("move (?:this|it) to (?:the |my )?(.+)", m -> new Call("move_to_tv", "tv", m.group(1)));
         on("(?:continue|carry on)(?: watching)? here", m -> new Call("continue_here"));
-        on("(?:continue|carry on)(?: watching)?(?: what i was watching)? (?:from|in) (?:the |my )?(.+)", m -> new Call("continue_here", "tv", m.group(1)));
+        on("(?:continue|carry on)(?: watching)?(?: what i was watching)? (?:from|in) (?:the |my )?(.+)",
+                m -> knownTv(m.group(1)) ? new Call("continue_here", "tv", m.group(1)) : null);   // "from the beginning" isn't a TV
+        on("not now|don't offer (?:that|this|it)(?: (?:show|film|movie))?|stop offering (?:that|this|it)(?: (?:show|film|movie))?",
+                m -> new Call("continue_here", "not_now", "true"));
         on("(?:open |switch to |go to |change to )?(?:the )?(hdmi ?\\d|live tv|av)(?: input)?", m -> new Call("input", "name", m.group(1)));
         on("(?:close|quit|exit|kill) (.+)", m -> new Call("close_app", "name", m.group(1)));
         on("(?:open|launch|start|go to) (?:the )?(.+?)(?: app)?", m -> new Call("launch_app", "name", m.group(1)));

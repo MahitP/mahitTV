@@ -116,7 +116,8 @@ final class McpTools implements Mcp.Host {
         add("tv_move_to_tv", "Move to Another TV", A, E, "Move what's playing to another WellyTV in the house.", "!tv:string:Which TV (bedroom, kitchen…)");
         add("tv_continue_here", "Continue Here", A, E, "Carry on here what the person was watching on another WellyTV in the house: "
                 + "that TV pauses and this one plays it from the same point, as OK on the home screen's offer does.",
-                "tv:string:Which TV it was on (living room, bedroom…); leave out for the most recent");
+                "tv:string:Which TV it was on (living room, bedroom…); leave out for the most recent",
+                "not_now:boolean:true: stop offering that show here until it's played again (as Not Now on the home screen)");
         add("tv_say", "Say on the TV", A, E, "Show a short message on the TV (the home screen's notice, and Notifications).",
                 "!text:string:Up to 120 characters");
         add("tv_notifications", "Notifications", R, E, "The TV's latest notifications (reminders, the doorbell, updates, low batteries).");

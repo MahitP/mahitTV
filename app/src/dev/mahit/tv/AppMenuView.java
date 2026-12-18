@@ -106,10 +106,6 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
         present(it, at, radius);
     }
 
-    /**
-     * The moves for `it`, lifted and drawn at `at`: New Folder (`newFolder`), Move to each of `into` (folder names),
-     * Move to All Apps (`out`: it came out of a folder), Cancel.
-     */
     /** Another TV's offer on the home screen (Continue on any TV), drawn from `at`: only Not Now. */
     void showOffer(HomeApps.Item it, RectF at, float radius) {
         moving = deletable = lockable = locked = kids = false;
@@ -117,6 +113,10 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
         present(it, at, radius);
     }
 
+    /**
+     * The moves for `it`, lifted and drawn at `at`: New Folder (`newFolder`), Move to each of `into` (folder names),
+     * Move to All Apps (`out`: it came out of a folder), Cancel.
+     */
     void showMove(HomeApps.Item it, RectF at, float radius, boolean newFolder, List<String> into, boolean out) {
         moving = true;
         offer = false;

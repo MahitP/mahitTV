@@ -99,6 +99,9 @@ public final class WellyWordsTest {
             {"play rain sounds", "tv_sounds sound=rain"}, {"turn off the rain", "tv_sounds sound=off"}, {"move this to the bedroom", "move_to_tv tv=bedroom"},
             {"continue here", "continue_here"}, {"carry on from the living room", "continue_here tv=living room"},
             {"continue what I was watching in the bedroom", "continue_here tv=bedroom"}, {"carry on watching here", "continue_here"},
+            {"continue watching from the beginning", ""}, {"carry on from the garage", ""},
+            {"not now", "continue_here not_now=true"}, {"don't offer that", "continue_here not_now=true"},
+            {"stop offering that show", "continue_here not_now=true"},
             // several
             {"pause and turn the lights on", "music action=pause | lights on=true"},
             {"open Netflix and turn off the lights", "launch_app name=netflix | lights on=false"},
@@ -116,6 +119,7 @@ public final class WellyWordsTest {
     };
 
     public static void main(String[] a) {
+        WellyWords.tvs = java.util.Arrays.asList("Living Room TV", "Bedroom");   // the home's other TVs (TvHome)
         for (String[] s : SAID) same(s[0], s[1]);
         checks++;
         if (!WellyWords.personal(WellyWords.parse("I hate horror")) || WellyWords.personal(WellyWords.parse("lights off"))

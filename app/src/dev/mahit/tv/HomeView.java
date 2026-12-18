@@ -2174,6 +2174,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private static final String OFFER_KEY = "offer:";
     /** Its own thread: the TMDB look-up for its picture never holds up the Dock's lists on LOADER. */
     private static final ExecutorService OFFERS = Executors.newSingleThreadExecutor();
+    /** TMDB's backdrop path by title (null: none), so a heartbeat for the same offer asks TMDB nothing. Only OFFERS uses it. */
+    private static final java.util.Map<String, String> OFFER_BACKDROPS = new java.util.HashMap<>();
     /** The place offered to whoever is signed in, or null; on the Top Shelf (offerPick) or, in Kids mode, the Dock (offerPoster). */
     private Offers.Place offer;
     private Recs.Pick offerPick;
@@ -2220,7 +2222,11 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                         pick.meta = meta;
                         pick.pkg = app[0];
                         pick.app = app[1];
-                        pick.backdrop = p.title.isEmpty() ? null : Recs.titleBackdropPath(p.title, false);
+                        if (!p.title.isEmpty() && !OFFER_BACKDROPS.containsKey(p.title)) {
+                            if (OFFER_BACKDROPS.size() > 50) OFFER_BACKDROPS.clear();
+                            OFFER_BACKDROPS.put(p.title, Recs.titleBackdropPath(p.title, false));
+                        }
+                        pick.backdrop = p.title.isEmpty() ? null : OFFER_BACKDROPS.get(p.title);
                     }
                 }
             }
@@ -2231,8 +2237,13 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             handler.post(() -> {
                 if (generation != offerGeneration || !running || !profileId.equals(ProfileManager.current(c).id)) return;
                 if (place != null && offer != null && place.key().equals(offer.key())) {   // a heartbeat: the same offer
+                    boolean newer = shown != null && offerPick != null && !shown.meta.equals(offerPick.meta);   // the time left moved
                     offer = place;
-                    if (offerFocus) showOffer(place, offerPick, offerPoster, offerSpoken);   // Home again: it takes the focus
+                    if (newer) {
+                        showOffer(place, shown, offerPoster, said);
+                    } else if (offerFocus) {
+                        showOffer(place, offerPick, offerPoster, offerSpoken);   // Home again: it takes the focus
+                    }
                     return;
                 }
                 if (place == null && offer == null) return;
@@ -2290,12 +2301,19 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         handler.removeCallbacks(opening);
         handler.postDelayed(opening, 1000);
         Thread t = new Thread(() -> {
-            WellyTools.Result r = welly.tools.take(p);
+            WellyTools.Result r;
+            try {
+                r = welly.tools.take(p);
+            } catch (RuntimeException e) {   // nothing may escape :home's threads (the watchdog counts it as a crash)
+                AppLog.w("handoff: take failed (" + e.getClass().getSimpleName() + ")");
+                r = null;
+            }
+            final WellyTools.Result done = r;
             handler.post(() -> {
                 offerTaking = false;
-                if (!r.failed) return;
+                if (done != null && !done.failed) return;
                 handler.removeCallbacks(opening);
-                showToast(r.say.isEmpty() ? Ui.tr("That TV couldn’t open it.") : r.say);
+                showToast(done == null || done.say.isEmpty() ? Ui.tr("That TV couldn’t open it.") : done.say);
             });
         }, "handoff-take");
         t.setDaemon(true);
@@ -2311,6 +2329,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         final Offers.Place p = offer;
         if (p == null) return;
         final Context c = getContext().getApplicationContext();
+        offerGeneration++;   // a check already on its way would bring it back
         showOffer(null, null, null, "");
         OFFERS.execute(() -> {
             WellyTools.notNow(c, p);
@@ -2362,8 +2381,15 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             } catch (org.json.JSONException e) {
                 return;
             }
-            WellyTools.Result r = welly.tools.playPlace(p, () -> Handoff.took(c, p, false));
-            if (r.failed) handler.post(() -> showToast(r.say.isEmpty() ? Ui.tr("That TV couldn’t open it.") : r.say));
+            WellyTools.Result r;
+            try {
+                r = welly.tools.playPlace(p, () -> Handoff.took(c, p, false), true);
+            } catch (RuntimeException e) {   // nothing may escape :home's threads
+                AppLog.w("handoff: play failed (" + e.getClass().getSimpleName() + ")");
+                r = null;
+            }
+            final WellyTools.Result done = r;
+            if (done == null || done.failed) handler.post(() -> showToast(done == null || done.say.isEmpty() ? Ui.tr("That TV couldn’t open it.") : done.say));
         }, "handoff-play");
         t.setDaemon(true);
         t.start();
@@ -3036,6 +3062,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             shelfFirst = 0;
         }
         for (int i = 0; same && i < list.size(); i++) same = dockKey(list.get(i)).equals(dockKey(shelf.get(i)));
+        String focused = !same && shelfIndex < shelf.size() ? dockKey(shelf.get(shelfIndex)) : null;
         shelf = list;
         if (!same || tileFocus.length != list.size()) {
             tileFocus = new Spring[list.size()];
@@ -3047,6 +3074,12 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 tileRects[i] = new RectF();
             }
             shelfIndex = Math.min(shelfIndex, Math.max(0, list.size() - 1));
+            for (int i = 0; focused != null && i < list.size(); i++) {   // the Kids poster came or went: the same app keeps the focus
+                if (dockKey(list.get(i)).equals(focused)) {
+                    shelfIndex = i;
+                    break;
+                }
+            }
             retarget(true);
             layoutShelf();
         }
@@ -6170,6 +6203,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (e.getAction() == KeyEvent.ACTION_DOWN) {   // any key: the photo comes back, and the trailer waits again
             endTrailer();
             scheduleTrailer();
+            offerFocus = false;   // any key, even one a menu, the peek or Undo takes: an offer arriving now waits on the Top Shelf (R14)
         }
         if (intro.showing()) return intro.onKey(e);
         if (welcome.showing()) return welcome.onKey(e);
@@ -6187,7 +6221,6 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (undoKey(e)) return true;
         touch();
         inputAt = SystemClock.uptimeMillis();
-        offerFocus = false;   // moving about: an offer arriving now waits on the Top Shelf (R14)
         if (rest.target > 0) {   // resting on the picture: the first key only brings the rows back
             rest.target = 0;
             return true;

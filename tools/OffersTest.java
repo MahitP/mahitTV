@@ -135,6 +135,7 @@ public final class OffersTest {
         check(!w.exact, "exact only where this TV knows the app is");
 
         notNow();
+        receive();
 
         System.out.println("OffersTest: " + checks + " checks passed");
     }
@@ -143,6 +144,21 @@ public final class OffersTest {
         Set<String> out = new HashSet<String>();
         Offers.sift(l, Arrays.asList(held), out);
         return out;
+    }
+
+    /** Who here may receive a place another TV sends (a push, Move back, continue_here). */
+    private static void receive() {
+        Offers.Place grown = p("a", "mahit", "netflix", "X", NOW), kid = p("a", "Alex", "netflix", "Y", NOW);
+        kid.role = ProfileManager.KIDS;
+        check("nobody".equals(Offers.mayReceive(grown, "", "")), "nobody signed in here");
+        check("nobody".equals(Offers.mayReceive(grown, "Guest", ProfileManager.GUEST)), "Guest here takes no push");
+        check(Offers.mayReceive(kid, " alex ", ProfileManager.KIDS) == null, "a kid takes their own place");
+        check("kids".equals(Offers.mayReceive(grown, "Alex", ProfileManager.KIDS)), "a kid never gets a grown-up's");
+        check("kids".equals(Offers.mayReceive(kid, "Sam", ProfileManager.KIDS)), "nor another kid's");
+        Offers.Place grownAlex = p("a", "Alex", "netflix", "Z", NOW);
+        check("kids".equals(Offers.mayReceive(grownAlex, "Alex", ProfileManager.KIDS)), "the same name, not a kids profile there");
+        check(Offers.mayReceive(grown, "Mahit", ProfileManager.STANDARD) == null && Offers.mayReceive(kid, "Mahit", ProfileManager.MANAGER) == null,
+                "a grown-up takes a grown-up's or a kid's push");
     }
 
     /** R13: Not now stays through the same sitting and ends when the show is played again. */
@@ -157,6 +173,12 @@ public final class OffersTest {
         Offers.Place again = p("a", "mahit", "netflix", "X", NOW - H + M);
         again.playing = true;
         check(sift(l, again).isEmpty() && l.isEmpty(), "paused, then playing again: back, and forgotten");
+
+        l = Offers.dismiss(new ArrayList<Offers.NotNow>(), paused);
+        Offers.Place still = p("a", "mahit", "netflix", "X", NOW - H + 5 * M);
+        check(sift(l, still).contains(still.key()) && l.size() == 1, "paused, then a later paused report: still dismissed");
+        Offers.Place late = p("a", "mahit", "netflix", "X", NOW - H + 16 * M);
+        check(sift(l, late).isEmpty() && l.isEmpty(), "paused, the next report over 10 minutes later: back");
 
         Offers.Place play = p("a", "mahit", "netflix", "X", NOW - H);
         play.playing = true;

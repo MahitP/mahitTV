@@ -36,10 +36,11 @@ final class MoveTv {
     }
 
     /**
-     * The intent a Watch Next entry resumes with, only into `pkg` (an `intent:` URI naming another app is refused). The
-     * link may come from another TV: its flags and extras are dropped, only the address and action stay.
+     * The intent a Watch Next entry resumes with, only into `pkg` (an `intent:` URI naming another app is refused).
+     * `fromAnotherTv`: the link came from another TV, so its flags and extras are dropped (only the address and action
+     * stay); this TV's own Watch Next keeps them.
      */
-    static android.content.Intent resume(String uri, String pkg) {
+    static android.content.Intent resume(String uri, String pkg, boolean fromAnotherTv) {
         if (uri == null || uri.isEmpty()) return null;
         try {
             android.content.Intent i = uri.startsWith("intent:")
@@ -49,8 +50,10 @@ final class MoveTv {
             if (i.getComponent() != null && !i.getComponent().getPackageName().equals(pkg)) return null;
             i.setSelector(null);
             i.setPackage(pkg);
+            int flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK;
+            if (!fromAnotherTv) return i.addFlags(flags);
             i.replaceExtras((android.os.Bundle) null);
-            return i.setFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            return i.setFlags(flags);
         } catch (java.net.URISyntaxException | RuntimeException e) {
             return null;
         }

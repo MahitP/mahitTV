@@ -105,6 +105,17 @@ final class Offers {
         return best;
     }
 
+    /**
+     * Whether whoever is signed in here may receive `p` from another TV (a push, Move back, continue_here): null yes;
+     * "nobody" while nobody or Guest is in; "kids" when a kids profile here gets anything but their own place. A grown-up
+     * takes a grown-up's or a kid's push (someone sent it on purpose; App Lock and passcodes still apply).
+     */
+    static String mayReceive(Place p, String hereName, String hereRole) {
+        if (hereRole == null || hereRole.isEmpty() || ProfileManager.GUEST.equals(hereRole)) return "nobody";
+        if (!ProfileManager.KIDS.equals(hereRole)) return null;
+        return ProfileManager.KIDS.equals(p.role) && p.profile.equals(profileKey(hereName)) ? null : "kids";
+    }
+
     // MARK: - Not now (kept in the profile's own preferences)
 
     /** Longer than this between two reports of a show (heartbeats come every 30 s) is another sitting. */
@@ -134,9 +145,9 @@ final class Offers {
     }
 
     /**
-     * Adds to `out` the keys of `held` still dismissed. A newer report of the same sitting (within 10 minutes, after
-     * one that was playing) keeps it dismissed and is followed; played again after a pause, or another sitting, brings
-     * it back and its entry goes. True when `l` changed.
+     * Adds to `out` the keys of `held` still dismissed. A newer report of the same sitting (within 10 minutes, and not
+     * paused turning to playing) keeps it dismissed and is followed; played again after a pause, or a gap over 10
+     * minutes, brings it back and its entry goes. True when `l` changed.
      */
     static boolean sift(List<NotNow> l, List<Place> held, Set<String> out) {
         boolean changed = false;
@@ -146,7 +157,7 @@ final class Offers {
                 if (!n.key.equals(p.key())) continue;
                 if (p.at <= n.at) {
                     out.add(n.key);
-                } else if (n.playing && p.at - n.at <= SITTING_MS) {
+                } else if (p.at - n.at <= SITTING_MS && (n.playing || !p.playing)) {
                     n.at = p.at;
                     n.playing = p.playing;
                     out.add(n.key);

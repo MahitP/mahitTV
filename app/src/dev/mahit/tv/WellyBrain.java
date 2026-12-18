@@ -239,6 +239,9 @@ final class WellyBrain {
     private Reply think(String words, WellyMemory m, ProfileManager.Profile p) throws JSONException {
         WellyTurn t = turn = new WellyTurn(p.id, System.currentTimeMillis());
         tools.begin(words);
+        List<String> tvs = new ArrayList<>();
+        for (TvHome.Member x : TvHome.at(tools.context.getFilesDir()).members()) tvs.add(x.name);
+        WellyWords.tvs = tvs;   // "carry on from the bedroom": only a TV of the home
         Pending was = pending;
         pending = null;
         if (was != null && was.who.equals(p.id) && System.currentTimeMillis() - was.at < SURE_MS) {
