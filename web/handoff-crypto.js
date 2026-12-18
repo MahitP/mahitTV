@@ -30,7 +30,7 @@ var HandoffCrypto = (function () {
       if (c >= 0xD800 && c < 0xDC00 && i + 1 < s.length && (d = s.charCodeAt(i + 1)) >= 0xDC00 && d < 0xE000) {
         c = 0x10000 + ((c - 0xD800) << 10) + (d - 0xDC00);
         i++;
-      }
+      } else if (c >= 0xD800 && c < 0xE000) c = 63; // a lone half of an emoji is "?", as Java's getBytes writes it
       if (c < 0x80) out.push(c);
       else if (c < 0x800) out.push(0xC0 | c >> 6, 0x80 | c & 63);
       else if (c < 0x10000) out.push(0xE0 | c >> 12, 0x80 | c >> 6 & 63, 0x80 | c & 63);
@@ -467,7 +467,7 @@ var HandoffCrypto = (function () {
     return fromLimbs(montMul(ctx, montMul(ctx, toLimbs(a, n), toLimbs(b, n), newLimbs(n)), ctx.r2, newLimbs(n)), ctx.byteLen);
   }
 
-  /* ---------- Seal (the box of Protocol.md) ---------- */
+  /* ---------- Seal (the box of Seal.java) ---------- */
 
   var AAD = utf8('welly-handoff-1');
 

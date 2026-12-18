@@ -62,6 +62,14 @@ function sync() {
   }
   ok(big(H.bigModPow(pad(2n, 256), pad(pBig - 1n, 256), H.P)) === 1n, 'Fermat');
   ok(big(H.Q) === (pBig - 1n) / 2n, 'q = (p-1)/2');
+  // a base at or above the modulus is reduced, not mangled
+  [pBig, pBig + 5n, (1n << 2048n) - 1n].forEach(function (v, n) {
+    ok(big(H.bigModPow(pad(v, 256), pad(65537n, 3), H.P)) === pm(v, 65537n, pBig), 'base >= modulus ' + n);
+  });
+  // a lone surrogate is one ? as Java's getBytes gives (no exceptions, no U+FFFD)
+  eq(H.utf8('a\uD83Db'), [0x61, 0x3f, 0x62], 'lone high surrogate'); eq(H.utf8('\uDE00'), [0x3f], 'lone low surrogate');
+  eq(H.utf8('\uD83D'), [0x3f], 'high surrogate at the end'); eq(H.utf8('x\uDE00\uD83D'), [0x78, 0x3f, 0x3f], 'low then high');
+  eq(H.utf8('\uD83D\uDE00'), [0xf0, 0x9f, 0x98, 0x80], 'a pair is one character');
   // Seal
   var key = fill(32, 0x11), now = 1700000000000, body = {kind: 'places'};
   var vector = H.seal(key, 'tv1', now, body, fill(12, 0x22));
@@ -112,6 +120,10 @@ function sync() {
 
 var VX = '9eae6c8e01a406503720ac3969d095c15f3797afabdfda8ae3f8dcc48875569c6a757a22f5b3b654ffb1f4e960a489d9416fe257b2478058822021473c5d16df12a148ea22d32eab29de61ded53f545ec4c74a475f74f911451661174c3226bddc86373ff13cef7c3ea44f37554d554d51507a2ca30096efd66553135a26393b7b68f181c4b789e1f587033778f6f9d30202f20bcd06b0e447b99ecb85e36228af41a7ab08a5873abb74f7d3cf441f736dd3e5451688b7be7efa3156ac28571395453678deb9dfef877496f96cda815bff5f44db46427984fedde0be118a1d6d769b5c9dbc3dc407514d2ad7e1513cf60216e0727d64057270632439046ae9bb';
 var VY = '8adbcdf8eda4c53f74e16fc800c3bc410f4f779cb7306c856e8d02228b50680ff76d660e67558efb0cbcbf89bf52a8ae0f960663293fa3ecf60a08ada99effc873e9881900b41ed3b44c223d3e5cc17e9e0a42e4eeebc02bfb7ba37148554a9f915e777dc20bca54e75fd95c56b48a5eca4471569275ff06ad81f331d13f277596e9a8439434893e4815c3e07818903d1b193afdf9fa1fd6c1e36212e4aaca711b3968595f408bd50680941b8c3de60f76b50164a2203caef60cd6eeddb2c842aa9e9c6933ca0a0edad136454d99529f9a6439523e7f696a7015142bb963b97f1ec47d5a9eead5883ed18ece5179779b0dbe03967cb1bc1ea3482d3a71348b71';
+var CJ = '6cee989499f1c77620534060bb54bc48a9541dce623b88e9a2506a4b7a392e37', CH = '3bd06f157b6e9620b596035a7eb46c74513cc785e0457611c6fb880b6a53e91d'; // from Spake2 (Java), x = 3, y = 5, UDLRUD
+var ZX = '7d2e42a8a3150f4c9e489ca655d15a97139987d3d6b230aa3e5961b2a355616701f6c431eafee15421e3887689a06130a0145571ecae5e6f7a4d4004939ee9d2f03128a2b15eaee518b8bb3dc97e542fce69d343971b3e542244c0ceda4c60c23b2a8672b39fcae1e975c33204f29ac32d97f83db73d3f34050d2673a00d4835ce54dad7d3a44d2fe90f05336854c17f339c4d5c4b558da4457f48175008615ecc2532976c5d6e12b541a8616671ce9e9f89b4ded2c40859a766af056f3df474c376525a56e89bb688503823dd065095792bc5a5dfce870d4026aa9f5f1526c64bf45cb66c2134242ace646f1389398e07698ab5a23fa100d8c5d3b0fce35801';
+var ZY = '41e06de0a6eb2702b467531fee35bec1445e38b313acb9ed1782feb5f9e7eac0fef06128dc326abfd0f34d355c99984dc0b77fc8bbd21a39cd23abab204944e7778efe4284a4bc655aafbd0591038afdace85d38bfa131196f485eee5e98f15d170c2460c9db8140eb974d1a2547e52d6066d729c4a6a6a7f0359cd1c882d91fef6100d8690d96c3c1af3cf7bcef63b306b0a6b353e3f0c7fd74e5c9ce9765cdeaf6f6738e1107d10be2a347285e2e69b53c0baa56b1058a06ac71410ff75333d7f9d1a6d4f925e362900f90dccca487e596558292072d3dc87b22291d5c8faf46141bb17b7ca503da9be22f0f9730969c25e79859a4f3d77368aa060ad69794';
+var ZS = 'e36a0e1eaa2c55d306e34381cd68e2cd1c133ca999a2d9668abbeac32e9739ee', ZCJ = '0560f85c42d1ef7fe4b0a9c163377ba0b391623cfd366be978300dcbccb6bbcc', ZCH = 'ed219b9d70b7d36239dd26ebd82b5e3ed2d2512a9230c66155bef40d7fe31dc4'; // the same for LURUDU, whose w starts with a zero byte
 var VS = '66d403aaba8cea5911ef41ea7e428d2fdc4791efce0dc1af8e803eac6e4b08db';
 
 function mk(joiner, code, secret) { return p(function (cb) { H.spake2(joiner, code, 'J', 'H', cb, secret); }); }
@@ -134,6 +146,21 @@ async function pairing() {
   ok(hex(vj.message()) === VX, 'vector X'); ok(hex(vh.message()) === VY, 'vector Y');
   ok(await rx(vj, vh.message()) && await rx(vh, vj.message()), 'vector exchange');
   ok(hex(vj.sessionKey()) === VS && hex(vh.sessionKey()) === VS, 'vector session key');
+  // the confirms, from the Java side (Spake2Test's x = 3, y = 5): J proves itself, H proves itself, never each other's
+  ok(hex(vj.myConfirm()) === CJ && hex(vh.myConfirm()) === CH, 'vector confirms');
+  ok(vh.checkConfirm(fromHex(CJ)) && vj.checkConfirm(fromHex(CH)) && !vh.checkConfirm(fromHex(CH)), 'vector confirms check');
+  // a code whose w starts with a zero byte (SHA-256 of the code, so a leading 00 must still count as a full 32 bytes)
+  var zj = await mk(true, 'LURUDU', [3]), zh = await mk(false, 'LURUDU', [5]);
+  ok(hex(zj.message()) === ZX && hex(zh.message()) === ZY, 'zero-lead w: X and Y');
+  ok(await rx(zj, zh.message()) && await rx(zh, zj.message()), 'zero-lead w: exchange');
+  ok(hex(zj.sessionKey()) === ZS && hex(zh.sessionKey()) === ZS, 'zero-lead w: session key');
+  ok(hex(zj.myConfirm()) === ZCJ && hex(zh.myConfirm()) === ZCH, 'zero-lead w: confirms');
+  // two exchanges at once (the slices interleave): each still agrees with its own peer, none with the other
+  var pr = await Promise.all([mk(true, 'UDLRUD'), mk(false, 'UDLRUD'), mk(true, 'LLRRUD'), mk(false, 'LLRRUD')]);
+  var rs = await Promise.all([rx(pr[0], pr[1].message()), rx(pr[1], pr[0].message()), rx(pr[2], pr[3].message()), rx(pr[3], pr[2].message())]);
+  ok(rs.every(function (v) { return v; }), 'two exchanges at once: accepted');
+  eq(pr[0].sessionKey(), pr[1].sessionKey(), 'two at once: first pair agrees'); eq(pr[2].sessionKey(), pr[3].sessionKey(), 'two at once: second pair agrees');
+  ok(JSON.stringify(pr[0].sessionKey()) !== JSON.stringify(pr[2].sessionKey()), 'two at once: the pairs differ');
   // bad messages: 0, 1, p-1, p, p+1, a non-residue, empty, too long, the identity after unblinding
   var pB = big(H.P), nonRes = 2n; while (pm(nonRes, (pB - 1n) / 2n, pB) === 1n) nonRes++;
   var bad = [0n, 1n, pB - 1n, pB, pB + 1n, nonRes];
