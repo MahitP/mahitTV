@@ -20,7 +20,7 @@ def manifest():
     return {
         'manifest_version': '0.3',
         'name': 'welly',
-        'display_name': 'Welly',
+        'display_name': 'WellyTV',
         'version': tv_mcp.SERVER_INFO['version'] + '.0',
         'description': 'Run your Welly from Claude: find and change settings, play, apps, lights, and the TV Remote card.',
         'long_description': 'Pair once with the TV (Settings > System > Connect Claude), then ask Claude to change the clock '

@@ -178,7 +178,7 @@ final class Updates {
             out.write(v.getBytes(StandardCharsets.UTF_8));
         } catch (IOException ignored) {
         }
-        Pill.show(a, Ui.trf("Welly {version} is ready: Settings › System › Updates.", "version", v));
+        Pill.show(a, Ui.trf("WellyTV {version} is ready: Settings › System › Updates.", "version", v));
     }
 
     // MARK: - Check and download
@@ -238,7 +238,7 @@ final class Updates {
             }
             deleteDownloads(c, apk);   // older ones, never installed
             set(c, READY, version, "", "file", name);
-            Inbox.add(c, Ui.trf("Welly {version} is ready to install from Settings.", "version", version));
+            Inbox.add(c, Ui.trf("WellyTV {version} is ready to install from Settings.", "version", version));
             AppLog.w("update: " + version + " ready");
             return false;
         } catch (Exception e) {

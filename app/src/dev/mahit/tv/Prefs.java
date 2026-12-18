@@ -422,7 +422,7 @@ final class Prefs {
         if (!tmp.renameTo(f)) AppLog.w("brightness: couldn't save");
         brightnessCached = b;
         brightnessAt = f.lastModified();
-        version++;
+        // No version++: the dimmer and the HUD follow by themselves, and the next return home would start it over.
     }
 
     private static long brightnessAt = -1;
@@ -490,6 +490,41 @@ final class Prefs {
         if (!tmp.renameTo(f)) AppLog.w("music glow: couldn't save");
         app.sendBroadcast(new android.content.Intent(GlowRing.ACTION_SETTINGS).setPackage(app.getPackageName()));
     }
+
+    /**
+     * Continue on any TV (Settings > Other TVs): this TV offers what the others left, and shares what plays here. A
+     * file, as the glow: :keys reads it, Settings writes it and tells it (Handoff.ACTION).
+     */
+    static boolean handoffOffer() { return handoff()[0]; }
+    static boolean handoffShare() { return handoff()[1]; }
+    static void setHandoffOffer(boolean on) { setHandoff(on, handoffShare()); }
+    static void setHandoffShare(boolean on) { setHandoff(handoffOffer(), on); }
+
+    private static boolean[] handoff() {
+        File f = new File(app.getFilesDir(), "handoff.txt");
+        boolean[] v = {true, true};
+        if (!f.isFile()) return v;
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(f))) {
+            String[] parts = r.readLine().trim().split(" ");
+            v[0] = !parts[0].equals("0");
+            v[1] = !parts[1].equals("0");
+        } catch (IOException | RuntimeException ignored) {
+        }
+        return v;
+    }
+
+    private static void setHandoff(boolean offer, boolean share) {
+        File f = new File(app.getFilesDir(), "handoff.txt"), tmp = new File(app.getFilesDir(), "handoff.tmp");
+        try (java.io.FileWriter w = new java.io.FileWriter(tmp)) {
+            w.write((offer ? 1 : 0) + " " + (share ? 1 : 0));
+        } catch (IOException e) {
+            AppLog.w("other TVs: " + e.getMessage());
+            return;
+        }
+        if (!tmp.renameTo(f)) AppLog.w("other TVs: couldn't save");
+        app.sendBroadcast(new android.content.Intent(Handoff.ACTION).setPackage(app.getPackageName()));
+    }
+
     private static int brightnessCached = 100;
     /** The glass: "liquid" (refractive, the default) or "frosted" (a plain soft blur, no lensing). */
     static String glass() { return "frosted".equals(sp().getString("glass", "liquid")) ? "frosted" : "liquid"; }
@@ -674,7 +709,7 @@ final class Prefs {
     static String wallpaper() {
         if (!pp().getBoolean("clockScenes", false)) {
             pp().edit().putBoolean("clockScenes", true).putString("wallpaper", "live:clock").apply();
-            version++;
+            // No version++: each Guest sign-in comes through here, and the next return home would start it over.
         }
         String raw = pp().getString("wallpaper", "live:clock");
         String clean = Wallpaper.normalize(raw);

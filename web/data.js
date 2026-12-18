@@ -837,6 +837,18 @@ var Data = (function () {
     return out;
   }
 
+  /** A title's TMDB backdrop path ('' when there's none or no key): the offer from another TV (Continue on any TV) borrows it. */
+  function titleBackdrop(title, done) {
+    if (!KEY || !title) { done(''); return; }
+    tmdb('/search/multi?language=' + lang() + '&query=' + encodeURIComponent(title), function (err, o) {
+      var r = !err && o && o.results || [];
+      for (var i = 0; i < r.length; i++) {
+        if ((r[i].media_type === 'movie' || r[i].media_type === 'tv') && r[i].backdrop_path) { done(r[i].backdrop_path); return; }
+      }
+      done('');
+    });
+  }
+
   /** Resolve with an injectable detail loader; the public path passes the existing TMDB details function. */
   function resolveWatchUsing(app, generation, loadDetails, done) {
     var finished = false;
@@ -941,6 +953,7 @@ var Data = (function () {
     picks: now,
     shelf: shelf,
     resolveWatch: resolveWatch,
+    titleBackdrop: titleBackdrop,
     resolveWatchUsing: resolveWatchUsing,
     showcase: all,
     image: function (path, size) {

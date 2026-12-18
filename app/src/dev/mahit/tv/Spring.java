@@ -79,12 +79,13 @@ final class Spring {
         if (!instant) velocity += dv;
     }
 
-    /** Advances `dt` seconds; returns true while still moving. */
+    /** Advances `dt` seconds; returns true while still moving, and for the frame a jump lands on, so it's drawn. */
     boolean step(float dt) {
         if (instant || dt > GAP || settled()) {
+            boolean jumped = !settled();
             value = target;
             velocity = 0;
-            return false;
+            return jumped;
         }
         if (dt <= 0) return true;
         if (dt > MAX_DT) dt = MAX_DT;

@@ -19,7 +19,7 @@ Sounds: tv_sounds
 Screensaver and its looks: tv_open, settings
 My Photos, Immich, Photo Frame: tv_photos, tv_send_photos, settings
 Notifications, messages on the TV: tv_notifications, tv_say
-Move to another TV: tv_move_to_tv
+Move to another TV, Continue on any TV (and its Not now): tv_move_to_tv, tv_continue_here
 Updates, Performance, Keep Debugging, Watchdog: tv_updates, tv_diagnose, settings
 What works on this TV: tv_capabilities
 Watch history import: tv_import_history

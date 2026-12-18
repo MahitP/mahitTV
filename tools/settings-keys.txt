@@ -149,3 +149,6 @@ claude.activity
 widgets.calendar_link
 widgets.commute_setup
 remote.channel_brightness
+other_tvs.add
+other_tvs.continue_here
+other_tvs.share

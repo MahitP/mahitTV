@@ -135,7 +135,7 @@ final class HaSignIn {
     private static void page(OutputStream out, String head, String text) throws IOException {
         KeyPage.respond(out, "200 OK", "text/html; charset=utf-8", ("<!doctype html><html lang=\"" + KeyPage.esc(Ui.language)
                 + "\"><meta charset=utf-8><meta name=viewport content=\"width=device-width,initial-scale=1\">" + head
-                + "<title>Welly</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;"
+                + "<title>WellyTV</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;"
                 + "font:600 22px/1.4 system-ui,-apple-system,sans-serif;background:#1c1c1e;color:#f5f5f7;text-align:center}"
                 + "p{padding:24px;max-width:20em}</style><p>" + KeyPage.esc(text) + "</html>").getBytes(StandardCharsets.UTF_8));
     }

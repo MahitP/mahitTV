@@ -63,7 +63,7 @@ final class ProfileManager {
     private static final Map<String, Integer> wrong = new HashMap<>();
     private static final Map<String, Long> waitUntil = new HashMap<>();
     private static MemoryPrefs guestPrefs = new MemoryPrefs();
-    private static boolean unlocked;
+    private static volatile boolean unlocked;   // Claude's tools read it from their own thread
 
     // MARK: - The accounts
 
@@ -118,6 +118,7 @@ final class ProfileManager {
         synchronized (ProfileManager.class) { AVATARS.clear(); }   // the default pictures go by place in the list
         Prefs.profileChanged();
         AppLock.profileChanged(c);
+        tellHandoff(c);
         return true;
     }
 
@@ -185,6 +186,11 @@ final class ProfileManager {
         return !unlocked;
     }
 
+    /** Nobody is signed in: "Who's Watching?" shows, or will when the home screen comes back. From any thread. */
+    static boolean locked(Context c) {
+        return !unlocked && !resumeSignedIn(c);
+    }
+
     /**
      * A new home screen process (Android may close it while an app plays): whoever was signed in still is, unless the
      * TV was off since (another boot, or deep sleep: standby) or someone locked it. True if they're back in.
@@ -194,7 +200,14 @@ final class ProfileManager {
         boolean in = s.getBoolean("signedIn", false) && s.getInt("signedBoot", -1) == bootCount(c)
                 && sleptMs() - s.getLong("signedSlept", Long.MAX_VALUE) < SLEPT_MS;
         if (in) unlocked = true;
+        tellHandoff(c);
         return in;
+    }
+
+    /** Who's in, for Continue on any TV in `:keys`: whose show plays there. */
+    private static void tellHandoff(Context c) {
+        Profile p = unlocked ? current(c) : null;
+        Handoff.profile(c, p == null ? "" : p.name + "\n" + p.role);
     }
 
     /** Someone used the TV (a key, a launch): what resumeSignedIn compares against starts from now. */
@@ -221,12 +234,14 @@ final class ProfileManager {
         unlocked = true;
         Prefs.profileChanged();
         AppLock.profileChanged(c);   // the remote's buttons lock this profile's apps now
+        tellHandoff(c);
     }
 
     /** Back to "Who's Watching?". Guest's session is forgotten. */
     static void lock(Context c) {
+        settings(c).edit().putBoolean("signedIn", false).apply();   // first: locked() may be asking on another thread
         unlocked = false;
-        settings(c).edit().putBoolean("signedIn", false).apply();
+        tellHandoff(c);
         if (current(c).guest()) guestPrefs = new MemoryPrefs();
     }
 
@@ -356,7 +371,7 @@ final class ProfileManager {
 
     /**
      * Back to the default profiles: every profile's file, Welly's memory, the watch logs and the recommendation cache
-     * go; the TV-wide settings (language, city, remote buttons, mode) stay. (Settings → Reset Welly Data.)
+     * go; the TV-wide settings (language, city, remote buttons, mode) stay. (Settings → Reset WellyTV Data.)
      */
     static synchronized void resetAll(Context c) {
         Context app = c.getApplicationContext();
@@ -377,6 +392,7 @@ final class ProfileManager {
         waitUntil.clear();
         AVATARS.clear();   // the characters picked went with the profiles' files
         unlocked = false;
+        tellHandoff(app);
         Prefs.profileChanged();
     }
 

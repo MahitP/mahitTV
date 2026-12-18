@@ -42,7 +42,7 @@ final class WellyRules {
             {"lights", "yyyy"}, {"open_screen", "yyyy"},
             {"cast_crossref", "yyyn"}, {"catch_up", "yyyn"}, {"family_pick", "yyyn"}, {"my_list", "yyyn"}, {"continue_watching", "yyyn"},
             {"remember", "yyyn"}, {"notice", "yynn"}, {"forget", "yyyn"}, {"rate", "yyyn"}, {"routine", "yyyn"}, {"learning", "yynn"}, {"do_not_disturb", "yyny"},
-            {"scene", "yynn"}, {"home", "yynn"}, {"move_to_tv", "yynn"}, {"settings", "yynn"}, {"find_setting", "yynn"},
+            {"scene", "yynn"}, {"home", "yynn"}, {"move_to_tv", "yynn"}, {"continue_here", "yyyn"}, {"settings", "yynn"}, {"find_setting", "yynn"},
             {"change_setting", "yynn"}, {"show_setting", "yynn"}, {"undo", "yynn"}, {"tv_dock", "yynn"}, {"tv_recents", "yynn"},
             {"tv_say", "yynn"}, {"close_app", "aann"}, {"screen_off", "aana"},
     };
@@ -57,7 +57,7 @@ final class WellyRules {
                 {"tv_sleep_timer", "sleep_timer"}, {"tv_do_not_disturb", "do_not_disturb"}, {"tv_screen_off", "screen_off"},
                 {"tv_search_titles", "search_titles"}, {"tv_open_title", "open_title"}, {"tv_my_list", "my_list"},
                 {"tv_continue_watching", "continue_watching"}, {"tv_info", "weather"}, {"tv_youtube", "youtube"},
-                {"tv_reminder", "reminder"}, {"tv_move_to_tv", "move_to_tv"}, {"tv_notifications", "know"}, {"tv_profiles", "know"},
+                {"tv_reminder", "reminder"}, {"tv_move_to_tv", "move_to_tv"}, {"tv_continue_here", "continue_here"}, {"tv_notifications", "know"}, {"tv_profiles", "know"},
                 {"tv_screen_time", "know"}, {"tv_capabilities", "know"}, {"tv_lights", "lights"}, {"tv_scene", "scene"},
                 {"tv_home", "home"}, {"tv_welly", "know"}, {"tv_updates", "know"}, {"tv_photos", "know"}, {"tv_diagnose", "know"}}) {
             SAME.put(p[0], p[1]);

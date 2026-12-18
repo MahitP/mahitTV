@@ -226,7 +226,7 @@ Here, "Easy" means a day or less. Each item names the code it reuses.
 |---|---|---|---|
 | 9.1 | **On-screen Search.** Welly's `search_titles` + `open_title` already search TMDB, filtered to this TV's apps, but only by voice | A Search sheet from the tab bar's right cluster or hold-Mic; type with the remote or a phone (Phone Remote) | Easy |
 | 9.2 | **About this TV** with model, Android version, IP, storage, uptime and Welly's version (today About shows memory and notices) | `drawOverview` + `Build.MODEL`, `StatFs` | Easy |
-| 9.3 | **A name for the TV** ("Living Room"), used by Phone Remote, DuoRemote, Welly and `move_to` | Settings › About › Name | Easy |
+| 9.3 | **A name for the TV** ("Living Room"), used by Phone Remote, DuoRemote, Welly and Other TVs | Settings › About › Name | Easy |
 | 9.4 | **What's New** after an update | One glass card from a bundled `whats-new.json` when `versionCode` changes | Easy |
 | 9.5 | **Tips**: hold-OK, ↑ on the screensaver, Peek-A-Boo and the move menu can't be discovered | A Tips page in Settings; Welly answers "how do I…" from the same list | Easy |
 | 9.6 | **Low remote battery** warning (read today only for the Batteries widget, which is off) | A dynamic-dot activity or toast under 15 % | Easy |

@@ -39,7 +39,7 @@ TIMEOUT = 20
 MODERN = ['2026-07-28']
 LEGACY = ['2025-11-25', '2025-06-18', '2025-03-26']
 META_VERSION = 'io.modelcontextprotocol/protocolVersion'
-SERVER_INFO = {'name': 'welly', 'title': 'Welly', 'version': '1.1'}
+SERVER_INFO = {'name': 'welly', 'title': 'WellyTV', 'version': '1.1'}
 INSTRUCTIONS = ('Welly, a TV home screen. Its tools run the TV: apps, playback, volume, lights, reminders and more. '
                 'Never ask the person for keys or passcodes. Picture, sound, network and account settings are the '
                 "TV's own: open their pages (the settings tool), don't try to change them.")

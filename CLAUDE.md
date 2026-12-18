@@ -1,5 +1,10 @@
 # Welly: notes for Claude
 
+Names (owner's wish, 2026-12-16): Welly is the main name (the project, the assistant, its tab, its settings and its
+character); the TV itself, the home screen app people install and switch to, is **WellyTV** on screen: the app's name,
+the intro, setup, Settings' Home Screen choice and version, the banner. Files, ids and links stay as they are
+(`Welly.apk`, `dev.mahit.tv`, `logcat -s Welly`).
+
 A home screen for Google TV and Android TV that replaces the stock one, plus a settings app that switches between
 Welly and the TV's original home screen. A plain Android app in Java, built without Gradle by `build.sh`.
 LG TVs (webOS) and Samsung TVs (Tizen) get the same home screen as a web app: `web/`, packed by `webos/` and `tizen/`
@@ -119,10 +124,10 @@ before you do it, and let them do the taps on the TV.
 7. **Tell them what the switch does** before they make it: the home screen and screensaver change, a short list of
    promo apps is turned off (never uninstalled), and *Original* brings it all back. On TCL, the remote's Netflix,
    YouTube and Prime buttons keep working through a small accessibility service that only reads those buttons
-   (*Welly* → *Remote Buttons* picks what each opens); *Original* turns it off. On TCL's Android 11 there's no
+   (*WellyTV* → *Remote Buttons* picks what each opens); *Original* turns it off. On TCL's Android 11 there's no
    service (the TV moved the volume twice with it), so there the buttons work only on Welly's home screen. On
    Xiaomi TVs whose remote has no Home button, the same service makes its Mi button open Welly instead of PatchWall.
-8. **They switch on the TV:** *Welly* → *Home Screen* → *Welly*. The app uses the TV's own ADB on
+8. **They switch on the TV:** *WellyTV* → *Home Screen* → *WellyTV*. The app uses the TV's own ADB on
    127.0.0.1 with its own key, so the TV asks once more to allow debugging. Don't switch modes from the computer.
    Before they switch, run `adb disconnect <IP>:5555` (connect again for step 9): on Android 8 to 10 the TV can hand
    its answer to a computer that's still connected (#221).
@@ -586,7 +591,8 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   A new Settings row gets a Catalog entry and its key in `tools/settings-keys.txt` (`test_settings_catalog.py` fails
   otherwise); a key is never renamed. Passcodes, keys, the switch back to Original and Allow Claude itself are NEVER
   rows: Claude can only show them on the TV (`tv_show_setting`, `SettingsActivity.EXTRA_SETTING`). Tokens and codes
-  never go in the chat, a URL or a log; only a tool's name is logged. A call lights Claude in the dynamic dot for a
+  never go in the chat, a URL or a log; only a tool's name is logged. While "Who's Watching?" shows, the tools that change
+  or open someone's settings are refused (`McpTools.someones`, owner's choice 2026-12-16): a new such tool goes there. A call lights Claude in the dynamic dot for a
   minute (`LIVE_CLAUDE`; OK pauses), and a settings change shows "Claude changed …. Press OK to undo." on the home screen (`HomeView.offerUndo`: OK puts that batch back and takes it off tv_undo's list). `tv_open` of the Welly screen only shows the tab (`EXTRA_WELLY_TAB`): a computer never starts the microphone. Welly has the
   same settings tools (`find_setting`, `change_setting`, `show_setting`, through `McpTools`). The bridge adds the
   Mac-side tools (`MAC_TOOLS`: photos, scenes, cards, history, check_tv, run by those scripts). A new MCP tool goes in
@@ -594,12 +600,35 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   network, only postMessage to the host) calls the app-only `tv_ui_*` tools; `tools/make_mcpb.py` packs the bridge for
   Claude Desktop (unpaired, it offers only `tv_how_to_pair`). `tools/mcp_smoke.py` (read-only) and `tools/mcp_evals/run.py`
   (60 asks, goal 95 %) run against a paired TV.
-  Move to another TV (`MoveTv`, couch-tv #10, owner's wish 2026-12-10): Welly's `move_to_tv` ("move this to the
-  bedroom") pauses the playing session and sends its app, title, position and its Watch Next resume link (only into that
-  app: `MoveTv.resume`) to the other Welly's ToolServer as `play_here` (run by `WellyTools`, kept out of `schema()`),
-  which opens it there and seeks once that app's session plays (Now Playing on there). The other TVs are the Secret
-  `move_to` (`Name=<its Phone Remote address>; …`, sent with `send_key.py`: each runs that TV), only private IPv4
-  numbers, over a plain socket (network_security_config lists only the build's servers); nothing moved resumes here.
+  Continue on any TV (Handoff; docs/superpowers/specs/2026-12-17-continue-on-any-tv-design.md, owner's wish 2026-12-16): open Home on
+  another TV and the first Top Shelf spot is "Continue {title} · From {tv}", focused; OK plays it there and the first TV only pauses
+  ("Moved to {tv}" · Move back). `Handoff` runs in `:keys` (so only where the key service does: on Fire TV whenever it's on in Accessibility, no ADB needed; Chromecast and onn get nothing): HTTP on
+  TCP 7084 to 7093 and UDP 7083 (`welly-tv?` → `{tv,name,port}`), private IPv4 only. `TvHome` is the home: this TV's id, one home
+  key per home, members (id, name, address, web), in `files/tvs/home.json` under a file lock (two processes) and written atomically
+  (temp, fsync, rename); a file that won't parse is set aside, never wiped. `Offers` (pure) picks what to offer per profile (a child
+  only gets a child's, Not Now per profile, `mayReceive`); `WellyTools.take`/`playPlace` is the one way any place is played here
+  (OK, `continue_here`, a push, Move back, DuoRemote's `play_here`): it refuses by person, app and App Lock before any Intent, opens
+  the link only inside that place's own app (`MoveTv.resume`), seeks once that app's session plays, and only then tells the others.
+  `Seal` is AES-256-GCM (`0x01‖nonce‖box`, aad `welly-handoff-1`, hex; refused: bad tag, clock off by over 2 minutes, a nonce seen in
+  5 minutes) and `Spake2` is the pairing (six arrows on the remote, RFC 3526 group 14, 3 tries, 2 minutes, one use). Protocol: a sealed
+  `POST /handoff/msg` of `left_off`, `places`, `take`, `moved`, `gone`, `play_here`, `members` or `left` (the sender leaves the home;
+  `left`ers aren't added back for 10 minutes), plus `GET /handoff/hello` and `pair/start|1|2` in the clear (they carry no secret).
+  Settings › System › Other TVs (manager only): Add a TV (the arrows sheet), a row per TV (OK asks, then Forget: a new key, `members`
+  sealed with the old one to the rest), Leave These TVs, and the Catalog switches `other_tvs.continue_here` and `other_tvs.share`;
+  pairing, Forget and Leave are never Catalog rows (Claude can only show the page). `:keys` writes `handoff-places.json`,
+  `handoff-port.txt`, `handoff-profile.txt`, `handoff.txt`; `:home` reads them and `handoff-play.json` (the push,
+  read once, ignored after 60 s), and queues what was taken or dismissed (Not now, gone on every TV) in `handoff-took/`, a file
+  each, which `:keys` drains. `play_here` refuses in `:keys` before it answers (nobody, kids, the app not there: `Handoff.refusal`). `move_to_tv` is the same path: it builds a place, pauses, and sends `play_here` to a member of the
+  home (`MoveTv.pick`); the Secret `move_to` is gone. Web (`web/handoff.js`, `web/handoff-crypto.js`, ES5; `tools/web-handoff-test.js`):
+  LG and Samsung only ever join (a Google TV, Android TV or Fire TV hosts), find TVs by scanning their own /24 for port 7084 (only
+  when Add a TV opens, or when every known TV stopped answering), keep the home key in localStorage, and offer and play like Home.
+  LG pauses what was taken from it only while Welly's page runs and only when told: a Google TV keeps a web member's taken
+  place for 10 minutes and answers it in `places` (`taken`); a poll every 30 s, `getForegroundAppInfo` then `media.controls/pause`,
+  with the two permissions `READ_RUNNING_APPS` and `CONTROL_INPUT_MEDIA_PLAYBACK`, asked once right after pairing; Samsung can't pause; Chromecast and onn show
+  Unavailable. A web member can't be told a new key: after any Forget or Leave on Android it pairs again. Rules: the home key, a code
+  and the arrows never go in Prefs, a URL or a log (only a message's kind is); a place's link, title and the TV's name are another
+  home's data and are never logged; only private IPv4 addresses are called, no redirects; every message but hello and pairing is sealed.
+  Not tried on a TV yet.
   DuoRemote (`duoremote/`, the owner's iPhone Duo remote in SwiftUI, couch-tv #8): pairs with Phone Remote's QR code
   (Keychain), a swipe pad with haptics, the mirror (`/screen`), and the Watch sheet (Keep Watching, apps, Move) through
   ToolServer's `watch_tab`, `play_here` and `move_to_tv` (the first two kept out of `schema()`). Turn On (the TV menu, and the can't-reach notice): a Wake-on-LAN packet to the hardware address that

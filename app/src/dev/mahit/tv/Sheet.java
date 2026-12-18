@@ -42,6 +42,9 @@ final class Sheet extends Dialog {
     private Face face;
     private int button;   // 0 Cancel, 1 the action
     private boolean single;   // tell(): only the action, no Cancel
+    private boolean arrows;   // arrows(): six presses of the ring, drawn as they are
+    private final StringBuilder typed = new StringBuilder();
+    private static final int ARROWS = 6;
 
     /** Asks before something that can't be undone (or is big): Cancel focused, the action in red. */
     static Sheet confirm(Activity a, boolean dark, String title, String line, String action, Runnable yes) {
@@ -54,6 +57,18 @@ final class Sheet extends Dialog {
     static Sheet tell(Activity a, boolean dark, String title, String line) {
         Sheet s = new Sheet(a, dark, title, line, Ui.tr("OK"), false, null, 0, t -> {});
         s.single = true;
+        s.show();
+        return s;
+    }
+
+    /**
+     * The six arrows of another TV's pairing code, typed with the remote's ring and shown as arrows, not dots: the person
+     * compares them with that screen. `done` gets them as letters U D L R once the sixth is in; Back erases one, then leaves.
+     */
+    static Sheet arrows(Activity a, boolean dark, String title, String line, Done done) {
+        Sheet s = new Sheet(a, dark, title, line, Ui.tr("Cancel"), false, null, 0, done);
+        s.single = true;
+        s.arrows = true;
         s.show();
         return s;
     }
@@ -144,7 +159,8 @@ final class Sheet extends Dialog {
         private Paint titlePaint, buttonPaint;
         private TextPaint linePaint;
         private StaticLayout lines;
-        private float titleY, lineY;
+        private float titleY, lineY, arrowsY;
+        private final android.graphics.Path arrow = new android.graphics.Path();
 
         Face(Activity a) {
             super(a);
@@ -169,7 +185,7 @@ final class Sheet extends Dialog {
                     .setAlignment(Layout.Alignment.ALIGN_CENTER).setMaxLines(5).setEllipsize(TextUtils.TruncateAt.END).build();
             float fieldH = field != null ? 88 * k : 0;
             float ch = pad + 46 * k + (lines != null ? 20 * k + lines.getHeight() : 0) + (field != null ? 36 * k + fieldH : 0)
-                    + 48 * k + 84 * k + pad;
+                    + (arrows ? 36 * k + 64 * k : 0) + 48 * k + 84 * k + pad;
             card.set((w - cw) / 2, (h - ch) / 2, (w + cw) / 2, (h + ch) / 2);
             titleY = card.top + pad + 38 * k;
             lineY = titleY + 24 * k;
@@ -191,6 +207,10 @@ final class Sheet extends Dialog {
                 field.setPadding(Math.round(28 * k), 0, Math.round(28 * k), 0);
                 styleField(field.hasFocus());
                 y += 36 * k + fieldH;
+            }
+            if (arrows) {
+                arrowsY = y + 36 * k + 32 * k;
+                y += 36 * k + 64 * k;
             }
             float bw = (cw - 2 * pad - 24 * k) / 2, top = y + 48 * k;
             boolean rtl = Rtl.on;
@@ -217,6 +237,7 @@ final class Sheet extends Dialog {
                 lines.draw(c);
                 c.restore();
             }
+            if (arrows) drawArrows(c);
             boolean live = hasFocus();
             for (int i = single ? 1 : 0; i < 2; i++) {
                 RectF r = buttons[i];
@@ -241,12 +262,65 @@ final class Sheet extends Dialog {
             }
         }
 
+        /** Six slots: a typed one is its arrow (the remote's own directions in every language), an empty one a short dash. */
+        private void drawArrows(Canvas c) {
+            float step = 92 * k, x0 = card.centerX() - step * (ARROWS - 1) / 2;
+            if (arrow.isEmpty()) {
+                arrow.moveTo(0, 26 * k);
+                arrow.lineTo(0, -26 * k);
+                arrow.moveTo(-18 * k, -8 * k);
+                arrow.lineTo(0, -26 * k);
+                arrow.lineTo(18 * k, -8 * k);
+            }
+            fill.setStyle(Paint.Style.STROKE);
+            fill.setStrokeWidth(6 * k);
+            fill.setStrokeCap(Paint.Cap.ROUND);
+            fill.setStrokeJoin(Paint.Join.ROUND);
+            for (int i = 0; i < ARROWS; i++) {
+                float x = x0 + i * step;
+                if (i >= typed.length()) {
+                    fill.setColor(dark ? 0x40FFFFFF : 0x331C1C1E);
+                    c.drawLine(x - 12 * k, arrowsY, x + 12 * k, arrowsY, fill);
+                    continue;
+                }
+                fill.setColor(dark ? WHITE : INK);
+                c.save();
+                c.translate(x, arrowsY);
+                char a = typed.charAt(i);
+                c.rotate(a == 'R' ? 90 : a == 'D' ? 180 : a == 'L' ? 270 : 0);
+                c.drawPath(arrow, fill);
+                c.restore();
+            }
+            fill.setStyle(Paint.Style.FILL);
+            fill.setStrokeWidth(0);
+        }
+
         @Override protected void onFocusChanged(boolean focused, int direction, android.graphics.Rect previous) {
             super.onFocusChanged(focused, direction, previous);
             invalidate();
         }
 
         @Override public boolean onKeyDown(int code, KeyEvent e) {
+            if (arrows) {
+                String letter = OtherTvs.letter(code);
+                if (letter != null) {
+                    if (typed.length() < ARROWS) typed.append(letter);
+                    Click.tick();
+                    announceForAccessibility(Handoff.codeText(letter, Ui.tr("arrow|Up"), Ui.tr("arrow|Down"), Ui.tr("arrow|Left"), Ui.tr("arrow|Right")));
+                    invalidate();
+                    if (typed.length() == ARROWS) {
+                        dismiss();
+                        done.ok(typed.toString());
+                    }
+                    return true;
+                }
+                if (code == KeyEvent.KEYCODE_BACK && typed.length() > 0) {
+                    typed.setLength(typed.length() - 1);
+                    Click.boundary();
+                    invalidate();
+                    return true;
+                }
+            }
             switch (code) {
                 case KeyEvent.KEYCODE_DPAD_LEFT:
                 case KeyEvent.KEYCODE_DPAD_RIGHT: {
@@ -274,7 +348,7 @@ final class Sheet extends Dialog {
                 case KeyEvent.KEYCODE_ENTER:
                 case KeyEvent.KEYCODE_NUMPAD_ENTER:
                     Click.select();
-                    if (button == 0) cancel();
+                    if (button == 0 || arrows) cancel();
                     else answer();
                     return true;
                 default:
@@ -286,7 +360,7 @@ final class Sheet extends Dialog {
             if (e.getAction() != android.view.MotionEvent.ACTION_UP) return true;
             for (int i = 0; i < 2; i++) {
                 if (buttons[i].contains(e.getX(), e.getY())) {
-                    if (i == 0) cancel(); else answer();
+                    if (i == 0 || arrows) cancel(); else answer();
                     return true;
                 }
             }

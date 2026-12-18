@@ -4,7 +4,7 @@
  *      on slow spirals, and it beats twice like a heart;
  *  I   (0.68–1.45 s) the spark stretches into the anamorphic flare ribbon on the horizon line (0.46·H) and the seam
  *      opens like an aperture onto the Frosted Horizon (day or night), which breathes under slow drift waves;
- *  II  (1.10–2.50 s) "Welly" condenses glyph by glyph (75 ms apart, a glass note each) out of depth and defocus into
+ *  II  (1.10–2.50 s) "WellyTV" condenses glyph by glyph (75 ms apart, a glass note each) out of depth and defocus into
  *      Liquid Glass: the refractive frosted body, a slate elevation shadow with the inner top bevel, the specular rim;
  *  III (2.05–3.45 s) a −28° volumetric beam crosses the screen left to right, splitting the rim into cyan, white and
  *      amber, a gossamer glass ring spreads over the sky, then a quicker glint crosses back as the word takes a breath;
@@ -37,7 +37,7 @@ var Intro = (function () {
     featherBase: 8, featherGrow: 0.10,
     drift: [0.85, 1.45, 2.75, 3.50], driftLight: 0.07,   // in, in, out, out; the waves' peak light
     // Act II: the Liquid Glass wordmark.
-    word: 'Welly', font: 168, weight: 700, tracking: -0.03,
+    word: 'WellyTV', font: 168, weight: 700, tracking: -0.03,
     wordAt: 1.10, stagger: 0.075, glyph: [0.52, 0.80],   // each glyph's spring
     glyphFrom: 1.14, glyphRise: 14,
     box: [1200, 300],                                     // the word's canvas

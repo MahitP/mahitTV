@@ -241,7 +241,7 @@ final class RecentsOverlay extends View implements Choreographer.FrameCallback {
                     armed = -1;
                     lift.target = 0;
                     Pill.show(getContext(), Welly ? Ui.trf("Couldn’t close {app}.", "app", it.label)
-                            : Ui.tr("Closing apps needs Welly mode."));
+                            : Ui.tr("Closing apps needs WellyTV mode."));
                 }
                 wake();
             });

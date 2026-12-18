@@ -15,7 +15,7 @@ fold. First target: the TCL Google TV running Welly (`../free-my-tv`). Later: th
 ## Watch
 
 The TV menu's *Watch…* opens a sheet with Keep Watching (tap one to pick it up on the TV, at the point it was left),
-the TV's apps, and *Move What's Playing* to the other Wellys that TV knows (`send_key.py move_to`). It calls
+the TV's apps, and *Move What's Playing* to the other Wellys that TV is paired with (Settings › System › Other TVs). It calls
 Welly's ToolServer (port 7080, the same secret as Phone Remote): `watch_tab`, `play_here`, `move_to_tv`.
 
 ## Pairing

@@ -80,11 +80,20 @@ var TV = (function () {
   // The TV asks once to allow it; the key it gives back is kept. Newer firmware gives the page its own origin
   // (file://<app id>-webos), which the API refuses with 1008 "invalid origin": there our JS service (webos/service)
   // makes the call.
+  // The app list asks for READ_INSTALLED_APPS alone, as before. A TV with a home (Continue on any TV) asks again, with its own
+  // client key, for READ_RUNNING_APPS (getForegroundAppInfo) and CONTROL_INPUT_MEDIA_PLAYBACK (media.controls/pause): LG's
+  // names, not yet tried on a TV. A TV without a home never sees that prompt, and a refusal there never touches the app list.
+  var SSAP_PERMISSIONS = ['READ_INSTALLED_APPS'];
+  var SSAP_HOME_PERMISSIONS = ['READ_INSTALLED_APPS', 'READ_RUNNING_APPS', 'CONTROL_INPUT_MEDIA_PLAYBACK'];
+  var SSAP_KEY_HOME = 'fmtv.ssapKeyHome', SSAP_REFUSED_HOME = 'fmtv.ssapRefusedHome';
+  var TITLE_LAUNCH = {};
   var SSAP_KEY = 'fmtv.ssapKey', SSAP_REFUSED = 'fmtv.ssapRefused';
 
+  function homeRefused() { try { return !!localStorage.getItem(SSAP_REFUSED_HOME); } catch (e) { return false; } }
+
   /** One call to the remote control API; done(result) with null on failure. */
-  function ssap(uri, done) {
-    var ws = null, finished = false, key = null;
+  function ssap(uri, done, home) {
+    var ws = null, finished = false, key = null, keyName = home ? SSAP_KEY_HOME : SSAP_KEY, refusedName = home ? SSAP_REFUSED_HOME : SSAP_REFUSED;
     var timer = setTimeout(function () { finish(null); }, 90000);   // time to answer the TV's prompt
     function finish(result) {
       if (finished) return;
@@ -93,11 +102,11 @@ var TV = (function () {
       try { ws.close(); } catch (e) {}
       done(result);
     }
-    try { key = localStorage.getItem(SSAP_KEY); } catch (e) {}
+    try { key = localStorage.getItem(keyName); } catch (e) {}
     try { ws = new WebSocket('ws://127.0.0.1:3000'); } catch (e) { finish(null); return; }
     ws.onopen = function () {
       var payload = {forcePairing: false, pairingType: 'PROMPT',
-        manifest: {manifestVersion: 1, appVersion: '1.0', permissions: ['READ_INSTALLED_APPS']}};
+        manifest: {manifestVersion: 1, appVersion: '1.0', permissions: home ? SSAP_HOME_PERMISSIONS : SSAP_PERMISSIONS}};
       if (key) payload['client-key'] = key;
       ws.send(JSON.stringify({type: 'register', id: 'register', payload: payload}));
     };
@@ -106,11 +115,11 @@ var TV = (function () {
       try { m = JSON.parse(event.data); } catch (e) {}
       if (!m) return;
       if (m.type === 'registered') {
-        try { localStorage.setItem(SSAP_KEY, m.payload['client-key']); } catch (e) {}
+        try { localStorage.setItem(keyName, m.payload['client-key']); } catch (e) {}
         ws.send(JSON.stringify({type: 'request', id: 'call', uri: 'ssap://' + uri}));
       } else if (m.id === 'call' || m.type === 'error') {
         if (m.id === 'register' && m.type === 'error') {
-          try { localStorage.setItem(SSAP_REFUSED, '1'); } catch (e) {}   // the person said no on the TV
+          try { localStorage.setItem(refusedName, '1'); } catch (e) {}   // the person said no on the TV
         }
         finish(m.type !== 'error' && m.payload && m.payload.returnValue !== false ? m.payload : null);
       }
@@ -122,12 +131,12 @@ var TV = (function () {
     function viaService() {
       clearTimeout(timer);
       timer = setTimeout(function () { finish(null); }, 100000);   // the service waits 90 s for the prompt
-      luna('luna://' + self + '.service/ssap', {uri: uri, clientKey: key}, function (res) {
+      luna('luna://' + self + '.service/ssap', {uri: uri, clientKey: key, home: !!home}, function (res) {
         if (res && res.clientKey) {
-          try { localStorage.setItem(SSAP_KEY, res.clientKey); } catch (e) {}
+          try { localStorage.setItem(keyName, res.clientKey); } catch (e) {}
         }
         if (res && res.refused) {
-          try { localStorage.setItem(SSAP_REFUSED, '1'); } catch (e) {}   // the person said no on the TV
+          try { localStorage.setItem(refusedName, '1'); } catch (e) {}   // the person said no on the TV
         }
         finish(res && res.payload && res.payload.returnValue !== false ? res.payload : null);
       });
@@ -624,6 +633,26 @@ var TV = (function () {
       luna('luna://com.webos.applicationManager/launch', params ? {id: id, params: params} : {id: id}, function (res) {
         if (done) done(!!res);
       });
+    },
+
+    /**
+     * How an app takes a title at launch, by family: LG's contentTarget, Samsung's app control data. Empty until each is
+     * checked on a TV (design §7): null means the app just opens and its own account resume does the rest.
+     */
+    titleParams: function (fam, place) { var f = TITLE_LAUNCH[fam]; return f && place && place.link ? f(place) : null; },
+
+  /** LG: the app in front (its id), or '' when unknown; done(id). Only LG can say. */
+    foreground: function (done) {
+      if (!webos || !window.PalmSystem) { done(''); return; }
+      if (homeRefused()) { done(''); return; }
+      ssap('com.webos.applicationManager/getForegroundAppInfo', function (res) { done(res && res.appId || ''); }, true);
+    },
+
+    /** LG: pauses what plays (media.controls/pause); done(ok). Samsung has no way to. */
+    pause: function (done) {
+      if (!webos || !window.PalmSystem) { done(false); return; }
+      if (homeRefused()) { done(false); return; }
+      ssap('media.controls/pause', function (res) { done(!!res); }, true);
     },
 
     /** The antenna and HDMI inputs; `connected` when the TV says a device is on (when it tells). */

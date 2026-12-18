@@ -74,6 +74,20 @@ final class Kids {
         return out;
     }
 
+    /**
+     * Another TV's offer as the first poster (Continue on any TV): `pkg` is an allowed app here, `title` what plays,
+     * `label` the words on it. Off the main thread (the backdrop may be fetched).
+     */
+    static HomeApps.Item offer(Context c, String pkg, String app, String title, String label, String key) {
+        HomeApps.Item it = HomeApps.app(pkg, app);
+        it.key = "offer:" + key;
+        it.title = label;
+        Bitmap art = title.isEmpty() ? null : art(c, title, false);
+        if (art != null) it.setTile(art);
+        else HomeApps.compose(c, it, true);
+        return it;
+    }
+
     /** A log entry that makes a poster: a named title from an allowed app. Pure, for the test. */
     static boolean poster(WatchLog.Entry e, Set<String> allowed) {
         return e != null && !e.hidden && e.title != null && !e.title.trim().isEmpty() && e.pkg != null && allowed.contains(e.pkg);

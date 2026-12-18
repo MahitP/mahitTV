@@ -8,9 +8,9 @@ assert merge_value('x', 'x', 'y') == 'y'               # only upstream changed i
 assert merge_value('x', 'y', 'x') == 'y'               # only Welly changed it
 assert merge_value(None, 'Wi-Fi', 'WLAN') == 'WLAN'    # both wrote it: upstream's wording
 assert merge_value(None, None, None) is None
-assert rebrand('Free My TV is on') == 'Welly is on' and rebrand('mahitTV is on') == 'Welly is on'
-assert unbranded('Welly is on') == 'Free My TV is on'
+assert rebrand('Free My TV is on') == 'WellyTV is on' and rebrand('mahitTV is on') == 'WellyTV is on'
+assert unbranded('WellyTV is on') == 'Free My TV is on'
 # A key renamed by the rebrand still finds upstream's translation.
-assert value_for('Welly is on', {}, {}, {'Free My TV is on': 'Free My TV est activé'}) == 'Welly est activé'
+assert value_for('WellyTV is on', {}, {}, {'Free My TV is on': 'Free My TV est activé'}) == 'WellyTV est activé'
 
 print('test_merge_i18n: passed')

@@ -5,6 +5,8 @@
     android:versionName="2.0.2">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Continue on any TV: where a show stopped still reaches the other TVs as this one goes to sleep (Handoff). -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Control Center (docs/notes/TVOS-LAUNCHER-MERGE-SPEC.md S2): Wi-Fi's and Bluetooth's state, read only, and Close
          Background Apps (Android's killBackgroundProcesses). All normal permissions, granted at install. -->
@@ -146,7 +148,7 @@
 
     <application
         android:name=".App"
-        android:label="Welly"
+        android:label="WellyTV"
         android:icon="@drawable/icon"
         android:banner="@drawable/banner"
         android:allowBackup="false"
@@ -192,7 +194,7 @@
             android:name=".SettingsActivity"
             android:process=":home"
             android:exported="true"
-            android:label="Welly"
+            android:label="WellyTV"
             android:launchMode="singleTask"
             android:taskAffinity="dev.mahit.tv.settings"
             android:excludeFromRecents="true"
@@ -212,7 +214,7 @@
             android:name=".HomeActivity"
             android:process=":home"
             android:exported="true"
-            android:label="Welly"
+            android:label="WellyTV"
             android:launchMode="singleTask"
             android:taskAffinity=""
             android:stateNotNeeded="true"
@@ -235,7 +237,7 @@
             android:name=".FireHomeActivity"
             android:process=":home"
             android:exported="false"
-            android:label="Welly"
+            android:label="WellyTV"
             android:launchMode="singleTask"
             android:taskAffinity=""
             android:stateNotNeeded="true"
@@ -279,7 +281,7 @@
             android:process=":home"
             android:enabled="@bool/dream_in_home"
             android:exported="true"
-            android:label="Welly"
+            android:label="WellyTV"
             android:permission="android.permission.BIND_DREAM_SERVICE">
             <intent-filter>
                 <action android:name="android.service.dreams.DreamService" />
@@ -292,7 +294,7 @@
             android:name=".ScreensaverAlone"
             android:enabled="@bool/dream_alone"
             android:exported="true"
-            android:label="Welly"
+            android:label="WellyTV"
             android:permission="android.permission.BIND_DREAM_SERVICE">
             <intent-filter>
                 <action android:name="android.service.dreams.DreamService" />
@@ -312,7 +314,7 @@
             android:name=".RemoteKeyService"
             android:process=":keys"
             android:exported="true"
-            android:label="Welly"
+            android:label="WellyTV"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -348,7 +350,7 @@
         <service
             android:name=".NowPlaying"
             android:exported="true"
-            android:label="Welly"
+            android:label="WellyTV"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />

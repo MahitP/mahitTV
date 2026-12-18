@@ -213,6 +213,7 @@ final class RemoteKeys {
                 || (source & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK) return false;
         if (doorbell != null && doorbell.key(e)) return true;   // the doorbell's pop-up: OK or Back closes it
         if (reminder != null && reminder.key(e)) return true;   // a reminder's pop-up: OK is done, Back snoozes it
+        if (Handoff.key(e)) return true;   // "Moved to Guest Room": OK moves it back, any other key only sends it away
         if (e.getKeyCode() == KeyEvent.KEYCODE_HOME) {
             return c instanceof android.accessibilityservice.AccessibilityService
                     && onHome((android.accessibilityservice.AccessibilityService) c, e);
@@ -349,6 +350,7 @@ final class RemoteKeys {
             glow.start();
         }
         PhoneRemote.start(s);   // Settings > System > Phone Remote: only listens while it's on
+        Handoff.start(s);   // Continue on any TV
     }
 
     static void serviceStopped() {
@@ -361,6 +363,7 @@ final class RemoteKeys {
         if (glow != null) glow.stop();
         glow = null;
         PhoneRemote.stop();
+        Handoff.stop();
     }
 
     /** A volume press from the phone remote (PhoneRemote's thread): one step, with our HUD over other apps. */

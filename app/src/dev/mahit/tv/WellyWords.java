@@ -40,6 +40,24 @@ final class WellyWords {
     }
 
     private static final List<Object[]> RULES = new ArrayList<>();   // {Pattern, Make}
+    /** The names of the home's other TVs (TvHome), read when asked: only they make "carry on from the …" a TV. */
+    static volatile java.util.function.Supplier<List<String>> tvs = Collections::emptyList;
+
+    /** `said` names one of tvs: the whole name or whole words of it, "the" and a closing "TV" left out ("tv" alone names none). */
+    static boolean knownTv(String said) {
+        String want = tvWords(said);
+        if (want.isEmpty()) return false;
+        for (String n : tvs.get()) {
+            String name = tvWords(n);
+            if (!name.isEmpty() && (" " + name + " ").contains(" " + want + " ")) return true;
+        }
+        return false;
+    }
+
+    private static String tvWords(String name) {
+        String w = name.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
+        return w.replaceFirst("^the ", "").replaceFirst("(?:^| )(?:tv|television)$", "").trim();
+    }
 
     private static void on(String pattern, Make make) {
         RULES.add(new Object[] {Pattern.compile(pattern), make});
@@ -146,8 +164,10 @@ final class WellyWords {
         on("i (?:really )?(?:loved|liked|enjoyed) (?:that|it|this)(?: one)?|loved it|(?:that|it) was (?:great|amazing|so good|awesome|brilliant)", m -> new Call("rate", "like", "true"));
         on("my (?:favou?rite )?team is (?:the )?(.+)", m -> new Call("remember", "kind", "team", "about", capitals(m.group(1)), "like", "true"));
         // Better picks and more knowledge (design §11, §3.6, §3.7)
-        on("how did my team do|did my team win|(?:when do(?:es)? my team play|my team'?s (?:next )?(?:game|match|score))(?: next)?", m -> new Call("scores", "mine", "true"));
-        on("how did the (.+?) do|did the (.+?) win|when do(?:es)? the (.+?) play(?: next)?", m -> new Call("scores", "team", first(m, 1, 2, 3)));
+        on("when do(?:es)? my team play(?: next)?|my team'?s next (?:game|match)", m -> new Call("scores", "mine", "true", "next", "true"));
+        on("how did my team do|did my team win|my team'?s (?:game|match|score)", m -> new Call("scores", "mine", "true"));
+        on("when do(?:es)? (?:the )?(?!(?:it|this|that|they|we|i|you)\\b)(.+?) play(?: next)?", m -> new Call("scores", "team", m.group(1), "next", "true"));
+        on("how did (?:the )?(?!(?:it|this|that|they|we|i|you)\\b)(.+?) do|did (?:the )?(?!(?:it|this|that|they|we|i|you)\\b)(.+?) win", m -> new Call("scores", "team", first(m, 1, 2)));
         on("(?:play|show|watch)(?: me)? (?:the |a |its )?trailer(?: (?:for|of) (.+))?", m -> new Call("title_info", "what", "trailer", "title", m.group(1)));
         on("when(?:'?s| is| does) the next episode(?: of (.+?))?(?: (?:come out|out|on|air))?|when does (?:it|this show|the show) come back", m -> new Call("title_info", "what", "next_episode", "title", m.group(1)));
         on("(?:show me )?the rest of (?:that|the|this) (?:film |movie )?series(?: in order)?|(?:what order (?:do i|should i) watch )?(?:the )?(.+?) (?:movies|films) in order", m -> new Call("title_info", "what", "series", "title", m.group(1)));
@@ -171,6 +191,11 @@ final class WellyWords {
         on("(?:open |show |go to )(?:the |welly'?s )?(?:settings)|settings", m -> new Call("open_screen", "screen", "settings"));
         on("(?:open |show |start |go )?(?:to )?(?:the )?(home|home screen|all apps|recent apps|recents|lyrics|control cent(?:er|re)|quick panel|screen ?saver)", m -> new Call("open_screen", "screen", screen(m.group(1))));
         on("move (?:this|it) to (?:the |my )?(.+)", m -> new Call("move_to_tv", "tv", m.group(1)));
+        on("(?:continue|carry on)(?: watching)? here", m -> new Call("continue_here"));
+        on("(?:continue|carry on)(?: watching)?(?: what i was watching)? (?:from|in) (?:the |my )?(.+)",
+                m -> knownTv(m.group(1)) ? new Call("continue_here", "tv", m.group(1)) : null);   // "from the beginning" isn't a TV
+        on("(?:don't offer|stop offering) (?:that|this|it)(?: (?:show|film|movie))?|not now for (?:that|this) (?:show|film|movie)",   // a bare "not now" answers a question
+                m -> new Call("continue_here", "not_now", "true"));
         on("(?:open |switch to |go to |change to )?(?:the )?(hdmi ?\\d|live tv|av)(?: input)?", m -> new Call("input", "name", m.group(1)));
         on("(?:close|quit|exit|kill) (.+)", m -> new Call("close_app", "name", m.group(1)));
         on("(?:open|launch|start|go to) (?:the )?(.+?)(?: app)?", m -> new Call("launch_app", "name", m.group(1)));
@@ -291,7 +316,7 @@ final class WellyWords {
 
     static boolean no(String words, String no) {
         String w = tidy(words);
-        return w.equalsIgnoreCase(no) || w.matches("(?:no|nope|nah|no,? (?:don'?t|thanks|thank you)|don'?t|cancel|never ?mind|forget it|stop)");
+        return w.equalsIgnoreCase(no) || w.matches("(?:no|nope|nah|no,? (?:don'?t|thanks|thank you)|don'?t|cancel|never ?mind|forget it|stop|not (?:right )?now)");
     }
 
     // MARK: - The parts

@@ -84,10 +84,10 @@ final class TrailerView extends FrameLayout {
 
     private void changed(long token, int state) {
         if (token != generation) return;
-        if (state == 1 && playing != null) {   // YT.PlayerState.PLAYING: the title card and logo fade first, so a moment later
+        if (state == 1 && playing != null) {   // YT.PlayerState.PLAYING: the title card, logo and pause symbol fade first, so a moment later
             Runnable r = playing;
             playing = null;
-            handler.postDelayed(() -> { if (token == generation) r.run(); }, 1200);
+            handler.postDelayed(() -> { if (token == generation) r.run(); }, 4000);
         } else if (state == 0 || state < -1) {  // ENDED, or the player's error
             finish(token);
         }

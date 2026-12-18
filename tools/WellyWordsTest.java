@@ -64,7 +64,8 @@ public final class WellyWordsTest {
             // better picks and more knowledge
             {"not for me", "rate like=false"}, {"That's not my thing", "rate like=false"}, {"I loved that", "rate like=true"}, {"it was amazing", "rate like=true"},
             {"my team is the lakers", "remember kind=team about=Lakers like=true"}, {"how did my team do?", "scores mine=true"},
-            {"when does my team play next", "scores mine=true"}, {"how did the Arsenal do", "scores team=arsenal"}, {"play the trailer", "title_info what=trailer"},
+            {"when does my team play next", "scores mine=true next=true"}, {"when do the lakers play next", "scores team=lakers next=true"},
+            {"when does arsenal play", "scores team=arsenal next=true"}, {"did arsenal win", "scores team=arsenal"}, {"how did the Arsenal do", "scores team=arsenal"}, {"play the trailer", "title_info what=trailer"},
             {"show me the trailer for Dune", "title_info what=trailer title=dune"}, {"when's the next episode?", "title_info what=next_episode"},
             {"when is the next episode of Severance out", "title_info what=next_episode title=severance"},
             {"show me the rest of that series in order", "title_info what=series"}, {"the harry potter movies in order", "title_info what=series title=harry potter"},
@@ -96,6 +97,13 @@ public final class WellyWordsTest {
             {"open the control center", "open_screen screen=quick_panel"}, {"start the screensaver", "open_screen screen=screensaver"},
             {"open wifi settings", "settings page=wifi"}, {"dark mode", "change_setting key=appearance.theme value=dark"}, {"lock the tv", "tv_lock"},
             {"play rain sounds", "tv_sounds sound=rain"}, {"turn off the rain", "tv_sounds sound=off"}, {"move this to the bedroom", "move_to_tv tv=bedroom"},
+            {"continue here", "continue_here"}, {"carry on from the living room", "continue_here tv=living room"},
+            {"continue what I was watching in the bedroom", "continue_here tv=bedroom"}, {"carry on watching here", "continue_here"},
+            {"continue watching from the beginning", ""}, {"carry on from the garage", ""},
+            {"not now", ""}, {"not right now", ""}, {"don't offer that", "continue_here not_now=true"},
+            {"stop offering that show", "continue_here not_now=true"}, {"not now for that show", "continue_here not_now=true"},
+            {"carry on from the tv", ""}, {"carry on from the living room tv", "continue_here tv=living room tv"},
+            {"carry on from the living room", "continue_here tv=living room"},
             // several
             {"pause and turn the lights on", "music action=pause | lights on=true"},
             {"open Netflix and turn off the lights", "launch_app name=netflix | lights on=false"},
@@ -113,6 +121,7 @@ public final class WellyWordsTest {
     };
 
     public static void main(String[] a) {
+        WellyWords.tvs = () -> java.util.Arrays.asList("Living Room TV", "Bedroom");   // the home's other TVs (TvHome)
         for (String[] s : SAID) same(s[0], s[1]);
         checks++;
         if (!WellyWords.personal(WellyWords.parse("I hate horror")) || WellyWords.personal(WellyWords.parse("lights off"))
@@ -129,6 +138,13 @@ public final class WellyWordsTest {
             checks++;
             if (WellyWords.yes(n, "Ja")) throw new AssertionError("not a yes: " + n);
         }
+        for (String n : new String[] {"not now", "Not right now.", "no", "Nein"}) {   // "not now" answers "Are you sure?"
+            checks++;
+            if (!WellyWords.no(n, "Nein")) throw new AssertionError("a no: " + n);
+        }
+        checks++;
+        if (WellyWords.no("not now for that show", "Nein") || WellyWords.knownTv("tv")
+                || !WellyWords.knownTv("The Bedroom") || !WellyWords.knownTv("living room")) throw new AssertionError("knownTv: whole words of a TV's name");
         System.out.println("WellyWordsTest: " + checks + " checks passed");
     }
 }

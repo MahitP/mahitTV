@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The welcome setup ("Welcome to Welly"): on a new TV after the startup (before "Who's Watching?"), and from Settings →
+ * The welcome setup ("Welcome to WellyTV"): on a new TV after the startup (before "Who's Watching?"), and from Settings →
  * System → Run Setup Again. Six steps in one Liquid Glass card over the Frosted Horizon (never a flat black): Welcome;
  * the look (Light, Dark or Automatic, and Liquid or Frosted glass, both shown at once as they're picked); the Top Shelf;
  * the features and the lights; who watches here; the city and °F or °C, then "You're All Set". ← → pick in a row, ↑ ↓ move between rows, OK goes on,
@@ -326,7 +326,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
         switch (step) {
             case 0:
                 hero = true;
-                title = Ui.tr("Welcome to Welly");
+                title = Ui.tr("Welcome to WellyTV");
                 line = Ui.tr("A home screen for your TV, made like Apple TV.");
                 buttonText = Ui.tr("Get Started");
                 String[] langs = SettingsActivity.SettingsView.languageChoices(), langNames = new String[langs.length];
@@ -626,7 +626,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
         int save = s > 0.004f ? c.saveLayerAlpha(card.left, card.top, card.right, card.bottom, Math.round(255 * (1 - s))) : -1;
         c.translate(48 * k * s, 0);
         if (hero) {
-            Rtl.text(c, "Welly", cx - markBold.measureText("Welly") / 2, 430 * k, markBold);   // the wordmark, one word
+            Rtl.text(c, "WellyTV", cx - markBold.measureText("WellyTV") / 2, 430 * k, markBold);   // the wordmark, one word
             titleP.setTextSize(44 * k);
         } else {
             titleP.setTextSize(52 * k);

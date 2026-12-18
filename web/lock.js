@@ -406,6 +406,7 @@ var Lock = (function () {
     ask: function (a) {
       var again = mode === 'pin' && asking;
       asking = a;
+      busy = false;
       if (!again) {
         present(a.profile ? [a.profile] : [], true, null);
         if (cards[0]) { cards[0].x.snap(960 - CARD / 2); cards[0].y.snap(PIN_TOP); cards[0].f.snap(1); chosen = cards[0]; }
@@ -422,6 +423,15 @@ var Lock = (function () {
       prompt.textContent = a.title || tr('Enter Passcode');
       showWait();
       focus();
+    },
+
+    /** Pairing's big powers can take seconds: the pad shows `text` and takes no more presses (Back still works) until the next ask or close. */
+    wait: function (text) {
+      if (!asking || mode !== 'pin') return;
+      busy = true;
+      prompt.textContent = text;
+      msg.textContent = '';
+      clearInterval(waitTimer);
     },
 
     /** Closes a Settings PIN pad. */
@@ -454,7 +464,7 @@ var Lock = (function () {
         } else if (k === K.ok || k === 13) { if (!e.repeat) digit(keys[pad].n); }
         else if (k === 8 && digits.length) { digits = digits.slice(0, -1); focus(); }
         else if (k === K.back || k === 27 || k === 8) {
-          if (asking) { var a = asking; hide(); if (a.cancel) a.cancel(); }
+          if (asking) { var a = asking; busy = false; hide(); if (a.cancel) a.cancel(); }
           else unchoose();
         }
         return true;

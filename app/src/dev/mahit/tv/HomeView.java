@@ -703,6 +703,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         String[] badges = new String[0];
         float[] badgeW = new float[0];
         int ratingBadge = -1;         // which badge is the ★ rating (drawn with a star)
+        float progress = -1;          // another TV's offer: how far in (0 to 1), or -1
 
         boolean sameText(Hero o) {
             return o != null && clock == o.clock && label.equals(o.label) && title.equals(o.title) && meta.equals(o.meta);
@@ -810,7 +811,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         shelfVisible = Math.min((int) TV_DOCK_SHOWN, HomeApps.shelfVisible(a));
         ui = a.getSharedPreferences("home-ui", Context.MODE_PRIVATE);
         tvInputs = (TvInputManager) a.getSystemService(Context.TV_INPUT_SERVICE);
-        launcherApps = (LauncherApps) a.getSystemService(Context.LAUNCHER_APPS_SERVICE);
+        // The app's, not the activity's: the system keeps hold of it a while, and every home screen made again would stay in memory.
+        launcherApps = (LauncherApps) a.getApplicationContext().getSystemService(Context.LAUNCHER_APPS_SERVICE);
         try {
             if (launcherApps != null) launcherApps.registerCallback(packages, handler);
         } catch (RuntimeException e) {   // some projectors (Rockchip rk3566 HY300) ship without the launcherapps service
@@ -933,7 +935,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             house.setVisibility(INVISIBLE);
             welly.setVisibility(INVISIBLE);
         }
-        setContentDescription("Welly");
+        setContentDescription("WellyTV");
         WatchLog.seedPreview(a);   // preview builds: sample Docks and histories (once)
         drawerLayer.setVisibility(INVISIBLE);
         for (int i = 0; i < topFocus.length; i++) {
@@ -1022,6 +1024,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         warnTimeZone();
         checkNotices();
         if (!again) reload();
+        offerFocus = true;   // the home screen came up: an offer from another TV takes the focus (R14)
+        checkOffer();
         updatePalette();
         updatePicks();
         updateSleep();      // a timer just set in Settings shows at once, not at the next tick
@@ -1126,6 +1130,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         } catch (RuntimeException ignored) {
         }
         click.release();
+        handler.removeCallbacksAndMessages(null);   // a waiting timer would keep this whole home screen in memory
     }
 
     /** Starting state (Home pressed while the home screen is showing): first app focused, drawer and sheet closed. */
@@ -1151,6 +1156,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         retargetGrid(!animated);
         updatePicks();
         selectTab(TAB_TV);
+        offerFocus = true;
+        if (running) checkOffer();
         if (!animated) {
             for (Spring sp : new Spring[] {tabAway, homeShown, wellyShown, lensX, lensW}) sp.snap(sp.target);
         }
@@ -1926,7 +1933,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
      */
     private void buildScene() {
         handler.removeCallbacks(sceneTick);
-        if (sceneLoading || w == 0 || !clockScenes()) return;
+        if (sceneLoading || w == 0 || !clockScenes() || activity.isDestroyed()) return;   // destroyed: its tick would keep it in memory
         if (!running || backgroundMode != BACKGROUND_PROFILE) {   // back on the home screen's wallpaper, it goes on
             handler.postDelayed(sceneTick, sceneShown == null ? 1000 : untilMinute());
             return;
@@ -2040,6 +2047,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
      * Tabs, the app grid, Settings and music all return to the profile background immediately.
      */
     private void syncBackgroundFocus(boolean animate) {
+        if (w == 0) return;   // no size yet: no wallpaper can load, and marking it shown would keep it from loading later
         // The Top Shelf (Settings, or the welcome setup): "app" the focused video app's Continue Watching (the
         // default), "all" a Continue Watching title whatever is focused (the Dock's first video app's when it isn't
         // one), "picks" the recommendations whatever is focused, "off" only the wallpaper.
@@ -2048,6 +2056,24 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (mode.equals("all") && !Wallpaper.videoApp(pkg)) pkg = firstVideoApp();
         String where = zone == Z_HERO ? "hero" : zone == Z_SHELF ? "shelf" : "";
         boolean onTv = tab == TAB_TV && !sheetOpen;
+        if (offerPick != null && onTv && zone == Z_HERO) {   // another TV's offer, focused: at once, whatever the Top Shelf shows
+            dwellIndex = -1;
+            handler.removeCallbacks(dwellDone);
+            if (backgroundMode == BACKGROUND_MEDIA && appPicks.contains(offerPick) && !"".equals(backgroundPackage)) return;
+            backgroundGeneration = backgroundFocus.start(ProfileManager.current(getContext()).id);
+            backgroundMode = BACKGROUND_MEDIA;
+            backgroundPackage = OFFER_KEY;
+            appPicks = new ArrayList<>();
+            appPicks.add(offerPick);
+            pickIndex = 0;
+            heroSlide = 1;
+            heroVisibility.media();
+            refreshHero(animate);
+            updateBackground();
+            handler.removeCallbacks(rotate);
+            if (readerOn()) announceForAccessibility(offerSpoken);   // the Top Shelf isn't one of TalkBack's items
+            return;
+        }
         boolean media = !mode.equals("off") && onTv
                 && Wallpaper.media(where, mode.equals("picks") ? !picks.isEmpty() : Wallpaper.videoApp(pkg));
         // Only once the focus has rested on this Dock app for DWELL_MS: moving along the Dock keeps the clock scene.
@@ -2082,7 +2108,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         backgroundMode = BACKGROUND_MEDIA;
         heroVisibility.media();
         if (PICKS_KEY.equals(pkg)) {   // Recommendations & News: this hour's picks, whatever app is focused
-            appPicks = Seasons.join(null, welly.tools.forYou.of(null), picks, new ArrayList<Recs.Pick>(), Recs.SHELF_PAGES);
+            appPicks = withOffer(Seasons.join(null, welly.tools.forYou.of(null), picks, new ArrayList<Recs.Pick>(), Recs.SHELF_PAGES));
             refreshHero(animate);
             updateBackground();
             handler.removeCallbacks(rotate);
@@ -2098,8 +2124,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             // What they last opened there, the season's and their taste's, this hour's picks on it, then the app's own titles.
             List<Recs.Pick> hour = new ArrayList<>();
             for (Recs.Pick p : picks) if (watchPkg.equals(p.pkg)) hour.add(p);
-            List<Recs.Pick> mediaPicks = Seasons.join(watched != null && recs.sees(watched) ? watched : null,
-                    welly.tools.forYou.of(watchPkg), hour, recs.forApp(watchPkg), Recs.APP_PAGES);
+            List<Recs.Pick> mediaPicks = withOffer(Seasons.join(watched != null && recs.sees(watched) ? watched : null,
+                    welly.tools.forYou.of(watchPkg), hour, recs.forApp(watchPkg), Recs.APP_PAGES));
             if (mediaPicks.isEmpty()) {
                 backgroundMode = BACKGROUND_PROFILE;
                 backgroundPackage = null;
@@ -2118,6 +2144,15 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         });
     }
 
+    /** The Top Shelf's titles with another TV's offer as the first page, while there is one (R14: never a second hero). */
+    private List<Recs.Pick> withOffer(List<Recs.Pick> list) {
+        if (offerPick == null || !recs.sees(offerPick)) return list;
+        List<Recs.Pick> out = new ArrayList<>(list.size() + 1);
+        out.add(offerPick);
+        out.addAll(list);
+        return out;
+    }
+
     /** The next page's photo and the neighbouring Dock apps' first ones, decoded ahead: moving along the Dock is instant. */
     private void preloadShelf() {
         if (appPicks.size() > 1) recs.backdrop(appPicks.get((pickIndex + 1) % appPicks.size()));
@@ -2132,6 +2167,235 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** backgroundPackage while the Top Shelf shows Recommendations & News (no app owns it). */
     private static final String PICKS_KEY = "picks:";
+
+    // MARK: - Continue on any TV: another TV's place, offered here (docs/superpowers/specs/2026-12-17-continue-on-any-tv-design.md)
+
+    /** backgroundPackage while the Top Shelf shows only the offer (focused, before the Dock app's own titles). */
+    private static final String OFFER_KEY = "offer:";
+    /** Its own thread: the TMDB look-up for its picture never holds up the Dock's lists on LOADER. */
+    private static final ExecutorService OFFERS = Executors.newSingleThreadExecutor();
+    /** TMDB's backdrop path by title (null: none), so a heartbeat for the same offer asks TMDB nothing. Only OFFERS uses it. */
+    private static final java.util.Map<String, String> OFFER_BACKDROPS = new java.util.HashMap<>();
+    /** The place offered to whoever is signed in, or null; on the Top Shelf (offerPick) or, in Kids mode, the Dock (offerPoster). */
+    private Offers.Place offer;
+    private Recs.Pick offerPick;
+    private HomeApps.Item offerPoster;
+    private String offerSpoken = "";
+    /** The home screen just came up (or a profile was chosen): an offer that arrives now takes the focus; any key ends that. */
+    private boolean offerFocus;
+    private boolean offerTaking;
+    private long offerGeneration;
+
+    /** :keys says the places changed (every heartbeat too): Not now's sittings follow them even while an app is in front. */
+    private final BroadcastReceiver placesChanged = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { checkOffer(); }
+    };
+
+    /** Works out the offer again off the main thread, then shows it (only while the home screen shows). */
+    private void checkOffer() {
+        final Context c = getContext().getApplicationContext();
+        final long generation = ++offerGeneration;
+        final String profileId = ProfileManager.current(c).id;
+        final boolean showing = running;
+        OFFERS.execute(() -> {
+            Offers.Place p = WellyTools.offer(c, null);   // also moves Not now's sittings along
+            if (!showing) return;
+            Recs.Pick pick = null;
+            HomeApps.Item poster = null;
+            String spoken = "";
+            if (p != null) {
+                String[] app = WellyTools.app(c, p);
+                if (app[0] == null) {
+                    p = null;
+                } else {
+                    String[] label = Offers.label(p);
+                    String words = "Continue {title}".equals(label[0]) ? Ui.trf("Continue {title}", "title", label[1])
+                            : Ui.trf("Continue in {app}", "app", app[1]);
+                    String from = Ui.trf("From {tv}", "tv", p.tvName);
+                    String meta = label[2] == null ? from : from + " · " + Ui.trf("{time} left", "time", label[2]);
+                    spoken = words + ", " + meta;
+                    if (AppLock.kids(c) && AppLock.hasCode(c)) {
+                        poster = Kids.offer(c, app[0], app[1], p.title, words, p.key());
+                    } else {
+                        pick = new Recs.Pick();
+                        pick.title = words;
+                        pick.meta = meta;
+                        pick.pkg = app[0];
+                        pick.app = app[1];
+                        if (!p.title.isEmpty() && !OFFER_BACKDROPS.containsKey(p.title)) {
+                            if (OFFER_BACKDROPS.size() > 50) OFFER_BACKDROPS.clear();
+                            OFFER_BACKDROPS.put(p.title, Recs.titleBackdropPath(p.title, false));
+                        }
+                        pick.backdrop = p.title.isEmpty() ? null : OFFER_BACKDROPS.get(p.title);
+                    }
+                }
+            }
+            final Offers.Place place = p;
+            final Recs.Pick shown = pick;
+            final HomeApps.Item dock = poster;
+            final String said = spoken;
+            handler.post(() -> {
+                if (generation != offerGeneration || !running || !profileId.equals(ProfileManager.current(c).id)) return;
+                if (place != null && offer != null && place.key().equals(offer.key())) {   // a heartbeat: the same offer
+                    boolean newer = shown != null && offerPick != null && !shown.meta.equals(offerPick.meta);   // the time left moved
+                    offer = place;
+                    if (newer) {
+                        showOffer(place, shown, offerPoster, said);
+                    } else if (offerFocus) {
+                        showOffer(place, offerPick, offerPoster, offerSpoken);   // Home again: it takes the focus
+                    }
+                    return;
+                }
+                if (place == null && offer == null) return;
+                showOffer(place, shown, dock, said);
+            });
+        });
+    }
+
+    private void showOffer(Offers.Place place, Recs.Pick pick, HomeApps.Item poster, String spoken) {
+        offer = place;
+        offerPick = pick;
+        offerPoster = poster;
+        offerSpoken = spoken;
+        boolean focus = offerFocus && place != null && tab == TAB_TV && !sheetOpen && !drawerOpen && folderOpen == null && board == null
+                && !lock.showing() && !appMenu.showing() && !recentsOverlay.showing() && !weatherOverlay.showing();
+        offerFocus = false;
+        setShelf(new ArrayList<>(shelf));   // the Kids poster comes or goes
+        if (focus && poster != null) {
+            zone = Z_SHELF;
+            shelfIndex = 0;
+        } else if (focus && pick != null) {
+            zone = Z_HERO;
+        } else if (pick == null && zone == Z_HERO && backgroundPackage != null && backgroundPackage.equals(OFFER_KEY)) {
+            zone = Z_SHELF;
+        }
+        if (backgroundMode == BACKGROUND_MEDIA) backgroundPackage = "";   // the Top Shelf's list is made again, with or without it
+        retarget(false);
+        if (focus && poster != null && readerOn()) announceForAccessibility(spoken);
+    }
+
+    /** The Dock's list with the Kids poster first (when there is one), without an older one. */
+    private List<HomeApps.Item> withOfferPoster(List<HomeApps.Item> list) {
+        List<HomeApps.Item> out = new ArrayList<>(list.size() + 1);
+        if (offerPoster != null) out.add(offerPoster);
+        for (HomeApps.Item it : list) if (it.key == null || !it.key.startsWith(OFFER_KEY)) out.add(it);
+        return out;
+    }
+
+    /** What's focused is the offer: the Top Shelf's, or the Kids poster. */
+    private boolean onOffer() {
+        if (sheetOpen || folderOpen != null || tab != TAB_TV) return false;
+        if (zone == Z_HERO) return offerPick != null && currentPick() == offerPick;
+        return zone == Z_SHELF && offerPoster != null && shelfIndex < shelf.size() && shelf.get(shelfIndex) == offerPoster;
+    }
+
+    /**
+     * OK on the offer (R12: the one way, as Welly's continue_here): that TV pauses it (1.5 s at most) and it opens here,
+     * App Lock and Kids first. "Opening on this TV…" if the app isn't up a second later; a refusal in one line.
+     */
+    private void takeOffer() {
+        final Offers.Place p = offer;
+        if (p == null || offerTaking) return;
+        offerTaking = true;
+        click.open();
+        handler.removeCallbacks(opening);
+        handler.postDelayed(opening, 1000);
+        Thread t = new Thread(() -> {
+            WellyTools.Result r;
+            try {
+                r = welly.tools.take(p);
+            } catch (RuntimeException e) {   // nothing may escape :home's threads (the watchdog counts it as a crash)
+                AppLog.w("handoff: take failed (" + e.getClass().getSimpleName() + ")");
+                r = null;
+            }
+            final WellyTools.Result done = r;
+            handler.post(() -> {
+                offerTaking = false;
+                if (done != null && !done.failed) return;
+                handler.removeCallbacks(opening);
+                showToast(done == null || done.say.isEmpty() ? Ui.tr("That TV couldn’t open it.") : done.say);
+            });
+        }, "handoff-take");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private final Runnable opening = () -> {
+        if (running) showToast(Ui.tr("Opening on this TV…"));
+    };
+
+    /** Not now (holding OK on the offer): gone for this profile until that title is played again (Offers.sift). */
+    private void notNowOffer() {
+        final Offers.Place p = offer;
+        if (p == null) return;
+        final Context c = getContext().getApplicationContext();
+        offerGeneration++;   // a check already on its way would bring it back
+        showOffer(null, null, null, "");
+        OFFERS.execute(() -> {
+            WellyTools.notNow(c, p);
+            handler.post(this::checkOffer);   // another TV may still offer something
+        });
+    }
+
+    /** OK held on the offer: its menu, with only Not Now. */
+    private void holdOffer() {
+        okHeld = true;
+        RectF at = new RectF();
+        float radius;
+        if (zone == Z_HERO) {
+            at.set(heroButton);
+            at.offset(0, heroLayer.getTranslationY());
+            radius = at.height() / 2;
+        } else {
+            grownRect(at, tileRects[shelfIndex], tiles.getTranslationY());
+            radius = TV_TILE_RADIUS * k * (1 + FOCUS_GROW);
+        }
+        HomeApps.Item it = offerPoster != null ? offerPoster : HomeApps.app(offerPick.pkg, offerPick.app);
+        appMenu.showOffer(it, at, radius);
+    }
+
+    /**
+     * HomeActivity.EXTRA_PLAY_HERE: a place in handoff-play.json (another TV's move_to_tv, or Move back) opens here as
+     * if picked here. Read once and deleted before anything opens; one older than a minute is ignored.
+     */
+    void playHere() {
+        final Context c = getContext().getApplicationContext();
+        Thread t = new Thread(() -> {
+            File f = new File(c.getFilesDir(), "handoff-play.json");
+            String text;
+            try {
+                if (!f.isFile() || f.length() > 64 * 1024) return;
+                text = new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+            } catch (java.io.IOException e) {
+                return;
+            } finally {
+                //noinspection ResultOfMethodCallIgnored
+                f.delete();
+            }
+            Offers.Place p;
+            boolean paused;
+            try {
+                JSONObject o = new JSONObject(text);
+                long age = System.currentTimeMillis() - o.optLong("at");
+                if (age < -60_000 || age > 60_000) return;
+                p = Offers.Place.from(o.getJSONObject("place"));
+                paused = o.optBoolean("paused");   // Move back: the other TV paused it, and shows "Moved to" once it plays here
+            } catch (org.json.JSONException e) {
+                return;
+            }
+            WellyTools.Result r;
+            try {
+                r = welly.tools.playPlace(p, () -> Handoff.took(c, p, paused), true);
+            } catch (RuntimeException e) {   // nothing may escape :home's threads
+                AppLog.w("handoff: play failed (" + e.getClass().getSimpleName() + ")");
+                r = null;
+            }
+            final WellyTools.Result done = r;
+            if (done == null || done.failed) handler.post(() -> showToast(done == null || done.say.isEmpty() ? Ui.tr("That TV couldn’t open it.") : done.say));
+        }, "handoff-play");
+        t.setDaemon(true);
+        t.start();
+    }
 
     /** The Dock's first video app (All Continue Watching shows its title on any other Dock app), or null. */
     private String firstVideoApp() {
@@ -2159,6 +2423,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** A profile switch is a hard ownership boundary, even when both people focus the same streaming package. */
     private void invalidateProfileBackground() {
         String profileId = ProfileManager.current(getContext()).id;
+        offer = null;   // never the last person's offer; reset() asks again for this one
+        offerPick = null;
+        offerPoster = null;
         Backdrop.shown = null;   // never the last person's wallpaper behind the next one's Settings
         backgroundGeneration = backgroundFocus.start(profileId);
         backgroundMode = BACKGROUND_PROFILE;
@@ -2386,6 +2653,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         h.meta = meta;
         h.app = Recs.serviceName(p);
         h.button = p.pkg != null && !h.app.isEmpty();
+        if (p == offerPick && offer != null) {   // another TV's: its app's Play, and how far in when that's known
+            h.button = true;
+            h.progress = offer.dur > 0 && offer.pos > 0 ? Math.min(1f, offer.pos / (float) offer.dur) : -1;
+        }
         h.dots = appPicks.size();
         h.dot = pickIndex;
         h.metaW = tvMeta.measureText(h.meta);
@@ -2782,6 +3053,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private void setShelf(List<HomeApps.Item> list) {
         wake();
+        list = withOfferPoster(list);
         boolean kids = AppLock.kids(getContext()) && AppLock.hasCode(getContext());
         float scale = kids ? Kids.DOCK_SCALE : 1;
         boolean same = list.size() == shelf.size() && scale == ds;
@@ -2792,6 +3064,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             shelfFirst = 0;
         }
         for (int i = 0; same && i < list.size(); i++) same = dockKey(list.get(i)).equals(dockKey(shelf.get(i)));
+        String focused = !same && shelfIndex < shelf.size() ? dockKey(shelf.get(shelfIndex)) : null;
         shelf = list;
         if (!same || tileFocus.length != list.size()) {
             tileFocus = new Spring[list.size()];
@@ -2803,6 +3076,12 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 tileRects[i] = new RectF();
             }
             shelfIndex = Math.min(shelfIndex, Math.max(0, list.size() - 1));
+            for (int i = 0; focused != null && i < list.size(); i++) {   // the Kids poster came or went: the same app keeps the focus
+                if (dockKey(list.get(i)).equals(focused)) {
+                    shelfIndex = i;
+                    break;
+                }
+            }
             retarget(true);
             layoutShelf();
         }
@@ -3200,7 +3479,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             }
             final boolean done = ok;
             handler.post(() -> {
-                if (!done) showToast(Ui.tr("Do Not Disturb needs Welly mode."));
+                if (!done) showToast(Ui.tr("Do Not Disturb needs WellyTV mode."));
                 readDrawerState(false);   // the card's new state
                 readDnd();
             });
@@ -5836,6 +6115,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 android.os.Build.VERSION.SDK_INT >= 33 ? Context.RECEIVER_NOT_EXPORTED : 0);
         getContext().registerReceiver(brightnessKeys, new IntentFilter(RemoteKeys.ACTION_BRIGHTNESS),
                 android.os.Build.VERSION.SDK_INT >= 33 ? Context.RECEIVER_NOT_EXPORTED : 0);
+        getContext().registerReceiver(placesChanged, new IntentFilter(Handoff.PLACES),
+                android.os.Build.VERSION.SDK_INT >= 33 ? Context.RECEIVER_NOT_EXPORTED : 0);
         // Focus: Do Not Disturb turned on or off, here or anywhere (a system broadcast).
         getContext().registerReceiver(dndChanged, new IntentFilter(android.app.NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED));
         readDnd();
@@ -5908,7 +6189,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     @Override protected void onDetachedFromWindow() {
         watchNetwork(false);
-        for (BroadcastReceiver r : new BroadcastReceiver[] {screenPower, volumeChanged, dndChanged, brightnessKeys}) {
+        for (BroadcastReceiver r : new BroadcastReceiver[] {screenPower, volumeChanged, dndChanged, brightnessKeys, placesChanged}) {
             try {
                 getContext().unregisterReceiver(r);
             } catch (IllegalArgumentException ignored) {
@@ -5924,6 +6205,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (e.getAction() == KeyEvent.ACTION_DOWN) {   // any key: the photo comes back, and the trailer waits again
             endTrailer();
             scheduleTrailer();
+            offerFocus = false;   // any key, even one a menu, the peek or Undo takes: an offer arriving now waits on the Top Shelf (R14)
         }
         if (intro.showing()) return intro.onKey(e);
         if (welcome.showing()) return welcome.onKey(e);
@@ -6006,7 +6288,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                         okDown = true;
                         okHeld = false;
                         handler.removeCallbacks(holdStart);
-                        holdArmed = canMove() || canOpenFromIsland() || canHoldHome();
+                        holdArmed = canMove() || canOpenFromIsland() || canHoldHome() || onOffer();
                         if (holdArmed) {
                             handler.postDelayed(holdStart, HOLD_MS);
                             click.holdStart();   // the tension builds toward the hold, from the frame OK goes down
@@ -6095,7 +6377,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                     }
                     shelfIndex = next;
                 } else if (dy < 0) {
-                    if (hero != null && hero.button) {
+                    if (hero != null && hero.button || offerPick != null) {   // another TV's offer waits up there
                         zone = Z_HERO;
                     } else if (!statusItems.isEmpty()) {
                         zone = Z_STATUS;
@@ -6138,7 +6420,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                     }
                     statusIndex = next;
                 } else if (dy > 0) {
-                    if (hero != null && hero.button) {
+                    if (hero != null && hero.button || offerPick != null) {
                         zone = Z_HERO;
                     } else {
                         zone = Z_SHELF;
@@ -6342,6 +6624,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             }
         } else if (zone == Z_HERO) {
             Recs.Pick p = currentPick();
+            if (p != null && p == offerPick) {
+                takeOffer();
+                return;
+            }
             if (p == null || p.pkg == null || !playNow(p)) return;
             it = HomeApps.app(p);
             r = heroButton;
@@ -6398,6 +6684,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             if (shelf.isEmpty()) return;
             it = shelf.get(shelfIndex);
             r = tileRects[shelfIndex];
+            if (it == offerPoster) {
+                takeOffer();
+                return;
+            }
         }
         if (looked == null && it.kind != HomeApps.RECENTS) click.open();   // else it played when Play was pressed; Recents whooshes
         looked = null;
@@ -6468,7 +6758,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             // The screen off now, through Welly's own ADB (a fixed key command in HomeMode).
             final Context ctx = getContext().getApplicationContext();
             LOADER.execute(() -> {
-                if (!HomeMode.screenOff(ctx)) handler.post(() -> showToast(Ui.tr("Turning the screen off needs Welly mode.")));
+                if (!HomeMode.screenOff(ctx)) handler.post(() -> showToast(Ui.tr("Turning the screen off needs WellyTV mode.")));
             });
             return;
         }
@@ -6771,6 +7061,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             house.hold();
             return;
         }
+        if (onOffer()) {
+            holdOffer();
+            return;
+        }
         openAppMenu();
     }
 
@@ -6816,6 +7110,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     }
 
     private void openAppMenu() {
+        if (onOffer()) {   // TalkBack's long click on the Kids poster
+            holdOffer();
+            return;
+        }
         if (!canMove()) return;
         okHeld = true;   // the press that opened it: its repeats and release do nothing here
         HomeApps.Item it = focusedApp();
@@ -6866,6 +7164,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 break;
             case AppMenuView.HIDE:
                 hideWatching(it);
+                break;
+            case AppMenuView.NOT_NOW:
+                notNowOffer();
                 break;
             case AppMenuView.INFO:
                 try {
@@ -9267,6 +9568,16 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             Rtl.text(c, h.badges[i], tx, metaMid + Ui.halfCap(tvBadge), tvBadge);
             bx += h.badgeW[i] + 8 * k;
         }
+        if (h.progress >= 0) {   // tvOS's Up Next bar: the track, then the watched part
+            float bw = 120 * k, bhh = 6 * k;
+            badgeRect.set(bx, metaMid - bhh / 2, bx + bw, metaMid + bhh / 2);
+            fill.setShader(null);
+            fill.setColor(Ui.alpha(0x59FFFFFF, a0));
+            c.drawRoundRect(badgeRect, bhh / 2, bhh / 2, fill);
+            badgeRect.right = bx + Math.max(bhh, bw * h.progress);
+            fill.setColor(Ui.alpha(0xFFFFFFFF, a0));
+            c.drawRoundRect(badgeRect, bhh / 2, bhh / 2, fill);
+        }
         border.setStrokeWidth(2 * k);
         if (h.overviewLayout != null) {
             tvOverview.setAlpha(Math.round(0xB8 * a1));
@@ -9612,7 +9923,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** Connect Claude's tv_lock: the lock screen with the profile picker, unless something already covers the screen. */
     void showLock() {
-        if (!lock.showing() && !intro.showing() && Prefs.setupDone()) lock.show(true, null);
+        if (lock.showing() || intro.showing() || !Prefs.setupDone()) return;
+        ProfileManager.lock(getContext());   // signed out too: else a home screen made again (a setting changed) opens without a passcode
+        lock.show(true, null);
     }
 
     /** A call from a computer (Connect Claude): the dot's Claude activity, for a minute. */

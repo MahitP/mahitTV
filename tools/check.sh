@@ -93,7 +93,7 @@ if [ "$what" = all ] || [ "$what" = android ]; then
     done
   fi
   android_jar="$(ls -d "$sdk"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -1)"
-  javac -cp "out/classes:$android_jar" -d "$watch_classes" tools/RecsWatchTest.java tools/DebloatTest.java tools/WellyBotTest.java tools/KeepDebuggingTest.java tools/PhoneRemoteTest.java tools/SoundscapeTest.java tools/HolidayTest.java tools/ScreenTimeTest.java tools/AmbientTest.java tools/GlanceTest.java tools/RemindersTest.java tools/SceneSpecTest.java tools/ClockInkTest.java tools/KidsTest.java tools/HomeAssistantTest.java tools/MoveTvTest.java tools/PerformanceTest.java tools/HistoryTest.java tools/KasaTest.java tools/WallpaperVeilTest.java tools/InsightTest.java
+  javac -cp "out/classes:$android_jar" -d "$watch_classes" tools/RecsWatchTest.java tools/DebloatTest.java tools/WellyBotTest.java tools/KeepDebuggingTest.java tools/PhoneRemoteTest.java tools/SoundscapeTest.java tools/HolidayTest.java tools/ScreenTimeTest.java tools/AmbientTest.java tools/SpringTest.java tools/GlanceTest.java tools/RemindersTest.java tools/SceneSpecTest.java tools/ClockInkTest.java tools/KidsTest.java tools/HomeAssistantTest.java tools/MoveTvTest.java tools/PerformanceTest.java tools/HistoryTest.java tools/KasaTest.java tools/WallpaperVeilTest.java tools/InsightTest.java
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.RecsWatchTest
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.ClockInkTest   # the clock reads over its photo
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.WallpaperVeilTest   # Settings' text over the blurred wallpaper
@@ -106,10 +106,11 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.SoundscapeTest   # Control Center's Sounds: levels, fades
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.HolidayTest   # Holiday Look: when, and which line
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.ScreenTimeTest   # Screen Time: time per app from events
+  java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.SpringTest   # a spring that jumps is still drawn
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.AmbientTest   # ambience: effect per weather, sun tint phase
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.RemindersTest   # Welly's reminders: when a phrase means, the list
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.KidsTest   # Kids mode: the lock file, which shows are posters
-  java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.MoveTvTest   # Move to another TV: the move_to setting, which TV
+  java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.MoveTvTest   # Move to another TV: private addresses, which of the home's TVs
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.PerformanceTest   # the self-check: lite, the weekly measurement, the setting
   # The weather parser: android.jar's org.json is only stubs on a plain JVM, so tools/testjson's stands in, ahead of it.
   javac -d "$watch_classes/json" tools/testjson/org/json/*.java tools/testjson/android/os/*.java tools/testjson/android/util/*.java
@@ -121,6 +122,18 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.HomeDriversTest   # smart home makers, against pretend devices
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/PeopleTest.java
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.PeopleTest   # who uses the TV: never without a manager
+  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/SealTest.java
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.SealTest   # sealed messages between TVs
+  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/OffersTest.java
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.OffersTest   # which place another TV offers
+  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/Spake2Test.java
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.Spake2Test   # pairing by a code of six arrows (SPAKE2)
+  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/TvHomeTest.java
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.TvHomeTest   # the home's key, its TVs, pairing limits, the message client
+  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/HandoffTest.java
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.HandoffTest   # what plays, held places, who may take, the pairing host
+  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/OtherTvsTest.java
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.OtherTvsTest   # Settings > Other TVs: typing a code, Forget, the plain HTTP
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/KeyKindTest.java
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.KeyKindTest   # keys and links sent from a phone
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.HistoryTest   # imported watch history
@@ -158,6 +171,7 @@ if [ "$what" = all ] || [ "$what" = web ]; then
   python3 tools/translate.py --check
   node tools/test_welly_bot.js
   node tools/web-welly-words-test.js   # the LG and Samsung Welly: plain requests, secrets, the veil, who may use Gemini
+  node tools/web-handoff-test.js   # Continue on any TV, the web's crypto: sealed boxes and SPAKE2 as the Java
   node tools/web-devices-test.js   # the LG and Samsung Home tab: makers, rooms, words
   node tools/wallpaper-web-test.js
   node tools/wallpaper-pref-test.js

@@ -1652,6 +1652,28 @@ final class Recs {
      * to cover w × h, or null. Off the main thread; only TMDB is asked, with the same key as the picks.
      */
     static android.graphics.Bitmap titleBackdrop(String title, boolean show, int w, int h) {
+        String path = titleBackdropPath(title, show);
+        if (path == null) return null;
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL("https://image.tmdb.org/t/p/w780" + path).openConnection();
+            c.setConnectTimeout(8000);
+            c.setReadTimeout(8000);
+            c.setInstanceFollowRedirects(false);
+            try (InputStream in = c.getInputStream()) {
+                android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                o.inSampleSize = 780 / 2 >= w ? 2 : 1;   // w780 is 780 × 439
+                return android.graphics.BitmapFactory.decodeStream(in, null, o);
+            } finally {
+                c.disconnect();
+            }
+        } catch (Exception | OutOfMemoryError e) {
+            AppLog.w("up next picture: " + e.getMessage());
+            return null;
+        }
+    }
+
+    /** TMDB's backdrop path for a title found by name (the same name and kind first), or null. Off the main thread. */
+    static String titleBackdropPath(String title, boolean show) {
         String key = key();
         if (key == null || key.isEmpty() || title == null || title.trim().isEmpty()) return null;
         try {
@@ -1671,20 +1693,9 @@ final class Recs {
                     if (path != null && path.isEmpty()) path = null;
                 }
             }
-            if (path == null) return null;
-            HttpURLConnection c = (HttpURLConnection) new URL("https://image.tmdb.org/t/p/w780" + path).openConnection();
-            c.setConnectTimeout(8000);
-            c.setReadTimeout(8000);
-            c.setInstanceFollowRedirects(false);
-            try (InputStream in = c.getInputStream()) {
-                android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
-                o.inSampleSize = 780 / 2 >= w ? 2 : 1;   // w780 is 780 × 439
-                return android.graphics.BitmapFactory.decodeStream(in, null, o);
-            } finally {
-                c.disconnect();
-            }
-        } catch (Exception | OutOfMemoryError e) {
-            AppLog.w("up next picture: " + e.getMessage());
+            return path;
+        } catch (Exception e) {
+            AppLog.w("title backdrop: " + e.getClass().getSimpleName());
             return null;
         }
     }
@@ -1862,7 +1873,7 @@ final class Recs {
             while (bounds.outWidth / (opts.inSampleSize * 2) >= Backdrop.W) opts.inSampleSize *= 2;
             Bitmap b = BitmapFactory.decodeFile(f.getPath(), opts);
             if (b == null) throw new IOException("unreadable image");
-            AppLog.w("backdrop \u201c" + p.title + "\u201d: " + bounds.outWidth + "×" + bounds.outHeight + " → " + Backdrop.W + "×" + Backdrop.H);
+            AppLog.w("backdrop: " + bounds.outWidth + "×" + bounds.outHeight + " → " + Backdrop.W + "×" + Backdrop.H);
             ready(p, b);
         } catch (IOException | RuntimeException | OutOfMemoryError e) {
             //noinspection ResultOfMethodCallIgnored

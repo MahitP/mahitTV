@@ -44,6 +44,7 @@ final class WellyCards {
         boolean day = true;
         String[] hourLabel = new String[0], hourTemp = new String[0];
         int[] hourCode = new int[0];
+        boolean[] hourDay = new boolean[0];   // the moon after sunset; a sun where it isn't known
         // schedule: {time, show, network}
         String[][] rows = new String[0][];
         // home
@@ -150,7 +151,7 @@ final class WellyCards {
                 }
                 break;
             case SCORE:
-                c.fitStatus = fit(c.status, caption, inner * 0.6f);
+                c.fitStatus = fit(c.status, caption, inner - caption.measureText(c.league) - 12 * k);
                 c.homeColor = team(c.home);
                 c.awayColor = team(c.away);
                 break;
@@ -267,7 +268,7 @@ final class WellyCards {
             float cx = pad + colW * i + colW / 2;
             float lw = time.measureText(c.hourLabel[i]);
             Rtl.text(cv, c.hourLabel[i], cx - lw / 2, base - 52 * k, time);
-            if (c.hourCode[i] >= 0) Symbols.draw(context, cv, Symbols.weather(c.hourCode[i], true), cx, base - 30 * k, 26 * k, WHITE);
+            if (c.hourCode[i] >= 0) Symbols.draw(context, cv, Symbols.weather(c.hourCode[i], i >= c.hourDay.length || c.hourDay[i]), cx, base - 30 * k, 26 * k, WHITE);
             float tw = meta.measureText(c.hourTemp[i]);
             meta.setColor(WHITE);
             Rtl.text(cv, c.hourTemp[i], cx - tw / 2, base, meta);

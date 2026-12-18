@@ -103,6 +103,12 @@ final class WellyBrain {
 
     WellyBrain(WellyTools tools) {
         this.tools = tools;
+        java.io.File files = tools.context.getFilesDir();
+        WellyWords.tvs = () -> {   // "carry on from the bedroom": only a TV of the home, read when said (routine steps too)
+            List<String> names = new ArrayList<>();
+            for (TvHome.Member x : TvHome.at(files).members()) names.add(x.name);
+            return names;
+        };
     }
 
     /** Who Welly talks to now (the profile): their memory, name and role. */
@@ -474,7 +480,7 @@ final class WellyBrain {
 
     private String system(Brain b, WellyMemory m, ProfileManager.Profile p) {
         StringBuilder s = new StringBuilder();
-        s.append("You are Welly, the assistant in Welly, this TV's home screen (it's named after you). You're an AI, and you never pretend otherwise, ")
+        s.append("You are Welly, the assistant in WellyTV, this TV's home screen (it's named after you). You're an AI, and you never pretend otherwise, ")
                 .append("but you never say \"As an AI\". You know film and TV deeply, notice things, and never lecture.\n")
                 .append("How you talk: like a person on the couch, not an assistant.\n")
                 .append("- Contractions, plain words, your own opinions on films and shows (\"oh, that one's brutal\"). React to what they said before anything else. ")

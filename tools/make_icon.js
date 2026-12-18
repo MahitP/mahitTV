@@ -48,10 +48,10 @@ function render(kind, w, h) {
   var cv = document.createElement('canvas'); cv.width = w; cv.height = h; var c = cv.getContext('2d');
   if (kind === 'banner') {
     background(c, w, h);
-    var r = h * .2, cx = w * .3, cy = h * .5;
+    var r = h * .17, cx = w * .25, cy = h * .5;
     shadow(c, cx, cy + r * 1.05, r * .95); welly(c, cx, cy, r, [10, -4]);
-    c.fillStyle = '#1C1C1E'; c.font = '600 ' + Math.round(h * .26) + 'px -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif';
-    c.textBaseline = 'middle'; c.fillText('Welly', w * .43, h * .52);
+    c.fillStyle = '#1C1C1E'; c.font = '600 ' + Math.round(h * .21) + 'px -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif';
+    c.textBaseline = 'middle'; c.fillText('WellyTV', w * .4, h * .52);
   } else {
     var m = kind === 'icon' ? w * .06 : 0, s = w - 2 * m;
     c.save(); c.translate(m, m);

@@ -117,7 +117,7 @@ final class WellyMemory {
         if (m != null) m.empty();
     }
 
-    /** Every profile's as new (Settings › Reset Welly Data deletes the files). */
+    /** Every profile's as new (Settings › Reset WellyTV Data deletes the files). */
     static synchronized void blank() {
         for (WellyMemory m : OPEN.values()) m.empty();
     }

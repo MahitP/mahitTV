@@ -35,7 +35,7 @@ final class WellyKnow {
             {"network", "Wi-Fi or cable, online or not"},
             {"unavailable", "what doesn't work on this TV and why (greyed-out settings)"},
             {"health", "crashes, speed, what's unavailable"},
-            {"updates", "Welly's version and updates"},
+            {"updates", "WellyTV's version and updates"},
             {"how_to", "how to do things on this TV"},
             {"screen_time", "today's time in each app"},
             {"notifications", "reminders, doorbell, updates, low batteries"},
@@ -141,7 +141,7 @@ final class WellyKnow {
             o.put("minutes_of_tv_left_today", Math.max(0, limit - used / 60_000));
         }
         WellyTools.Result r = new WellyTools.Result(o.toString());
-        r.say = Ui.hour(at) + " · " + java.text.DateFormat.getDateInstance(java.text.DateFormat.FULL, Ui.locale()).format(new Date(at));
+        r.say = Ui.time(at) + " · " + java.text.DateFormat.getDateInstance(java.text.DateFormat.FULL, Ui.locale()).format(new Date(at));
         return r;
     }
 
@@ -159,7 +159,7 @@ final class WellyKnow {
         }
         long left = length - at, ends = System.currentTimeMillis() + left;
         r.json = o.put("minutes_in", at / 60_000).put("minutes_left", (left + 59_999) / 60_000).put("ends_at", clock(ends)).toString();
-        r.say = Ui.trf("It ends at {time}, in {n} min.", "time", Ui.hour(ends), "n", (left + 59_999) / 60_000);
+        r.say = Ui.trf("It ends at {time}, in {n} min.", "time", Ui.time(ends), "n", (left + 59_999) / 60_000);
         return r;
     }
 
@@ -169,7 +169,7 @@ final class WellyKnow {
         o.put("lights", lights == null || lights.length() == 0 ? "none set up" : lights);
         o.put("smart_home", HomeAssistant.offered() && HomeAssistant.hasEntities() ? "Home Assistant: the home tool lists it" : "Home Assistant isn't set up, so no AC or doorbell");
         JSONArray tvs = new JSONArray();
-        for (MoveTv.Target t : MoveTv.targets(Secrets.get(context, MoveTv.SECRET))) tvs.put(t.name);   // the name only: the rest is a key
+        for (TvHome.Member m : TvHome.at(context.getFilesDir()).members()) tvs.put(m.name);   // the name only
         o.put("other_tvs", tvs);
         JSONArray people = new JSONArray();
         for (ProfileManager.Profile p : ProfileManager.all(context)) people.put(p.name + (p.id.equals(who.id) ? " (watching now)" : ""));

@@ -113,7 +113,11 @@ final class McpTools implements Mcp.Host {
         add("tv_reminder", "Reminders", A, E, "Set, list or cancel reminders; one that's due pops up over any app.",
                 "!action:enum=set|list|cancel:What to do", "when:string:For set, in English: in 20 minutes, at 8 pm, tomorrow at 9 am",
                 "text:string:For set, what to remind them of; for cancel, a word from it, or all");
-        add("tv_move_to_tv", "Move to Another TV", A, E, "Move what's playing to another Welly in the house.", "!tv:string:Which TV (bedroom, kitchen…)");
+        add("tv_move_to_tv", "Move to Another TV", A, E, "Move what's playing to another WellyTV in the house.", "!tv:string:Which TV (bedroom, kitchen…)");
+        add("tv_continue_here", "Continue Here", A, E, "Carry on here what the person was watching on another WellyTV in the house: "
+                + "that TV pauses and this one plays it from the same point, as OK on the home screen's offer does.",
+                "tv:string:Which TV it was on (living room, bedroom…); leave out for the most recent",
+                "not_now:boolean:true: stop offering that show here until it's played again (as Not Now on the home screen)");
         add("tv_say", "Say on the TV", A, E, "Show a short message on the TV (the home screen's notice, and Notifications).",
                 "!text:string:Up to 120 characters");
         add("tv_notifications", "Notifications", R, E, "The TV's latest notifications (reminders, the doorbell, updates, low batteries).");
@@ -139,7 +143,7 @@ final class McpTools implements Mcp.Host {
         add("tv_recents", "Recent Apps", R, E, "The apps the person opened lately from Welly, newest first (tv_open screen=recents shows the deck).");
         add("tv_welly", "Welly's Memory", A, E, "What Welly remembers about the person watching (facts they told it): list, add one, or forget the newest.",
                 "!action:enum=list|add|forget:What to do", "fact:string:add: one short sentence");
-        add("tv_updates", "Updates", R, E, "Welly's version and whether an update is ready (installing it is done on the TV: Settings › Updates).");
+        add("tv_updates", "Updates", R, E, "WellyTV's version and whether an update is ready (installing it is done on the TV: Settings › Updates).");
         add("tv_photos", "My Photos", R, E, "How many photos My Photos holds (the Photo Frame and the screensaver use them). Send more with tools/photos.py.");
         add("tv_lock", "Lock Screen", A, E, "Show the lock screen and the profile picker on the TV, as leaving it for the night does.");
         // The TV Remote card in Claude Desktop (ui://welly/remote): only the card calls these.
@@ -199,7 +203,22 @@ final class McpTools implements Mcp.Host {
         return tools;
     }
 
+    /**
+     * Calls that change someone's settings or open them, or carry on someone's show: refused while "Who's Watching?"
+     * shows (owner's choice, 2026-12-16).
+     */
+    static boolean someones(String tool, JSONObject a) {
+        switch (tool) {
+            case "tv_set_setting": case "tv_show_setting": case "tv_undo": case "tv_continue_here": return true;
+            case "tv_dock": return !"get".equals(a.optString("action"));
+            default: return false;
+        }
+    }
+
+    private static final String LOCKED = "\"Who's Watching?\" is showing: someone picks their profile on the TV first.";
+
     @Override public JSONObject call(Mcp.Caller who, Mcp.Tool tool, JSONObject a) throws JSONException {
+        if (someones(tool.name, a) && ProfileManager.locked(context)) return Mcp.failure(LOCKED);
         switch (tool.name) {
             case "tv_status": return status();
             case "tv_find_setting": return findSetting(a.optString("query"), Math.max(1, Math.min(10, a.optInt("limit", 5))));
@@ -224,6 +243,7 @@ final class McpTools implements Mcp.Host {
             case "tv_youtube": return welly("youtube", a);
             case "tv_reminder": return welly("reminder", a);
             case "tv_move_to_tv": return welly("move_to_tv", a);
+            case "tv_continue_here": return welly("continue_here", a);
             case "tv_say": return say(who, a.optString("text"));
             case "tv_notifications": return notifications();
             case "tv_profiles": return profiles();
@@ -384,7 +404,7 @@ final class McpTools implements Mcp.Host {
     }
 
     @Override public String instructions() {
-        return "This is Welly, the home screen of a TV in someone's home. Use tv_status first. For settings: tv_find_setting, then "
+        return "This is WellyTV, the home screen of a TV (Welly is its assistant) in someone's home. Use tv_status first. For settings: tv_find_setting, then "
                 + "tv_set_setting with the key it gives (several at once in changes, one Undo); tv_undo puts the last change back, and "
                 + "tv_show_setting opens a setting on the TV for the person: do that too when they ask where one is. Use this TV's "
                 + "tools before the web: tv_info for scores, weather, what's on and who's in it; to show a bitcoin, crypto or stock "
@@ -643,6 +663,7 @@ final class McpTools implements Mcp.Host {
                 if (screen.equals("welly")) i.putExtra(HomeActivity.EXTRA_WELLY_TAB, true);   // never the microphone
         }
         if (screen.equals("settings") && AppLock.kids(context)) return Mcp.failure("A Kids profile is on: Settings takes the manager's passcode on the TV.");
+        if (screen.equals("settings") && ProfileManager.locked(context)) return Mcp.failure(LOCKED);
         Intent go = i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         String failed = onMain(() -> {
             context.startActivity(go);
@@ -757,7 +778,7 @@ final class McpTools implements Mcp.Host {
         boolean ready = Updates.ready(state, installed);
         JSONObject o = new JSONObject().put("installed", installed).put("state", state.optString("state")).put("ready", ready)
                 .put("available", state.optString("version")).put("takes_releases", Updates.takesReleases(context));
-        return result("Welly " + installed + ". " + (ready ? "Version " + state.optString("version") + " is ready: install it on the TV in Settings › Updates."
+        return result("WellyTV " + installed + ". " + (ready ? "Version " + state.optString("version") + " is ready: install it on the TV in Settings › Updates."
                 : Updates.takesReleases(context) ? "No update waiting." : "This build updates from the computer it was built on."), o);
     }
 

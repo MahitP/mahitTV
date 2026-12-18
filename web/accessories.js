@@ -346,7 +346,7 @@
       sheet({title: tr('Add Accessory'), spin: !over, keep: true, rows: list,
         line: !over ? tr('Looking for lights, plugs and hubs on your Wi-Fi…') : found.length ? tr('Choose what to add.')
           : tr('Nothing new found. Check that it’s on, set up in its own app, and on the same Wi-Fi as this TV.') + ' '
-            + tr('LIFX, WiZ, Kasa and Home Assistant work with Welly on Google TV.')});
+            + tr('LIFX, WiZ, Kasa and Home Assistant work with WellyTV on Google TV.')});
     }
     draw();
     TV.about(function (info) {
@@ -366,7 +366,7 @@
         sheet({title: tr('Enter an Address'), line: tr('Checking…'), spin: true, back: function () { byAddress(text); }});
         Devices.identify(host, function (f) {
           if (mine !== seq) return;
-          if (!f) byAddress(text, tr('Nothing Welly knows answered there. Check the address and that it’s on.'));
+          if (!f) byAddress(text, tr('Nothing WellyTV knows answered there. Check the address and that it’s on.'));
           else if (Devices.has(f)) byAddress(text, tr('That one is already added.'));
           else picked(f);
         });

@@ -150,7 +150,7 @@ final class Performance {
                     act.getWindow().removeOnFrameMetricsAvailableListener(listener);
                 } catch (RuntimeException ignored) {
                 }
-                if (tell) Pill.show(act, Ui.tr("Welly will use lighter animations to stay smooth on this TV. Settings › System › Performance changes it."));
+                if (tell) Pill.show(act, Ui.tr("WellyTV will use lighter animations to stay smooth on this TV. Settings › System › Performance changes it."));
             });
             t.quitSafely();
         };

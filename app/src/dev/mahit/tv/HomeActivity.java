@@ -35,6 +35,8 @@ public class HomeActivity extends Activity {
     static final String EXTRA_RECENTS = "dev.mahit.tv.RECENTS";
     /** Connect Claude's tv_lock: the lock screen and profile picker, as leaving the TV for the night. */
     static final String EXTRA_LOCK = "dev.mahit.tv.LOCK";
+    /** A place from another TV waits in handoff-play.json (Handoff.playHere). Only a boolean: any app can start this activity. */
+    static final String EXTRA_PLAY_HERE = "dev.mahit.tv.PLAY_HERE";
     /** Two Home presses this close together open Recent Apps (tvOS's double press of the TV button). */
     static final long DOUBLE_HOME_MS = 400;
     private long lastHome;
@@ -67,7 +69,7 @@ public class HomeActivity extends Activity {
             boolean dark = hour < 7 || hour >= 19;
             android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
             TextView t = new TextView(this);
-            t.setText(Ui.tr("Welly’s home screen ran into a problem.\nGoing back to the TV’s original home screen…"));
+            t.setText(Ui.tr("WellyTV’s home screen ran into a problem.\nGoing back to the TV’s original home screen…"));
             t.setTextColor(dark ? Color.WHITE : 0xFF1C1C1E);
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
             t.setGravity(Gravity.CENTER);
@@ -115,6 +117,7 @@ public class HomeActivity extends Activity {
         if (getIntent().getBooleanExtra(EXTRA_TIMES_UP, false)) home.timesUp();
         if (getIntent().hasExtra(EXTRA_UNLOCK)) home.askUnlock(getIntent().getStringExtra(EXTRA_UNLOCK), getIntent().getStringExtra(EXTRA_UNLOCK_URI));
         if (getIntent().getBooleanExtra(EXTRA_RECENTS, false)) home.showRecents();
+        if (getIntent().getBooleanExtra(EXTRA_PLAY_HERE, false)) home.playHere();
         // At power-on "Live TV" (#346): the first time the home screen comes up after a full start, in Welly mode.
         if (HomeMode.noteHomeShown(this) && SystemClock.elapsedRealtime() < 240_000 && "live".equals(Prefs.powerOn())) {
             org.json.JSONObject s = HomeMode.state(this);
@@ -193,6 +196,8 @@ public class HomeActivity extends Activity {
             return;
         }
         if (home != null) home.resume();
+        // Continue on any TV: :keys asks the other TVs what they're playing (it waits 10 s between rounds).
+        sendBroadcast(new Intent(Handoff.ASK).setPackage(HomeMode.PKG));
         Updates.tellOnce(this);   // an update the week's check got ready: said once
     }
 
@@ -242,6 +247,10 @@ public class HomeActivity extends Activity {
         }
         if (intent.getBooleanExtra(EXTRA_LOCK, false)) {
             home.showLock();
+            return;
+        }
+        if (intent.getBooleanExtra(EXTRA_PLAY_HERE, false)) {
+            home.playHere();
             return;
         }
         if (intent.getBooleanExtra(EXTRA_RECENTS, false)) {

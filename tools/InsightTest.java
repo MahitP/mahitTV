@@ -81,6 +81,12 @@ public class InsightTest {
         ok(game.optBoolean("won") && game.optBoolean("home") && game.optString("their_score").equals("111") && game.optString("other_score").equals("103")
                 && game.optString("against").equals("New Orleans Pelicans"), "the game, from their side: " + game);
         ok(WellyTools.game(null, "13") == JSONObject.NULL, "no game");
+        // The last game and the next one, whichever way ESPN lists them (soccer: newest first).
+        String post = "\",\"status\":{\"type\":{\"state\":\"post\"}}}", pre = "\",\"status\":{\"type\":{\"state\":\"pre\"}}}";
+        JSONArray season = new JSONArray("[{\"date\":\"2026-12-13T14:00Z" + post + ",{\"date\":\"2026-12-06T16:30Z" + post
+                + ",{\"date\":\"2026-12-27T19:00Z" + pre + ",{\"date\":\"2026-12-20T16:30Z" + pre + "]");
+        ok(WellyTools.nearest(season, true).optString("date").startsWith("2026-12-13") && WellyTools.nearest(season, false).optString("date").startsWith("2026-12-20")
+                && WellyTools.nearest(new JSONArray(), true) == null, "the last game and the next");
         // Wikipedia: the edition for the TV's language, and what Welly says without an AI.
         ok(WellyTools.wikiLanguage("zh-TW").equals("zh") && WellyTools.wikiLanguage("pt").equals("pt") && WellyTools.wikiLanguage("").equals("en"), "wiki editions");
         ok(WellyTools.firstSentences("Tom Hanks is an actor. He was born in 1956. He won two Oscars.", 2).equals("Tom Hanks is an actor. He was born in 1956."), "two sentences");

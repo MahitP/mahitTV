@@ -22,23 +22,33 @@ final class Capabilities {
 
     /** An option's needs. */
     static final String NEED_ADB = "adb", NEED_REMOTE_BUTTONS = "remote-buttons", NEED_OVERLAY = OVERLAY,
-            NEED_LIVE_TV = "live-tv", NEED_LISTENER = LISTENER, NEED_SWITCH = "switch", NEED_PHONE_REMOTE = "phone-remote";
+            NEED_LIVE_TV = "live-tv", NEED_LISTENER = LISTENER, NEED_SWITCH = "switch", NEED_PHONE_REMOTE = "phone-remote",
+            NEED_KEY_SERVICE = "key-service", NEED_OTHER_TVS = "other-tvs";
 
     /** null where this TV has what `need` names; else why not, and what would change it, for the person to read. */
     static String missing(Context c, String need) {
         switch (need) {
             case NEED_ADB:
-                return adb(c) ? null : Ui.tr("Needs Welly mode: Settings › System › Home Screen.");
+                return adb(c) ? null : Ui.tr("Needs WellyTV mode: Settings › System › Home Screen.");
             case NEED_REMOTE_BUTTONS:
-                return remoteButtons() ? null : Ui.tr("This TV’s remote has no app buttons that Welly knows.");
+                return remoteButtons() ? null : Ui.tr("This TV’s remote has no app buttons that WellyTV knows.");
             case NEED_OVERLAY:
                 return overlay(c) ? null : Ui.tr("This TV doesn’t let apps show over other apps: the time left shows on the home screen.");
             case NEED_LISTENER:
-                return !adb(c) ? Ui.tr("Needs Welly mode: Settings › System › Home Screen.")
+                return !adb(c) ? Ui.tr("Needs WellyTV mode: Settings › System › Home Screen.")
                         : refused(c, LISTENER) ? Ui.tr("This TV doesn’t let apps see what’s playing.") : null;
             case NEED_PHONE_REMOTE:   // PhoneRemote runs in the key service, which only Welly mode turns on
-                return !adb(c) ? Ui.tr("Needs Welly mode: Settings › System › Home Screen.")
-                        : !RemoteKeys.serviceWanted() ? Ui.tr("The phone remote needs Welly’s key service, which this TV doesn’t run.") : null;
+                return !adb(c) ? Ui.tr("Needs WellyTV mode: Settings › System › Home Screen.")
+                        : !RemoteKeys.serviceWanted() ? Ui.tr("The phone remote needs WellyTV’s key service, which this TV doesn’t run.") : null;
+            case NEED_KEY_SERVICE:   // Handoff runs in the key service too, which only Welly mode turns on (Chromecast, onn: none)
+                switch (keyService(HomeMode.AMAZON, HomeMode.fireHome(c), HomeMode.fireServiceOn(c), adb(c), RemoteKeys.serviceWanted())) {
+                    case 1: return Ui.tr("Needs WellyTV mode: Settings › System › Home Screen.");
+                    case 2: return Ui.tr("Other TVs needs WellyTV’s key service, which this TV doesn’t run.");
+                    default: return null;
+                }
+            case NEED_OTHER_TVS:   // what plays here comes from the apps' media sessions: Now Playing's listener
+                String keys = missing(c, NEED_KEY_SERVICE);
+                return keys != null ? keys : missing(c, NEED_LISTENER);
             case NEED_LIVE_TV:
                 return HomeApps.liveTv(c) != null ? null : Ui.tr("This TV has no live TV (antenna or cable) to open.");
             case NEED_SWITCH:   // where the switch must not run; a TV already in Welly mode can still go back
@@ -46,6 +56,15 @@ final class Capabilities {
             default:
                 return null;
         }
+    }
+
+    /**
+     * Whether the key service runs here: 0 yes, 1 not in WellyTV mode, 2 not run. Fire TV's runs whenever the person turned
+     * it on in Accessibility (its takeover needs it), with or without ADB and remote buttons WellyTV knows.
+     */
+    static int keyService(boolean amazon, boolean fireMode, boolean fireServiceOn, boolean adb, boolean wanted) {
+        if (amazon) return !fireMode ? 1 : fireServiceOn ? 0 : 2;
+        return !adb ? 1 : wanted ? 0 : 2;
     }
 
     private static long stateStamp = Long.MIN_VALUE;

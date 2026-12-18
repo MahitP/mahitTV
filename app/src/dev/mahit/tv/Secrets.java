@@ -32,14 +32,12 @@ public class Secrets extends ContentProvider {
     static final String IMMICH_KEY = "immich_api_key", HOME_ASSISTANT_TOKEN = "home_assistant_token", ICAL_URL = "ical_url";
     /** The Commute card: a TomTom key and the two addresses (where you live says a lot: never in Prefs or the logs). */
     static final String TOMTOM_KEY = "tomtom_key", COMMUTE_FROM = "commute_from", COMMUTE_TO = "commute_to";
-    /** The other Wellys that Move to another TV can carry on on (MoveTv): their Phone Remote addresses, which run them. */
-    static final String MOVE_TO = "move_to";
     /**
      * Not a key: tools/move_to_welly.py writes the old io.freemytv app's export here (a zip, WellyMove) and it's unpacked
      * into the app's data folder; afterwards this name holds how many files came, which `content query` reports.
      */
     static final String MOVE_IN = "import";
-    private static final List<String> NAMES = Arrays.asList(IMMICH_KEY, HOME_ASSISTANT_TOKEN, ICAL_URL, TOMTOM_KEY, COMMUTE_FROM, COMMUTE_TO, MOVE_TO, MOVE_IN);
+    private static final List<String> NAMES = Arrays.asList(IMMICH_KEY, HOME_ASSISTANT_TOKEN, ICAL_URL, TOMTOM_KEY, COMMUTE_FROM, COMMUTE_TO, MOVE_IN);
 
     private static File file(Context c, String name) {
         return new File(new File(c.getFilesDir(), "secrets"), name);
