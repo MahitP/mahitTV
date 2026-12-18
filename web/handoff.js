@@ -11,6 +11,7 @@ var Handoff = (function () {
   var KEY = 'welly.handoff', H = window.HandoffCrypto;
   var PORT = 7084, WINDOW_MS = 4 * 3600000, SITTING_MS = 10 * 60000, MAX_HELD = 50, MAX_NOT_NOW = 50, MAX_TVS = 32;
   var SCAN_AT_ONCE = 16, SCAN_MS = 800, FIND_EVERY = 3600000, FORGET_MS = 600000, POLL_MS = 30000, CODE_MS = 120000;
+  var TAKE_MS = 1500, LATE_MS = 8000, SKEW_MS = 10000;
 
   // Android packages, then LG webOS ids, then Samsung ids (Offers.java's table).
   var FAMILY = {
@@ -297,6 +298,7 @@ var Handoff = (function () {
         status = {};
         if (!save()) return 'save';
         tellJoined(before, found.tv);   // the TVs here learn of the host, as Android's Link.tell
+        askPermission();
         return null;
       }
       if (typeof b.home_key !== 'string' || !/^[0-9a-f]{64}$/.test(b.home_key) || typeof b.home !== 'string' || !b.home) return 'bad';
@@ -310,9 +312,16 @@ var Handoff = (function () {
       status = {};
       if (!save()) return 'save';
       if (oldKey) tellLeft(before, oldKey);   // leaving the old home: its TVs are told under its key
+      askPermission();
       return null;
     }
   }
+
+  /**
+   * LG: pausing what another TV took needs two permissions, which the TV asks for the first time they're used. Used once
+   * now, while the person is here on Other TVs, not first over a show with nobody watching.
+   */
+  function askPermission() { if (window.TV && TV.name === 'webos') TV.foreground(function () {}); }
 
   /** This TV joined a host that had no home of its own: the TVs here that don't know the host yet are told (everyone, this TV as a web member). */
   function tellJoined(others, hostTv) {
@@ -392,8 +401,8 @@ var Handoff = (function () {
     return out;
   }
 
-  /** The place to offer to `who` ({name, role}), or null (Offers.pick). installed: families on this TV. */
-  function pick(places, who, installed, notNow, now) {
+  /** The place to offer to `who` ({name, role}), or null (Offers.pick). installed: families on this TV; hidden: hiddenKeys. */
+  function pick(places, who, installed, notNow, now, hidden) {
     if (!who || who.role === 'guest') return null;
     var me = profileKey(who.name), best = null, i, p;
     for (i = 0; i < places.length; i++) {
@@ -401,10 +410,26 @@ var Handoff = (function () {
       if (p.tv === load().tv || p.profile !== me || p.role === 'guest') continue;
       if (now - p.at > WINDOW_MS) continue;
       if (p.dur > 0 && p.pos * 100 >= p.dur * 95) continue;
-      if (!installed[p.family] || notNow[placeKey(p)]) continue;
+      if (!installed[p.family] || notNow[placeKey(p)] || (hidden && hidden[titleKey(p)])) continue;
       if (!best || p.at > best.at) best = p;
     }
     return best;
+  }
+
+  /**
+   * The titles hidden from Continue Watching ([{pkg, title, at: when hidden}], Profiles.hidden) that no place played since,
+   * by titleKey, as WellyTools.offer reads Prefs.watchHidden.
+   */
+  function hiddenKeys(entries, places) {
+    var out = {}, i, j, k, again;
+    for (i = 0; i < entries.length; i++) {
+      if (!entries[i] || !entries[i].title) continue;
+      k = family(entries[i].pkg || '') + '|' + String(entries[i].title).toLowerCase();
+      again = false;
+      for (j = 0; j < places.length; j++) if (titleKey(places[j]) === k && places[j].at > (+entries[i].at || 0)) again = true;
+      if (!again) out[k] = true;
+    }
+    return out;
   }
 
   /** [pattern, title-or-app, time-left-or-null], as Offers.label. */
@@ -424,6 +449,7 @@ var Handoff = (function () {
     out.push({key: placeKey(p), at: p.at, playing: p.playing});
     while (out.length > MAX_NOT_NOW) out.shift();
     nnStore().set('handoffNotNow', out);
+    tell(p, null, false);   // gone on the other TVs too (spec §4), but not taken: an LG there doesn't pause
   }
 
   /** The keys still dismissed; a newer report of the same sitting is followed, a later one brings the place back. */
@@ -458,11 +484,11 @@ var Handoff = (function () {
   function ask(done, force) {
     load();
     if (!st.key || (!st.cont && !force) || unavailable()) { done([], false); return; }
-    var list = st.members.slice(), at = 0, all = [], answered = false, now = Date.now();
+    var list = st.members.slice(), at = 0, all = [], taken = [], answered = false, now = Date.now();
     function next() {
       if (at >= list.length) {
         held = merge(all, Date.now());
-        done(held, answered);
+        done(held, answered, taken);
         return;
       }
       var m = list[at++];
@@ -474,6 +500,7 @@ var Handoff = (function () {
           answered = true;
           adopt(body);
           for (i = 0; i < a.length && i < 200; i++) { p = received(a[i], now); if (p) all.push(p); }
+          if (body.taken instanceof Array) for (i = 0; i < body.taken.length && i < 50; i++) if (body.taken[i] && typeof body.taken[i] === 'object') taken.push(body.taken[i]);
         }
         next();
       });
@@ -518,14 +545,33 @@ var Handoff = (function () {
 
   // MARK: - Taking a place
 
-  /** `take` on the TV that holds it: it pauses and hands the place back (null when nothing plays there any more). done(err, place). */
+  /**
+   * `take` on the TV that holds it: it pauses and hands the place back (null when nothing plays there any more).
+   * done(err, place) within 1.5 s: the app opens whatever the answer. Then the others are told, as Android's withdraw:
+   * the TV that paused it `moved` (its "Moved to" banner), the rest `gone`; an answer up to 8 s late still counts.
+   */
   function take(p, who, done) {
-    var m = member(p.tv);
-    if (!m) { done('gone'); return; }
+    var m = member(p.tv), called = false, timer;
+    function first(err, got) { if (called) return; called = true; clearTimeout(timer); done(err, got); }
+    if (!m || m.web) { first('gone'); tell(p, null, true); return; }
+    timer = setTimeout(function () { first('slow'); }, TAKE_MS);
     send(m, 'take', {profile: who.name, family: p.family}, function (err, body) {
-      if (err) { done(err); return; }
-      done(null, body && body.place ? received(body.place, Date.now()) : null);
-    }, 1500);   // the app opens whatever the answer: this only gives that TV the chance to pause
+      var got = !err && body && body.place ? received(body.place, Date.now()) : null;
+      first(err || null, got);
+      tell(p, got && got.tv === p.tv && got.profile === p.profile && got.family === p.family ? got : null, true);
+    }, LATE_MS);
+  }
+
+  /** `p` is taken (or dismissed: `taken` false) here: `moved` to the TV that paused it (`got`), `gone` to the others. */
+  function tell(p, got, taken) {
+    load();
+    if (!st.key) return;
+    for (var i = 0; i < st.members.length; i++) {
+      var m = st.members[i];
+      if (m.web) continue;
+      if (got && m.tv === p.tv) send(m, 'moved', {to: nameOrDefault(), place: got}, function () {});
+      else send(m, 'gone', {tv: p.tv, profile: p.profile, family: p.family, title: p.title, taken: taken, at: p.at}, function () {});
+    }
   }
 
   /** A video app of the table: music, Settings and ids nobody knows don't hand off (R7). */
@@ -545,9 +591,10 @@ var Handoff = (function () {
   // MARK: - LG: pause what was taken (only while this page is alive)
 
   /**
-   * Every 30 s, on an LG, this page asks a paired TV for the places. Once the place this TV sent is gone from them AND
-   * a newer place of the same person and app from another TV is there (that TV took it), and LG says that same app is
-   * still in front, it's paused. There is no `document.hidden` guard: the app in front is exactly when this page is hidden.
+   * Every 30 s, on an LG, this page asks the paired TVs for the places. Only when one says the place this TV sent was
+   * taken (`taken`: a Google TV took it, or heard `gone` from the TV that did) and LG says that same app is still in front,
+   * it's paused: never on a guess from what plays elsewhere (an OK on another TV is the only way anything pauses).
+   * There is no `document.hidden` guard: the app in front is exactly when this page is hidden.
    * Whether webOS keeps a hidden web app's timers running is NOT known (unchecked on a TV): where it throttles or
    * suspends them, nothing pauses. Samsung can't be reached from outside, and never pauses.
    */
@@ -560,16 +607,15 @@ var Handoff = (function () {
     if (!mine || !load().key) return;
     var now = Date.now();
     if (now - mine.at > WINDOW_MS) { mine = null; return; }
-    ask(function (places, answered) {
+    ask(function (places, answered, taken) {
       if (!answered || !mine) return;
-      var here = false, newer = false, i, p;
-      for (i = 0; i < places.length; i++) {
-        p = places[i];
-        if (p.family !== mine.family || p.profile !== mine.profile) continue;
-        if (p.tv === st.tv) here = true;
-        else if (p.at > mine.at) newer = true;
+      var hit = false, i, t;
+      for (i = 0; i < taken.length; i++) {
+        t = taken[i];
+        // Its `at` is the one this TV sent, or the other TV's clock when this one's was ahead (never later): this sitting only.
+        if (t.tv === st.tv && profileKey(t.profile) === mine.profile && t.family === mine.family && +t.at <= mine.at && +t.at >= mine.at - SKEW_MS) hit = true;
       }
-      if (here || !newer) return;
+      if (!hit) return;
       var was = mine;
       mine = null;
       TV.foreground(function (id) { if (id && family(id) === was.family) TV.pause(function () {}); });
@@ -579,7 +625,7 @@ var Handoff = (function () {
   function pageOpen() { return !!load().key; }
 
   return {
-    family: family, FAMILY: FAMILY, profileKey: profileKey, placeKey: placeKey, received: received, merge: merge, pick: pick, label: label, sift: sift,
+    family: family, FAMILY: FAMILY, profileKey: profileKey, placeKey: placeKey, received: received, merge: merge, pick: pick, label: label, sift: sift, hiddenKeys: hiddenKeys,
     dismiss: dismiss, unavailable: unavailable, standIn: standIn, private4: private4, allowed: allowed,
     state: load, save: save, tvId: tvId, name: nameOrDefault, setName: function (n) { load().name = cut(n, 40).replace(/^\s+|\s+$/g, ''); save(); },
     members: function () { return load().members.slice(); }, status: function (tv) { return status[tv] || ''; },

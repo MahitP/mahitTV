@@ -256,6 +256,8 @@ async function offerOnHome() {
     var left = heard.filter(function (b) { return b.kind === 'left_off'; })[0];
     ok(left && left.place.family === 'netflix' && left.place.title === '' && left.place.dur === 0 && left.place.tv === webId, 'offerOnHome: what it opened is told, the app only');
     ok(kinds.indexOf('take') < kinds.indexOf('left_off'), 'offerOnHome: take first, then it opens');
+    var moved = heard.filter(function (b) { return b.kind === 'moved'; })[0];
+    ok(moved && moved.place && moved.place.tv === fakeId && moved.place.family === 'netflix' && typeof moved.to === 'string', 'offerOnHome: the TV that paused it hears moved: ' + kinds);
     var bad = await page.evaluate(function () { return JSON.stringify(Handoff.members().map(function (m) { return m.host; })); });
     ok(bad === '["127.0.0.1"]', 'offerOnHome: the stand-in is a member');
     await page.close();
@@ -320,8 +322,9 @@ async function fixRound() {
         if (o.status !== H.OK || b.from !== webId) { res.statusCode = 403; res.end(); return; }
         f.heard.push(b);
         if (b.kind === 'take' && f.mode.take === 'hang') return;
+        if (b.kind === 'take' && f.mode.take === 'slow') { setTimeout(function () { res.end(H.seal(f.key, f.id, Date.now(), {ok: true, place: f.places[0] || null})); }, 2500); return; }
         if (b.kind === 'take' && f.mode.take === 'deny') { res.statusCode = 500; res.end(); return; }
-        answer = b.kind === 'places' ? {ok: true, places: f.places, members: f.members, home: f.home}
+        answer = b.kind === 'places' ? {ok: true, places: f.places, members: f.members, home: f.home, taken: f.taken || []}
           : b.kind === 'take' ? {ok: true, place: f.mode.take === 'none' ? null : f.places[0] || null} : {ok: true};
         res.end(H.seal(f.key, f.id, Date.now(), answer));
       });
@@ -385,7 +388,7 @@ async function fixRound() {
     await pg.close();
 
     // 3. OK always opens the app: hanging, erroring and empty answers
-    var modes = ['hang', 'deny', 'none'];
+    var modes = ['hang', 'deny', 'none', 'slow'];
     for (var i = 0; i < modes.length; i++) {
       var t = await fakeTv(key), me;
       pg = await open(st(key, 'home1', [t]), t, false);
@@ -396,36 +399,67 @@ async function fixRound() {
       await pg.waitForTimeout(1800);
       var started = Date.now();
       await pg.keyboard.press('Enter');
-      await pg.waitForTimeout(modes[i] === 'hang' ? 2300 : 700);
+      await pg.waitForTimeout(modes[i] === 'hang' ? 2300 : modes[i] === 'slow' ? 3200 : 700);
       var info = await pg.evaluate(function () { return {opened: window.__opened.length, toast: document.body.textContent}; });
       ok(info.opened >= 1, 'take ' + modes[i] + ': the app opens anyway');
       ok(!/That TV couldn’t open it/.test(info.toast), 'take ' + modes[i] + ': no error line');
+      var told = t.heard.filter(function (b) { return b.kind === 'moved' || b.kind === 'gone'; });
+      if (modes[i] === 'none') ok(told.length === 1 && told[0].kind === 'gone' && told[0].taken === true && told[0].tv === t.id && told[0].family === 'netflix', 'take none: the others hear it is gone, taken');
+      if (modes[i] === 'slow') ok(told.length === 1 && told[0].kind === 'moved' && told[0].place.tv === t.id, 'take slow: a late answer still says moved');
       await pg.close();
     }
 
-    // 4. LG pause: only once a newer place of the same person and app is on another TV, and that app is in front
+    // 4. LG pause: only on a sign that a TV took this TV's place (`taken`), and with that app in front
     var host = await fakeTv(key), other = await fakeTv(key);
     pg = await open(st(key, 'home1', [host]), host);
     me = await pg.evaluate(function () { return Profiles.current().name; });
-    async function pauseCase(places, front) {
+    var mineAt = Date.now() - 60000;
+    async function pauseCase(places, taken, front) {
       host.places = places;
+      host.taken = taken;
       return pg.evaluate(function (a) {
-        var front = a.front, me = a.me;
         return new Promise(function (r) {
           var paused = 0;
-          TV.foreground = function (d) { d(front); };
+          TV.foreground = function (d) { d(a.front); };
           TV.pause = function (d) { paused++; d(true); };
-          Handoff.mineFor({family: 'netflix', at: Date.now() - 60000, profile: Handoff.profileKey(me), seenHeld: false});
+          Handoff.mineFor({family: 'netflix', at: a.at, profile: Handoff.profileKey(a.me), seenHeld: false});
           Handoff.watchOnce();
           setTimeout(function () { r(paused); }, 700);
         });
-      }, {front: front, me: me});
+      }, {front: front, me: me, at: mineAt});
     }
-    ok(await pauseCase([], 'netflix') === 0, 'pause: nothing newer elsewhere: no pause');
-    ok(await pauseCase([place(other, me, {at: Date.now() - 1000})], 'com.netflix.ninja') === 1, 'pause: taken elsewhere and Netflix in front: paused');
-    ok(await pauseCase([place(other, me, {at: Date.now() - 1000})], 'com.google.android.youtube.tv') === 0, 'pause: another app in front: never paused');
-    ok(await pauseCase([place(other, me, {at: Date.now() - 1000}), place({id: webId}, me, {at: Date.now() - 50000})], 'com.netflix.ninja') === 0, 'pause: our own place still listed: no pause');
-    ok(await pauseCase([place(other, me, {at: Date.now() - 90000})], 'com.netflix.ninja') === 0, 'pause: a place older than ours is not a take');
+    function sign(extra) { var t = {tv: webId, profile: key2(me), family: 'netflix', at: mineAt}; for (var k in extra) t[k] = extra[k]; return t; }
+    function key2(n) { return n.replace(/^\s+|\s+$/g, '').toLowerCase().replace(/\s+/g, ' '); }
+    ok(await pauseCase([], [], 'netflix') === 0, 'pause: no sign: no pause');
+    ok(await pauseCase([place(other, me, {at: Date.now() - 1000, title: ''})], [], 'com.netflix.ninja') === 0,
+      'pause: Netflix opened on another TV by the same name is no sign: never paused');
+    ok(await pauseCase([], [sign()], 'com.netflix.ninja') === 1, 'pause: taken, and Netflix in front: paused');
+    ok(await pauseCase([], [sign({at: mineAt - 3000})], 'com.netflix.ninja') === 1, 'pause: a clock a little behind is still this sitting');
+    ok(await pauseCase([], [sign()], 'com.google.android.youtube.tv') === 0, 'pause: another app in front: never paused');
+    ok(await pauseCase([], [sign({tv: other.id})], 'com.netflix.ninja') === 0, 'pause: another TV\'s place taken: not this one');
+    ok(await pauseCase([], [sign({at: mineAt - 60000})], 'com.netflix.ninja') === 0, 'pause: an earlier sitting taken: not this one');
+    ok(await pauseCase([], [sign({family: 'youtube'})], 'com.netflix.ninja') === 0, 'pause: another app taken');
+    await pg.close();
+
+    // 11 + 9. Hidden from Continue Watching is never offered (until played again); Not now is gone on the other TVs too
+    var hv = await fakeTv(key);
+    pg = await open(st(key, 'home1', [hv]), hv);
+    var hid = await pg.evaluate(function () {
+      var now = Date.now(), p = {tv: 'aaaaaaaaaaaaaaaa', profile: 'x', role: 'manager', family: 'netflix', title: 'Severance', pos: 0, dur: 0, at: now - 1000};
+      var keys = Handoff.hiddenKeys([{pkg: 'netflix', title: 'severance', at: now - 500}], [p]);   // hidden after it last played
+      var again = Handoff.hiddenKeys([{pkg: 'netflix', title: 'Severance', at: now - 5000}], [p]);   // played again since
+      var who = {name: 'X', role: 'manager'}, inst = {netflix: true};
+      return {hidden: Handoff.pick([p], who, inst, {}, now, keys) === null, shown: Handoff.pick([p], who, inst, {}, now, again) !== null,
+        noHidden: Handoff.pick([p], who, inst, {}, now) !== null};
+    });
+    ok(hid.hidden, 'hidden: a title hidden since it last played is not offered');
+    ok(hid.shown, 'hidden: played again after it was hidden: offered');
+    ok(hid.noHidden, 'hidden: none given, as before');
+    me = await pg.evaluate(function () { return Profiles.current().name; });
+    await pg.evaluate(function (m) { Handoff.dismiss(m, {tv: 'aaaaaaaaaaaaaaaa', profile: Handoff.profileKey(m), family: 'netflix', title: 'Severance', at: Date.now(), playing: false}); }, me);
+    await pg.waitForTimeout(500);
+    var nn = hv.heard.filter(function (b) { return b.kind === 'gone'; })[0];
+    ok(nn && nn.tv === 'aaaaaaaaaaaaaaaa' && nn.title === 'Severance' && nn.taken !== true, 'Not now: the other TVs hear it is gone, not taken');
     await pg.close();
 
     // 5. A forgotten TV does not come back from another TV's list
@@ -481,6 +515,7 @@ async function fixRound() {
         res.end(H.seal(session, hostTv.id, Date.now(), answer));
       };
       pg = await open(st(key, 'home1', [member]), hostTv);
+      await pg.evaluate(function () { window.__asked = 0; TV.foreground = function (d) { window.__asked++; d(''); }; });
       var result = await pg.evaluate(function (a) {
         return new Promise(function (r) {
           var pr = new Handoff.Pairing({tv: a.id, name: 'Host', host: a.host, port: a.port});
@@ -490,6 +525,7 @@ async function fixRound() {
         });
       }, {host: '127.0.0.1', port: hostTv.port, id: hostTv.id});
       ok(result === 'done', 'pairing round ' + round + ' finished: ' + result);
+      ok((await pg.evaluate(function () { return window.__asked; })) === 1, 'pairing round ' + round + ': LG asks for its permissions now, once');
       await pg.waitForTimeout(600);
       if (round === 0) {
         var told = member.heard.filter(function (m) { return m.kind === 'members'; })[0];

@@ -6535,7 +6535,7 @@
         if (generation !== offerGeneration || !person() || person().id !== id) return;
         var installed = {}, i, p;
         for (i = 0; i < apps.length; i++) installed[Handoff.family(apps[i].id)] = true;
-        p = Handoff.pick(places, who, installed, Handoff.sift(who.name, places), Date.now());
+        p = Handoff.pick(places, who, installed, Handoff.sift(who.name, places), Date.now(), Handoff.hiddenKeys(Profiles.hidden(), places));
         setOffer(p, focus);
       });
     });

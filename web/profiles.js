@@ -413,6 +413,7 @@ var Profiles = (function () {
       e.pkg = pkg || e.pkg || '';
       e.at = Date.now();
       delete e.hid;   // opened again: back on Continue Watching
+      delete e.hidAt;
       l.unshift(e);
       saveLog(l);
     },
@@ -420,9 +421,15 @@ var Profiles = (function () {
     hide: function (item) {
       var l = rawLog();
       for (var i = 0; i < l.length; i++) {
-        if ((item.tmdb && Number(l[i].tmdb) === Number(item.tmdb)) || (!item.tmdb && item.title && l[i].title === item.title)) l[i].hid = true;
+        if ((item.tmdb && Number(l[i].tmdb) === Number(item.tmdb)) || (!item.tmdb && item.title && l[i].title === item.title)) { l[i].hid = true; l[i].hidAt = Date.now(); }
       }
       saveLog(l);
+    },
+    /** What's hidden from Continue Watching, for Handoff.hiddenKeys: [{pkg, title, at: when it was hidden}]. */
+    hidden: function () {
+      var l = rawLog(), out = [];
+      for (var i = 0; i < l.length; i++) if (l[i].hid) out.push({pkg: l[i].pkg || '', title: l[i].title || '', at: +l[i].hidAt || +l[i].at || 0});
+      return out;
     },
     clearLog: function () { if (current().role !== 'guest') store().remove('watchLog'); },
     seedPreview: seedPreview
