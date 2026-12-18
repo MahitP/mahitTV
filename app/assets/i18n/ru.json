@@ -988,6 +988,7 @@
  "This TV isn’t on your home network.": "Этот телевизор не в вашей домашней сети.",
  "This TV lists no inputs.": "Этот телевизор не сообщает ни одного входа.",
  "This TV needs at least one manager.": "Этому телевизору нужен хотя бы один администратор.",
+ "This TV needs to be paired again.": "Этот телевизор нужно связать заново.",
  "This TV stops continuing from and sharing with the other TVs. They keep going without it.": "Этот телевизор больше не продолжает с других и ничем с ними не делится. Они продолжают без него.",
  "This TV stops continuing from {name}. {name} keeps listing this TV until it forgets it there.": "Этот телевизор больше не продолжает с «{name}». «{name}» держит этот телевизор в списке, пока не забудет его там.",
  "This TV will leave the TVs it’s paired with now. They’ll need to be paired again.": "Этот телевизор выйдет из группы телевизоров, с которыми он сейчас связан. Их нужно будет связать заново.",

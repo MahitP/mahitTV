@@ -988,6 +988,7 @@
  "This TV isn’t on your home network.": "ทีวีนี้ไม่ได้อยู่ในเครือข่ายบ้านของคุณ",
  "This TV lists no inputs.": "ทีวีเครื่องนี้ไม่มีรายการอินพุต",
  "This TV needs at least one manager.": "ทีวีนี้ต้องมีผู้ดูแลอย่างน้อยหนึ่งคน",
+ "This TV needs to be paired again.": "ต้องจับคู่ทีวีเครื่องนี้ใหม่",
  "This TV stops continuing from and sharing with the other TVs. They keep going without it.": "ทีวีเครื่องนี้จะเลิกดูต่อจากทีวีเครื่องอื่นและเลิกแชร์ให้ ทีวีเครื่องอื่นจะทำงานต่อโดยไม่มีเครื่องนี้",
  "This TV stops continuing from {name}. {name} keeps listing this TV until it forgets it there.": "ทีวีเครื่องนี้จะไม่ดูต่อจาก {name} อีก {name} จะยังแสดงทีวีเครื่องนี้ในรายการจนกว่าจะลืมเครื่องนี้ที่นั่น",
  "This TV will leave the TVs it’s paired with now. They’ll need to be paired again.": "ทีวีเครื่องนี้จะออกจากทีวีที่จับคู่อยู่ตอนนี้ ต้องจับคู่ใหม่",

@@ -988,6 +988,7 @@
  "This TV isn’t on your home network.": "このテレビはホームネットワークに接続されていません。",
  "This TV lists no inputs.": "このテレビには入力が登録されていません。",
  "This TV needs at least one manager.": "このテレビには管理者が少なくとも1人必要です。",
+ "This TV needs to be paired again.": "このテレビはもう一度ペアリングが必要です。",
  "This TV stops continuing from and sharing with the other TVs. They keep going without it.": "このテレビは、ほかのテレビから続きを見ることも、共有することもやめます。ほかのテレビはこのテレビなしで続けます。",
  "This TV stops continuing from {name}. {name} keeps listing this TV until it forgets it there.": "このテレビは{name}からの続きを見なくなります。{name}では、そちらで忘れるまでこのテレビが一覧に残ります。",
  "This TV will leave the TVs it’s paired with now. They’ll need to be paired again.": "このテレビは、今ペアリングしているテレビから外れます。もう一度ペアリングが必要になります。",

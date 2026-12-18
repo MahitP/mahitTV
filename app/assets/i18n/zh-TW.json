@@ -988,6 +988,7 @@
  "This TV isn’t on your home network.": "這台電視不在你的家用網路中。",
  "This TV lists no inputs.": "這台電視沒有列出任何輸入來源。",
  "This TV needs at least one manager.": "這台電視至少需要一位管理員。",
+ "This TV needs to be paired again.": "這台電視需要重新配對。",
  "This TV stops continuing from and sharing with the other TVs. They keep going without it.": "這台電視不再從其他電視接著看，也不再與它們分享。它們會在沒有它的情況下繼續。",
  "This TV stops continuing from {name}. {name} keeps listing this TV until it forgets it there.": "這台電視不再接著{name}繼續觀看。{name}會一直列出這台電視，直到在那邊忘記它。",
  "This TV will leave the TVs it’s paired with now. They’ll need to be paired again.": "這台電視將離開目前已配對的電視。它們需要重新配對。",

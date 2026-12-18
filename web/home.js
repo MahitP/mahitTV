@@ -2221,6 +2221,13 @@
     for (var i = 0; i < extra.length; i++) if (extra[i]) badges.push(extra[i]);
     for (var b = 0; b < badges.length; b++) el('span', 'badge', meta, badges[b]);
     details.children[1].textContent = p.overview || '';
+    var old = details.querySelector('.offerbar');
+    if (old) details.removeChild(old);
+    if (p.offer && p.offer.dur > 0 && p.offer.pos > 0) {
+      var bar = el('div', 'offerbar'), fill = el('div', '', bar);
+      fill.style.width = Math.min(100, Math.round(100 * p.offer.pos / p.offer.dur)) + '%';
+      details.insertBefore(bar, watch);
+    }
     var app = p.offer ? p.offerApp : Data.appFor(p.app);
     watch.innerHTML = '';
     watch.style.display = app ? '' : 'none';
@@ -4729,7 +4736,7 @@
     var tv = tvMenuRows();
     if (tv.length) rows.push(pageRow(tr('Google TV Settings'), 'tv', function () { return [{rows: tvMenuRows()}]; }));
     rows.push(pageRow(tr('Tips'), 'lightbulb', tipGroups));
-    if (person().role === 'manager') rows.push(pageRow(tr('Other TVs'), 'tv', otherTvGroups));
+    if (person().role === 'manager' && TV.name !== 'browser') rows.push(pageRow(tr('Other TVs'), 'tv', otherTvGroups));
     return groups;
   }
 
@@ -6387,7 +6394,7 @@
 
   function tvState(m) {
     var s = Handoff.status(m.tv);
-    return m.web ? '' : s === 'on' ? tr('On') : s === 'clock' ? tr('That TV’s clock is off') : s === 'off' ? tr('Not answering') : tr('Checking…');
+    return m.web ? '' : s === 'on' ? tr('On') : s === 'clock' ? tr('That TV’s clock is off') : s === 'off' ? tr('Not answering') : s === 'no' ? tr('This TV needs to be paired again.') : tr('Checking…');
   }
 
   function otherTvGroups() {
@@ -6521,6 +6528,7 @@
   function askOffer(focus) {
     if (focus) offerFocus = true;
     var generation = ++offerGeneration, who = person(), id = who && who.id;
+    if (offerCard && offerCard.who !== id) setOffer(null, false);   // the last person's offer never stays up for the next
     if (!Handoff.paired() || !Handoff.cont() || document.hidden) { setOffer(null, focus); return; }
     Handoff.refind(function () {
       Handoff.ask(function (places) {
@@ -6538,7 +6546,7 @@
     if (p && app) {
       var words = p.title ? trf('Continue {title}', {title: p.title}) : trf('Continue in {app}', {app: app.title}),
         meta = trf('From {tv}', {tv: p.tvName || tr('Another TV')});
-      card = {id: 'offer', kind: 'offer', title: words, meta: meta, app: '', backdrop: p.title && offerBackdrops[p.title] || '', offer: p, offerApp: app};
+      card = {who: person() && person().id, id: 'offer', kind: 'offer', title: words, meta: meta, app: '', backdrop: p.title && offerBackdrops[p.title] || '', offer: p, offerApp: app};
       if (p.title && offerBackdrops[p.title] === undefined) {
         offerBackdrops[p.title] = '';
         Data.titleBackdrop(p.title, function (path) {
@@ -6549,10 +6557,14 @@
     }
     var before = offerCard;
     if (!card && !before) return;
+    // The 30 s poll finds the same place again: nothing redraws, so nobody browsing the Top Shelf is moved.
+    if (card && before && before.who === card.who && before.offer.tv === p.tv && before.offer.family === p.family && before.title === card.title) { before.offer = p; return; }
     offerCard = card;
     if (card && before && before.offer.tv === p.tv && before.title === card.title) card.backdrop = card.backdrop || before.backdrop;
     cards = [];
     renderCards();
+    // Someone is on another Top Shelf page: the offer comes or goes in front of it without moving them.
+    if (st.zone === Z.HERO && !(focus && offerFocus)) { if (card && !before) st.page++; else if (!card && before && st.page > 0) st.page--; }
     var calm = st.tab === TAB.TV && !sheetOpen() && !Lock.showing() && !Intro.showing() && !Setup.showing() && !menuNode && !mm && !naming && !saverOn;
     if (card && offerFocus && focus && calm && (st.zone === Z.SHELF || st.zone === Z.HERO)) {
       st.zone = Z.HERO;
@@ -6568,14 +6580,13 @@
   /** OK on the offer: that TV pauses it, then the app opens here (the one way, as Android's takeOffer). */
   function takeOffer(c) {
     if (offerTaking) return;
-    var p = c.offer, app = c.offerApp, opening;
+    var p = c.offer, app = c.offerApp;
     offerTaking = true;
     Sound.select();
-    opening = setTimeout(function () { toast(tr('Opening on this TV…')); }, 1000);
-    Handoff.take(p, person(), function (err) {
+    // That TV gets 1.5 s to pause it and its answer changes nothing: the app opens here whatever came back (no answer, an error, no place).
+    Handoff.take(p, person(), function () {
       offerTaking = false;
-      clearTimeout(opening);
-      if (err) { toast(tr('That TV couldn’t open it.')); return; }
+      toast(tr('Opening on this TV…'));
       launchMotion(fxWatch);
       launcher(app.id, app.title, null, false, TV.titleParams(p.family, p))();
       offerGeneration++;
@@ -6745,7 +6756,7 @@
   }, 30000);
 
   // For the browser preview and tests.
-  window.WellyHooks = {state: st, replayIntro: replayIntro, move: move, activate: activate, back: back, showSaver: showSaver, hideSaver: hideSaver, toast: toast,
+  window.WellyHooks = {state: st, unlocked: unlocked, offer: function () { return offerCard ? offerCard.title : ''; }, replayIntro: replayIntro, move: move, activate: activate, back: back, showSaver: showSaver, hideSaver: hideSaver, toast: toast,
     otherTvs: function () {   // the Other TVs page open, for the tests
       var at = 0;
       for (var i = 0; i < sections().length; i++) if (sections()[i].id === 'system') at = i;

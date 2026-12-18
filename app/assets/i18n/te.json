@@ -988,6 +988,7 @@
  "This TV isn’t on your home network.": "ఈ టీవీ మీ ఇంటి నెట్‌వర్క్‌లో లేదు.",
  "This TV lists no inputs.": "ఈ TV ఏ ఇన్‌పుట్‌లను చూపించదు.",
  "This TV needs at least one manager.": "ఈ టీవీకి కనీసం ఒక మేనేజర్ కావాలి.",
+ "This TV needs to be paired again.": "ఈ టీవీని మళ్లీ జత చేయాలి.",
  "This TV stops continuing from and sharing with the other TVs. They keep going without it.": "ఈ టీవీ ఇకపై ఇతర టీవీల నుంచి కొనసాగించదు, వాటితో షేర్ చేయదు. అవి దీని లేకుండా కొనసాగుతాయి.",
  "This TV stops continuing from {name}. {name} keeps listing this TV until it forgets it there.": "ఈ టీవీ {name} నుండి కొనసాగించడం ఆపేస్తుంది. {name} అక్కడ దీన్ని మరచిపోయే వరకు ఈ టీవీని జాబితాలో ఉంచుతుంది.",
  "This TV will leave the TVs it’s paired with now. They’ll need to be paired again.": "ఈ టీవీ ఇప్పుడు జత అయిన టీవీలను వదిలేస్తుంది. వాటిని మళ్లీ జత చేయాలి.",

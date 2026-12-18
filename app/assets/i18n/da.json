@@ -988,6 +988,7 @@
  "This TV isn’t on your home network.": "Dette tv er ikke på dit hjemmenetværk.",
  "This TV lists no inputs.": "Dette tv viser ingen indgange.",
  "This TV needs at least one manager.": "Dette tv skal have mindst én manager.",
+ "This TV needs to be paired again.": "Dette TV skal parres igen.",
  "This TV stops continuing from and sharing with the other TVs. They keep going without it.": "Dette TV fortsætter ikke længere fra de andre TV og deler ikke med dem. De fortsætter uden det.",
  "This TV stops continuing from {name}. {name} keeps listing this TV until it forgets it there.": "Dette TV holder op med at fortsætte fra {name}. {name} har stadig dette TV på listen, indtil det glemmer det der.",
  "This TV will leave the TVs it’s paired with now. They’ll need to be paired again.": "Dette TV forlader de TV, det er parret med nu. De skal parres igen.",

@@ -988,6 +988,7 @@
  "This TV isn’t on your home network.": "Deze tv zit niet op je thuisnetwerk.",
  "This TV lists no inputs.": "Deze tv geeft geen ingangen op.",
  "This TV needs at least one manager.": "Deze tv heeft minstens één beheerder nodig.",
+ "This TV needs to be paired again.": "Deze tv moet opnieuw worden gekoppeld.",
  "This TV stops continuing from and sharing with the other TVs. They keep going without it.": "Deze tv gaat niet meer verder vanaf andere tv’s en deelt niets meer met ze. Zij gaan zonder deze door.",
  "This TV stops continuing from {name}. {name} keeps listing this TV until it forgets it there.": "Deze tv gaat niet meer verder vanaf {name}. {name} houdt deze tv in de lijst tot die hem daar vergeet.",
  "This TV will leave the TVs it’s paired with now. They’ll need to be paired again.": "Deze tv verlaat de tv’s waarmee hij nu is gekoppeld. Ze moeten opnieuw worden gekoppeld.",

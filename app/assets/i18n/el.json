@@ -988,6 +988,7 @@
  "This TV isn’t on your home network.": "Αυτή η τηλεόραση δεν είναι στο οικιακό σας δίκτυο.",
  "This TV lists no inputs.": "Αυτή η τηλεόραση δεν εμφανίζει εισόδους.",
  "This TV needs at least one manager.": "Αυτή η τηλεόραση χρειάζεται τουλάχιστον έναν διαχειριστή.",
+ "This TV needs to be paired again.": "Αυτή η τηλεόραση πρέπει να ζευγοποιηθεί ξανά.",
  "This TV stops continuing from and sharing with the other TVs. They keep going without it.": "Αυτή η τηλεόραση δεν συνεχίζει πια από τις άλλες και δεν μοιράζεται μαζί τους. Εκείνες συνεχίζουν χωρίς αυτήν.",
  "This TV stops continuing from {name}. {name} keeps listing this TV until it forgets it there.": "Αυτή η τηλεόραση δεν συνεχίζει πια από την τηλεόραση {name}. Η {name} την έχει ακόμη στη λίστα της, μέχρι να τη ξεχάσει εκεί.",
  "This TV will leave the TVs it’s paired with now. They’ll need to be paired again.": "Αυτή η τηλεόραση θα φύγει από τις τηλεοράσεις με τις οποίες είναι τώρα συνδεδεμένη. Θα πρέπει να συνδεθούν ξανά.",

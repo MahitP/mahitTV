@@ -22,7 +22,7 @@ function frame(text) {
 }
 
 /** done({clientKey, payload}), {refused: true} when the person said no on the TV, or null. */
-function call(uri, clientKey, done) {
+function call(uri, clientKey, home, done) {
   var socket = net.connect(3000, '127.0.0.1'), buf = buffer([]), open = false, text = '', finished = false;
   var timer = setTimeout(function () { finish(null); }, 90000);   // time to answer the TV's prompt
   function finish(result) {
@@ -58,7 +58,7 @@ function call(uri, clientKey, done) {
       open = true;
       buf = buf.slice(end + 4);
       var payload = {forcePairing: false, pairingType: 'PROMPT',
-        manifest: {manifestVersion: 1, appVersion: '1.0', permissions: ['READ_INSTALLED_APPS', 'READ_RUNNING_APPS', 'CONTROL_INPUT_MEDIA_PLAYBACK']}};
+        manifest: {manifestVersion: 1, appVersion: '1.0', permissions: home ? ['READ_INSTALLED_APPS', 'READ_RUNNING_APPS', 'CONTROL_INPUT_MEDIA_PLAYBACK'] : ['READ_INSTALLED_APPS']}};
       if (clientKey) payload['client-key'] = clientKey;
       send({type: 'register', id: 'register', payload: payload});
     }
@@ -99,7 +99,7 @@ service.register('ssap', function (message) {
     message.respond({returnValue: false, errorText: 'Not allowed'});
     return;
   }
-  call(p.uri, p.clientKey, function (result) {
+  call(p.uri, p.clientKey, p.home === true, function (result) {
     if (!result) message.respond({returnValue: false, errorText: 'No answer from the remote control API'});
     else {
       result.returnValue = true;

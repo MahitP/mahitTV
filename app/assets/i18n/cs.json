@@ -988,6 +988,7 @@
  "This TV isn’t on your home network.": "Tato televize není ve vaší domácí síti.",
  "This TV lists no inputs.": "Tato televize neuvádí žádné vstupy.",
  "This TV needs at least one manager.": "Tato televize potřebuje alespoň jednoho správce.",
+ "This TV needs to be paired again.": "Tuto televizi je třeba spárovat znovu.",
  "This TV stops continuing from and sharing with the other TVs. They keep going without it.": "Tato televize už nepokračuje z ostatních a nic s nimi nesdílí. Ostatní jedou dál bez ní.",
  "This TV stops continuing from {name}. {name} keeps listing this TV until it forgets it there.": "Tato televize přestane pokračovat z televize {name}. {name} si tuto televizi ponechá v seznamu, dokud ji tam nezapomene.",
  "This TV will leave the TVs it’s paired with now. They’ll need to be paired again.": "Tato televize opustí televize, se kterými je teď spárovaná. Budou se muset spárovat znovu.",

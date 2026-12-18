@@ -288,5 +288,228 @@ async function offerOnHome() {
   }
 }
 
+
+/* fixRound: what the review of the LG/Samsung work found. The non-browser paths run by setting TV.name to 'webos' after load (the
+ * fake TVs are on 127.x, which only the ?handoff= stand-in of a preview build lets through). */
+async function fixRound() {
+  var http = require('http'), child = require('child_process'), chromium = require('playwright').chromium;
+  var root = path.join(__dirname, '..'), site = path.join(root, 'out', 'webos');
+  var types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.ttf': 'font/ttf'};
+  child.execFileSync('python3', ['webos/build.py', '--preview', '--config', 'config.example.properties'], {cwd: root, stdio: 'ignore'});
+  var web = http.createServer(function (req, res) {
+    var file = path.join(site, decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html');
+    if (!file.startsWith(site) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, {'Content-Type': types[path.extname(file)] || 'application/octet-stream'});
+    fs.createReadStream(file).pipe(res);
+  });
+  var webId = hex(rnd(8)), servers = [];
+  /* A fake TV: sealed answers under `key`; `mode` changes what it does: take → 'hang' | 'deny' | 'none'; all → 'refuse' (403). */
+  function fakeTv(key, opts) {
+    var f = {id: hex(rnd(8)), key: key, heard: [], places: [], members: [], home: 'home1', mode: {}, seen: new H.Seen()};
+    f.server = http.createServer(function (req, res) {
+      var chunks = [];
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      req.on('data', function (c) { chunks.push(c); });
+      req.on('end', function () {
+        var body = Buffer.concat(chunks).toString('utf8');
+        if (req.url === '/handoff/hello') { res.end(JSON.stringify({tv: f.id, name: 'Fake', port: f.server.address().port, paired: !!f.paired, pairing: !!f.pairing})); return; }
+        if (f.pairing && /^\/handoff\/pair\//.test(req.url)) { f.pair(req.url, body, res); return; }
+        if (req.url !== '/handoff/msg') { res.statusCode = 404; res.end(); return; }
+        if (f.mode.all === 'refuse') { res.statusCode = 403; res.end(); return; }
+        var o = H.open(f.key, body.trim(), Date.now(), f.seen), b = o.body, answer;
+        if (o.status !== H.OK || b.from !== webId) { res.statusCode = 403; res.end(); return; }
+        f.heard.push(b);
+        if (b.kind === 'take' && f.mode.take === 'hang') return;
+        if (b.kind === 'take' && f.mode.take === 'deny') { res.statusCode = 500; res.end(); return; }
+        answer = b.kind === 'places' ? {ok: true, places: f.places, members: f.members, home: f.home}
+          : b.kind === 'take' ? {ok: true, place: f.mode.take === 'none' ? null : f.places[0] || null} : {ok: true};
+        res.end(H.seal(f.key, f.id, Date.now(), answer));
+      });
+    });
+    servers.push(f.server);
+    return new Promise(function (d) { f.server.listen(0, '127.0.0.1', function () { f.port = f.server.address().port; d(f); }); });
+  }
+  await new Promise(function (d) { web.listen(0, '127.0.0.1', d); });
+  var browser = await chromium.launch({headless: true}), problems = [];
+  async function open(state, f1, stub) {
+    var page = await browser.newPage({viewport: {width: 1920, height: 1080}});
+    page.on('pageerror', function (e) { problems.push(e.message); });
+    await page.addInitScript(function (st) {
+      if (!sessionStorage.getItem('kept')) { localStorage.clear(); sessionStorage.setItem('kept', '1'); if (st) localStorage.setItem('welly.handoff', JSON.stringify(st)); }
+      window.__opened = [];
+      window.open = function (u) { window.__opened.push(String(u)); return null; };
+    }, state);
+    await page.goto('http://127.0.0.1:' + web.address().port + '/index.html?nolock&nodwell&handoff=127.0.0.1:' + f1.port);
+    await page.waitForTimeout(600);
+    if (stub !== false) await page.evaluate(function () { TV.name = 'webos'; });
+    return page;
+  }
+  function st(key, home, fakes) {
+    return {tv: webId, name: '', key: hex(key), home: home || 'home1', cont: true, share: true, lastFind: 0,
+      members: fakes.map(function (f) { return {tv: f.id, name: 'Fake', host: '127.0.0.1', port: f.port, web: false, seen: 0}; })};
+  }
+  function place(f, me, extra) {
+    var p = {tv: f.id, tvName: 'Bedroom', profile: me, role: 'manager', pkg: 'com.netflix.ninja', app: 'Netflix', family: 'netflix', title: 'Severance',
+      link: '', pos: 600, dur: 3000, playing: true, at: Date.now() - 1000, exact: false};
+    for (var k in extra) p[k] = extra[k];
+    return p;
+  }
+  var key = rnd(32), pg;
+  try {
+    // 1. A cold start asks the known TVs and scans nothing; a scan starts once an ask failed, and at most once an hour
+    var a = await fakeTv(key), b = await fakeTv(key);
+    pg = await open(st(key, 'home1', [a, b]), a);
+    var cold = await pg.evaluate(function () { return new Promise(function (r) { Handoff.refind(function (moved) { r(JSON.parse(localStorage.getItem('welly.handoff')).lastFind || 0); }); }); });
+    ok(cold === 0, 'cold start: no scan before anything was asked');
+    await pg.evaluate(function () { return new Promise(function (r) { Handoff.ask(function () { r(); }, true); }); });
+    ok(a.heard.length >= 1 && b.heard.length >= 1, 'cold start: the known TVs were asked');
+    a.mode.all = 'refuse'; b.mode.all = 'refuse';
+    // a refusing TV is "no", not silent: still no scan
+    await pg.evaluate(function () { return new Promise(function (r) { Handoff.ask(function () { r(); }, true); }); });
+    var afterNo = await pg.evaluate(function () { return new Promise(function (r) { Handoff.refind(function () { r(JSON.parse(localStorage.getItem('welly.handoff')).lastFind || 0); }); }); });
+    ok(afterNo === 0, 'refused TVs (they rekeyed) are not silent: no scan');
+    ok((await pg.evaluate(function () { return Handoff.status(Handoff.members()[0].tv); })) === 'no' && (await pg.evaluate(function () { return Handoff.needsPairing(); })), 'status "no" kept, and the page says it needs pairing');
+    var text = await pg.evaluate(function () { return WellyHooks.otherTvs(); });
+    ok(/This TV needs to be paired again\./.test(text) && /Add a TV/.test(text), 'Other TVs: paired again, Add a TV offered: ' + text.substring(0, 200));
+    await pg.close();
+    var dead = await fakeTv(key), dead2 = await fakeTv(key);
+    var s2 = st(key, 'home1', [dead, dead2]);
+    pg = await open(s2, a);
+    await new Promise(function (r) { dead.server.close(r); });
+    await new Promise(function (r) { dead2.server.close(r); });
+    await pg.evaluate(function () { return new Promise(function (r) { Handoff.ask(function () { r(); }, true); }); });
+    var scanned = await pg.evaluate(function () { return new Promise(function (r) { Handoff.refind(function () { r(JSON.parse(localStorage.getItem('welly.handoff')).lastFind || 0); }); }); });
+    ok(scanned > 0, 'every TV failed to answer: the net is searched, and the time kept');
+    var again = await pg.evaluate(function () { return new Promise(function (r) { Handoff.refind(function () { r(JSON.parse(localStorage.getItem('welly.handoff')).lastFind || 0); }); }); });
+    ok(again === scanned, 'and not again within the hour');
+    await pg.close();
+
+    // 3. OK always opens the app: hanging, erroring and empty answers
+    var modes = ['hang', 'deny', 'none'];
+    for (var i = 0; i < modes.length; i++) {
+      var t = await fakeTv(key), me;
+      pg = await open(st(key, 'home1', [t]), t, false);
+      me = await pg.evaluate(function () { return Profiles.current().name; });
+      t.places = [place(t, me)];
+      t.mode.take = modes[i];
+      await pg.reload();
+      await pg.waitForTimeout(1800);
+      var started = Date.now();
+      await pg.keyboard.press('Enter');
+      await pg.waitForTimeout(modes[i] === 'hang' ? 2300 : 700);
+      var info = await pg.evaluate(function () { return {opened: window.__opened.length, toast: document.body.textContent}; });
+      ok(info.opened >= 1, 'take ' + modes[i] + ': the app opens anyway');
+      ok(!/That TV couldn’t open it/.test(info.toast), 'take ' + modes[i] + ': no error line');
+      await pg.close();
+    }
+
+    // 4. LG pause: only once a newer place of the same person and app is on another TV, and that app is in front
+    var host = await fakeTv(key), other = await fakeTv(key);
+    pg = await open(st(key, 'home1', [host]), host);
+    me = await pg.evaluate(function () { return Profiles.current().name; });
+    async function pauseCase(places, front) {
+      host.places = places;
+      return pg.evaluate(function (a) {
+        var front = a.front, me = a.me;
+        return new Promise(function (r) {
+          var paused = 0;
+          TV.foreground = function (d) { d(front); };
+          TV.pause = function (d) { paused++; d(true); };
+          Handoff.mineFor({family: 'netflix', at: Date.now() - 60000, profile: Handoff.profileKey(me), seenHeld: false});
+          Handoff.watchOnce();
+          setTimeout(function () { r(paused); }, 700);
+        });
+      }, {front: front, me: me});
+    }
+    ok(await pauseCase([], 'netflix') === 0, 'pause: nothing newer elsewhere: no pause');
+    ok(await pauseCase([place(other, me, {at: Date.now() - 1000})], 'com.netflix.ninja') === 1, 'pause: taken elsewhere and Netflix in front: paused');
+    ok(await pauseCase([place(other, me, {at: Date.now() - 1000})], 'com.google.android.youtube.tv') === 0, 'pause: another app in front: never paused');
+    ok(await pauseCase([place(other, me, {at: Date.now() - 1000}), place({id: webId}, me, {at: Date.now() - 50000})], 'com.netflix.ninja') === 0, 'pause: our own place still listed: no pause');
+    ok(await pauseCase([place(other, me, {at: Date.now() - 90000})], 'com.netflix.ninja') === 0, 'pause: a place older than ours is not a take');
+    await pg.close();
+
+    // 5. A forgotten TV does not come back from another TV's list
+    var x = await fakeTv(key), y = await fakeTv(key);
+    x.members = [{tv: y.id, name: 'Fake', host: '127.0.0.1', port: y.port, web: false, seen: 0}];
+    pg = await open(st(key, 'home1', [x, y]), x);
+    await pg.evaluate(function (id) { Handoff.forget(id); }, y.id);
+    await pg.evaluate(function () { return new Promise(function (r) { Handoff.ask(function () { r(); }, true); }); });
+    var left = await pg.evaluate(function () { return Handoff.members().map(function (m) { return m.tv; }); });
+    ok(left.length === 1 && left[0] === x.id, 'forgotten TV does not come back through a members list: ' + left);
+    await pg.close();
+
+    // 7. The last person's offer never stays up for the next profile
+    var o = await fakeTv(key);
+    pg = await open(st(key, 'home1', [o]), o, false);
+    me = await pg.evaluate(function () { return Profiles.current().name; });
+    o.places = [place(o, me)];
+    await pg.reload();
+    await pg.waitForTimeout(1800);
+    ok(/Continue Severance/.test(await pg.evaluate(function () { return WellyHooks.offer(); })), 'profile: the offer is up');
+    o.mode.all = 'refuse';
+    var upAfter = await pg.evaluate(function () {
+      Profiles.add('Zed', 'member');
+      var z = Profiles.all()[Profiles.all().length - 1];
+      Profiles.unlock(z);
+      WellyHooks.unlocked(z);
+      return WellyHooks.offer();
+    });
+    ok(upAfter === '', 'profile: switching clears the offer at once, before any answer: "' + upAfter + '"');
+    await pg.close();
+
+    // 2 + 10. Pairing: this TV joins a host with no home (members told), or one with another home (old home told it left)
+    for (var round = 0; round < 2; round++) {
+      var member = await fakeTv(key), hostTv = await fakeTv(rnd(32)), newKey = rnd(32), session = null, hs = null;
+      hostTv.pairing = true;
+      hostTv.paired = round === 1;
+      hostTv.pair = function (url, body, res) {
+        var j = JSON.parse(body || '{}'), answer;
+        res.setHeader('Content-Type', 'application/json');
+        if (url === '/handoff/pair/start') { res.end('{"ok":true}'); return; }
+        if (url === '/handoff/pair/1') {
+          H.spake2(false, 'UDLRUD', j.tv, hostTv.id, function (err, s) {
+            hs = s;
+            s.receive(H.fromHex(j.X), function (okay) {
+              res.end(JSON.stringify({Y: H.hex(s.message()), confirmH: H.hex(s.myConfirm()), tries: 3}));
+            });
+          });
+          return;
+        }
+        if (!hs.checkConfirm(H.fromHex(j.confirmJ))) { res.statusCode = 403; res.end(); return; }
+        session = hs.sessionKey();
+        answer = round === 0 ? {joined: true} : {home_key: hex(newKey), home: 'home2', members: []};
+        res.end(H.seal(session, hostTv.id, Date.now(), answer));
+      };
+      pg = await open(st(key, 'home1', [member]), hostTv);
+      var result = await pg.evaluate(function (a) {
+        return new Promise(function (r) {
+          var pr = new Handoff.Pairing({tv: a.id, name: 'Host', host: a.host, port: a.port});
+          pr.begin(function (e1) { if (e1) { r('begin ' + e1); return; }
+            pr.start(function (e2) { if (e2) { r('start ' + e2); return; }
+              pr.type('UDLRUD', function (e3) { r(e3 || 'done'); }); }); });
+        });
+      }, {host: '127.0.0.1', port: hostTv.port, id: hostTv.id});
+      ok(result === 'done', 'pairing round ' + round + ' finished: ' + result);
+      await pg.waitForTimeout(600);
+      if (round === 0) {
+        var told = member.heard.filter(function (m) { return m.kind === 'members'; })[0];
+        ok(told && told.home === 'home1', 'joined: the TVs of this home are sent the members');
+        var ids = told.members.map(function (m) { return m.tv; });
+        ok(ids.indexOf(hostTv.id) >= 0 && told.members.some(function (m) { return m.tv === webId && m.web === true; }), 'joined: the host in the list, this TV as a web member');
+      } else {
+        var lt = member.heard.filter(function (m) { return m.kind === 'left'; });
+        ok(lt.length === 1, 'new home: the old members hear this TV left (under the old key)');
+        ok((await pg.evaluate(function () { return JSON.parse(localStorage.getItem('welly.handoff')).home; })) === 'home2', 'and the new home is kept');
+      }
+      await pg.close();
+    }
+    ok(problems.length === 0, 'fixRound: no page errors: ' + problems.join('; '));
+  } finally {
+    await browser.close();
+    web.close();
+    servers.forEach(function (s) { try { s.close(); } catch (e) {} });
+  }
+}
+
 sync();
-pairing().then(offerOnHome).then(function () { console.log('web-handoff-test: ' + checks + ' checks passed'); }, function (e) { console.error(e); process.exit(1); });
+pairing().then(offerOnHome).then(fixRound).then(function () { console.log('web-handoff-test: ' + checks + ' checks passed'); }, function (e) { console.error(e); process.exit(1); });

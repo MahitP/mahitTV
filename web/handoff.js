@@ -10,7 +10,7 @@ var Handoff = (function () {
 
   var KEY = 'welly.handoff', H = window.HandoffCrypto;
   var PORT = 7084, WINDOW_MS = 4 * 3600000, SITTING_MS = 10 * 60000, MAX_HELD = 50, MAX_NOT_NOW = 50, MAX_TVS = 32;
-  var SCAN_AT_ONCE = 16, SCAN_MS = 800, FIND_EVERY = 3600000, POLL_MS = 30000, CODE_MS = 120000;
+  var SCAN_AT_ONCE = 16, SCAN_MS = 800, FIND_EVERY = 3600000, FORGET_MS = 600000, POLL_MS = 30000, CODE_MS = 120000;
 
   // Android packages, then LG webOS ids, then Samsung ids (Offers.java's table).
   var FAMILY = {
@@ -39,9 +39,9 @@ var Handoff = (function () {
   // MARK: - State
 
   var st = null;
-  var held = [], status = {}, seen = null, lastFind = 0, finding = false, pairing = false, poll = 0, mine = null;
+  var held = [], status = {}, seen = null, finding = false, poll = 0, mine = null;
 
-  function blank() { return {tv: '', name: '', key: '', home: '', members: [], cont: true, share: true, nn: {}}; }
+  function blank() { return {tv: '', name: '', key: '', home: '', members: [], cont: true, share: true, lastFind: 0, forgotten: {}}; }
 
   function load() {
     if (st) return st;
@@ -55,11 +55,13 @@ var Handoff = (function () {
       if (raw.members instanceof Array && st.key) for (var i = 0; i < raw.members.length && st.members.length < MAX_TVS; i++) addMember(st.members, raw.members[i]);
       if (raw.cont === false) st.cont = false;
       if (raw.share === false) st.share = false;
-      if (raw.nn && typeof raw.nn === 'object') st.nn = raw.nn;
+      if (+raw.lastFind > 0) st.lastFind = +raw.lastFind;
+      if (raw.forgotten && typeof raw.forgotten === 'object') st.forgotten = raw.forgotten;
     }
     return st;
   }
 
+  // The home key is kept as hex in localStorage: a web app has no keystore. It never goes in a URL, a log or the page's text.
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(load())); return true; } catch (e) { return false; }
   }
@@ -84,16 +86,19 @@ var Handoff = (function () {
     return n[0] === 10 || (n[0] === 172 && n[1] >= 16 && n[1] <= 31) || (n[0] === 192 && n[1] === 168);
   }
 
-  /** In a browser only the preview's stand-in (127.x, see standIn) may be called: the demo never goes near a visitor's network. */
-  function allowed(ip) {
-    if (private4(ip)) return window.TV && TV.name !== 'browser';
-    return !!window.TV && TV.name === 'browser' && /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(ip || '');
-  }
-
-  /** ?handoff=127.0.0.1:PORT: a fake TV on this computer for the tests; honoured only for 127.x in a browser. */
+  /**
+   * ?handoff=127.0.0.1:PORT: a fake TV on this computer for the tests. Only a preview build made with a config (never the
+   * public /demo/ one, which is --generic) honours it, and only for 127.x.
+   */
   function standIn() {
     var m = /[?&]handoff=(127\.\d{1,3}\.\d{1,3}\.\d{1,3}):(\d{1,5})\b/.exec(location.search);
-    return window.TV && TV.name === 'browser' && m ? {host: m[1], port: +m[2]} : null;
+    return window.PREVIEW_PICKS && window.CONFIG && !CONFIG.generic && m ? {host: m[1], port: +m[2]} : null;
+  }
+
+  /** A private address, on a TV; in a browser only the stand-in's 127.x: the demo never goes near a visitor's network. */
+  function allowed(ip) {
+    if (private4(ip)) return !!window.TV && TV.name !== 'browser';
+    return !!standIn() && /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(ip || '');
   }
 
   /** '' when this TV can pair and seal, else a plain reason. */
@@ -139,16 +144,16 @@ var Handoff = (function () {
   function keyBytes() { return st.key ? H.fromHex(st.key) : null; }
 
   /** One sealed message to `m`; done(err, body): err is 'gone', 'clock', 'no' (refused: it doesn't know us) or 'bad'. */
-  function send(m, kind, body, done) {
+  function send(m, kind, body, done, ms, withKey) {
     load();
-    var key = keyBytes(), plain = {}, k, box;
+    var key = withKey || keyBytes(), plain = {}, k, box;
     if (!key || m.web || !allowed(m.host)) { done('gone'); return; }
     for (k in body) if (body.hasOwnProperty(k)) plain[k] = body[k];
     plain.kind = kind;
     plain['for'] = m.tv;
     plain.name = nameOrDefault();
     try { box = H.seal(key, tvId(), Date.now(), plain); } catch (e) { done('bad'); return; }
-    xhr('POST', base(m.host, m.port) + '/handoff/msg', box, 2500, function (code, text) {
+    xhr('POST', base(m.host, m.port) + '/handoff/msg', box, ms || 2500, function (code, text) {
       var o;
       if (code === 403) { done('no'); return; }
       if (code !== 200) { done('gone'); return; }
@@ -174,7 +179,8 @@ var Handoff = (function () {
   function find(done, includeKnown) {
     if (finding) { done([]); return; }
     finding = true;
-    lastFind = Date.now();
+    load().lastFind = Date.now();
+    save();
     var out = [], stand = standIn();
     function finish() { finding = false; done(out); }
     function check(host, port, next) {
@@ -190,6 +196,7 @@ var Handoff = (function () {
     }
     if (stand) { check(stand.host, stand.port, finish); return; }
     if (TV.name === 'browser') { finish(); return; }
+    // shortcut: hosts on 7085–7093 are missed; scan them if a TV reports one
     ownAddress(function (ip) {
       var p = ip.split('.'), at = 1, running = 0, i, mine4 = +p[3];
       if (!ip) { finish(); return; }
@@ -240,7 +247,6 @@ var Handoff = (function () {
 
     /** The six letters U D L R. The big powers may take 10 to 30 s on an old TV: no timer of ours cuts them short. */
     this.type = function (letters, done) {
-      var asked = Date.now();
       H.spake2(true, letters, tvId(), found.tv, live(function (err, s) {
         if (err) { done('bad'); return; }
         xhr('POST', base(found.host, found.port) + '/handoff/pair/1', JSON.stringify({tv: tvId(), X: H.hex(s.message())}), 5000, live(function (code, text) {
@@ -252,13 +258,13 @@ var Handoff = (function () {
           tries = Math.max(0, +o.tries || 0);
           s.receive(y, live(function (okay) {
             if (!okay || !s.checkConfirm(proof)) { done(tries > 0 ? 'wrong' : 'over', tries); return; }
-            second(s, tries, asked, done);
+            second(s, tries, done);
           }));
         }));
       }));
     };
 
-    function second(s, tries, asked, done) {
+    function second(s, tries, done) {
       var session = s.sessionKey(), two = {tv: tvId(), confirmJ: H.hex(s.myConfirm()), web: true}, mineKey = load().key;
       if (mineKey && !hostPaired) {   // a TV with a home meets one with none: that one joins this home
         var all = [], i;
@@ -280,23 +286,47 @@ var Handoff = (function () {
 
     /** Both homes settled: returns null, or the reason it didn't save. */
     function joined(b, tries) {
-      var h = {tv: found.tv, name: found.name, host: found.host, port: found.port, web: false, seen: Date.now()}, list, i;
+      var h = {tv: found.tv, name: found.name, host: found.host, port: found.port, web: false, seen: Date.now()}, list, i, before, oldKey;
       load();
+      before = st.members.slice();
+      oldKey = st.key ? keyBytes() : null;
+      delete st.forgotten[found.tv];
       if (b.joined === true) {
         if (!addMember(st.members, h)) { if (!member(found.tv)) return 'bad'; }
-      } else {
-        if (typeof b.home_key !== 'string' || !/^[0-9a-f]{64}$/.test(b.home_key) || typeof b.home !== 'string' || !b.home) return 'bad';
-        st.key = b.home_key;
-        st.home = b.home;
-        st.members = [];
-        addMember(st.members, h);
-        list = b.members instanceof Array ? b.members : [];
-        for (i = 0; i < list.length && st.members.length < MAX_TVS; i++) addMember(st.members, list[i]);
+        held = [];
+        status = {};
+        if (!save()) return 'save';
+        tellJoined(before, found.tv);   // the TVs here learn of the host, as Android's Link.tell
+        return null;
       }
+      if (typeof b.home_key !== 'string' || !/^[0-9a-f]{64}$/.test(b.home_key) || typeof b.home !== 'string' || !b.home) return 'bad';
+      st.key = b.home_key;
+      st.home = b.home;
+      st.members = [];
+      addMember(st.members, h);
+      list = b.members instanceof Array ? b.members : [];
+      for (i = 0; i < list.length && st.members.length < MAX_TVS; i++) addMember(st.members, list[i]);
       held = [];
       status = {};
-      return save() ? null : 'save';
+      if (!save()) return 'save';
+      if (oldKey) tellLeft(before, oldKey);   // leaving the old home: its TVs are told under its key
+      return null;
     }
+  }
+
+  /** This TV joined a host that had no home of its own: the TVs here that don't know the host yet are told (everyone, this TV as a web member). */
+  function tellJoined(others, hostTv) {
+    var all = [], i, m;
+    for (i = 0; i < st.members.length; i++) { m = st.members[i]; all.push({tv: m.tv, name: m.name, host: m.host, port: m.port, web: m.web, seen: m.seen}); }
+    all.push({tv: tvId(), name: nameOrDefault(), host: '', port: 0, web: true, seen: Date.now()});
+    for (i = 0; i < others.length; i++) {
+      if (others[i].web || others[i].tv === hostTv) continue;
+      send(others[i], 'members', {home: st.home, members: all}, function () {});
+    }
+  }
+
+  function tellLeft(old, key) {
+    for (var i = 0; i < old.length; i++) if (!old[i].web) send(old[i], 'left', {}, function () {}, 2500, key);
   }
 
   // MARK: - Leaving
@@ -312,7 +342,7 @@ var Handoff = (function () {
       send(m, 'left', {}, function (err) { if (err) missed++; next(); });
     }
     function forget() {
-      st.key = ''; st.home = ''; st.members = []; held = []; status = {}; mine = null; save();
+      st.key = ''; st.home = ''; st.members = []; st.forgotten = {}; held = []; status = {}; mine = null; save();
     }
     next();
   }
@@ -321,6 +351,7 @@ var Handoff = (function () {
   function forgetTv(tv) {
     load();
     for (var i = 0; i < st.members.length; i++) if (st.members[i].tv === tv) { st.members.splice(i, 1); break; }
+    st.forgotten[tv] = Date.now();   // `members` from the others don't bring it back for 10 minutes (Java's LEFT)
     if (!st.members.length) { st.key = ''; st.home = ''; }
     held = [];
     status = {};
@@ -384,20 +415,20 @@ var Handoff = (function () {
 
   // MARK: - Not now (per profile, as Offers.sift)
 
-  function nnList(profile) { var l = load().nn[profileKey(profile)]; return l instanceof Array ? l : []; }
+  function nnStore() { return Profiles.store(Profiles.current()); }
+  function nnList() { var l = nnStore().get('handoffNotNow', []); return l instanceof Array ? l : []; }
 
   function dismiss(profile, p) {
-    var k = profileKey(profile), l = nnList(profile), out = [], i;
+    var l = nnList(), out = [], i;
     for (i = 0; i < l.length; i++) if (l[i].key !== placeKey(p)) out.push(l[i]);
     out.push({key: placeKey(p), at: p.at, playing: p.playing});
     while (out.length > MAX_NOT_NOW) out.shift();
-    st.nn[k] = out;
-    save();
+    nnStore().set('handoffNotNow', out);
   }
 
   /** The keys still dismissed; a newer report of the same sitting is followed, a later one brings the place back. */
   function sift(profile, places) {
-    var l = nnList(profile), keys = {}, changed = false, i, j, n, p, kept;
+    var l = nnList(), keys = {}, changed = false, i, j, n, p;
     for (i = 0; i < places.length; i++) {
       p = places[i];
       for (j = 0; j < l.length; j++) {
@@ -408,16 +439,18 @@ var Handoff = (function () {
         else { l.splice(j, 1); j--; changed = true; }
       }
     }
-    if (changed) { st.nn[profileKey(profile)] = l; save(); }
+    if (changed) nnStore().set('handoffNotNow', l);
     return keys;
   }
 
   // MARK: - Asking the other TVs (Home opens)
 
+  function recentlyForgotten(tv) { var t = load().forgotten[tv]; return !!t && Date.now() - t < FORGET_MS; }
+
   function adopt(b) {
     if (!b || typeof b.home !== 'string' || b.home !== st.home || !(b.members instanceof Array)) return;
     var changed = false;
-    for (var i = 0; i < b.members.length && st.members.length < MAX_TVS; i++) if (b.members[i] && addMember(st.members, b.members[i])) changed = true;
+    for (var i = 0; i < b.members.length && st.members.length < MAX_TVS; i++) if (b.members[i] && !recentlyForgotten(b.members[i].tv) && addMember(st.members, b.members[i])) changed = true;
     if (changed) save();
   }
 
@@ -436,7 +469,7 @@ var Handoff = (function () {
       if (m.web) { next(); return; }
       send(m, 'places', {}, function (err, body) {
         var a = body && body.places instanceof Array ? body.places : [], i, p;
-        status[m.tv] = err ? (err === 'clock' ? 'clock' : 'off') : 'on';
+        status[m.tv] = err ? (err === 'clock' ? 'clock' : err === 'no' ? 'no' : 'off') : 'on';
         if (!err) {
           answered = true;
           adopt(body);
@@ -448,24 +481,34 @@ var Handoff = (function () {
     next();
   }
 
-  /** Whether every paired TV stopped answering (then the net is searched again, at most once an hour). */
+  /** Whether an ask to every paired TV failed this run (a TV not asked yet isn't silent: a cold start never scans). */
   function allSilent() {
     var any = false;
-    for (var i = 0; i < load().members.length; i++) if (!st.members[i].web) { any = true; if (status[st.members[i].tv] === 'on') return false; }
+    for (var i = 0; i < load().members.length; i++) if (!st.members[i].web) { any = true; if (status[st.members[i].tv] !== 'off') return false; }
     return any;
   }
 
-  /** Every known TV stopped answering: the net is searched again (once an hour); an address is believed only once a sealed answer came from it. */
+  /** Whether a paired TV said it doesn't know this TV any more (it rekeyed): this TV must be paired again. */
+  function needsPairing() {
+    for (var i = 0; i < load().members.length; i++) if (!st.members[i].web && status[st.members[i].tv] === 'no') return true;
+    return false;
+  }
+
+  /**
+   * Every known TV stopped answering this run: the net is searched again, at most once an hour (kept across restarts).
+   * An address is believed only once a sealed answer came from it. done(moved): some TV answered at a new address.
+   */
   function refind(done) {
-    if (!allSilent() || Date.now() - lastFind < FIND_EVERY || TV.name === 'browser') { done(); return; }
+    if (!allSilent() || Date.now() - load().lastFind < FIND_EVERY || TV.name === 'browser') { done(false); return; }
+    var moved = false;
     find(function (list) {
       var at = 0;
       function next() {
-        if (at >= list.length) { done(); return; }
+        if (at >= list.length) { done(moved); return; }
         var f = list[at++], m = member(f.tv);
         if (!m || m.web) { next(); return; }
         send({tv: m.tv, name: m.name, host: f.host, port: f.port, web: false}, 'places', {}, function (err) {
-          if (!err) { m.host = f.host; m.port = f.port; save(); }
+          if (!err) { m.host = f.host; m.port = f.port; moved = true; save(); }
           next();
         });
       }
@@ -482,13 +525,16 @@ var Handoff = (function () {
     send(m, 'take', {profile: who.name, family: p.family}, function (err, body) {
       if (err) { done(err); return; }
       done(null, body && body.place ? received(body.place, Date.now()) : null);
-    });
+    }, 1500);   // the app opens whatever the answer: this only gives that TV the chance to pause
   }
+
+  /** A video app of the table: music, Settings and ids nobody knows don't hand off (R7). */
+  function video(id) { var f = BY_ID[id]; return !!f && f !== 'spotify'; }
 
   /** Tells the others this TV opened `app` ({id, title}): the app only (the web can't know the title). */
   function leftOff(who, app) {
     load();
-    if (!st.key || !st.share || unavailable() || !who || who.role === 'guest' || !app || !app.id) return;
+    if (!st.key || !st.share || unavailable() || !who || who.role === 'guest' || !app || !app.id || !video(app.id)) return;
     var now = Date.now(), fam = family(app.id), i,
       place = {tv: tvId(), tvName: nameOrDefault(), profile: who.name, role: who.role, pkg: app.id, app: app.title || '', family: fam, title: '',
         link: '', pos: 0, dur: 0, playing: true, at: now, exact: false};
@@ -499,26 +545,35 @@ var Handoff = (function () {
   // MARK: - LG: pause what was taken (only while this page is alive)
 
   /**
-   * Every 30 s, while Welly's page runs on an LG: once the place this TV sent has been held by another TV and then isn't
-   * (that TV took it), and that app is still in front, it's paused. Samsung can't be reached from outside.
+   * Every 30 s, on an LG, this page asks a paired TV for the places. Once the place this TV sent is gone from them AND
+   * a newer place of the same person and app from another TV is there (that TV took it), and LG says that same app is
+   * still in front, it's paused. There is no `document.hidden` guard: the app in front is exactly when this page is hidden.
+   * Whether webOS keeps a hidden web app's timers running is NOT known (unchecked on a TV): where it throttles or
+   * suspends them, nothing pauses. Samsung can't be reached from outside, and never pauses.
    */
   function watch() {
     if (poll || !window.TV || TV.name !== 'webos') return;
-    poll = setInterval(function () {
-      if (!mine || !load().key || document.hidden) return;
-      var now = Date.now();
-      if (now - mine.at > WINDOW_MS) { mine = null; return; }
-      ask(function (places, answered) {
-        if (!answered || !mine) return;
-        var here = false, i;
-        for (i = 0; i < places.length; i++) if (places[i].tv === st.tv && places[i].family === mine.family && places[i].profile === mine.profile) here = true;
-        if (here) { mine.seenHeld = true; return; }
-        if (!mine.seenHeld || now - mine.at < POLL_MS) return;
-        var was = mine;
-        mine = null;
-        TV.foreground(function (id) { if (id && family(id) === was.family) TV.pause(function () {}); });
-      });
-    }, POLL_MS);
+    poll = setInterval(function () { watchOnce(); }, POLL_MS);
+  }
+
+  function watchOnce() {
+    if (!mine || !load().key) return;
+    var now = Date.now();
+    if (now - mine.at > WINDOW_MS) { mine = null; return; }
+    ask(function (places, answered) {
+      if (!answered || !mine) return;
+      var here = false, newer = false, i, p;
+      for (i = 0; i < places.length; i++) {
+        p = places[i];
+        if (p.family !== mine.family || p.profile !== mine.profile) continue;
+        if (p.tv === st.tv) here = true;
+        else if (p.at > mine.at) newer = true;
+      }
+      if (here || !newer) return;
+      var was = mine;
+      mine = null;
+      TV.foreground(function (id) { if (id && family(id) === was.family) TV.pause(function () {}); });
+    });
   }
 
   function pageOpen() { return !!load().key; }
@@ -531,7 +586,7 @@ var Handoff = (function () {
     paired: function () { return !!load().key; }, reachable: function () { for (var i = 0; i < load().members.length; i++) if (!st.members[i].web) return true; return false; },
     cont: function () { return load().cont; }, setCont: function (on) { load().cont = !!on; save(); },
     share: function () { return load().share; }, setShare: function (on) { load().share = !!on; save(); },
-    search: find, Pairing: Pairing, leave: leave, forget: forgetTv, ask: ask, refind: refind, take: take, leftOff: leftOff, watch: watch, pageOpen: pageOpen,
-    held: function () { return held.slice(); }
+    search: find, Pairing: Pairing, leave: leave, forget: forgetTv, ask: ask, refind: refind,  take: take, leftOff: leftOff, watch: watch, pageOpen: pageOpen,
+    held: function () { return held.slice(); }, needsPairing: needsPairing, watchOnce: watchOnce, mineFor: function (m) { mine = m; }
   };
 })();

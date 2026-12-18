@@ -1626,3 +1626,6 @@ body.bedtime #bedtime { opacity: 0.2; }
 
 /* What a screen reader hears (home.js speakFocus): out of sight. */
 .sr { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.offerbar { width: 320px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.28); margin: 14px 0 6px; overflow: hidden; }
+.offerbar div { height: 100%; background: #fff; border-radius: 3px; }

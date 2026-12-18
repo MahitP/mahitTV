@@ -988,6 +988,7 @@
  "This TV isn’t on your home network.": "Denne TV-en er ikke på hjemmenettverket ditt.",
  "This TV lists no inputs.": "Denne TV-en viser ingen innganger.",
  "This TV needs at least one manager.": "Denne TV-en trenger minst én administrator.",
+ "This TV needs to be paired again.": "Denne TV-en må pares på nytt.",
  "This TV stops continuing from and sharing with the other TVs. They keep going without it.": "Denne TV-en fortsetter ikke lenger fra de andre og deler ikke med dem. De fortsetter uten den.",
  "This TV stops continuing from {name}. {name} keeps listing this TV until it forgets it there.": "Denne TV-en slutter å fortsette fra {name}. {name} har fortsatt denne TV-en i listen til den glemmer den der.",
  "This TV will leave the TVs it’s paired with now. They’ll need to be paired again.": "Denne TV-en forlater TV-ene den er koblet til nå. De må kobles til på nytt.",

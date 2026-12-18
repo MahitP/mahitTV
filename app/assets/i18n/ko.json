@@ -988,6 +988,7 @@
  "This TV isn’t on your home network.": "이 TV는 홈 네트워크에 연결되어 있지 않습니다.",
  "This TV lists no inputs.": "이 TV에 표시되는 입력이 없습니다.",
  "This TV needs at least one manager.": "이 TV에는 관리자가 한 명 이상 필요합니다.",
+ "This TV needs to be paired again.": "이 TV는 다시 페어링해야 합니다.",
  "This TV stops continuing from and sharing with the other TVs. They keep going without it.": "이 TV는 더 이상 다른 TV에서 이어서 보지 않고 공유하지도 않습니다. 다른 TV는 이 TV 없이 계속합니다.",
  "This TV stops continuing from {name}. {name} keeps listing this TV until it forgets it there.": "이 TV는 {name}에서 이어 보지 않습니다. {name}에서 잊기 전까지는 이 TV가 목록에 남습니다.",
  "This TV will leave the TVs it’s paired with now. They’ll need to be paired again.": "이 TV는 지금 페어링된 TV에서 나갑니다. 그 TV들은 다시 페어링해야 합니다.",

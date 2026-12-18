@@ -988,6 +988,7 @@
  "This TV isn’t on your home network.": "This TV isn’t on your home network.",
  "This TV lists no inputs.": "This TV lists no inputs.",
  "This TV needs at least one manager.": "This TV needs at least one manager.",
+ "This TV needs to be paired again.": "This TV needs to be paired again.",
  "This TV stops continuing from and sharing with the other TVs. They keep going without it.": "This TV stops continuing from and sharing with the other TVs. They keep going without it.",
  "This TV stops continuing from {name}. {name} keeps listing this TV until it forgets it there.": "This TV stops continuing from {name}. {name} keeps listing this TV until it forgets it there.",
  "This TV will leave the TVs it’s paired with now. They’ll need to be paired again.": "This TV will leave the TVs it’s paired with now. They’ll need to be paired again.",

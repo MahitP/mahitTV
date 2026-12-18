@@ -988,6 +988,7 @@
  "This TV isn’t on your home network.": "Acest televizor nu este în rețeaua ta de acasă.",
  "This TV lists no inputs.": "Acest televizor nu afișează nicio intrare.",
  "This TV needs at least one manager.": "Acest televizor are nevoie de cel puțin un administrator.",
+ "This TV needs to be paired again.": "Acest televizor trebuie asociat din nou.",
  "This TV stops continuing from and sharing with the other TVs. They keep going without it.": "Acest televizor nu mai continuă de pe celelalte și nu mai partajează cu ele. Ele merg mai departe fără el.",
  "This TV stops continuing from {name}. {name} keeps listing this TV until it forgets it there.": "Acest televizor nu mai continuă de la {name}. {name} păstrează acest televizor în listă până îl uită acolo.",
  "This TV will leave the TVs it’s paired with now. They’ll need to be paired again.": "Acest televizor va părăsi televizoarele cu care e asociat acum. Va trebui să fie asociate din nou.",

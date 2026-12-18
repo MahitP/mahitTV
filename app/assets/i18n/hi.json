@@ -988,6 +988,7 @@
  "This TV isn’t on your home network.": "यह टीवी आपके घर के नेटवर्क पर नहीं है।",
  "This TV lists no inputs.": "यह TV कोई इनपुट नहीं दिखाता।",
  "This TV needs at least one manager.": "इस टीवी को कम से कम एक प्रबंधक चाहिए।",
+ "This TV needs to be paired again.": "इस टीवी को दोबारा जोड़ना होगा।",
  "This TV stops continuing from and sharing with the other TVs. They keep going without it.": "यह टीवी अब दूसरे टीवी से जारी नहीं रखता और उनके साथ साझा नहीं करता। वे इसके बिना चलते रहते हैं।",
  "This TV stops continuing from {name}. {name} keeps listing this TV until it forgets it there.": "यह टीवी {name} से आगे देखना बंद कर देता है। {name} इस टीवी को तब तक सूची में रखता है जब तक वह इसे वहाँ भूल न जाए।",
  "This TV will leave the TVs it’s paired with now. They’ll need to be paired again.": "यह टीवी अभी जिन टीवी से जुड़ा है, उन्हें छोड़ देगा। उन्हें दोबारा जोड़ना होगा।",

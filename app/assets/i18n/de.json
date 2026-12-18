@@ -988,6 +988,7 @@
  "This TV isn’t on your home network.": "Dieser Fernseher ist nicht in deinem Heimnetz.",
  "This TV lists no inputs.": "Dieser Fernseher listet keine Eingänge auf.",
  "This TV needs at least one manager.": "Dieser Fernseher braucht mindestens einen Verwalter.",
+ "This TV needs to be paired again.": "Dieser TV muss neu gekoppelt werden.",
  "This TV stops continuing from and sharing with the other TVs. They keep going without it.": "Dieser TV setzt nicht mehr von anderen TVs fort und teilt nichts mehr mit ihnen. Sie machen ohne ihn weiter.",
  "This TV stops continuing from {name}. {name} keeps listing this TV until it forgets it there.": "Dieser TV setzt nicht mehr von {name} fort. {name} führt diesen TV weiter in der Liste, bis er dort vergessen wird.",
  "This TV will leave the TVs it’s paired with now. They’ll need to be paired again.": "Dieser TV verlässt die TVs, mit denen er jetzt gekoppelt ist. Sie müssen neu gekoppelt werden.",

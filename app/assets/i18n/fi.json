@@ -988,6 +988,7 @@
  "This TV isn’t on your home network.": "Tämä televisio ei ole kotiverkossasi.",
  "This TV lists no inputs.": "Tämä televisio ei ilmoita tulolähteitä.",
  "This TV needs at least one manager.": "Tämä televisio tarvitsee vähintään yhden ylläpitäjän.",
+ "This TV needs to be paired again.": "Tämä TV täytyy yhdistää uudelleen.",
  "This TV stops continuing from and sharing with the other TVs. They keep going without it.": "Tämä TV ei enää jatka muilta televisioilta eikä jaa niille. Ne jatkavat ilman sitä.",
  "This TV stops continuing from {name}. {name} keeps listing this TV until it forgets it there.": "Tämä TV lopettaa jatkamisen laitteesta {name}. {name} pitää tämän TV:n luettelossaan, kunnes unohtaa sen siellä.",
  "This TV will leave the TVs it’s paired with now. They’ll need to be paired again.": "Tämä TV poistuu televisioista, joihin se on nyt yhdistetty. Ne on yhdistettävä uudelleen.",

@@ -988,6 +988,7 @@
  "This TV isn’t on your home network.": "هذا التلفزيون ليس على شبكتك المنزلية.",
  "This TV lists no inputs.": "هذا التلفزيون لا يعرض أي مداخل.",
  "This TV needs at least one manager.": "يحتاج هذا التلفزيون إلى مدير واحد على الأقل.",
+ "This TV needs to be paired again.": "يحتاج هذا التلفزيون إلى إقران جديد.",
  "This TV stops continuing from and sharing with the other TVs. They keep going without it.": "يتوقف هذا التلفزيون عن المتابعة من التلفزيونات الأخرى وعن المشاركة معها. وتواصل هي بدونه.",
  "This TV stops continuing from {name}. {name} keeps listing this TV until it forgets it there.": "يتوقف هذا التلفزيون عن المتابعة من {name}. يبقى {name} يعرض هذا التلفزيون في قائمته حتى ينساه هناك.",
  "This TV will leave the TVs it’s paired with now. They’ll need to be paired again.": "سيغادر هذا التلفزيون التلفزيونات المقترن بها الآن. ستحتاج إلى الإقران من جديد.",

@@ -988,6 +988,7 @@
  "This TV isn’t on your home network.": "TV này không ở trong mạng nhà bạn.",
  "This TV lists no inputs.": "TV này không liệt kê đầu vào nào.",
  "This TV needs at least one manager.": "TV này cần ít nhất một người quản lý.",
+ "This TV needs to be paired again.": "TV này cần được ghép đôi lại.",
  "This TV stops continuing from and sharing with the other TVs. They keep going without it.": "TV này không xem tiếp từ các TV khác và không chia sẻ với chúng nữa. Chúng vẫn tiếp tục mà không có TV này.",
  "This TV stops continuing from {name}. {name} keeps listing this TV until it forgets it there.": "TV này không còn xem tiếp từ {name}. {name} vẫn liệt kê TV này cho đến khi quên nó ở đó.",
  "This TV will leave the TVs it’s paired with now. They’ll need to be paired again.": "TV này sẽ rời khỏi các TV đang ghép nối. Chúng phải được ghép nối lại.",

@@ -988,6 +988,7 @@
  "This TV isn’t on your home network.": "הטלוויזיה הזו לא ברשת הביתית שלכם.",
  "This TV lists no inputs.": "הטלוויזיה הזו לא מציגה כניסות.",
  "This TV needs at least one manager.": "הטלוויזיה הזו צריכה לפחות מנהל אחד.",
+ "This TV needs to be paired again.": "צריך לצמד את הטלוויזיה הזו שוב.",
  "This TV stops continuing from and sharing with the other TVs. They keep going without it.": "הטלוויזיה הזו מפסיקה להמשיך מטלוויזיות אחרות ולשתף איתן. הן ממשיכות בלעדיה.",
  "This TV stops continuing from {name}. {name} keeps listing this TV until it forgets it there.": "הטלוויזיה הזו מפסיקה להמשיך מ-{name}. {name} ממשיכה להציג אותה ברשימה עד שתשכח אותה שם.",
  "This TV will leave the TVs it’s paired with now. They’ll need to be paired again.": "הטלוויזיה הזו תעזוב את הטלוויזיות שהיא מוצמדת אליהן עכשיו. יהיה צורך להצמיד אותן מחדש.",

@@ -988,6 +988,7 @@
  "This TV isn’t on your home network.": "Bu TV ev ağınızda değil.",
  "This TV lists no inputs.": "Bu TV hiçbir giriş listelemiyor.",
  "This TV needs at least one manager.": "Bu TV’nin en az bir yöneticiye ihtiyacı var.",
+ "This TV needs to be paired again.": "Bu TV’nin yeniden eşlenmesi gerekiyor.",
  "This TV stops continuing from and sharing with the other TVs. They keep going without it.": "Bu TV artık diğer TV’lerden devam etmez ve onlarla paylaşmaz. Onlar bu olmadan devam eder.",
  "This TV stops continuing from {name}. {name} keeps listing this TV until it forgets it there.": "Bu TV artık {name} cihazından devam etmeyecek. {name}, orada unutulana kadar bu TV’yi listesinde tutar.",
  "This TV will leave the TVs it’s paired with now. They’ll need to be paired again.": "Bu TV şu an eşlendiği TV’lerden ayrılacak. Yeniden eşlenmeleri gerekecek.",
