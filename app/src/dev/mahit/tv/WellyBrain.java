@@ -103,6 +103,12 @@ final class WellyBrain {
 
     WellyBrain(WellyTools tools) {
         this.tools = tools;
+        java.io.File files = tools.context.getFilesDir();
+        WellyWords.tvs = () -> {   // "carry on from the bedroom": only a TV of the home, read when said (routine steps too)
+            List<String> names = new ArrayList<>();
+            for (TvHome.Member x : TvHome.at(files).members()) names.add(x.name);
+            return names;
+        };
     }
 
     /** Who Welly talks to now (the profile): their memory, name and role. */
@@ -239,9 +245,6 @@ final class WellyBrain {
     private Reply think(String words, WellyMemory m, ProfileManager.Profile p) throws JSONException {
         WellyTurn t = turn = new WellyTurn(p.id, System.currentTimeMillis());
         tools.begin(words);
-        List<String> tvs = new ArrayList<>();
-        for (TvHome.Member x : TvHome.at(tools.context.getFilesDir()).members()) tvs.add(x.name);
-        WellyWords.tvs = tvs;   // "carry on from the bedroom": only a TV of the home
         Pending was = pending;
         pending = null;
         if (was != null && was.who.equals(p.id) && System.currentTimeMillis() - was.at < SURE_MS) {

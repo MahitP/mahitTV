@@ -100,8 +100,10 @@ public final class WellyWordsTest {
             {"continue here", "continue_here"}, {"carry on from the living room", "continue_here tv=living room"},
             {"continue what I was watching in the bedroom", "continue_here tv=bedroom"}, {"carry on watching here", "continue_here"},
             {"continue watching from the beginning", ""}, {"carry on from the garage", ""},
-            {"not now", "continue_here not_now=true"}, {"don't offer that", "continue_here not_now=true"},
-            {"stop offering that show", "continue_here not_now=true"},
+            {"not now", ""}, {"not right now", ""}, {"don't offer that", "continue_here not_now=true"},
+            {"stop offering that show", "continue_here not_now=true"}, {"not now for that show", "continue_here not_now=true"},
+            {"carry on from the tv", ""}, {"carry on from the living room tv", "continue_here tv=living room tv"},
+            {"carry on from the living room", "continue_here tv=living room"},
             // several
             {"pause and turn the lights on", "music action=pause | lights on=true"},
             {"open Netflix and turn off the lights", "launch_app name=netflix | lights on=false"},
@@ -119,7 +121,7 @@ public final class WellyWordsTest {
     };
 
     public static void main(String[] a) {
-        WellyWords.tvs = java.util.Arrays.asList("Living Room TV", "Bedroom");   // the home's other TVs (TvHome)
+        WellyWords.tvs = () -> java.util.Arrays.asList("Living Room TV", "Bedroom");   // the home's other TVs (TvHome)
         for (String[] s : SAID) same(s[0], s[1]);
         checks++;
         if (!WellyWords.personal(WellyWords.parse("I hate horror")) || WellyWords.personal(WellyWords.parse("lights off"))
@@ -136,6 +138,13 @@ public final class WellyWordsTest {
             checks++;
             if (WellyWords.yes(n, "Ja")) throw new AssertionError("not a yes: " + n);
         }
+        for (String n : new String[] {"not now", "Not right now.", "no", "Nein"}) {   // "not now" answers "Are you sure?"
+            checks++;
+            if (!WellyWords.no(n, "Nein")) throw new AssertionError("a no: " + n);
+        }
+        checks++;
+        if (WellyWords.no("not now for that show", "Nein") || WellyWords.knownTv("tv")
+                || !WellyWords.knownTv("The Bedroom") || !WellyWords.knownTv("living room")) throw new AssertionError("knownTv: whole words of a TV's name");
         System.out.println("WellyWordsTest: " + checks + " checks passed");
     }
 }

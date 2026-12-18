@@ -40,16 +40,23 @@ final class WellyWords {
     }
 
     private static final List<Object[]> RULES = new ArrayList<>();   // {Pattern, Make}
-    /** The names of the home's other TVs (TvHome), set before each request: only they make "carry on from the …" a TV. */
-    static volatile List<String> tvs = Collections.emptyList();
+    /** The names of the home's other TVs (TvHome), read when asked: only they make "carry on from the …" a TV. */
+    static volatile java.util.function.Supplier<List<String>> tvs = Collections::emptyList;
 
-    private static boolean knownTv(String said) {
-        String want = said.trim().replaceFirst("^the ", "");
-        for (String n : tvs) {
-            String name = n.toLowerCase(Locale.ROOT).trim();
-            if (!name.isEmpty() && (name.equals(want) || name.contains(want) || want.contains(name))) return true;
+    /** `said` names one of tvs: the whole name or whole words of it, "the" and a closing "TV" left out ("tv" alone names none). */
+    static boolean knownTv(String said) {
+        String want = tvWords(said);
+        if (want.isEmpty()) return false;
+        for (String n : tvs.get()) {
+            String name = tvWords(n);
+            if (!name.isEmpty() && (" " + name + " ").contains(" " + want + " ")) return true;
         }
         return false;
+    }
+
+    private static String tvWords(String name) {
+        String w = name.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
+        return w.replaceFirst("^the ", "").replaceFirst("(?:^| )(?:tv|television)$", "").trim();
     }
 
     private static void on(String pattern, Make make) {
@@ -187,7 +194,7 @@ final class WellyWords {
         on("(?:continue|carry on)(?: watching)? here", m -> new Call("continue_here"));
         on("(?:continue|carry on)(?: watching)?(?: what i was watching)? (?:from|in) (?:the |my )?(.+)",
                 m -> knownTv(m.group(1)) ? new Call("continue_here", "tv", m.group(1)) : null);   // "from the beginning" isn't a TV
-        on("not now|don't offer (?:that|this|it)(?: (?:show|film|movie))?|stop offering (?:that|this|it)(?: (?:show|film|movie))?",
+        on("(?:don't offer|stop offering) (?:that|this|it)(?: (?:show|film|movie))?|not now for (?:that|this) (?:show|film|movie)",   // a bare "not now" answers a question
                 m -> new Call("continue_here", "not_now", "true"));
         on("(?:open |switch to |go to |change to )?(?:the )?(hdmi ?\\d|live tv|av)(?: input)?", m -> new Call("input", "name", m.group(1)));
         on("(?:close|quit|exit|kill) (.+)", m -> new Call("close_app", "name", m.group(1)));
@@ -309,7 +316,7 @@ final class WellyWords {
 
     static boolean no(String words, String no) {
         String w = tidy(words);
-        return w.equalsIgnoreCase(no) || w.matches("(?:no|nope|nah|no,? (?:don'?t|thanks|thank you)|don'?t|cancel|never ?mind|forget it|stop)");
+        return w.equalsIgnoreCase(no) || w.matches("(?:no|nope|nah|no,? (?:don'?t|thanks|thank you)|don'?t|cancel|never ?mind|forget it|stop|not (?:right )?now)");
     }
 
     // MARK: - The parts
