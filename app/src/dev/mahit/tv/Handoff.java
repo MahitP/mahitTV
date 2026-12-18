@@ -130,23 +130,33 @@ final class Handoff {
 
     /** A sealed message to a TV of the home and its answer. The reason of an IOException is fit to show. */
     static JSONObject send(Context c, TvHome.Member m, String kind, JSONObject body) throws IOException {
-        return deliver(home(c), m, kind, stamp(c, m.tv, body), tv -> {
-            for (JSONObject o : find(c, 700, tv)) return new TvHome.Member(tv, m.name, o.optString("host"), o.optInt("port"), false, 0);
+        return deliver(home(c), m, kind, stamp(c, m.tv, body), finder(c));
+    }
+
+    /** Where a TV answers now, by its id (UDP, 700 ms); null when it doesn't. */
+    static Finder finder(Context c) {
+        return tv -> {
+            for (JSONObject o : find(c, 700, tv)) return new TvHome.Member(tv, "", o.optString("host"), o.optInt("port"), false, 0);
             return null;
-        });
+        };
     }
 
     /** Sends; when that fails, looks for the TV by its id once and tries where it answered from. */
     static JSONObject deliver(TvHome home, TvHome.Member m, String kind, JSONObject body, Finder finder) throws IOException {
+        return deliver(home, null, m, kind, body, finder);
+    }
+
+    /** The same sealed with `key` (Forget's `members` goes under the old key, which the others still hold); null = the home's own. */
+    static JSONObject deliver(TvHome home, byte[] key, TvHome.Member m, String kind, JSONObject body, Finder finder) throws IOException {
         if (m.web) throw new IOException("that TV can't be sent to");
         TvHome.Member at = m;
         JSONObject answer;
         try {
-            answer = home.send(m, kind, body);
+            answer = key == null ? home.send(m, kind, body) : home.send(key, m, kind, body);
         } catch (IOException e) {
             at = finder.find(m.tv);
             if (at == null || at.host.equals(m.host) && at.port == m.port) throw e;
-            answer = home.send(at, kind, body);
+            answer = key == null ? home.send(at, kind, body) : home.send(key, at, kind, body);
         }
         if (answer != null) home.saw(m.tv, at.host, at.port);   // only a sealed answer proves the address
         return answer;
@@ -546,6 +556,14 @@ final class Handoff {
                 if (p == null) return null;
                 String error = signedIn(c) == null ? "nobody" : playHere(c, p) ? null : "open";
                 return error == null ? ok : new JSONObject().put("ok", false).put("error", error);
+            case "left":
+                // the TV that leaves forgets the key itself: no new key here
+                if (leftBy(host.home, from.tv)) {
+                    change(c, l -> without(l, from.tv));
+                    c.sendBroadcast(new Intent(ACTION).setPackage(HomeMode.PKG));
+                    later(RELOAD, 0);
+                }
+                return ok;
             case "members":
                 if (adopt(host.home, b, from)) later(RELOAD, 0);
                 return ok;
@@ -1063,6 +1081,31 @@ final class Handoff {
         return out;
     }
 
+    /** TVs that said `left`, when: a list from another TV may not add them back for a while. */
+    private static final Map<String, Long> LEFT = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final long LEFT_MS = 600_000;
+
+    /** A member told us it left: dropped from the list. False when it wasn't one. */
+    static boolean leftBy(TvHome home, String tv) {
+        for (TvHome.Member m : home.members()) {
+            if (!m.tv.equals(tv)) continue;
+            try {
+                home.remove(tv);
+            } catch (IOException e) {
+                return false;
+            }
+            LEFT.put(tv, System.currentTimeMillis());
+            return true;
+        }
+        return false;
+    }
+
+    static List<Offers.Place> without(List<Offers.Place> held, String tv) {
+        List<Offers.Place> out = new ArrayList<>();
+        for (Offers.Place p : held) if (!p.tv.equals(tv)) out.add(p);
+        return out;
+    }
+
     /** Without the places of TVs that aren't in this home (any more). */
     static List<Offers.Place> ofHome(List<Offers.Place> held, TvHome home) {
         Set<String> tvs = new HashSet<>();
@@ -1126,7 +1169,7 @@ final class Handoff {
         return now;
     }
 
-    private static TvHome.Member member(TvHome home, String tv) {
+    static TvHome.Member member(TvHome home, String tv) {
         for (TvHome.Member m : home.members()) if (m.tv.equals(tv)) return m;
         return null;
     }
@@ -1158,6 +1201,8 @@ final class Handoff {
         Set<String> known = new HashSet<>();
         known.add(home.tvId());
         for (TvHome.Member m : home.members()) known.add(m.tv);
+        long now = System.currentTimeMillis();
+        for (Map.Entry<String, Long> e : LEFT.entrySet()) if (now - e.getValue() < LEFT_MS) known.add(e.getKey());   // left: not added back
         boolean changed = false;
         for (TvHome.Member m : list) {
             if (known.size() > MAX_TVS || !known.add(m.tv)) continue;

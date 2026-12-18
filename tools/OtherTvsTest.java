@@ -61,7 +61,7 @@ public final class OtherTvsTest {
     }
 
     private static OtherTvs.Link link(TvHome joiner, Handoff.Host host) {
-        return new OtherTvs.Link(joiner, new Direct(host, "192.168.1.11"), of(host), "Bedroom", 7085);
+        return new OtherTvs.Link(joiner, new Direct(host, "192.168.1.11"), of(host), "Bedroom", 7085, tv -> null);
     }
 
     private static Handoff.Host open(TvHome home) {
@@ -133,7 +133,7 @@ public final class OtherTvsTest {
         OtherTvs.Link nobody = new OtherTvs.Link(bed, new OtherTvs.Wire() {
             public String[] get(String path) throws IOException { throw new IOException("boom"); }
             public String[] post(String path, String body) throws IOException { throw new IOException("boom"); }
-        }, of(open), "Bedroom", 0);
+        }, of(open), "Bedroom", 0, tv -> null);
         try {
             nobody.start();
             check(false, "no answer");
@@ -186,13 +186,143 @@ public final class OtherTvsTest {
             a.add(new TvHome.Member("00000000000000b1", "B", "127.0.0.1", 9, false, 0));
             a.add(new TvHome.Member("00000000000000c1", "C", "127.0.0.1", 9, false, 0));
             byte[] old = a.key();
-            check(OtherTvs.forget(a, "Living Room", 7084, "00000000000000b1") == 1, "the one left wasn't there to be told");
+            check(OtherTvs.forget(a, "Living Room", 7084, "00000000000000b1", tv -> null) == 1, "the one left wasn't there to be told");
             check(a.members().size() == 1 && !java.util.Arrays.equals(old, a.key()), "a new key, one TV left");
-            check(OtherTvs.forget(a, "Living Room", 7084, "00000000000000c1") == 0 && a.key() == null && a.home() == null, "the last one forgotten: out of the home");
-            check(OtherTvs.forget(a, "Living Room", 7084, "00000000000000b1") == 0, "nothing to forget outside a home");
+            check(OtherTvs.forget(a, "Living Room", 7084, "00000000000000c1", tv -> null) == 0 && a.key() == null && a.home() == null, "the last one forgotten: out of the home");
+            check(OtherTvs.forget(a, "Living Room", 7084, "00000000000000b1", tv -> null) == 0, "nothing to forget outside a home");
         } finally {
             TvHome.allowLoopback = false;
         }
+    }
+
+
+    /** A peer that answers like the real host would: opens each message under its key of the moment, acts, answers sealed. */
+    private static ServerSocket peer(final TvHome me, final int times) throws Exception {
+        final ServerSocket ss = new ServerSocket(0, 5, java.net.InetAddress.getByName("127.0.0.1"));
+        Thread t = new Thread(() -> {
+            for (int i = 0; i < times; i++) {
+                try (Socket s = ss.accept()) {
+                    java.io.InputStream in = s.getInputStream();
+                    java.io.ByteArrayOutputStream got = new java.io.ByteArrayOutputStream();
+                    byte[] buf = new byte[4096];
+                    int head = -1, need = -1;
+                    while (need < 0 || got.size() < head + need) {
+                        int n = in.read(buf);
+                        if (n < 0) break;
+                        got.write(buf, 0, n);
+                        String so = got.toString("ISO-8859-1");
+                        int e = so.indexOf("\r\n\r\n");
+                        if (e >= 0 && need < 0) {
+                            head = e + 4;
+                            java.util.regex.Matcher m = java.util.regex.Pattern.compile("Content-Length: (\\d+)").matcher(so);
+                            need = m.find() ? Integer.parseInt(m.group(1)) : 0;
+                        }
+                    }
+                    byte[] key = me.key();
+                    Seal.Opened o = Seal.open(key, got.toString("ISO-8859-1").substring(head).trim(), System.currentTimeMillis(), new Seal.Seen());
+                    TvHome.Member from = Handoff.member(me, o.body.optString("from"));
+                    String kind = o.body.optString("kind");
+                    if (kind.equals("members")) Handoff.adopt(me, o.body, from);
+                    if (kind.equals("left")) Handoff.leftBy(me, from.tv);
+                    String box = Seal.seal(key, me.tvId(), System.currentTimeMillis(), new JSONObject().put("ok", true));
+                    s.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Length: " + box.length() + "\r\nConnection: close\r\n\r\n" + box).getBytes("ISO-8859-1"));
+                } catch (Exception ignored) {
+                }
+            }
+        });
+        t.setDaemon(true);
+        t.start();
+        return ss;
+    }
+
+    /** `a` and `b` in one home under one key, `b` listening on a socket; returns b's server. */
+    private static ServerSocket pair(TvHome a, TvHome b, String name) throws Exception {
+        a.startHome(RANDOM);
+        b.join(a.key(), a.home(), new java.util.ArrayList<TvHome.Member>());
+        ServerSocket ss = peer(b, 4);
+        a.add(new TvHome.Member(b.tvId(), name, "127.0.0.1", ss.getLocalPort(), false, 0));
+        b.add(new TvHome.Member(a.tvId(), "A", "127.0.0.1", 9, false, 0));
+        return ss;
+    }
+
+    static void retrying() throws Exception {
+        TvHome.allowLoopback = true;
+        try {
+            // Forget: the peer still holds the OLD key, gets `members` under it, and ends holding the NEW one.
+            TvHome a = tv(), b = tv(), c = tv();
+            ServerSocket ss = pair(a, b, "B");
+            a.add(new TvHome.Member(c.tvId(), "C", "127.0.0.1", 9, false, 0));
+            byte[] old = a.key();
+            b.add(new TvHome.Member(c.tvId(), "C", "127.0.0.1", 9, false, 0));
+            check(OtherTvs.forget(a, "A", 7084, c.tvId(), tv -> null) == 0, "B was told");
+            check(!java.util.Arrays.equals(b.key(), old) && java.util.Arrays.equals(b.key(), a.key()), "the peer holds the new key");
+            check(b.members().size() == 1 && b.members().get(0).tv.equals(a.tvId()), "and no longer lists the forgotten TV");
+            ss.close();
+
+            // Forget finds a TV that moved: the finder says where it answers now.
+            TvHome a2 = tv(), b2 = tv();
+            ServerSocket live = pair(a2, b2, "B");
+            a2.add(new TvHome.Member("00000000000000dd", "D", "127.0.0.1", 9, false, 0));
+            int port = live.getLocalPort();
+            TvHome.Member stale = new TvHome.Member(b2.tvId(), "B", "127.0.0.1", 9, false, 0);
+            a2.add(stale);   // moved: the saved port is wrong
+            check(OtherTvs.forget(a2, "A", 7084, "00000000000000dd", tv -> new TvHome.Member(tv, "B", "127.0.0.1", port, false, 0)) == 0, "found and told");
+            check(java.util.Arrays.equals(b2.key(), a2.key()), "at the new address");
+            live.close();
+
+            // The joined case: this TV (with a home) tells its own TV about the host that joined.
+            TvHome me = tv(), other = tv(), host = tv();
+            ServerSocket os = pair(me, other, "O");
+            Handoff.Host h = open(host);
+            OtherTvs.Link l = new OtherTvs.Link(me, new Direct(h, "127.0.0.1"), of(h), "Me", 7085, tv -> null);
+            l.start();
+            long now = System.currentTimeMillis();
+            check(l.type(h.code(now), now).kind == OtherTvs.Result.PAIRED, "paired");
+            boolean heard = false;
+            for (TvHome.Member m : other.members()) heard |= m.tv.equals(host.tvId());
+            check(heard, "the other TV heard of the host");
+            os.close();
+        } finally {
+            TvHome.allowLoopback = false;
+        }
+    }
+
+    static void leaving() throws Exception {
+        TvHome.allowLoopback = true;
+        try {
+            TvHome a = tv(), b = tv();
+            ServerSocket ss = pair(a, b, "B");
+            a.add(new TvHome.Member("00000000000000ee", "E", "127.0.0.1", 9, false, 0));   // off
+            check(OtherTvs.leave(a, "A", 7084, tv -> null) == 1, "one TV wasn't told");
+            check(a.key() == null && a.members().isEmpty(), "this TV is out of the home");
+            boolean still = false;
+            for (TvHome.Member m : b.members()) still |= m.tv.equals(a.tvId());
+            check(!still, "B dropped it");
+            check(b.key() != null, "B keeps its home");
+            ss.close();
+            check(OtherTvs.leave(a, "A", 7084, tv -> null) == 0, "nothing to leave");
+        } finally {
+            TvHome.allowLoopback = false;
+        }
+    }
+
+    static void gone() throws Exception {
+        TvHome b = tv();
+        b.startHome(RANDOM);
+        TvHome.Member x = new TvHome.Member("00000000000000ab", "X", "192.168.1.5", 7084, false, 0);
+        b.add(x);
+        check(Handoff.leftBy(b, x.tv) && b.members().isEmpty(), "dropped");
+        check(!Handoff.leftBy(b, x.tv), "nothing more to drop");
+        JSONObject list = new JSONObject().put("home", b.home()).put("members", new org.json.JSONArray().put(x.json()));
+        check(!Handoff.adopt(b, list, new TvHome.Member("00000000000000ac", "Y", "192.168.1.6", 7084, false, 0)) && b.members().isEmpty(), "never added back");
+        java.util.List<Offers.Place> held = new java.util.ArrayList<>();
+        Offers.Place p = new Offers.Place();
+        p.tv = x.tv;
+        held.add(p);
+        Offers.Place q = new Offers.Place();
+        q.tv = "other";
+        held.add(q);
+        check(Handoff.without(held, x.tv).size() == 1, "its places go");
     }
 
     static void plain() throws Exception {
@@ -245,6 +375,9 @@ public final class OtherTvsTest {
         problems();
         homes();
         forgetting();
+        retrying();
+        leaving();
+        gone();
         plain();
         System.out.println("OtherTvsTest: " + checks + " checks passed");
     }

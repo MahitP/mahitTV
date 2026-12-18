@@ -61,9 +61,11 @@ final class OtherTvs {
         private final TvHome.Member host;
         private final String myName;
         private final int myPort;
+        private final Handoff.Finder finder;
         private boolean hostPaired;
 
-        Link(TvHome home, Wire wire, TvHome.Member host, String myName, int myPort) {
+        Link(TvHome home, Wire wire, TvHome.Member host, String myName, int myPort, Handoff.Finder finder) {
+            this.finder = finder;
             this.home = home;
             this.wire = wire;
             this.host = host;
@@ -139,10 +141,11 @@ final class OtherTvs {
 
         /** The host joined this home: the TVs here that don't know it yet are told (one that's off is told by the next `members`). */
         private void tell(List<TvHome.Member> others, TvHome.Member h) {
+            JSONArray one = new JSONArray().put(h.json());
             for (TvHome.Member m : others) {
                 if (m.web || m.tv.equals(h.tv)) continue;
                 try {
-                    home.send(m, "members", stamp(new JSONObject().put("home", home.home()).put("members", new JSONArray().put(h.json())), m, home, myName, myPort));
+                    Handoff.deliver(home, m, "members", stamp(new JSONObject().put("home", home.home()).put("members", one), m, home, myName, myPort), finder);
                 } catch (IOException | JSONException e) {
                     AppLog.w("other TVs: a TV wasn't told");
                 }
@@ -171,7 +174,7 @@ final class OtherTvs {
      * Forget a TV: a new key for the home, which the TVs left are told under the old one. Forgetting the last leaves the
      * home. Returns how many of those couldn't be told (off, or a web app): they must be paired again.
      */
-    static int forget(TvHome home, String tvName, int port, String tv) throws IOException {
+    static int forget(TvHome home, String tvName, int port, String tv, Handoff.Finder finder) throws IOException {
         byte[] old = home.key();
         if (old == null) return 0;
         byte[] fresh = home.forget(tv);
@@ -191,7 +194,7 @@ final class OtherTvs {
                 }
                 try {
                     JSONObject body = new JSONObject().put("home", home.home()).put("home_key", Seal.hex(fresh)).put("members", all);
-                    home.send(old, m, "members", stamp(body, m, home, tvName, port));
+                    Handoff.deliver(home, old, m, "members", stamp(body, m, home, tvName, port), finder);
                 } catch (IOException e) {
                     missed++;
                 }
@@ -199,6 +202,22 @@ final class OtherTvs {
         } catch (JSONException e) {
             throw new IOException("couldn't write the message");
         }
+        return missed;
+    }
+
+    /** Leave the home: every TV is told `left` (sealed with the home's key), then this one forgets the key whatever answered. Returns how many weren't told. */
+    static int leave(TvHome home, String tvName, int port, Handoff.Finder finder) throws IOException {
+        if (home.key() == null) return 0;
+        int missed = 0;
+        for (TvHome.Member m : home.members()) {
+            try {
+                if (m.web) throw new IOException("web");
+                Handoff.deliver(home, m, "left", stamp(new JSONObject(), m, home, tvName, port), finder);
+            } catch (IOException | JSONException e) {
+                missed++;
+            }
+        }
+        home.leave();
         return missed;
     }
 

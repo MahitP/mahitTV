@@ -286,6 +286,17 @@ final class TvHome {
         return out[0];
     }
 
+    /** Drops one TV and nothing else: the key stays (it left; it forgets the key itself). */
+    void remove(final String tv) throws IOException {
+        change(new Edit() {
+            public boolean apply(State s) {
+                boolean any = false;
+                for (int i = s.members.size() - 1; i >= 0; i--) if (s.members.get(i).tv.equals(tv)) { s.members.remove(i); any = true; }
+                return any;
+            }
+        });
+    }
+
     private void save(State s) throws IOException {
         JSONObject o = new JSONObject();
         try {
