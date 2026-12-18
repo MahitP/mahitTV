@@ -600,12 +600,33 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   network, only postMessage to the host) calls the app-only `tv_ui_*` tools; `tools/make_mcpb.py` packs the bridge for
   Claude Desktop (unpaired, it offers only `tv_how_to_pair`). `tools/mcp_smoke.py` (read-only) and `tools/mcp_evals/run.py`
   (60 asks, goal 95 %) run against a paired TV.
-  Move to another TV (`MoveTv`, couch-tv #10, owner's wish 2026-12-10): Welly's `move_to_tv` ("move this to the
-  bedroom") pauses the playing session and sends its app, title, position and its Watch Next resume link (only into that
-  app: `MoveTv.resume`) to the other Welly's ToolServer as `play_here` (run by `WellyTools`, kept out of `schema()`),
-  which opens it there and seeks once that app's session plays (Now Playing on there). The other TVs are the Secret
-  `move_to` (`Name=<its Phone Remote address>; …`, sent with `send_key.py`: each runs that TV), only private IPv4
-  numbers, over a plain socket (network_security_config lists only the build's servers); nothing moved resumes here.
+  Continue on any TV (Handoff; docs/superpowers/specs/2026-12-17-continue-on-any-tv-design.md, owner's wish 2026-12-16): open Home on
+  another TV and the first Top Shelf spot is "Continue {title} · From {tv}", focused; OK plays it there and the first TV only pauses
+  ("Moved to {tv}" · Move back). `Handoff` runs in `:keys` (so only where the key service does; Chromecast and onn get nothing): HTTP on
+  TCP 7084 to 7093 and UDP 7083 (`welly-tv?` → `{tv,name,port}`), private IPv4 only. `TvHome` is the home: this TV's id, one home
+  key per home, members (id, name, address, web), in `files/tvs/home.json` under a file lock (two processes) and written atomically
+  (temp, fsync, rename); a file that won't parse is set aside, never wiped. `Offers` (pure) picks what to offer per profile (a child
+  only gets a child's, Not Now per profile, `mayReceive`); `WellyTools.take`/`playPlace` is the one way any place is played here
+  (OK, `continue_here`, a push, Move back, DuoRemote's `play_here`): it refuses by person, app and App Lock before any Intent, opens
+  the link only inside that place's own app (`MoveTv.resume`), seeks once that app's session plays, and only then tells the others.
+  `Seal` is AES-256-GCM (`0x01‖nonce‖box`, aad `welly-handoff-1`, hex; refused: bad tag, clock off by over 2 minutes, a nonce seen in
+  5 minutes) and `Spake2` is the pairing (six arrows on the remote, RFC 3526 group 14, 3 tries, 2 minutes, one use). Protocol: a sealed
+  `POST /handoff/msg` of `left_off`, `places`, `take`, `moved`, `gone`, `play_here`, `members` or `left` (the sender leaves the home;
+  `left`ers aren't added back for 10 minutes), plus `GET /handoff/hello` and `pair/start|1|2` in the clear (they carry no secret).
+  Settings › System › Other TVs (manager only): Add a TV (the arrows sheet), a row per TV (OK asks, then Forget: a new key, `members`
+  sealed with the old one to the rest), Leave These TVs, and the Catalog switches `other_tvs.continue_here` and `other_tvs.share`;
+  pairing, Forget and Leave are never Catalog rows (Claude can only show the page). `:keys` writes `handoff-places.json`,
+  `handoff-port.txt`, `handoff-profile.txt`, `handoff.txt`, `handoff-took.json`; `:home` reads them and `handoff-play.json` (the push,
+  read once, ignored after 60 s). `move_to_tv` is the same path: it builds a place, pauses, and sends `play_here` to a member of the
+  home (`MoveTv.pick`); the Secret `move_to` is gone. Web (`web/handoff.js`, `web/handoff-crypto.js`, ES5; `tools/web-handoff-test.js`):
+  LG and Samsung only ever join (a Google TV, Android TV or Fire TV hosts), find TVs by scanning their own /24 for port 7084 (only
+  when Add a TV opens, or when every known TV stopped answering), keep the home key in localStorage, and offer and play like Home.
+  LG pauses a TV that was taken from it only while Welly's page runs (a poll every 30 s, `getForegroundAppInfo` then `media.controls/pause`,
+  with the two permissions `READ_RUNNING_APPS` and `CONTROL_INPUT_MEDIA_PLAYBACK`); Samsung can't pause; Chromecast and onn show
+  Unavailable. A web member can't be told a new key: after any Forget or Leave on Android it pairs again. Rules: the home key, a code
+  and the arrows never go in Prefs, a URL or a log (only a message's kind is); a place's link, title and the TV's name are another
+  home's data and are never logged; only private IPv4 addresses are called, no redirects; every message but hello and pairing is sealed.
+  Not tried on a TV yet.
   DuoRemote (`duoremote/`, the owner's iPhone Duo remote in SwiftUI, couch-tv #8): pairs with Phone Remote's QR code
   (Keychain), a swipe pad with haptics, the mirror (`/screen`), and the Watch sheet (Keep Watching, apps, Move) through
   ToolServer's `watch_tab`, `play_here` and `move_to_tv` (the first two kept out of `schema()`). Turn On (the TV menu, and the can't-reach notice): a Wake-on-LAN packet to the hardware address that
