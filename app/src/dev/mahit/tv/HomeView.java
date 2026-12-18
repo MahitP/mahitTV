@@ -2373,17 +2373,19 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 f.delete();
             }
             Offers.Place p;
+            boolean paused;
             try {
                 JSONObject o = new JSONObject(text);
                 long age = System.currentTimeMillis() - o.optLong("at");
                 if (age < -60_000 || age > 60_000) return;
                 p = Offers.Place.from(o.getJSONObject("place"));
+                paused = o.optBoolean("paused");   // Move back: the other TV paused it, and shows "Moved to" once it plays here
             } catch (org.json.JSONException e) {
                 return;
             }
             WellyTools.Result r;
             try {
-                r = welly.tools.playPlace(p, () -> Handoff.took(c, p, false), true);
+                r = welly.tools.playPlace(p, () -> Handoff.took(c, p, paused), true);
             } catch (RuntimeException e) {   // nothing may escape :home's threads
                 AppLog.w("handoff: play failed (" + e.getClass().getSimpleName() + ")");
                 r = null;

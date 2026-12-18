@@ -82,6 +82,14 @@ final class Offers {
         return f != null ? f : pkgOrAppId;
     }
 
+    /** Every id of `family` in the table, or the family itself when the table doesn't know it. */
+    static List<String> ids(String family) {
+        List<String> out = new ArrayList<String>();
+        for (Map.Entry<String, String> e : FAMILY.entrySet()) if (e.getValue().equals(family)) out.add(e.getKey());
+        if (out.isEmpty()) out.add(family);
+        return out;
+    }
+
     // Families whose position is exact (the TCL check fills this later): one line to add an app.
     private static final Set<String> EXACT = new HashSet<String>();
 

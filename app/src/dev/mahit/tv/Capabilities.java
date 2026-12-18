@@ -41,8 +41,11 @@ final class Capabilities {
                 return !adb(c) ? Ui.tr("Needs WellyTV mode: Settings › System › Home Screen.")
                         : !RemoteKeys.serviceWanted() ? Ui.tr("The phone remote needs WellyTV’s key service, which this TV doesn’t run.") : null;
             case NEED_KEY_SERVICE:   // Handoff runs in the key service too, which only Welly mode turns on (Chromecast, onn: none)
-                return !adb(c) ? Ui.tr("Needs WellyTV mode: Settings › System › Home Screen.")
-                        : !RemoteKeys.serviceWanted() ? Ui.tr("Other TVs needs WellyTV’s key service, which this TV doesn’t run.") : null;
+                switch (keyService(HomeMode.AMAZON, HomeMode.fireHome(c), HomeMode.fireServiceOn(c), adb(c), RemoteKeys.serviceWanted())) {
+                    case 1: return Ui.tr("Needs WellyTV mode: Settings › System › Home Screen.");
+                    case 2: return Ui.tr("Other TVs needs WellyTV’s key service, which this TV doesn’t run.");
+                    default: return null;
+                }
             case NEED_OTHER_TVS:   // what plays here comes from the apps' media sessions: Now Playing's listener
                 String keys = missing(c, NEED_KEY_SERVICE);
                 return keys != null ? keys : missing(c, NEED_LISTENER);
@@ -53,6 +56,15 @@ final class Capabilities {
             default:
                 return null;
         }
+    }
+
+    /**
+     * Whether the key service runs here: 0 yes, 1 not in WellyTV mode, 2 not run. Fire TV's runs whenever the person turned
+     * it on in Accessibility (its takeover needs it), with or without ADB and remote buttons WellyTV knows.
+     */
+    static int keyService(boolean amazon, boolean fireMode, boolean fireServiceOn, boolean adb, boolean wanted) {
+        if (amazon) return !fireMode ? 1 : fireServiceOn ? 0 : 2;
+        return !adb ? 1 : wanted ? 0 : 2;
     }
 
     private static long stateStamp = Long.MIN_VALUE;

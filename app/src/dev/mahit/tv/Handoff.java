@@ -71,7 +71,7 @@ final class Handoff {
     private static final int MAX_BODY = 64 * 1024, MAX_ANSWERING = 4, MAX_HELD = 50, MAX_TVS = 32;
     private static final long READ_FOR_NS = 10_000_000_000L, PAGE_MS = 600_000, TAKE_MS = 1500;
     private static final String PLACES_FILE = "handoff-places.json", PORT_FILE = "handoff-port.txt", PROFILE_FILE = "handoff-profile.txt",
-            PAGE_FILE = "handoff-page.txt", TOOK_FILE = "handoff-took.json", PLAY_FILE = "handoff-play.json";
+            PAGE_FILE = "handoff-page.txt", TOOK_DIR = "handoff-took", PLAY_FILE = "handoff-play.json";
 
     // MARK: - For :home
 
@@ -95,8 +95,20 @@ final class Handoff {
      */
     static void took(Context c, Offers.Place p, boolean paused) {
         try {
-            write(c, TOOK_FILE, new JSONObject().put("place", p.json()).put("paused", paused).toString());
-        } catch (JSONException e) {
+            queue(new File(c.getFilesDir(), TOOK_DIR), new JSONObject().put("place", p.json()).put("paused", paused).toString());
+        } catch (JSONException | IOException e) {
+            AppLog.w("handoff: took wasn't kept");
+            return;
+        }
+        changed(c);
+    }
+
+    /** Not now on `p` (:home): every TV drops it too, as when it's taken, but nothing was taken (an LG doesn't pause). */
+    static void dismissed(Context c, Offers.Place p) {
+        try {
+            queue(new File(c.getFilesDir(), TOOK_DIR), new JSONObject().put("place", p.json()).put("notNow", true).toString());
+        } catch (JSONException | IOException e) {
+            AppLog.w("handoff: not now wasn't kept");
             return;
         }
         changed(c);
@@ -112,9 +124,15 @@ final class Handoff {
         write(c, PROFILE_FILE, who);
     }
 
-    /** The plain words for a refused play_here's `error`. */
-    static String why(String error) {
-        return "nobody".equals(error) ? Ui.tr("Choose a profile on that TV first.") : Ui.tr("That TV couldn’t open it.");
+    /** The plain words for a refused play_here's `error` (Handoff.refusal); `app` is the app's name. */
+    static String why(String error, String app) {
+        switch (error) {
+            case "nobody": return Ui.tr("Choose a profile on that TV first.");
+            case "app": return Ui.trf("{app} isn’t on that TV.", "app", app);
+            case "kids":
+            case "locked": return Ui.trf("That TV’s profile can’t open {app}.", "app", app);
+            default: return Ui.tr("That TV couldn’t open it.");
+        }
     }
 
     // MARK: - Talking to another TV (any process, never on the main thread)
@@ -208,24 +226,56 @@ final class Handoff {
     }
 
     /**
-     * The place as it is now on the TV it's on, which pauses it. After 1.5 s without an answer, or when that TV paused
-     * nothing, `p` itself comes back: see `took`.
+     * Asks the TV `p` is on for it as it is now, which pauses it. `place` is what opens here: that answer, or `p` itself
+     * after 1.5 s without one or when that TV paused nothing.
      */
-    static Offers.Place take(Context c, Offers.Place p) {
+    static Taking take(Context c, Offers.Place p) {
         TvHome.Member m = member(home(c), p.tv);
-        if (m == null || m.web) return p;
+        if (m == null || m.web) return new Taking(p, p, null, 0);
         FutureTask<Offers.Place> asked = new FutureTask<>(() -> {
             JSONObject a = send(c, m, "take", new JSONObject().put("profile", p.profile).put("family", p.family));
             return received(a == null ? null : a.optJSONObject("place"), System.currentTimeMillis());
         });
+        long until = SystemClock.elapsedRealtime() + LATE_MS;
         go("take", asked::run);
         try {
             Offers.Place now = answered(p, asked.get(TAKE_MS, TimeUnit.MILLISECONDS));
-            if (now != null) return now;
+            if (now != null) return new Taking(p, now, asked, until);
         } catch (Exception e) {
             AppLog.w("handoff take: " + e.getClass().getSimpleName());
         }
-        return p;
+        return new Taking(p, p, asked, until);
+    }
+
+    /** How long a take's answer may still come after the 1.5 s: TvHome.send's connect and read limits. */
+    private static final long LATE_MS = 10_000;
+
+    /** A take on its way: `place` opens here now; took() tells the others once it plays. */
+    static final class Taking {
+        final Offers.Place asked, place;
+        private final FutureTask<Offers.Place> answer;
+        private final long until;
+
+        Taking(Offers.Place asked, Offers.Place place, FutureTask<Offers.Place> answer, long until) {
+            this.asked = asked;
+            this.place = place;
+            this.answer = answer;
+            this.until = until;
+        }
+
+        /** Once it plays here (off the main thread): an answer that came late still makes it "Moved to" over there. */
+        void took(Context c) {
+            Offers.Place late = null;
+            if (answer != null && place == asked) {
+                try {
+                    late = answer.get(Math.max(0, until - SystemClock.elapsedRealtime()), TimeUnit.MILLISECONDS);
+                } catch (Exception e) {
+                    AppLog.w("handoff take: no answer (" + e.getClass().getSimpleName() + ")");
+                }
+            }
+            Offers.Place t = settled(asked, place, late);
+            Handoff.took(c, t, t != asked);
+        }
     }
 
     // MARK: - The service (:keys)
@@ -351,10 +401,11 @@ final class Handoff {
         change(c, l -> ofHome(l, host.home));
         showCode();
         if (page) later(RELOAD, host.nextEnd(now) - now + 100);
-        JSONObject took = json(read(c, TOOK_FILE));
-        if (took != null && took.optJSONObject("place") != null) {
-            write(c, TOOK_FILE, "");
-            withdraw(c, Offers.Place.from(took.optJSONObject("place")), took.optBoolean("paused"));
+        for (String s : drain(new File(c.getFilesDir(), TOOK_DIR))) {
+            JSONObject took = json(s);
+            if (took == null || took.optJSONObject("place") == null) continue;
+            boolean notNow = took.optBoolean("notNow");
+            withdraw(c, Offers.Place.from(took.optJSONObject("place")), !notNow && took.optBoolean("paused"), !notNow);
         }
         update();
     }
@@ -533,15 +584,22 @@ final class Handoff {
                 change(c, l -> merge(l, p, now));
                 return ok;
             case "places":
-                return placesAnswer(parse(held(c), now), Prefs.handoffShare(), host.home);
+                return placesAnswer(parse(held(c), now), Prefs.handoffShare(), host.home).put("taken", taken(now));
             case "take": {
                 Offers.Place t = takeHere(c, Offers.profileKey(b.optString("profile")), b.optString("family"), now);
                 return ok.put("place", t == null ? JSONObject.NULL : t.json());
             }
-            case "gone":
-                change(c, l -> drop(l, b.optString("tv"), Offers.profileKey(b.optString("profile")),
-                        titleKey(b.optString("family"), b.optString("title"))));
+            case "gone": {
+                Offers.Place g = new Offers.Place();
+                g.tv = b.optString("tv");
+                g.profile = Offers.profileKey(b.optString("profile"));
+                g.family = b.optString("family");
+                g.title = b.optString("title");
+                g.at = Math.min(b.optLong("at"), now);
+                change(c, l -> drop(l, g.tv, g.profile, g.titleKey()));
+                if (b.optBoolean("taken")) markTaken(host.home, g, now);   // an LG of the home reads it in `places`
                 return ok;
+            }
             case "moved": {
                 if (p == null) return null;
                 change(c, l -> drop(l, me, p.profile, p.titleKey()));
@@ -549,13 +607,19 @@ final class Handoff {
                 if (!showMoved(paused, p, who == null ? null : who[0], now)) return ok;   // nothing of this TV's moved
                 p.tv = from.tv;   // where it is now
                 last = null;   // what's paused here was carried on elsewhere: not offered again until it plays here
-                window(s -> s.banner(bannerText(Ui.tr("Moved to {name}"), from.name, from.tv), () -> go("move back", () -> moveBack(c, p))));
+                Prefs.reload();   // :keys keeps the language it started with: one picked since applies here too
+                String moved = bannerText(Ui.tr("Moved to {name}"), from.name, from.tv);
+                window(s -> s.banner(moved, () -> go("move back", () -> moveBack(c, p))));
                 return ok;
             }
-            case "play_here":
+            case "play_here": {
                 if (p == null) return null;
-                String error = signedIn(c) == null ? "nobody" : playHere(c, p) ? null : "open";
+                String[] who = signedIn(c);
+                String pkg = appHere(c, p);   // only what needs no screen; App Lock's passcode is typed here afterwards
+                String error = refusal(p, who, pkg, who != null && ProfileManager.KIDS.equals(who[1]) && AppLock.lockedOnFile(c, pkg));
+                if (error == null && !playHere(c, p, false)) error = "open";
                 return error == null ? ok : new JSONObject().put("ok", false).put("error", error);
+            }
             case "left":
                 // the TV that leaves forgets the key itself: no new key here
                 if (leftBy(host.home, from.tv)) {
@@ -596,10 +660,13 @@ final class Handoff {
         }
     }
 
-    /** Hands a place to the home screen, which opens it as if picked there (App Lock, Kids and passcodes apply). */
-    private static boolean playHere(Context c, Offers.Place p) {
+    /**
+     * Hands a place to the home screen, which opens it as if picked there (App Lock, Kids and passcodes apply).
+     * `paused`: the TV it came from paused it, and hears "moved" once it plays.
+     */
+    private static boolean playHere(Context c, Offers.Place p, boolean paused) {
         try {
-            if (!write(c, PLAY_FILE, new JSONObject().put("at", System.currentTimeMillis()).put("place", p.json()).toString())) return false;
+            if (!write(c, PLAY_FILE, playNote(p, paused, System.currentTimeMillis()).toString())) return false;
             c.startActivity(new Intent(c, HomeMode.AMAZON ? FireHomeActivity.class : HomeActivity.class)
                     .putExtra(HomeActivity.EXTRA_PLAY_HERE, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP));
             return true;
@@ -632,19 +699,20 @@ final class Handoff {
     private static void moveBack(Context c, Offers.Place there) {
         Paused was = paused;
         paused = null;
-        Offers.Place p = take(c, there);
+        Taking t = take(c, there);
+        Offers.Place p = t.place;
         String[] who = signedIn(c);
         MediaController mc = null;
         if (was != null && who != null && who[0].equals(p.profile)) {
             for (MediaController m : active(c)) if (m.getSessionToken().equals(was.token)) mc = m;
         }
         if (mc == null) {
-            playHere(c, p);
+            playHere(c, p, p != there);
             return;
         }
         if (p.pos > 0) mc.getTransportControls().seekTo(p.pos);
         mc.getTransportControls().play();
-        took(c, p, p != there);
+        t.took(c);
     }
 
     // MARK: - Telling and asking the others
@@ -689,15 +757,21 @@ final class Handoff {
         }
     }
 
-    /** `p` was taken by this TV: no one offers it any more, and the TV it was on says where it went if it paused it. */
-    private static void withdraw(Context c, Offers.Place p, boolean paused) {
+    /**
+     * `p` was taken by this TV (`taken`), or dismissed with Not now: no one offers it any more, and the TV it was on says
+     * where it went if it paused it. A web member's place taken is kept as `taken`: an LG pauses on it.
+     */
+    private static void withdraw(Context c, Offers.Place p, boolean paused, boolean taken) {
+        long now = System.currentTimeMillis();
         change(c, l -> drop(l, p.tv, p.profile, p.titleKey()));
+        if (taken) markTaken(host.home, p, now);
         for (TvHome.Member m : host.home.members()) {
             if (m.web) continue;
             if (m.tv.equals(p.tv) && toOrigin(paused).equals("moved")) {
                 go("moved", () -> send(c, m, "moved", new JSONObject().put("to", host.home.name(Prefs.tvName())).put("place", p.json())));
             } else {
-                go("gone", () -> send(c, m, "gone", new JSONObject().put("tv", p.tv).put("profile", p.profile).put("family", p.family).put("title", p.title)));
+                go("gone", () -> send(c, m, "gone", new JSONObject().put("tv", p.tv).put("profile", p.profile).put("family", p.family)
+                        .put("title", p.title).put("taken", taken).put("at", p.at)));
             }
         }
     }
@@ -890,10 +964,12 @@ final class Handoff {
 
     private static void showCode() {
         long now = System.currentTimeMillis();
-        String code = host.code(now), text = code == null ? null : host.codeFor();
+        String code = host.code(now);
+        if (code != null) Prefs.reload();   // the language picked since :keys started
+        String text = code == null ? null : bannerText(Ui.tr("Enter these arrows on {name}"), host.codeFor(), host.codeFor());
         window(s -> {
             if (code == null) s.codeGone();
-            else s.code(code, bannerText(Ui.tr("Enter these arrows on {name}"), text, text));
+            else s.code(code, text);
         });
     }
 
@@ -1060,7 +1136,8 @@ final class Handoff {
         List<Offers.Place> all = fresh(held, now), out = new ArrayList<>();
         if (p.profile.isEmpty() || ProfileManager.GUEST.equals(p.role) || now - p.at > Offers.WINDOW_MS) return all;
         for (Offers.Place x : all) {
-            boolean same = x.profile.equals(p.profile) && (x.tv.equals(p.tv) || x.titleKey().equals(p.titleKey()));
+            // Untitled places (Netflix, Prime, LG and Samsung give none) aren't known to be one show: each TV keeps its own.
+            boolean same = x.profile.equals(p.profile) && (x.tv.equals(p.tv) || !p.title.isEmpty() && x.titleKey().equals(p.titleKey()));
             if (!same) out.add(x);
             else if (x.at > p.at) return all;
         }
@@ -1133,13 +1210,6 @@ final class Handoff {
         return a.toString();
     }
 
-    private static String titleKey(String family, String title) {
-        Offers.Place p = new Offers.Place();
-        p.family = family;
-        p.title = title;
-        return p.titleKey();
-    }
-
     private static Offers.Place copy(Offers.Place p) {
         return Offers.Place.from(p.json());
     }
@@ -1210,6 +1280,99 @@ final class Handoff {
             changed = true;
         }
         return changed;
+    }
+
+    /**
+     * Why a pushed place (`play_here`) can't open here, before it's answered: "nobody" (nobody or Guest signed in), "kids"
+     * (Offers.mayReceive), "app" (no app of its family here: `pkg` null), "locked" (a kids profile not allowed it); null opens.
+     */
+    static String refusal(Offers.Place p, String[] who, String pkg, boolean notAllowed) {
+        if (who == null) return "nobody";
+        String why = Offers.mayReceive(p, who[0], who[1]);
+        if (why != null) return why;
+        if (pkg == null) return "app";
+        return notAllowed ? "locked" : null;
+    }
+
+    /** The app here that opens `p`, by the package manager alone (:keys): its own package, else its family's; null for none. */
+    private static String appHere(Context c, Offers.Place p) {
+        PackageManager pm = c.getPackageManager();
+        List<String> ids = new ArrayList<>();
+        ids.add(p.pkg);
+        ids.addAll(Offers.ids(p.family));
+        for (String id : ids) {
+            if (id.matches("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+") && HomeApps.launchIntent(pm, id) != null) return id;
+        }
+        return null;
+    }
+
+    /** What a take settles on once it played here: the answer in time, else a late one for that place, else the place asked. */
+    static Offers.Place settled(Offers.Place asked, Offers.Place first, Offers.Place late) {
+        if (first != asked) return first;
+        Offers.Place l = answered(asked, late);
+        return l != null ? l : asked;
+    }
+
+    /** handoff-play.json. */
+    static JSONObject playNote(Offers.Place p, boolean paused, long at) throws JSONException {
+        return new JSONObject().put("at", at).put("place", p.json()).put("paused", paused);
+    }
+
+    /** One entry more in `dir`, a list :keys reads (its own file each: :home and :keys may add at once). */
+    static void queue(File dir, String text) throws IOException {
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("no folder");
+        String name = System.currentTimeMillis() + "-" + System.nanoTime() + "-" + java.util.UUID.randomUUID();
+        File tmp = new File(dir, name + ".tmp"), f = new File(dir, name + ".json");
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
+            out.write(text.getBytes(StandardCharsets.UTF_8));
+            out.getFD().sync();
+        }
+        if (!tmp.renameTo(f)) throw new IOException("not kept");
+    }
+
+    /** Everything queued in `dir`, oldest first, each read once (at most 50; more are dropped). */
+    static List<String> drain(File dir) {
+        List<String> out = new ArrayList<>();
+        File[] all = dir.listFiles((d, n) -> n.endsWith(".json"));
+        if (all == null) return out;
+        java.util.Arrays.sort(all, (a, b) -> a.getName().compareTo(b.getName()));
+        for (File f : all) {
+            try {
+                if (out.size() < 50 && f.length() <= 64 * 1024) out.add(new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
+            } catch (IOException ignored) {
+            }
+            //noinspection ResultOfMethodCallIgnored
+            f.delete();
+        }
+        return out;
+    }
+
+    /** Web members' places another TV took: an LG can't be told, so it reads them in `places`, 10 minutes each. */
+    private static final List<JSONObject> TAKEN = new ArrayList<>();
+
+    static void markTaken(TvHome home, Offers.Place p, long now) {
+        TvHome.Member m = member(home, p.tv);
+        if (m == null || !m.web) return;
+        synchronized (TAKEN) {
+            try {
+                TAKEN.add(new JSONObject().put("tv", p.tv).put("profile", p.profile).put("family", p.family).put("at", p.at).put("when", now));
+            } catch (JSONException e) {
+                return;
+            }
+            while (TAKEN.size() > 20) TAKEN.remove(0);
+        }
+    }
+
+    static JSONArray taken(long now) {
+        JSONArray out = new JSONArray();
+        synchronized (TAKEN) {
+            for (java.util.Iterator<JSONObject> it = TAKEN.iterator(); it.hasNext(); ) {
+                JSONObject o = it.next();
+                if (now - o.optLong("when") > 600_000) it.remove();
+                else out.put(o);
+            }
+        }
+        return out;
     }
 
     static final class Answer {

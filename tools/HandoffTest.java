@@ -427,7 +427,63 @@ public final class HandoffTest {
         check(Handoff.placesAnswer(held, false, home).getJSONArray("places").getJSONObject(0).getString("title").equals("Show 0"), "Share off: none of its own");
     }
 
+    /** The final review's findings (.superpowers/sdd/2026-12-17-continue-on-any-tv/final-fixes.md). */
+    static void finalFixes() throws Exception {
+        // 1. Fire TV runs the key service without ADB: amazon, its Welly mode, the service on, adb, serviceWanted
+        check(Capabilities.keyService(true, true, true, false, false) == 0, "Fire TV: the service on is enough, no ADB, no remote buttons");
+        check(Capabilities.keyService(true, true, false, true, false) == 2, "Fire TV: the service off in Accessibility");
+        check(Capabilities.keyService(true, false, true, false, false) == 1, "Fire TV: not in WellyTV mode");
+        check(Capabilities.keyService(false, false, false, false, true) == 1 && Capabilities.keyService(false, false, false, true, false) == 2
+                && Capabilities.keyService(false, false, false, true, true) == 0, "Google TV as before");
+
+        // 2. play_here refuses before answering, as the TV that gets it would
+        Offers.Place push = place("a", "mahit", "netflix", "X", NOW);
+        String[] grown = {"mahit", ProfileManager.STANDARD}, kid = {"ada", ProfileManager.KIDS}, guest = {"guest", ProfileManager.GUEST};
+        check("nobody".equals(Handoff.refusal(push, null, "com.netflix.ninja", false)) && "nobody".equals(Handoff.refusal(push, guest, "com.netflix.ninja", false)), "nobody signed in, or Guest");
+        check("kids".equals(Handoff.refusal(push, kid, "com.netflix.ninja", false)), "a grown-up's show to a kids profile");
+        check("app".equals(Handoff.refusal(push, grown, null, false)), "the app isn't on that TV");
+        check("locked".equals(Handoff.refusal(push, grown, "com.netflix.ninja", true)), "not allowed for that profile");
+        check(Handoff.refusal(push, grown, "com.netflix.ninja", false) == null, "else it opens (App Lock's passcode is typed there)");
+        check(Offers.ids("netflix").contains("com.netflix.ninja") && Offers.ids("org.x.y").equals(java.util.Collections.singletonList("org.x.y")), "a family's ids");
+
+        // 4. untitled places (Netflix, Prime, LG and Samsung give none) are never one show: each TV keeps its own
+        List<Offers.Place> l = new ArrayList<>();
+        l = Handoff.merge(l, place("lg", "mahit", "netflix", "", NOW - 1000), NOW);
+        l = Handoff.merge(l, place("b", "mahit", "netflix", "", NOW), NOW);
+        check(l.size() == 2, "the LG's untitled Netflix stays when another TV opens Netflix");
+        // and the LG pauses only on a sign that its place was taken, kept for the web members only
+        TvHome h = tv();
+        h.startHome(RANDOM);
+        String lg = "00000000000000aa";
+        h.add(new TvHome.Member(lg, "LG", "192.168.1.30", 7084, true, NOW));   // as pairing keeps one
+        h.add(new TvHome.Member("00000000000000bb", "B", "192.168.1.20", 7084, false, NOW));
+        Handoff.markTaken(h, place(lg, "mahit", "netflix", "", NOW - 5000), NOW);
+        Handoff.markTaken(h, place("00000000000000bb", "mahit", "netflix", "", NOW - 5000), NOW);
+        JSONArray t = Handoff.taken(NOW + 1000);
+        check(t.length() == 1 && t.getJSONObject(0).getString("tv").equals(lg) && t.getJSONObject(0).getLong("at") == NOW - 5000, "taken: a web member's place, with its time");
+        check(Handoff.taken(NOW + 600_001).length() == 0, "for 10 minutes");
+
+        // 7. a take that answers late still makes it "moved" on the TV that paused
+        Offers.Place asked = place("a", "mahit", "netflix", "X", NOW), fresh = place("a", "mahit", "netflix", "X", NOW + 2000);
+        check(Handoff.settled(asked, asked, fresh) == fresh, "late: the paused place");
+        check(Handoff.settled(asked, fresh, null) == fresh, "in time");
+        check(Handoff.settled(asked, asked, null) == asked && Handoff.settled(asked, asked, place("a", "alex", "netflix", "X", NOW)) == asked, "nothing paused there");
+
+        // 8. Move back through the home screen keeps whether the other TV paused
+        check(Handoff.playNote(asked, true, NOW).optBoolean("paused") && !Handoff.playNote(asked, false, NOW).optBoolean("paused")
+                && Handoff.playNote(asked, true, NOW).getLong("at") == NOW, "handoff-play.json says it");
+
+        // 10. took is a list: two before :keys reads them, both withdrawn
+        File q = java.nio.file.Files.createTempDirectory("took").toFile();
+        Handoff.queue(q, "{\"n\":1}");
+        Handoff.queue(q, "{\"n\":2}");
+        List<String> got = Handoff.drain(q);
+        check(got.size() == 2 && got.get(0).contains("1") && got.get(1).contains("2"), "both, in order: " + got);
+        check(Handoff.drain(q).isEmpty(), "read once");
+    }
+
     public static void main(String[] args) throws Exception {
+        finalFixes();
         heads();
         sessions();
         words();

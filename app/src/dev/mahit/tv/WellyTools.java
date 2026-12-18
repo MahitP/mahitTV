@@ -1983,7 +1983,7 @@ final class WellyTools {
         }
         if (there == null || !there.optBoolean("ok")) {
             controls.play();
-            return error(t.name + ": " + Handoff.why(there == null ? "" : there.optString("error")));
+            return error(t.name + ": " + Handoff.why(there == null ? "" : there.optString("error"), p.app.isEmpty() ? p.family : p.app));
         }
         Result r = new Result(new JSONObject().put("moved_to", t.name).put("title", p.title).toString());
         r.acted = true;
@@ -2073,10 +2073,14 @@ final class WellyTools {
         return Offers.pick(held, home.tvId(), who.name, who.role, families, notNow, hidden, now);
     }
 
-    /** Not now on `p`: it isn't offered to this profile again until it's played again (Offers.sift). */
+    /**
+     * Not now on `p`: it isn't offered to this profile again until it's played again (Offers.sift), and the other TVs
+     * drop it too (spec §4: gone everywhere).
+     */
     static void notNow(Context c, Offers.Place p) {
         android.content.SharedPreferences prefs = ProfileManager.prefs(c, ProfileManager.current(c));
         prefs.edit().putString(NOT_NOW, Offers.save(Offers.dismiss(Offers.notNow(prefs.getString(NOT_NOW, "")), p))).apply();
+        Handoff.dismissed(c, p);
     }
 
     /** Welly's and Claude's continue_here: the same as OK on the offer (R12). */
@@ -2108,8 +2112,8 @@ final class WellyTools {
     Result take(Offers.Place p) {
         Result no = refused(p, app(context, p), true);
         if (no != null) return no;
-        Offers.Place t = Handoff.take(context, p);
-        return playPlace(t, () -> Handoff.took(context, t, t != p), true);
+        Handoff.Taking t = Handoff.take(context, p);
+        return playPlace(t.place, () -> t.took(context), true);
     }
 
     /** DuoRemote's play_here (Keep Watching on this TV): the same way in as a place from another TV. */
