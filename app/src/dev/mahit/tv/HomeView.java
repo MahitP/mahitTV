@@ -964,9 +964,11 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     void resume() {
         inputAt = SystemClock.uptimeMillis();
+        dwellArmed = false;   // opening (or coming back to) Home shows the clock scene, not the focused app's picks
         rest.target = 0;
         if (running) return;
         running = true;
+        followShelf(false);   // picks left from before an app opened give way to the clock scene
         checkBatteries();
         postDelayed(() -> {   // after the home screen has settled and has the focus (not under a dialog or the setup)
             if (running && activity.hasWindowFocus()) WhatsNew.showIfNew(activity, dark() > 0.5f);
@@ -1097,6 +1099,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         setLiveVideoVisible(false);
         endTrailer();
         trailerAt = 0;
+        handler.removeCallbacks(dwellDone);   // the OK that opened an app doesn't bring picks up behind it
         running = false;
         if (ambient != null) ambient.setRunning(false);
         if (glance != null) glance.setRunning(false);
@@ -1904,6 +1907,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     }
     private int dwellIndex = -1;
     private long dwellSince;
+    private boolean dwellArmed;   // a key pressed since the home screen came up: the focus it opens on doesn't count
     private final Runnable dwellDone = () -> syncBackgroundFocus(true);
 
     /** Until just after the next minute: the clock's digits and, on the quarter hour, the scene. */
@@ -2077,7 +2081,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         boolean media = !mode.equals("off") && onTv
                 && Wallpaper.media(where, mode.equals("picks") ? !picks.isEmpty() : Wallpaper.videoApp(pkg));
         // Only once the focus has rested on this Dock app for DWELL_MS: moving along the Dock keeps the clock scene.
-        if (!media) {
+        if (!media || !dwellArmed) {
+            media = false;
             dwellIndex = -1;
             handler.removeCallbacks(dwellDone);
         } else if (dwellIndex != shelfIndex) {
@@ -6223,6 +6228,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (undoKey(e)) return true;
         touch();
         inputAt = SystemClock.uptimeMillis();
+        dwellArmed = true;
         if (rest.target > 0) {   // resting on the picture: the first key only brings the rows back
             rest.target = 0;
             return true;
