@@ -65,7 +65,7 @@ final class HomeBridge implements SmartHome.Bridge {
 
     @Override public synchronized SmartHome.Device device(String fixture) {
         HomeStore.Accessory a = store.accessory(id(fixture));
-        return a == null ? null : device(a);
+        return a == null || a.show.equals(HomeStore.PRINTER) ? null : device(a);   // a printer is never a device
     }
 
     @Override public void set(SmartHome.Device d, boolean on, SmartHome.Callback cb) {
