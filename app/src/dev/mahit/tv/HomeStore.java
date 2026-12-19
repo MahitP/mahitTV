@@ -20,7 +20,7 @@ import java.util.List;
  */
 final class HomeStore {
     /** What an accessory is to the person: a lamp on a smart plug can be shown as a light. */
-    static final String LIGHT = "light", OUTLET = "outlet";
+    static final String LIGHT = "light", OUTLET = "outlet", PRINTER = "printer";   // a printer is only read, never switched
     private static final int VERSION = 1, MAX_NAME = 40;
 
     static final class Room {
@@ -122,7 +122,7 @@ final class HomeStore {
             x.uid = d.optString("uid");
             x.host = d.optString("host");
             x.ref = d.optString("ref");
-            x.show = OUTLET.equals(d.optString("show")) ? OUTLET : LIGHT;
+            x.show = OUTLET.equals(d.optString("show")) || PRINTER.equals(d.optString("show")) ? d.optString("show") : LIGHT;
             x.hub = d.optString("hub");
             x.dim = d.optBoolean("dim");
             accessories.add(x);

@@ -26,7 +26,7 @@ import java.util.Map;
 final class HomeDrivers {
     private HomeDrivers() {}
 
-    static final String KASA = "kasa", LIFX = "lifx", WIZ = "wiz", WLED = "wled", SHELLY = "shelly", HUE = "hue", HA = "ha";
+    static final String KASA = "kasa", LIFX = "lifx", WIZ = "wiz", WLED = "wled", SHELLY = "shelly", HUE = "hue", HA = "ha", IPP = "ipp";
 
     // Why something can't be reached or added, in English (says() translates them).
     static final String NO_ANSWER = "No answer", PASSWORD = "It has a password", SIGNED = "Only listens to the WiZ app",
@@ -91,6 +91,7 @@ final class HomeDrivers {
             case SHELLY: return "Shelly";
             case HUE: return "Philips Hue";
             case HA: return "Home Assistant";
+            case IPP: return "AirPrint";
             default: return brand;
         }
     }
@@ -284,6 +285,9 @@ final class HomeDrivers {
                 return f != null;
             });
         } catch (IOException no) { /* not LIFX */ }
+        if (out.isEmpty()) try {
+            out.add(Printer.found(host));
+        } catch (IOException no) { /* not a printer */ }
         return out;
     }
 

@@ -33,7 +33,7 @@ final class HomeFinder {
         void done();
     }
 
-    private static final String[] SERVICES = {"_hue._tcp.", "_wled._tcp.", "_shelly._tcp.", "_home-assistant._tcp.", "_http._tcp."};
+    private static final String[] SERVICES = {"_hue._tcp.", "_wled._tcp.", "_shelly._tcp.", "_home-assistant._tcp.", "_ipp._tcp.", "_http._tcp."};
 
     private final Context context;
     private final Listener listener;
@@ -157,9 +157,9 @@ final class HomeFinder {
     }
 
     private void heard(String type, NsdServiceInfo s) {
-        String name = s.getServiceName() == null ? "" : s.getServiceName().toLowerCase(Locale.ROOT);
-        // Every web page in the house is an _http._tcp: only the first Shellys say no more than that.
-        if (stopped || type.equals("_http._tcp.") && !name.startsWith("shelly")) return;
+        // Every web page in the house is an _http._tcp: the first Shellys say no more than that, and some printers
+        // (an Epson ET-2850) announce only their web page, so the rest are asked once whether they're a printer.
+        if (stopped) return;
         toResolve.add(s);
         resolveNext();
     }
@@ -187,11 +187,13 @@ final class HomeFinder {
         resolving = false;
         if (!stopped && i != null && i.getHost() instanceof Inet4Address) {
             String host = i.getHost().getHostAddress(), type = String.valueOf(i.getServiceType());
+            boolean page = type.contains("_http") && !String.valueOf(i.getServiceName()).toLowerCase(Locale.ROOT).startsWith("shelly");
             int port = i.getPort();
-            if (Lan.home(host) && asked.add(host + (type.contains("hue") ? "h" : type.contains("home-assistant") ? "a" : ""))) {
+            if (Lan.home(host) && asked.add(host + (type.contains("hue") ? "h" : type.contains("home-assistant") ? "a" : type.contains("ipp") || page ? "p" : ""))) {
                 run(() -> {
                     if (type.contains("hue")) tell(HomeDrivers.hueFound(host, port > 0 ? port : Lan.HTTPS));
                     else if (type.contains("home-assistant")) tell(HomeDrivers.haFound(host, port > 0 ? port : 8123));
+                    else if (type.contains("ipp") || page) tell(Printer.found(host));
                     else if (type.contains("wled")) tell(HomeDrivers.wledFound(host));
                     else for (HomeDrivers.Found f : HomeDrivers.shellyFound(host)) tell(f);
                 });

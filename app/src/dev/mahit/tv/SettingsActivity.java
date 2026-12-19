@@ -2615,7 +2615,7 @@ public class SettingsActivity extends Activity {
                     lights = new ArrayList<>(SmartHome.get(c).devices());
                     hubs = SmartHome.plan(c) ? new ArrayList<>() : SmartHome.store(c).hubs();
                     for (int i = 0; i < lights.size() && i < 100; i++) add(R_LIGHT + i);
-                    if (!SmartHome.plan(c) && ProfileManager.current(c).manager()) add(R_ADD_ACCESSORY);
+                    if (ProfileManager.current(c).manager()) add(R_ADD_ACCESSORY);   // a floor plan build adds printers only
                     if (!lights.isEmpty()) add(R_CHECK);
                     if (!hubs.isEmpty()) group(G_HUBS);
                     for (int i = 0; i < hubs.size() && i < HUB_MAX; i++) add(R_HUB + i);
