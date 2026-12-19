@@ -62,7 +62,7 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
     private static final int DISC_POINTS = 20;
     // The pill and the dots, in 1920×1080 units: the tvOS safe area, under the tab bar.
     private static final float SAFE_L = 90, SAFE_R = 1830, SAFE_T = 128, SAFE_B = 1020, DOT_R = 8, FADE_H = 200;
-    private static final int AMBER = 0xFFFFC07A, PILL = 0xCC1C1C1E, TILE_LIT = 0xF2F5F5F7, INK = 0xFF1C1C1E, OCCLUSION = 0xFF3C2C1E, SHADOW = 0xFF28201A;
+    private static final int PRINTER_BLUE = 0xFF0A84FF, AMBER = 0xFFFFC07A, PILL = 0xCC1C1C1E, TILE_LIT = 0xF2F5F5F7, INK = 0xFF1C1C1E, OCCLUSION = 0xFF3C2C1E, SHADOW = 0xFF28201A;
 
     /** house.json as read (metres; x right, y toward the viewer, z up). */
     private static final class Model {
@@ -71,7 +71,7 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
         int[] cool, warm;
         int glow, wall, wallTop, wood, linen, charcoal, white, baseboard, silver;
         // Rooms.
-        String[] roomName;
+        String[] roomName, roomId;
         float[][] roomRect, roomCam;      // roomCam: yaw, pitch, zoom, cx, cy (null: the overview)
         int[] roomFloor;
         // Walls: their height, and for outside walls the outward normal and the low height.
@@ -115,7 +115,12 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
     private final Spring shown = new Spring(0.2f, 1f, 0);   // the pill, while the house has the focus
     private final Spring drift = new Spring(Spring.ROOM_FADE, 0);   // the idle drift's strength, eased in and out
     private int index, pillIndex = -1;
-    private boolean focused, pillPlaced, running, bumped, oldLit;
+    // Printers added in Add Accessory: dots after the lights' (index n…), in the middle of their room, only read (Printer).
+    private final List<HomeStore.Accessory> printers = new ArrayList<>();
+    private float[][] printerAt = new float[0][];
+    private int[] printerRoom = new int[0];
+    private volatile boolean readingPrinters;
+    private boolean focused, pillPlaced, running, bumped, oldLit, oldPrinter;
     private String pillName = "", pillState = "", pillSub = "", oldName = "", oldState = "", oldSub = "";
     /** The light's tile (Apple Home's accessory tile), in 1920×1080 units. */
     private static final float TILE_H = 80, TILE_R = Ui.TILE_R, TILE_PAD = 15, TILE_ICON = 50, TILE_GAP = 16, TILE_END = 28, TILE_SUB = 34;
@@ -177,19 +182,22 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
     private void loaded(Model model) {
         m = model;
         int n = model.fixtureId.length, rooms = model.roomName.length;
+        findPrinters(model);
+        int dots = n + printers.size();
+        index = Math.max(0, Math.min(index, dots - 1));
         on = new boolean[n];
         lit = new Spring[n];
-        grow = new Spring[n];
+        grow = new Spring[dots];
         flash = new Spring[n];
-        nudgeX = new Spring[n];
-        nudgeY = new Spring[n];
+        nudgeX = new Spring[dots];
+        nudgeY = new Spring[dots];
         wave = new float[n];
         ripple = new float[n];
-        dotX = new float[n];
-        dotY = new float[n];
-        dotR = new float[n];
-        navX = new float[n];
-        navY = new float[n];
+        dotX = new float[dots];
+        dotY = new float[dots];
+        dotR = new float[dots];
+        navX = new float[dots];
+        navY = new float[dots];
         for (int i = 0; i < n; i++) {
             SmartHome.Device d = bridge.device(model.fixtureId[i]);
             on[i] = d != null && d.known && d.on;
@@ -200,6 +208,11 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
             nudgeY[i] = new Spring(Spring.BOUNDARY_BUMP, 0).px();
             wave[i] = on[i] ? WAVE_MAX : 0;
             ripple[i] = -1;
+        }
+        for (int i = n; i < dots; i++) {
+            grow[i] = new Spring(Spring.SNAPPY_FOCUS, 0);
+            nudgeX[i] = new Spring(Spring.BOUNDARY_BUMP, 0).px();
+            nudgeY[i] = new Spring(Spring.BOUNDARY_BUMP, 0).px();
         }
         roomGlow = new Spring[rooms];
         emph = new Spring[rooms];
@@ -290,6 +303,14 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
         if (m == null) return;
         lastKey = System.nanoTime();
         int f = index;
+        if (f >= on.length) {   // a printer has nothing to switch: OK says what it has left
+            HomeStore.Accessory a = printers.get(f - on.length);
+            Printer.Status s = Printer.last(a.id);
+            StringBuilder b = new StringBuilder(a.name).append(": ").append(s != null ? s.line() : Ui.tr("Not responding"));
+            if (s != null) for (String[] ink : Printer.inks(s)) b.append("  ·  ").append(ink[0]).append(' ').append(ink[1]);
+            Pill.show(getContext(), b.toString());
+            return;
+        }
         SmartHome.Device d = bridge.device(m.fixtureId[f]);
         boolean want = !on[f];
         ripple[f] = 0;
@@ -310,6 +331,11 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
     /** Reads the lights' states (when the Home tab opens). */
     @Override void refresh() {
         if (m == null) return;
+        if (SmartHome.store(getContext()).reload()) {   // a printer added, renamed or removed: lay the dots out again
+            loaded(m);
+            return;
+        }
+        readPrinters();
         bridge.refresh((d, ok) -> {
             if (m == null) return;
             for (int i = 0; i < m.fixtureId.length; i++) {
@@ -317,6 +343,46 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
             }
             updatePill();
         });
+    }
+
+    /** The printers in home.json, placed in the middle of their room (a change shows the next time the tab is made). */
+    private void findPrinters(Model model) {
+        printers.clear();
+        List<float[]> at = new ArrayList<>();
+        List<Integer> rooms = new ArrayList<>();
+        for (HomeStore.Accessory a : SmartHome.store(getContext()).accessories()) {
+            if (!a.show.equals(HomeStore.PRINTER)) continue;
+            int r = 0;
+            for (int i = 0; i < model.roomId.length; i++) if (model.roomId[i].equals(a.room)) r = i;
+            float[] rr = model.roomRect[r];
+            printers.add(a);
+            at.add(new float[] {(rr[0] + rr[2]) / 2, (rr[1] + rr[3]) / 2, 0.8f});
+            rooms.add(r);
+        }
+        printerAt = at.toArray(new float[0][]);
+        printerRoom = new int[rooms.size()];
+        for (int i = 0; i < printerRoom.length; i++) printerRoom[i] = rooms.get(i);
+    }
+
+    private void readPrinters() {
+        if (readingPrinters || printers.isEmpty()) return;
+        readingPrinters = true;
+        List<HomeStore.Accessory> list = new ArrayList<>(printers);
+        new Thread(() -> {
+            for (HomeStore.Accessory a : list) Printer.refresh(a);
+            readingPrinters = false;
+            post(this::updatePill);
+        }, "printers").start();
+    }
+
+    /** Holding OK on a printer opens its sheet (room, name, remove), for the manager. */
+    @Override boolean holdable() {
+        return m != null && index >= on.length && getContext() instanceof android.app.Activity && ProfileManager.current(getContext()).manager();
+    }
+
+    @Override void hold() {
+        if (!holdable()) return;
+        AccessorySheet.open((android.app.Activity) getContext(), printers.get(index - on.length).fixture(), this::refresh);
     }
 
     /** On: the filament flashes (IGNITE) and the warmth starts spreading from the light (off, it pulls back in). */
@@ -365,7 +431,7 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
     /** The camera on the focused light's room (the overview otherwise), the other rooms faded back. */
     private void cameraTarget(boolean snap) {
         if (m == null) return;
-        int room = focused ? m.fixtureRoom[index] : -1;
+        int room = !focused ? -1 : index < on.length ? m.fixtureRoom[index] : printerRoom[index - on.length];
         float[] c = room >= 0 ? m.roomCam[room] : null;
         float yaw = c != null ? c[0] : m.yaw, pitch = c != null ? c[1] : m.pitch, zoom = c != null ? c[2] : 1;
         float cx = c != null ? c[3] : overX, cy = c != null ? c[4] : overY;
@@ -399,16 +465,25 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
             oldNameW = pillNameW;
             oldStateW = pillStateW;
             oldSubW = pillSubW;
-            oldLit = on[pillIndex];
+            oldLit = pillIndex < on.length && on[pillIndex];
+            oldPrinter = pillIndex >= on.length;
             pillAge = Spring.instant ? 1 : 0;
         }
         pillIndex = f;
+        if (f >= on.length) {   // a printer: its name, then its room and what it says
+            HomeStore.Accessory a = printers.get(f - on.length);
+            Printer.Status ps = Printer.last(a.id);
+            pillName = a.name;
+            pillState = name(m.roomName[printerRoom[f - on.length]]) + "  ·  " + (ps != null ? ps.line() : readingPrinters ? "…" : Ui.tr("Not responding"));
+            pillSub = "";
+        } else {
         // An Apple Home accessory tile: the light's name, then its room and state.
         pillName = name(m.fixtureName[f]);
         pillState = name(m.roomName[m.fixtureRoom[f]]) + "  ·  " + (on[f] ? Ui.tr("On") : Ui.tr("Off"));
         if (d == null && !Config.PREVIEW) pillSub = Ui.tr("Not set up");
         else if (d != null && !d.reachable && !d.problem.isEmpty()) pillSub = KasaClient.says(d.problem);
         else pillSub = "";
+        }
         if (nameP != null) {
             pillNameW = nameP.measureText(pillName);
             pillStateW = stateP.measureText(pillState);
@@ -479,6 +554,7 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
         int nr = rooms.length();
         Map<String, Integer> roomIndex = new HashMap<>();
         m.roomName = new String[nr];
+        m.roomId = new String[nr];
         m.roomRect = new float[nr][];
         m.roomCam = new float[nr][];
         m.roomFloor = new int[nr];
@@ -486,6 +562,7 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
             JSONObject r = rooms.getJSONObject(i);
             roomIndex.put(r.getString("id"), i);
             m.roomName[i] = r.getString("name");
+            m.roomId[i] = r.getString("id");
             m.roomRect[i] = floats(r.getJSONArray("rect"));
             m.roomFloor[i] = color(colors, "floor-" + r.optString("floor", "wood"));
             JSONObject rc = r.optJSONObject("camera");
@@ -751,6 +828,7 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
         subCap = Ui.halfCap(subP);
         stateCap = Ui.halfCap(stateP);
         Symbols.warm(getContext(), "lightbulb", TILE_ICON * 0.55f * k);
+        Symbols.warm(getContext(), "printer", TILE_ICON * 0.55f * k);
         edge.setStrokeWidth(Math.max(1, k));
         face.setStrokeWidth(Math.max(1, 0.8f * k));
         int g = 0xFFC07A;
@@ -789,7 +867,8 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
         overY = -u * sinT + ry * cosT + m.depth / 2;
         aim(m.yaw, m.pitch, 1, overX, overY);
         for (int i = 0; i < navX.length; i++) {
-            project(m.at[i][0], m.at[i][1], m.mid[i]);
+            if (i >= on.length) project(printerAt[i - on.length][0], printerAt[i - on.length][1], printerAt[i - on.length][2]);
+            else project(m.at[i][0], m.at[i][1], m.mid[i]);
             navX[i] = pt[0];
             navY[i] = pt[1];
         }
@@ -903,6 +982,10 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
     private boolean step(float dt, long now) {
         boolean moving = camYaw.step(dt) | camPitch.step(dt) | camZoom.step(dt) | camX.step(dt) | camY.step(dt);
         moving |= shown.step(dt);
+        for (int i = lit.length; i < grow.length; i++) {
+            grow[i].target = focused && i == index ? 1 : 0;
+            moving |= grow[i].step(dt) | nudgeX[i].step(dt) | nudgeY[i].step(dt);
+        }
         for (int i = 0; i < lit.length; i++) {
             grow[i].target = focused && i == index ? 1 : 0;
             moving |= grow[i].step(dt) | lit[i].step(dt) | flash[i].step(dt) | nudgeX[i].step(dt) | nudgeY[i].step(dt);
@@ -1393,6 +1476,34 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
             dotY[i] = y;
             dotR[i] = r;
         }
+        for (int i = on.length; i < dotX.length; i++) {   // printers: a blue dot on its stem, never lit
+            float[] at = printerAt[i - on.length];
+            project(at[0], at[1], at[2]);
+            float bx = pt[0], by = pt[1];
+            project(at[0], at[1], at[2] + 0.42f);
+            float f = Ui.clamp(grow[i].value);
+            float x = pt[0] + Spring.rubber(nudgeX[i].value) * k, y = pt[1] - 8 * k * grow[i].value + Spring.rubber(nudgeY[i].value) * k;
+            float r = DOT_R * k * (1 + 0.35f * grow[i].value);
+            line.setStrokeCap(Paint.Cap.BUTT);
+            line.setStrokeWidth(Math.max(1, k));
+            line.setColor(Ui.alpha(0xFFFFFFFF, 0.45f + 0.4f * f));
+            c.drawLine(bx, by, x, y + r, line);
+            line.setStrokeCap(Paint.Cap.ROUND);
+            fill.setColor(PRINTER_BLUE);
+            c.drawCircle(x, y, r, fill);
+            edge.setStrokeWidth(2 * k);
+            edge.setColor(0xCCFFFFFF);
+            c.drawCircle(x, y, r, edge);
+            if (f > 0.01f) {
+                edge.setStrokeWidth(3 * k);
+                edge.setColor(Ui.alpha(0xFFFFFFFF, f));
+                c.drawCircle(x, y, r + 6 * k, edge);
+            }
+            edge.setStrokeWidth(Math.max(1, k));
+            dotX[i] = x;
+            dotY[i] = y;
+            dotR[i] = r;
+        }
     }
 
     /**
@@ -1419,9 +1530,9 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
         float t = pillAge, outA = a * Ui.clamp(1 - t * 0.26f / 0.12f), inA = a * Ui.clamp((t * 0.26f - 0.06f) / 0.2f);
         if (outA > 0.01f && !oldName.isEmpty()) {
             float ow = tileW(oldNameW, oldStateW, oldSubW), oh = (TILE_H + (oldSub.isEmpty() ? 0 : TILE_SUB)) * k;
-            tile(c, pillX.value - ow / 2, pillY.value, ow, oh, outA, oldName, oldState, oldSub, oldLit);
+            tile(c, pillX.value - ow / 2, pillY.value, ow, oh, outA, oldName, oldState, oldSub, oldLit, oldPrinter);
         }
-        tile(c, pillX.value - pw / 2, pillY.value, pw, ph, t >= 1 ? a : inA, pillName, pillState, pillSub, on[index]);
+        tile(c, pillX.value - pw / 2, pillY.value, pw, ph, t >= 1 ? a : inA, pillName, pillState, pillSub, index < on.length && on[index], index >= on.length);
     }
 
     private float tileW(float nameW, float stateW, float subW) {
@@ -1434,7 +1545,7 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
      * smoke glass with white text; on it turns light, as Home's tiles do, with an amber bulb and dark text.
      */
     private void tile(Canvas c, float left, float top, float pw, float ph, float a, String name, String state,
-            String sub, boolean lit) {
+            String sub, boolean lit, boolean printer) {
         if (a < 0.01f) return;
         float r = TILE_R * k, icon = TILE_ICON * k, th = TILE_H * k;
         pillRect.set(left, top, left + pw, top + ph);
@@ -1446,7 +1557,7 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
         float ix = left + TILE_PAD * k + icon / 2, iy = top + th / 2;
         fill.setColor(Ui.alpha(lit ? AMBER : 0x2EFFFFFF, a));
         c.drawCircle(ix, iy, icon / 2, fill);
-        Symbols.draw(getContext(), c, "lightbulb", ix, iy, icon * 0.55f, Ui.alpha(lit ? 0xFFFFFFFF : 0xD9FFFFFF, a));
+        Symbols.draw(getContext(), c, printer ? "printer" : "lightbulb", ix, iy, icon * 0.55f, Ui.alpha(lit ? 0xFFFFFFFF : 0xD9FFFFFF, a));
         float tx = ix + icon / 2 + TILE_GAP * k;
         nameP.setColor(Ui.alpha(lit ? INK : 0xFFFFFFFF, a));
         float apart = th * 0.16f * Ui.textScale;   // a larger Text Size moves the two lines apart too

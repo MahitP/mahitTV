@@ -30,6 +30,7 @@ import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
@@ -76,6 +77,7 @@ final class AccessorySheet extends Dialog {
 
     private final Activity activity;
     private final HomeStore store;
+    private final boolean plan;   // a floor plan build: only printers are added, into its own rooms
     private final Runnable changed;
     private final boolean dark;
     private final Face face;
@@ -108,6 +110,7 @@ final class AccessorySheet extends Dialog {
         activity = a;
         this.changed = changed;
         store = SmartHome.store(a);
+        plan = SmartHome.plan(a);
         dark = Wallpaper.dark(Prefs.wallpaper(), HomeData.get(a).isNight(System.currentTimeMillis()));
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         face = Rtl.mirror(new Face(a));
@@ -187,6 +190,7 @@ final class AccessorySheet extends Dialog {
         show(Ui.tr("Add Accessory"), Ui.tr("Looking for lights, plugs and hubs on your Wi-Fi…"), SPIN, searchRows(), null);
         finder = new HomeFinder(activity, SEARCH_MS, new HomeFinder.Listener() {
             @Override public void found(HomeDrivers.Found f) {
+                if (plan && !f.show.equals(HomeStore.PRINTER)) return;   // the floor plan's lights come with the build
                 if (f.hub || !store.has(f.brand, f.uid, f.ref)) AccessorySheet.this.found.add(f);
                 searchShown();
             }
@@ -246,6 +250,7 @@ final class AccessorySheet extends Dialog {
                 }
                 for (HomeDrivers.Found f : list) {
                     found.removeIf(o -> o.key().equals(f.key()));
+                    if (plan && !f.show.equals(HomeStore.PRINTER)) continue;
                     if (f.hub || !store.has(f.brand, f.uid, f.ref)) found.add(0, f);
                 }
                 if (list.size() == 1) choose(list.get(0));
@@ -278,7 +283,7 @@ final class AccessorySheet extends Dialog {
                 HomeStore.Accessory kept = store.add(a);
                 store.move(kept.id, room);
                 changed.run();
-                done(kept.name, Ui.trf("Added to {room}.", "room", store.roomName(room)), kept.id);
+                done(kept.name, Ui.trf("Added to {room}.", "room", roomName(room)), kept.id);
             });
             if (f.show.equals(HomeStore.LIGHT)) blink(a);   // never a plug: it may hold a heater, or the router
         }
@@ -308,8 +313,20 @@ final class AccessorySheet extends Dialog {
                 Ui.tr("Hallway"), Ui.tr("Outside")};
     }
 
+    private String roomName(String id) {
+        String n = plan ? SmartHome.planRooms(activity).get(id) : null;
+        return n != null ? n : store.roomName(id);
+    }
+
     private void rooms(String title, String line, Runnable back, Consumer<String> chosen) {
         List<Row> rows = new ArrayList<>();
+        if (plan) {
+            for (Map.Entry<String, String> r : SmartHome.planRooms(activity).entrySet()) {
+                rows.add(new Row(r.getKey(), r.getValue(), () -> chosen.accept(r.getKey())).icon("home", AMBER));
+            }
+            show(title, line, NONE, rows, back);
+            return;
+        }
         List<String> have = new ArrayList<>();
         for (HomeStore.Room r : store.rooms()) {
             have.add(r.name.toLowerCase(Ui.locale()));
@@ -480,7 +497,7 @@ final class AccessorySheet extends Dialog {
             store.move(id, to);
             changed.run();
             detailsAt(id, "room");
-        })).detail(store.roomName(a.room)).icon("home", AMBER);
+        })).detail(roomName(a.room)).icon("home", AMBER);
         room.chevron = true;
         rows.add(room);
         rows.add(new Row("name", Ui.tr("Rename"), () -> rename(id, () -> detailsAt(id, "name"))).icon("info", 0xFF8E8E93));

@@ -146,6 +146,18 @@ final class SmartHome {
         return out;
     }
 
+    /** Every room of the floor plan, id then name (empty without one): where a printer can go. */
+    static Map<String, String> planRooms(Context c) {
+        Map<String, String> out = new LinkedHashMap<>();
+        JSONObject h = house(c);
+        JSONArray r = h == null ? null : h.optJSONArray("rooms");
+        for (int i = 0; r != null && i < r.length(); i++) {
+            JSONObject o = r.optJSONObject(i);
+            if (o != null) out.put(o.optString("id"), HouseView.name(o.optString("name")));
+        }
+        return out;
+    }
+
     /** The id of the room someone means ("living", "the kitchen", its name in the TV's language), or null. */
     static String room(Context c, String said) {
         String s = said.trim().toLowerCase(Locale.ROOT).replaceFirst("^(the|my) ", "");
