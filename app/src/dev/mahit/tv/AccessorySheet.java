@@ -222,7 +222,8 @@ final class AccessorySheet extends Dialog {
             Row r = new Row(f.key(), f.title(), () -> choose(f)).detail(f.problem.isEmpty() ? f.hub && store.hubFor(f.brand, f.uid) != null
                     ? Ui.tr("Connected") : HomeDrivers.maker(f.brand) : Ui.tr("Can’t be added"));
             boolean light = f.show.equals(HomeStore.LIGHT);
-            rows.add(f.hub ? r.icon("home", AMBER) : r.icon(light ? "lightbulb" : "power", light ? AMBER : BLUE));
+            rows.add(f.hub ? r.icon("home", AMBER) : f.show.equals(HomeStore.PRINTER) ? r.icon("printer", BLUE)
+                    : r.icon(light ? "lightbulb" : "power", light ? AMBER : BLUE));
         }
         if (!searching) rows.add(new Row("again", Ui.tr("Try Again"), this::search).icon("sync", 0xFF8E8E93));
         rows.add(new Row("address", Ui.tr("Enter an Address"), this::address).icon("wifi", 0xFF8E8E93));
@@ -459,7 +460,12 @@ final class AccessorySheet extends Dialog {
         }
         SmartHome.Device d = SmartHome.get(activity).device(a.fixture());
         List<Row> rows = new ArrayList<>();
-        boolean light = a.show.equals(HomeStore.LIGHT), signIn = d != null && d.problem.equals(HomeDrivers.SIGN_IN);
+        boolean light = a.show.equals(HomeStore.LIGHT), printer = a.show.equals(HomeStore.PRINTER), signIn = d != null && d.problem.equals(HomeDrivers.SIGN_IN);
+        Printer.Status ink = printer ? Printer.last(id) : null;
+        if (ink != null) {   // what it has left, read only
+            int n = 0;
+            for (String[] i : Printer.inks(ink)) rows.add(new Row("ink" + n++, i[0], null).detail(i[1]).icon("printer", BLUE));
+        }
         HomeStore.Hub hub = store.hub(a.hub);
         if (signIn && hub != null) {
             rows.add(new Row("connect", Ui.tr("Connect again"), () -> connect(of(hub))).icon("sync", BLUE));
@@ -478,7 +484,7 @@ final class AccessorySheet extends Dialog {
         room.chevron = true;
         rows.add(room);
         rows.add(new Row("name", Ui.tr("Rename"), () -> rename(id, () -> detailsAt(id, "name"))).icon("info", 0xFF8E8E93));
-        rows.add(new Row("show", Ui.tr("Show As"), () -> {
+        if (!printer) rows.add(new Row("show", Ui.tr("Show As"), () -> {
             store.show(id, light ? HomeStore.OUTLET : HomeStore.LIGHT);
             changed.run();
             detailsAt(id, "show");
@@ -491,7 +497,8 @@ final class AccessorySheet extends Dialog {
         })).icon("delete", 0xFFFF3B30);
         remove.red = true;
         rows.add(remove);
-        String line = d != null && !d.problem.isEmpty() ? SmartHome.says(d.problem) : HomeDrivers.maker(a.brand);
+        String line = printer ? ink != null ? ink.line() : Ui.tr("Not responding")
+                : d != null && !d.problem.isEmpty() ? SmartHome.says(d.problem) : HomeDrivers.maker(a.brand);
         page++;
         back = null;
         slidden = id;

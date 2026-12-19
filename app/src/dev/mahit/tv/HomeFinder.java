@@ -33,7 +33,7 @@ final class HomeFinder {
         void done();
     }
 
-    private static final String[] SERVICES = {"_hue._tcp.", "_wled._tcp.", "_shelly._tcp.", "_home-assistant._tcp.", "_http._tcp."};
+    private static final String[] SERVICES = {"_hue._tcp.", "_wled._tcp.", "_shelly._tcp.", "_home-assistant._tcp.", "_ipp._tcp.", "_http._tcp."};
 
     private final Context context;
     private final Listener listener;
@@ -188,10 +188,11 @@ final class HomeFinder {
         if (!stopped && i != null && i.getHost() instanceof Inet4Address) {
             String host = i.getHost().getHostAddress(), type = String.valueOf(i.getServiceType());
             int port = i.getPort();
-            if (Lan.home(host) && asked.add(host + (type.contains("hue") ? "h" : type.contains("home-assistant") ? "a" : ""))) {
+            if (Lan.home(host) && asked.add(host + (type.contains("hue") ? "h" : type.contains("home-assistant") ? "a" : type.contains("ipp") ? "p" : ""))) {
                 run(() -> {
                     if (type.contains("hue")) tell(HomeDrivers.hueFound(host, port > 0 ? port : Lan.HTTPS));
                     else if (type.contains("home-assistant")) tell(HomeDrivers.haFound(host, port > 0 ? port : 8123));
+                    else if (type.contains("ipp")) tell(Printer.found(host));
                     else if (type.contains("wled")) tell(HomeDrivers.wledFound(host));
                     else for (HomeDrivers.Found f : HomeDrivers.shellyFound(host)) tell(f);
                 });

@@ -37,7 +37,7 @@ final class HomeBridge implements SmartHome.Bridge {
     @Override public synchronized List<SmartHome.Device> devices() {
         store.reload();
         List<SmartHome.Device> out = new ArrayList<>();
-        for (HomeStore.Accessory a : store.accessories()) out.add(device(a));
+        for (HomeStore.Accessory a : store.accessories()) if (!a.show.equals(HomeStore.PRINTER)) out.add(device(a));   // AccessoryGrid reads printers itself
         return out;
     }
 

@@ -35,7 +35,8 @@ final class AccessoryGrid extends HomeTab implements Choreographer.FrameCallback
     private static final String MAKERS = "Philips Hue  ·  LIFX  ·  WiZ  ·  Shelly  ·  WLED  ·  TP-Link Kasa  ·  Home Assistant";
 
     private static final class Tile {
-        SmartHome.Device d;   // null: Add Accessory
+        SmartHome.Device d;   // null: Add Accessory, or a printer
+        HomeStore.Accessory p;   // a printer: only read (Printer), never switched
         String name = "", state = "", room = "", full = "";   // `name` and `state` are cut to the tile, `full` is its whole name
         float x, y;           // its place on the page, before scrolling
         boolean on, away;
@@ -153,6 +154,13 @@ final class AccessoryGrid extends HomeTab implements Choreographer.FrameCallback
         press.snap(0.96f);
         press.target = 1;
         Tile t = tiles.get(index);
+        if (t.p != null) {   // a printer has nothing to switch: OK says what it has left
+            Printer.Status s = Printer.last(t.p.id);
+            StringBuilder b = new StringBuilder(t.full).append(": ").append(t.state);
+            if (s != null) for (String[] ink : Printer.inks(s)) b.append("  ·  ").append(ink[0]).append(' ').append(ink[1]);
+            Pill.show(getContext(), b.toString());
+            return;
+        }
         if (t.d == null) {
             add();
             return;
@@ -171,11 +179,11 @@ final class AccessoryGrid extends HomeTab implements Choreographer.FrameCallback
     }
 
     @Override boolean holdable() {
-        return !tiles.isEmpty() && tiles.get(index).d != null && mayChange();
+        return !tiles.isEmpty() && tiles.get(index) != addTile && mayChange();
     }
 
     @Override void hold() {
-        AccessorySheet.open(activity, tiles.get(index).d.fixture, this::changed);
+        AccessorySheet.open(activity, key(tiles.get(index)), this::changed);
     }
 
     private void add() {
@@ -198,6 +206,7 @@ final class AccessoryGrid extends HomeTab implements Choreographer.FrameCallback
 
     @Override void refresh() {
         if (SmartHome.store(getContext()).reload() || generation != Ui.generation || tiles.isEmpty()) build();
+        readPrinters();
         if (reading) return;
         int[] left = {bridge.devices().size()};
         reading = left[0] > 0;
@@ -209,6 +218,26 @@ final class AccessoryGrid extends HomeTab implements Choreographer.FrameCallback
         });
     }
 
+    private volatile boolean readingPrinters;
+
+    private void readPrinters() {
+        List<Tile> printers = new ArrayList<>();
+        for (Tile t : tiles) if (t.p != null) printers.add(t);
+        if (readingPrinters || printers.isEmpty()) return;
+        readingPrinters = true;
+        new Thread(() -> {
+            for (Tile t : printers) {
+                boolean ok = Printer.refresh(t.p) != null;
+                post(() -> show(t, false, !ok));
+            }
+            readingPrinters = false;
+        }, "printers").start();
+    }
+
+    private static String key(Tile t) {
+        return t.p != null ? t.p.fixture() : t.d.fixture;
+    }
+
     // MARK: - Laying out
 
     private void build() {
@@ -216,7 +245,9 @@ final class AccessoryGrid extends HomeTab implements Choreographer.FrameCallback
         generation = Ui.generation;
         Map<String, String> rooms = SmartHome.rooms(c);
         List<SmartHome.Device> all = bridge.devices();
-        String was = index < tiles.size() && tiles.get(index).d != null ? tiles.get(index).d.fixture : null;
+        String was = index < tiles.size() && tiles.get(index) != addTile ? key(tiles.get(index)) : null;
+        List<HomeStore.Accessory> printers = new ArrayList<>();
+        for (HomeStore.Accessory a : SmartHome.store(c).accessories()) if (a.show.equals(HomeStore.PRINTER)) printers.add(a);
         tiles.clear();
         List<String> heads = new ArrayList<>(), ids = new ArrayList<>(rooms.keySet());
         ids.add(null);   // without a room: last
@@ -243,6 +274,25 @@ final class AccessoryGrid extends HomeTab implements Choreographer.FrameCallback
                 t.lit.target = t.on && !t.away ? 1 : 0;
                 t.state = state(t);
                 fresh.put(d.fixture, t);
+                tiles.add(t);
+            }
+            for (HomeStore.Accessory a : printers) {
+                String fixture = a.fixture(), room = fixture.split("\\.", 2)[0];
+                if (id == null ? rooms.containsKey(room) : !room.equals(id)) continue;
+                if (!any) heads.add(id != null ? rooms.get(id) : rooms.isEmpty() ? "" : Ui.tr("Other"));
+                any = true;
+                Tile t = kept.get(fixture);
+                if (t == null) {
+                    t = new Tile();
+                    t.lit = new Spring(Spring.ROOM_FADE, 0);
+                    t.focus = new Spring(Spring.SNAPPY_FOCUS, 0);
+                }
+                t.p = a;
+                t.section = heads.size() - 1;
+                t.room = id == null ? "" : rooms.get(id);
+                t.name = t.full = a.name;
+                t.state = state(t);
+                fresh.put(fixture, t);
                 tiles.add(t);
             }
         }
@@ -279,7 +329,7 @@ final class AccessoryGrid extends HomeTab implements Choreographer.FrameCallback
         emptyTitle = Ui.tr("Your Home, on Your TV");
         emptyLine = Ui.tr("Add your lights and plugs, then turn them on and off from the sofa.");
         index = Math.min(index, tiles.size() - 1);
-        if (was != null) for (int i = 0; i < tiles.size(); i++) if (tiles.get(i).d != null && tiles.get(i).d.fixture.equals(was)) index = i;
+        if (was != null) for (int i = 0; i < tiles.size(); i++) if (tiles.get(i) != addTile && key(tiles.get(i)).equals(was)) index = i;
         fit();
         summarize();
         aim(false);
@@ -292,13 +342,17 @@ final class AccessoryGrid extends HomeTab implements Choreographer.FrameCallback
         if (nameP == null) return;
         float room = (TILE_W - TEXT_X - PAD) * k;
         for (Tile t : tiles) {
-            t.name = TextUtils.ellipsize(t.d == null ? addWord : t.full, nameP, room, TextUtils.TruncateAt.END).toString();
-            t.state = t.d == null ? "" : TextUtils.ellipsize(state(t), stateP, room, TextUtils.TruncateAt.END).toString();
+            t.name = TextUtils.ellipsize(t == addTile ? addWord : t.full, nameP, room, TextUtils.TruncateAt.END).toString();
+            t.state = t == addTile ? "" : TextUtils.ellipsize(state(t), stateP, room, TextUtils.TruncateAt.END).toString();
         }
         for (int i = 0; i < headers.length; i++) headers[i] = TextUtils.ellipsize(headers[i], headP, (1920 - 2 * X) * k, TextUtils.TruncateAt.END).toString();
     }
 
     private static String state(Tile t) {
+        if (t.p != null) {
+            Printer.Status s = Printer.last(t.p.id);
+            return s != null ? s.line() : t.away ? Ui.tr("Not responding") : "…";
+        }
         if (t.away) return t.d.problem.equals(HomeDrivers.SIGN_IN) ? Ui.tr("Connect again") : Ui.tr("Not responding");
         if (!t.d.known) return "…";
         if (!t.on) return Ui.tr("Off");
@@ -338,7 +392,7 @@ final class AccessoryGrid extends HomeTab implements Choreographer.FrameCallback
 
     private void speak() {
         Tile t = tiles.get(index);
-        if (t.d == null) Spoken.say(this, addWord);
+        if (t == addTile) Spoken.say(this, addWord);
         else Spoken.say(this, t.full + (t.room.isEmpty() ? "" : ", " + t.room) + ", " + t.state);
     }
 
@@ -372,7 +426,7 @@ final class AccessoryGrid extends HomeTab implements Choreographer.FrameCallback
         nameCap = Ui.halfCap(nameP);
         stateCap = Ui.halfCap(stateP);
         shadow.setMaskFilter(Ui.LEGACY ? null : new BlurMaskFilter(28 * k, BlurMaskFilter.Blur.NORMAL));
-        for (String s : new String[] {"lightbulb", "power"}) Symbols.warm(getContext(), s, ICON * 0.5f * k);
+        for (String s : new String[] {"lightbulb", "power", "printer"}) Symbols.warm(getContext(), s, ICON * 0.5f * k);
         build();
         aim(true);
     }
@@ -476,14 +530,14 @@ final class AccessoryGrid extends HomeTab implements Choreographer.FrameCallback
             c.drawRoundRect(r, radius + out, radius + out, edge);
         }
         float cx = x + (PAD + ICON / 2) * k, cy = y + h / 2, dim = t.away ? 0.55f : 1;
-        boolean light = t.d == null || t.d.light;
+        boolean light = t.p == null && (t.d == null || t.d.light);
         fill.setColor(Ui.alpha(blend(0x2EFFFFFF, light ? AMBER : BLUE, lit), a));
         c.drawCircle(cx, cy, ICON / 2 * k, fill);
-        if (t.d == null) plus(c, cx, cy, 13 * k, 4.5f * k, a);
-        else Symbols.draw(getContext(), c, light ? "lightbulb" : "power", cx, cy, ICON * 0.5f * k, Ui.alpha(0xFFFFFFFF, a * dim));
+        if (t == addTile) plus(c, cx, cy, 13 * k, 4.5f * k, a);
+        else Symbols.draw(getContext(), c, t.p != null ? "printer" : light ? "lightbulb" : "power", cx, cy, ICON * 0.5f * k, Ui.alpha(0xFFFFFFFF, a * dim));
         float tx = x + TEXT_X * k;
         nameP.setColor(Ui.alpha(blend(0xFFFFFFFF, INK, lit), a));
-        if (t.d == null) {
+        if (t == addTile) {
             Rtl.text(c, t.name, tx, cy + nameCap, nameP);
         } else {
             Rtl.text(c, t.name, tx, y + h * 0.36f + nameCap, nameP);

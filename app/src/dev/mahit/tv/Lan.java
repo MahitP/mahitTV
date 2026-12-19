@@ -48,6 +48,7 @@ final class Lan {
     static final class Reply {
         int code;
         String body = "";
+        byte[] raw = new byte[0];   // the body as it came (IPP is binary)
         /** The certificate's SHA-256 it showed (HTTPS only). */
         String pin = "";
     }
@@ -86,7 +87,9 @@ final class Lan {
             byte[] bytes = body == null ? new byte[0] : body.getBytes(StandardCharsets.UTF_8);
             StringBuilder head = new StringBuilder(method).append(' ').append(path).append(" HTTP/1.1\r\nHost: ").append(host);
             if (port != (pin == null ? HTTP : HTTPS)) head.append(':').append(port);
-            head.append("\r\nConnection: close\r\nAccept: application/json\r\nAccept-Encoding: identity\r\n");
+            boolean accepts = false;   // a caller's own Accept wins (a printer refuses JSON with 406)
+            for (int i = 0; i < headers.length; i += 2) accepts |= headers[i].equalsIgnoreCase("Accept");
+            head.append("\r\nConnection: close\r\n").append(accepts ? "" : "Accept: application/json\r\n").append("Accept-Encoding: identity\r\n");
             boolean typed = false;
             for (int i = 0; i + 1 < headers.length; i += 2) {
                 if ((headers[i] + headers[i + 1]).matches("(?s).*[\\r\\n].*")) throw new IOException("bad header");
@@ -141,6 +144,7 @@ final class Lan {
         } else {
             copy(in, out, length, max, until, length >= 0);
         }
+        reply.raw = out.toByteArray();
         reply.body = out.toString("UTF-8");
     }
 

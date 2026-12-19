@@ -93,8 +93,9 @@ if [ "$what" = all ] || [ "$what" = android ]; then
     done
   fi
   android_jar="$(ls -d "$sdk"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -1)"
-  javac -cp "out/classes:$android_jar" -d "$watch_classes" tools/RecsWatchTest.java tools/DebloatTest.java tools/WellyBotTest.java tools/KeepDebuggingTest.java tools/PhoneRemoteTest.java tools/SoundscapeTest.java tools/HolidayTest.java tools/ScreenTimeTest.java tools/AmbientTest.java tools/SpringTest.java tools/GlanceTest.java tools/RemindersTest.java tools/SceneSpecTest.java tools/ClockInkTest.java tools/KidsTest.java tools/HomeAssistantTest.java tools/MoveTvTest.java tools/PerformanceTest.java tools/HistoryTest.java tools/KasaTest.java tools/WallpaperVeilTest.java tools/InsightTest.java
+  javac -cp "out/classes:$android_jar" -d "$watch_classes" tools/RecsWatchTest.java tools/DebloatTest.java tools/WellyBotTest.java tools/KeepDebuggingTest.java tools/PhoneRemoteTest.java tools/SoundscapeTest.java tools/HolidayTest.java tools/ScreenTimeTest.java tools/AmbientTest.java tools/SpringTest.java tools/GlanceTest.java tools/RemindersTest.java tools/SceneSpecTest.java tools/ClockInkTest.java tools/KidsTest.java tools/HomeAssistantTest.java tools/MoveTvTest.java tools/PerformanceTest.java tools/HistoryTest.java tools/KasaTest.java tools/WallpaperVeilTest.java tools/InsightTest.java tools/PrinterTest.java
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.RecsWatchTest
+  java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.PrinterTest   # a printer's ink, read over IPP
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.ClockInkTest   # the clock reads over its photo
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.WallpaperVeilTest   # Settings' text over the blurred wallpaper
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.SceneSpecTest   # a sent scene needs all three files
